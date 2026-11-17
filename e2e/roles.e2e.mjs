@@ -94,7 +94,7 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await admin.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
     await admin.goto(BASE + "/input");
     await admin.waitForLoadState("networkidle");
-    await admin.getByRole("button", { name: "Catat angka HM" }).click();
+    await admin.getByRole("radio", { name: "Catat angka HM" }).click();
     await admin.getByRole("button", { name: "Pilih unit" }).click();
     await admin.getByPlaceholder("Pilih unit").fill("CP010-0004");
     await admin.getByRole("button", { name: /^CP010-0004/ }).first().click();
@@ -105,6 +105,10 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await hmBox.fill("17000");
     await admin.getByRole("button", { name: "Simpan", exact: true }).click();
     await admin.getByText(/Tersimpan\.|sudah dicatat/).first().waitFor({ timeout: 15000 });
+    // Success toast sits above the bottom bar area and is announced politely.
+    if (/Tersimpan\./.test(await admin.getByText(/Tersimpan\.|sudah dicatat/).first().innerText())) {
+      assert.ok(await admin.getByRole("status").filter({ hasText: "Tersimpan." }).count() >= 1, "success toast");
+    }
     const save = posts.find((r) => fnName(r.url()).startsWith("saveInput"));
     assert.ok(save, "admin saveInput request seen");
     // Admin phone bar: Catat is a primary item; Tren moves under Lainnya; Keluar in header.
@@ -120,6 +124,22 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     for (const name of ["Tren", "Master", "Panduan"]) {
       assert.ok(await admin.getByRole("dialog").getByRole("link", { name, exact: true }).isVisible(), `${name} under admin Lainnya`);
     }
+    await admin.keyboard.press("Escape");
+
+    // Catatan row opens the Ubah sheet; Hapus sits at its bottom behind a confirm.
+    await admin.goto(BASE + "/input");
+    await admin.waitForLoadState("networkidle");
+    await admin.getByRole("button", { name: /^Ubah catatan CP010-0004/ }).first().waitFor();
+    assert.equal(await admin.locator("ul li").getByRole("button", { name: "Hapus", exact: true }).count(), 0, "no Hapus in list rows");
+    await admin.locator("li", { hasText: "CP010-0004" }).first().locator("p").first().click();
+    const sheet = admin.getByRole("dialog", { name: "Ubah CP010-0004" });
+    await sheet.waitFor();
+    await sheet.getByRole("button", { name: "Hapus catatan ini" }).click();
+    const confirmBox = admin.getByRole("alertdialog", { name: /^Hapus catatan CP010-0004 tanggal / });
+    await confirmBox.waitFor();
+    await confirmBox.getByRole("button", { name: "Batal" }).click();
+    await confirmBox.waitFor({ state: "hidden" });
+    assert.ok(await sheet.isVisible(), "Ubah sheet stays open after Batal");
     await admin.keyboard.press("Escape");
 
     // Guest replays the exact admin request: the server must refuse it.

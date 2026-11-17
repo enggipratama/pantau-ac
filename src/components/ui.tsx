@@ -7,13 +7,6 @@ import { PopoverPanel, PopoverRoot, PopoverTrigger } from "@/components/ui/popov
 export const fieldClass =
   "min-h-11 w-full rounded-md border border-field bg-card px-3 text-sm text-ink focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
 
-export const btnPrimary =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-steel bg-steel px-4 text-sm font-medium text-steel-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:opacity-60";
-export const btnSecondary =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-ink/15 bg-card px-4 text-sm font-medium text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:opacity-60";
-export const btnDanger =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-danger bg-danger-bg px-4 text-sm font-medium text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:opacity-60";
-
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
 const STATUS_CLASS: Record<StatusName, string> = {
   AMAN: "bg-ok-bg text-ok",
@@ -47,7 +40,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="mb-1.5 block text-sm text-muted">{label}</span>
       {children}
     </label>
@@ -107,10 +100,10 @@ export function Picker({
         if (!next) setQuery("");
       }}
     >
-      <div>
+      <div className="min-w-0">
         <span className="mb-1.5 block text-sm text-muted">{label}</span>
         <PopoverTrigger className={`${fieldClass} flex items-center justify-between text-left`} aria-controls={listId}>
-          <span className={selected ? "font-mono text-sm" : "text-muted"}>{selected ? selected.label : placeholder}</span>
+          <span className={`min-w-0 truncate ${selected ? "font-mono" : "text-muted"}`}>{selected ? selected.label : placeholder}</span>
         </PopoverTrigger>
       </div>
       <PopoverPanel>

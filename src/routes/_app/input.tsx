@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { btnDanger, btnPrimary, btnSecondary, Field, fieldClass, Modal, Picker } from "@/components/ui";
+import { Field, fieldClass, Modal, Picker } from "@/components/ui";
+import { Button, SegmentedControl } from "@/components/button";
+import { Alert } from "@/components/alert";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { buttonClass } from "@/lib/button-style";
+import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
-import { ViewOnlyNote } from "@/components/admin-only";
 import { adminErrorMessage, useIsAdmin } from "@/lib/role";
 import { deleteEvent, saveInput, updateEvent } from "@/lib/api";
 import { formatDate, formatHm } from "@/lib/format";
@@ -20,6 +24,13 @@ export const Route = createFileRoute("/_app/input")({
 });
 
 type Line = { komponen: string; problem: string };
+/** A failed save: network/session problems vs the server refusing the data. */
+type Failure = { title: string; text: string };
+
+function failureOf(err: unknown): Failure {
+  const text = adminErrorMessage(err);
+  return text.startsWith("Gagal tersimpan") ? { title: "Gagal tersimpan, coba lagi", text: "Periksa sinyal lalu tekan Simpan lagi. Isian tidak hilang." } : { title: "Tidak bisa disimpan", text };
+}
 
 function InputPage() {
   // Catat is admin-only; the server refuses guests anyway (adminAuth).
@@ -31,7 +42,6 @@ function GuestInput() {
     <div className="max-w-xl space-y-3">
       <h1 className="text-2xl font-semibold">Catat</h1>
       <p className="text-sm text-pretty text-muted">Mencatat ganti komponen, angka HM, dan impor Excel khusus admin.</p>
-      <ViewOnlyNote what="mencatat atau mengimpor data" />
     </div>
   );
 }
@@ -48,7 +58,7 @@ function InputForm() {
   // HM typed by hand wins; otherwise the field follows the unit's last known HM.
   const [hmTouched, setHmTouched] = useState(false);
   const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<EventRec | null>(null);
   const [find, setFind] = useState("");
@@ -73,6 +83,7 @@ function InputForm() {
         )
       : null;
 
+  const hmDrop = cn && hm !== "" && lastHm && Number(hm) < lastHm.hm ? lastHm : null;
   const units = data.units.filter((unit) => unit.status === "Aktif");
   const components = data.components.filter((item) => item.status === "Aktif");
   const needle = find.trim().toLowerCase();
@@ -82,8 +93,10 @@ function InputForm() {
     .slice(0, needle ? 40 : 12);
 
   async function submit() {
+    if (busy) return;
     setBusy(true);
-    setMessage(null);
+    setFailure(null);
+    let thrown: Failure | null = null;
     const result = await saveInput({
       data: {
         jenis,
@@ -92,35 +105,46 @@ function InputForm() {
         hm: hm === "" ? null : Number(hm),
         lines: jenis === "GANTI KOMPONEN" ? lines : [],
       },
-    }).catch((err: unknown) => ({ ok: false as const, message: adminErrorMessage(err) }));
+    }).catch((err: unknown) => {
+      thrown = failureOf(err);
+      return { ok: false as const, message: thrown.text };
+    });
     setBusy(false);
     if (!result.ok) {
-      setMessage(result.message);
+      setFailure(thrown ?? { title: "Belum bisa disimpan", text: result.message });
       return;
     }
     setHmTouched(false);
     setLines([{ komponen: "", problem: "" }]);
-    setMessage("Tersimpan. Daftar pantau sudah ikut berubah.");
+    showToast("Tersimpan. Daftar pantau sudah ikut berubah.");
     await router.invalidate();
   }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
+      <section className="min-w-0 rounded-xl border border-line bg-card p-4 sm:p-5">
         <h1 className="text-2xl font-semibold">Catat</h1>
-        <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. Angka HM boleh dikosongkan dulu, lalu diisi lewat Ubah.</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {(["GANTI KOMPONEN", "UPDATE HM"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`min-h-11 rounded-md border px-3 text-sm ${jenis === item ? "border-steel bg-steel text-steel-ink" : "border-field bg-card"}`}
-              onClick={() => setJenis(item)}
-            >
-              {item === "GANTI KOMPONEN" ? "Ganti komponen" : "Catat angka HM"}
-            </button>
-          ))}
-        </div>
+        <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. HM terisi otomatis dari catatan terakhir.</p>
+        {failure ? (
+          <Alert tone="danger" title={failure.title} className="mt-4">
+            {failure.text}
+          </Alert>
+        ) : null}
+        {hmDrop ? (
+          <Alert tone="warning" title="HM lebih kecil dari catatan terakhir" className="mt-4" live="status">
+            HM {formatHm(Number(hm))} lebih kecil dari terakhir {formatHm(hmDrop.hm)} ({formatDate(hmDrop.tanggal)}). Simpan dikunci sampai angkanya benar.
+          </Alert>
+        ) : null}
+        <SegmentedControl
+          label="Jenis catatan"
+          className="mt-4"
+          value={jenis}
+          options={[
+            { value: "GANTI KOMPONEN", label: "Ganti komponen" },
+            { value: "UPDATE HM", label: "Catat angka HM" },
+          ]}
+          onChange={setJenis}
+        />
         <div className="mt-4 space-y-4">
           <Picker
             label="CN unit"
@@ -136,11 +160,11 @@ function InputForm() {
               setHmTouched(false);
             }}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <Field label="Tanggal">
               <input className={fieldClass} type="date" value={tanggal} max={data.today} onChange={(event) => setTanggal(event.target.value)} />
             </Field>
-            <div>
+            <div className="min-w-0">
               <Field label="Angka HM unit">
                 <input
                   className={`${hmProblem ? fieldClass.replace("border-field", "border-danger") : fieldClass} font-mono tabular-nums`}
@@ -155,21 +179,27 @@ function InputForm() {
                   }}
                 />
               </Field>
-              <p id="hm-note" className={`mt-1.5 text-xs text-pretty ${hmProblem ? "text-danger" : !cn || lastHm ? "text-muted" : "text-amber"}`}>
-                {hmProblem
-                  ? hmProblem
-                  : !cn
-                    ? "Terisi otomatis dari HM terakhir setelah unit dipilih."
-                    : lastHm
-                      ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Naikkan bila hour meter sudah bertambah.`
-                      : "Unit ini belum punya angka HM. Isi sekarang supaya jadwal ganti bisa dihitung."}
-              </p>
+              {cn && hm === "" && !hmProblem ? (
+                <Alert id="hm-note" tone="warning" compact title="Angka HM kosong" className="mt-1.5">
+                  {lastHm ? "Isi angka di hour meter supaya jadwal ganti ikut terhitung." : "Unit ini belum punya angka HM. Isi sekarang supaya jadwal ganti bisa dihitung."}
+                </Alert>
+              ) : (
+                <p id="hm-note" className={`mt-1.5 text-xs text-pretty ${hmProblem ? "font-medium text-danger" : "text-muted"}`}>
+                  {hmProblem
+                    ? hmProblem
+                    : !cn
+                      ? "Terisi otomatis dari HM terakhir setelah unit dipilih."
+                      : lastHm
+                        ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Naikkan bila hour meter sudah bertambah.`
+                        : "Angka HM unit ini."}
+                </p>
+              )}
             </div>
           </div>
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-3">
               {lines.map((line, index) => (
-                <div key={index} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-2">
+                <div key={index} className="grid min-w-0 gap-3 rounded-md border border-line p-3 sm:grid-cols-2">
                   <Picker
                     label={`Komponen ${index + 1}`}
                     value={line.komponen}
@@ -185,21 +215,20 @@ function InputForm() {
                     onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)))}
                   />
                   {lines.length > 1 && (
-                    <button type="button" className={btnDanger} onClick={() => setLines(lines.filter((_, i) => i !== index))}>
+                    <Button variant="dangerText" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
                       Hapus baris ini
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
-              <button type="button" className={btnSecondary} onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+              <Button variant="secondary" fullOnMobile onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                 + Komponen lain, tanggal sama
-              </button>
+              </Button>
             </div>
           )}
-          {message && <p className="text-sm text-ink">{message}</p>}
-          <button type="button" disabled={busy || Boolean(hmProblem)} className={`${btnPrimary} min-h-12 w-full sm:w-auto`} onClick={() => void submit()}>
-            {busy ? "Menyimpan…" : "Simpan"}
-          </button>
+          <Button variant="primary" fullOnMobile className="min-h-12" loading={busy} disabled={Boolean(hmProblem)} onClick={() => void submit()}>
+            Simpan
+          </Button>
           <p className="text-xs text-pretty text-muted">
             Angka HM boleh dikosongkan saat ganti komponen, lalu diisi lewat tombol Ubah. Catatan angka HM tetap wajib ada angkanya.
           </p>
@@ -217,30 +246,38 @@ function InputForm() {
         <div className="border-b border-line px-4 py-3">
           <input className={fieldClass} type="search" aria-label="Cari catatan" placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
         </div>
-        <ul className="max-h-[28rem] overflow-y-auto overscroll-contain lg:max-h-[calc(100vh-14rem)]">
+        <ul className="max-h-[28rem] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-14rem)]">
           {recent.map((event) => (
-            <li key={event.id} className="border-b border-line px-4 py-3 last:border-b-0 even:bg-[#faf7f1]">
-              <p className="font-mono text-sm">{event.cn}</p>
-              <p className="text-xs text-muted">
-                {formatDate(event.tanggal)} · {event.hm == null ? "HM belum diisi" : `HM ${formatHm(event.hm)}`} · {event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}
-              </p>
-              <div className="mt-1 flex gap-3">
-                <button type="button" className={btnSecondary} onClick={() => setEditing(event)}>
-                  Ubah
-                </button>
-                <button
-                  type="button"
-                  className={btnDanger}
-                  onClick={() => {
-                    if (!confirm("Hapus baris ini?")) return;
-                    void deleteEvent({ data: { id: event.id } })
-                      .then((result) => (result.ok ? router.invalidate() : setMessage(result.message)))
-                      .catch((err: unknown) => setMessage(adminErrorMessage(err)));
-                  }}
-                >
-                  Hapus
-                </button>
+            <li
+              key={event.id}
+              className="flex cursor-pointer items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0 even:bg-[#faf7f1] hover:bg-soft"
+              onClick={() => setEditing(event)}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-sm">{event.cn}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+                  <span>{formatDate(event.tanggal)}</span>
+                  <span aria-hidden="true">·</span>
+                  {event.hm == null ? (
+                    <span className="rounded bg-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-amber">HM belum diisi</span>
+                  ) : (
+                    <span className="font-mono tabular-nums">HM {formatHm(event.hm)}</span>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
+                </p>
               </div>
+              <button
+                type="button"
+                aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
+                className={`${buttonClass("secondary")} shrink-0`}
+                onClick={(click) => {
+                  click.stopPropagation();
+                  setEditing(event);
+                }}
+              >
+                Ubah
+              </button>
             </li>
           ))}
         </ul>
@@ -284,13 +321,19 @@ function EditEvent({
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
   const [problem, setProblem] = useState(event.problem ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   return (
     <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
+          if (saving) return;
+          setSaving(true);
+          setFailure(null);
           void updateEvent({
             data: {
               id: event.id,
@@ -299,15 +342,28 @@ function EditEvent({
               komponen: event.jenis === "GANTI KOMPONEN" ? komponen : null,
               problem: event.jenis === "GANTI KOMPONEN" ? problem : null,
             },
-          }).then(async (result) => {
-            if (!result.ok) {
-              setError(result.message);
-              return;
-            }
-            await onSaved();
-          }, (err: unknown) => setError(adminErrorMessage(err)));
+          }).then(
+            async (result) => {
+              if (!result.ok) {
+                setSaving(false);
+                setFailure({ title: "Belum bisa disimpan", text: result.message });
+                return;
+              }
+              await onSaved();
+              showToast("Perubahan tersimpan.");
+            },
+            (err: unknown) => {
+              setSaving(false);
+              setFailure(failureOf(err));
+            },
+          );
         }}
       >
+        {failure ? (
+          <Alert tone="danger" title={failure.title}>
+            {failure.text}
+          </Alert>
+        ) : null}
         <Field label="Tanggal">
           <input className={fieldClass} type="date" max={today} value={tanggal} onChange={(item) => setTanggal(item.target.value)} />
         </Field>
@@ -332,16 +388,48 @@ function EditEvent({
             />
           </>
         )}
-        {error && <p className="text-sm text-danger">{error}</p>}
-        <div className="grid grid-cols-2 gap-2">
-          <button type="submit" className={btnPrimary}>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <Button type="submit" variant="primary" loading={saving}>
             Simpan
-          </button>
-          <button type="button" className={btnSecondary} onClick={onClose}>
+          </Button>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
-          </button>
+          </Button>
         </div>
       </form>
+      <div className="mt-5 border-t border-line pt-2">
+        <Button variant="dangerText" className="-ml-2" onClick={() => setConfirming(true)}>
+          Hapus catatan ini
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        busy={deleting}
+        title={`Hapus catatan ${event.cn} tanggal ${formatDate(event.tanggal)}?`}
+        description="Catatan yang dihapus tidak bisa dikembalikan."
+        onOpenChange={setConfirming}
+        onConfirm={() => {
+          setDeleting(true);
+          setFailure(null);
+          deleteEvent({ data: { id: event.id } }).then(
+            async (result) => {
+              setDeleting(false);
+              setConfirming(false);
+              if (!result.ok) {
+                setFailure({ title: "Tidak bisa dihapus", text: result.message });
+                return;
+              }
+              await onSaved();
+              showToast(`Catatan ${event.cn} ${formatDate(event.tanggal)} dihapus.`);
+            },
+            (err: unknown) => {
+              setDeleting(false);
+              setConfirming(false);
+              setFailure(failureOf(err));
+            },
+          );
+        }}
+      />
     </Modal>
   );
 }

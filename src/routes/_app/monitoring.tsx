@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { btnPrimary, btnSecondary, fieldClass, Picker, StatusBadge } from "@/components/ui";
+import { fieldClass, Picker, StatusBadge } from "@/components/ui";
+import { btnSecondary } from "@/lib/button-style";
 import { PartCard } from "@/components/part-card";
 import { ExcelBar } from "@/components/excel-bar";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
+import { avgChecksByUnit } from "@/lib/part-display";
 import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { formatAvg, formatAvgSource, formatDate, formatDayCount, formatHm } from "@/lib/format";
 import { countStatus, daysFrom, relativeDay } from "@/lib/insights";
@@ -70,6 +72,7 @@ function MonitoringPage() {
     });
   }
 
+  const avgChecks = useMemo(() => avgChecksByUnit(events, parts), [events, parts]);
   const scoped = parts.filter((part) => {
     if (!search.pasang && aktifOnly && !part.aktif) return false;
     if (search.komponen && part.komponen !== search.komponen) return false;
@@ -150,7 +153,7 @@ function MonitoringPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <button type="button" className={filtersOpen ? btnPrimary : btnSecondary} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
+          <button type="button" className={`${btnSecondary} ${filtersOpen ? "bg-[#d3e3e7] text-ink" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
             {filtersOpen ? "Tutup saringan" : "Saring dan urutkan"}
           </button>
           <span className="text-xs text-muted" aria-live="polite">
@@ -189,13 +192,13 @@ function MonitoringPage() {
             />
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
-            <button type="button" className={view === "kartu" ? btnPrimary : btnSecondary} onClick={() => setView("kartu")}>
+            <button type="button" className={btnSecondary} aria-pressed={view === "kartu"} onClick={() => setView("kartu")}>
               Kartu
             </button>
-            <button type="button" className={`${view === "tabel" ? btnPrimary : btnSecondary} hidden md:inline-flex`} onClick={() => setView("tabel")}>
+            <button type="button" className={`${btnSecondary} hidden md:inline-flex`} aria-pressed={view === "tabel"} onClick={() => setView("tabel")}>
               Tabel lengkap
             </button>
-            <button type="button" className={aktifOnly ? btnPrimary : btnSecondary} onClick={() => setAktifOnly((value) => !value)}>
+            <button type="button" className={btnSecondary} aria-pressed={aktifOnly} onClick={() => setAktifOnly((value) => !value)}>
               {aktifOnly ? "Hanya yang terpasang" : "Termasuk yang sudah diganti"}
             </button>
           </div>
@@ -232,7 +235,7 @@ function MonitoringPage() {
           <div className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               {shown.map((part) => (
-                <PartCard key={part.id} part={part} today={today} />
+                <PartCard key={part.id} part={part} today={today} avgCheck={avgChecks.get(part.cn) ?? null} />
               ))}
             </div>
             {shown.length < ordered.length ? (

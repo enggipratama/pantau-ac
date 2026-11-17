@@ -118,6 +118,8 @@ export type ImportResult = {
   added: number;
   skipped: number;
   rejected: number;
+  /** Every rejected row ("Baris 12 (CN): alasan."), capped at 200 for the summary banner. */
+  errors?: string[];
 };
 
 /**
@@ -139,6 +141,7 @@ export async function runImportWith(withTx: WithTx, rows: ImportRow[], today: st
           added: 0,
           skipped: plan.skipped,
           rejected: plan.errors.length,
+          errors: plan.errors.slice(0, 200),
         };
       }
       for (let offset = 0; offset < plan.pending.length; offset += 80) {

@@ -28,6 +28,25 @@ Mulai 768px (tablet ke atas): menu penuh di header, sudah diukur muat di 768px u
 
 Tabel data memakai kotak gulir berbatas: judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, baris berselang warna, jumlah baris selalu tampil, daftar panjang memakai Tampilkan lagi. Kotak cari menempel di bawah header. Di HP tabel lebar menjadi kartu ringkas. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
 
+## Tombol
+
+Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Semua tombol tinggi minimal 44px, padding 16px, huruf 16px, sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed.
+- Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah. Di HP aksi utama form selebar layar.
+- Sekunder (garis steel, latar kartu, teks steel): Batal, Ubah, Unduh Excel, Impor Excel, Tampilkan lagi. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
+- Ghost: Tutup, Semua indikator, tautan aksi ringan.
+- Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Di luar itu hapus berupa teks merah tanpa latar.
+- Saat menyimpan: spinner + "Menyimpan…", tombol terkunci supaya tidak terkirim dua kali.
+- Pilihan jenis catatan memakai segmented control (radio).
+
+## Peringatan dan notifikasi
+
+`Alert` punya tone info, sukses, perhatian (kuning), segera (oranye), dan bahaya (merah): ikon, judul tebal, satu kalimat, latar tipis, garis kiri 4px. Kontras teks minimal 4,5:1 dan tidak hanya mengandalkan warna. Error memakai role=alert, sukses role=status.
+Toast sukses muncul di atas bar bawah (plus safe-area), hilang sendiri setelah 4 detik. Hapus selalu lewat dialog konfirmasi. Tamu melihat satu baris info "Mode lihat saja. Login admin untuk mencatat."
+
+## Angka HM di kartu
+
+Satu angka utama per kartu: aktual bila catatan HM unit paling lama 7 hari, selain itu estimasi = aktual + HM per hari × hari sejak catatan. Kartu menulis label aktual/est. dan tanggal catatannya. Rumus dan HM per hari hanya di halaman unit dan Panduan. Ini hanya tampilan; status dan KPI tetap dari mesin yang sama dengan Excel v6. Opsi status dari angka terburuk (`STATUS_USES_WORST_CASE`) disiapkan tapi mati.
+
 ## Komponen
 
 Dialog dan daftar pilih memakai Radix (sudah terpasang) supaya fokus dan Escape benar. Gaya tetap token Pantau AC, bukan tema netral shadcn. File `components.json` mencatat setup itu.

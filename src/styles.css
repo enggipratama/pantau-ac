@@ -77,8 +77,59 @@
   }
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.toast-in {
+  animation: toast-in 160ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .toast-in {
+    animation: none;
+  }
   * {
     transition: none !important;
   }
+}
+
+/* Unlayered on purpose so it wins over utilities. iOS Safari draws date/time
+   inputs with their own intrinsic width and height: reset them so they match
+   every other field and never poke out of a card. */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+input::-webkit-datetime-edit {
+  padding: 0;
+}
+
+/* 16px text in fields on phones: iOS zooms the page into anything smaller. */
+@media (max-width: 767.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Landscape notches (viewport-fit=cover). */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }

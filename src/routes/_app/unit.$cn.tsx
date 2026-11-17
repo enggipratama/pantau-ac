@@ -6,6 +6,8 @@ import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, t
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { PartCard } from "@/components/part-card";
+import { Alert } from "@/components/alert";
+import { avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { daysFrom } from "@/lib/insights";
 
@@ -56,6 +58,15 @@ function UnitPage() {
   }
 
   const attention = aktif.filter((part) => part.status === "OVERDUE" || part.status === "URGENT PREPARE").length;
+  const overdue = aktif.filter((part) => part.status === "OVERDUE" && part.tglPlan);
+  const soon = aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
+  const maxLate = Math.max(1, ...overdue.map((part) => -daysFrom(data.today, part.tglPlan as string)));
+  const avgUsed = unit.avgOverride ?? category?.avgHmHari ?? null;
+  const check = avgCheck(data.events, cn, avgUsed);
+  const sinceLast = last ? Math.max(0, daysFrom(last.tanggal, data.today)) : 0;
+  const stale = Boolean(last && sinceLast > STALE_HM_DAYS && avgUsed);
+  const hmNow = last?.hm == null ? null : stale ? Math.round(last.hm + (avgUsed as number) * sinceLast) : last.hm;
+  const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
     <div className="space-y-5">
@@ -71,12 +82,57 @@ function UnitPage() {
               : `${aktif.length} komponen masih terpasang, belum ada yang jatuh tempo dalam sebulan.`}
         </p>
       </div>
+      {overdue.length > 0 ? (
+        <Alert tone="danger" live="off" title={`${overdue.length} komponen lewat jadwal ganti`}>
+          {overdue.map((part) => part.komponen).join(", ")}. Paling lama lewat {maxLate.toLocaleString("id-ID")} hari.
+        </Alert>
+      ) : null}
+      {soon.length > 0 ? (
+        <Alert tone="caution" live="off" title={`${soon.length} komponen jatuh tempo dalam sebulan`}>
+          {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
+        </Alert>
+      ) : null}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Info label="HM terakhir" value={last ? formatHm(last.hm) : "-"} />
         <Info label="Tanggal dicatat" value={formatDate(last?.tanggal)} />
         <Info label="HM per hari dipakai" value={formatAvg(unit.avgOverride ?? category?.avgHmHari ?? null)} />
         <Info label="HM per hari dari catatan" value={measured == null ? "Catatan belum cukup" : formatAvg(measured)} />
       </section>
+      {last?.hm != null ? (
+        <section className="rounded-xl border border-line bg-card p-4" aria-labelledby="hm-now">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="hm-now" className="text-sm font-semibold">
+              HM unit hari ini
+            </h2>
+            {check?.suspect ? <span className="rounded bg-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-amber">Rata-rata HM/hari perlu dicek</span> : null}
+          </div>
+          <p className="mt-1 text-2xl">
+            <span className="font-mono tabular-nums">{formatHm(hmNow)}</span>{" "}
+            <span className={`rounded px-1.5 py-0.5 align-middle text-xs font-medium ${stale ? "bg-soft text-ink" : "bg-ok-bg text-ok"}`}>{stale ? "estimasi" : "aktual"}</span>
+          </p>
+          <p className="mt-1 text-sm text-pretty text-muted">
+            {stale ? (
+              <>
+                = HM terakhir <span className="font-mono">{formatHm(last.hm)}</span> ({formatDate(last.tanggal)}) + {formatAvg(avgUsed)} HM/hari × {sinceLast.toLocaleString("id-ID")} hari.
+                Catatan HM lebih dari {STALE_HM_DAYS} hari dihitung estimasi.
+              </>
+            ) : (
+              <>
+                Dicatat {formatDate(last.tanggal)}
+                {sinceLast > 0 ? `, ${sinceLast.toLocaleString("id-ID")} hari lalu` : ", hari ini"}. Catatan HM sampai {STALE_HM_DAYS} hari dipakai apa adanya.
+              </>
+            )}
+          </p>
+          {check ? (
+            <p className="mt-2 text-xs text-pretty text-muted">
+              Uji rata-rata: {formatDate(check.fromDate)} ke {formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari) hour meter naik{" "}
+              <span className="font-mono">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari), perkiraan <span className="font-mono">{formatHm(check.predicted)}</span> HM.
+              Selisih {Math.round(check.diffPct * 100).toLocaleString("id-ID")}%{check.suspect ? ", lebih dari 10%." : "."}
+            </p>
+          ) : null}
+          <p className="mt-2 text-xs text-pretty text-muted">Hanya tampilan. Status dan jadwal ganti tetap dihitung seperti Excel.</p>
+        </section>
+      ) : null}
       <p className="text-xs text-pretty text-muted">
         Jadwal ganti memakai{" "}
         {unit.avgOverride != null
@@ -129,7 +185,7 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
         ) : (
-          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} />)
+          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} avgCheck={check} />)
         )}
       </section>
       <section className="space-y-3">

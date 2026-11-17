@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { saveLogo } from "@/lib/api";
 import { adminErrorMessage } from "@/lib/role";
-import { btnDanger, btnPrimary, btnSecondary, Modal } from "@/components/ui";
+import { Alert } from "@/components/alert";
+import { Modal } from "@/components/ui";
+import { btnGhost, btnPrimary, btnSecondary } from "@/lib/button-style";
 
 const DEFAULT_LOGO = "/logo.jpg";
 
@@ -76,11 +78,11 @@ export function LogoMenu({ logo }: { logo: string | null }) {
           <button type="button" className={btnPrimary} disabled={busy || !draft} onClick={() => draft && void save(draft)}>
             Simpan logo
           </button>
-          <button type="button" className={btnDanger} disabled={busy} onClick={() => void save("")}>
+          <button type="button" className={btnGhost} disabled={busy} onClick={() => void save("")}>
             Pakai logo awal
           </button>
         </div>
-        {message ? <p className="mt-3 text-sm text-danger">{message}</p> : null}
+        {message ? <Alert tone="danger" title="Logo belum berubah" className="mt-3">{message}</Alert> : null}
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(event) => void onFile(event.target.files)} />
       </Modal>
     </>

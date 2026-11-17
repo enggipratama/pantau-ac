@@ -13,5 +13,5 @@ export function adminErrorMessage(err: unknown): string {
   const kind = authErrorKind(err);
   if (kind === "unauthorized") return "Sesi berakhir atau belum masuk. Masuk sebagai admin lalu ulangi.";
   if (kind === "forbidden") return "Akun ini bukan admin, jadi tidak bisa mengubah data.";
-  return "Gagal menyimpan. Coba lagi.";
+  return "Gagal tersimpan, coba lagi. Isian tidak hilang.";
 }

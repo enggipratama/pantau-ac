@@ -5,7 +5,9 @@ import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { ChartTip, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
-import { btnSecondary, StatusBadge, StatusIcon } from "@/components/ui";
+import { StatusBadge, StatusIcon } from "@/components/ui";
+import { btnSecondary } from "@/lib/button-style";
+import { Alert } from "@/components/alert";
 import { formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
@@ -93,6 +95,8 @@ function Dashboard() {
     .filter((slice) => slice.n > 0);
   const oldestOverdue = urgent.find((part) => part.status === "OVERDUE");
   const overdueDays = oldestOverdue?.tglPlan ? Math.abs(daysFrom(kpis.today, oldestOverdue.tglPlan)) : null;
+  const unitOverdue = new Set(aktif.filter((part) => part.status === "OVERDUE").map((part) => part.cn)).size;
+  const bannerLink = "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 
   return (
     <div className="space-y-5">
@@ -100,6 +104,39 @@ function Dashboard() {
         <h1 className="text-2xl font-semibold">Hari ini</h1>
         <p className="mt-1 text-sm text-muted">Per {formatDate(kpis.today)}. Yang dihitung hanya komponen yang masih terpasang.</p>
       </div>
+
+      {counts.OVERDUE > 0 || perluDicek > 0 ? (
+        <div className="grid gap-2 md:grid-cols-2">
+          {counts.OVERDUE > 0 ? (
+            <Alert
+              tone="danger"
+              live="status"
+              title={`${unitOverdue.toLocaleString("id-ID")} unit lewat jadwal ganti`}
+              action={
+                <Link to="/monitoring" search={{ status: "OVERDUE" }} className={`${bannerLink} text-danger`}>
+                  Cek sekarang →
+                </Link>
+              }
+            >
+              {counts.OVERDUE.toLocaleString("id-ID")} komponen sudah lewat tanggal ganti
+              {overdueDays != null ? `, paling lama ${overdueDays.toLocaleString("id-ID")} hari` : ""}.
+            </Alert>
+          ) : null}
+          {perluDicek > 0 ? (
+            <Alert
+              tone="warning"
+              title={`${perluDicek.toLocaleString("id-ID")} catatan perlu dicek`}
+              action={
+                <a href="#catatan-dicek" className={`${bannerLink} text-amber`}>
+                  Lihat catatannya →
+                </a>
+              }
+            >
+              Angka HM atau tanggalnya tidak cocok dengan catatan lain unit itu.
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
 
       <section className="rounded-xl bg-steel px-4 py-4 text-steel-ink">
         <p className="text-xs text-steel-ink/75">Yang harus disiapkan</p>
@@ -203,7 +240,13 @@ function Dashboard() {
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <RecentInputs events={events} checks={checks} />
-        {perluDicek > 0 ? <CheckList events={events} checks={checks} /> : <StatusGuideCompact />}
+        {perluDicek > 0 ? (
+          <div id="catatan-dicek" className="min-w-0 scroll-mt-20">
+            <CheckList events={events} checks={checks} />
+          </div>
+        ) : (
+          <StatusGuideCompact />
+        )}
       </div>
 
       <StatusGuide />

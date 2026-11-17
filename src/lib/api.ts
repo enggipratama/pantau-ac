@@ -10,6 +10,7 @@ import {
 } from "@/lib/engine";
 import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
+import { applyWorstCase } from "@/lib/part-display";
 import {
   type ImportRow,
   categorySchema,
@@ -30,10 +31,12 @@ async function buildSnapshot() {
   const sql = await getSql();
   const masters = await readMasters(sql);
   const today = todayInWita();
-  const report = buildReport({ today, ...masters });
+  const engineReport = buildReport({ today, ...masters });
   // "HM per hari dari catatan" = Excel HM_TERAKHIR (HM_LOG rows only, >= 2
   // readings >= 7 days apart). Informative only; plans use the category.
   const measured = masters.units.map((u) => ({ cn: u.cn, avg: hmLogSummary(masters.events, u.cn).avg }));
+  // OFF by default (Excel v6 parity). See STATUS_USES_WORST_CASE.
+  const report = applyWorstCase(engineReport, new Map(measured.map((m) => [m.cn, m.avg])), today);
   const logoRows = await sql<{ value: string }>`select value from app_settings where key = 'logo'`;
   return { ...masters, ...report, measured, today, logo: logoRows[0]?.value || null };
 }

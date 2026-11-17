@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
-import { cardNumbers, signedDays, signedHm } from "@/lib/part-display";
+import { applyWorstCase, avgCheck, cardNumbers, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today = "2026-11-17";
@@ -32,5 +32,32 @@ describe("Daftar card numbers", () => {
     assert.equal(signedDays(null), "-");
     assert.equal(signedHm(-140), "−140");
     assert.equal(signedHm(1000), "1.000");
+  });
+});
+
+describe("Primary HM figure (display only)", () => {
+  it("worst-case status flag is OFF and leaves the Excel v6 report untouched", () => {
+    assert.equal(STATUS_USES_WORST_CASE, false);
+    const same = applyWorstCase(report, new Map(), today);
+    assert.equal(same, report);
+    assert.deepEqual([report.kpis.aman, report.kpis.prepare, report.kpis.urgent, report.kpis.overdue], [214, 49, 47, 8]);
+  });
+  it("stale reading (> 7 days) shows the estimate; recent reading shows the actual", () => {
+    const stale = { ...part("DT030-0159", "AIR FILTER") };
+    const f = hmFigure(stale, today)!;
+    assert.equal(f.kind, "estimasi");
+    assert.equal(f.used, Math.round(stale.aktual! + stale.avg! * f.days));
+    const fresh = hmFigure({ ...stale, tglDasar: "2026-11-12" }, today)!;
+    assert.equal(fresh.kind, "aktual");
+    assert.equal(fresh.used, stale.aktual);
+  });
+  it("avg check flags a stretch that is off by more than 10%", () => {
+    const ev = [
+      { cn: "X", tanggal: "2026-01-01", hm: 1000 },
+      { cn: "X", tanggal: "2026-01-11", hm: 1100 },
+    ];
+    assert.equal(avgCheck(ev, "X", 10)?.suspect, false);
+    assert.equal(avgCheck(ev, "X", 12)?.suspect, true);
+    assert.equal(avgCheck(ev.slice(0, 1), "X", 10), null);
   });
 });

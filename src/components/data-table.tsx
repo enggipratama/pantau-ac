@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { btnSecondary } from "@/components/ui";
+import { btnSecondary } from "@/lib/button-style";
 
 /**
  * Shared table chrome: a bounded scroll box (so the header row can stick
@@ -14,7 +14,7 @@ export function TableFrame({
   onMore,
   step,
   children,
-  maxHeight = "max-h-[min(70vh,44rem)]",
+  maxHeight = "max-h-[min(70dvh,44rem)]",
 }: {
   label: string;
   total: number;

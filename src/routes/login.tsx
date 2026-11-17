@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/logo-menu";
-import { btnPrimary, btnSecondary, Field, fieldClass } from "@/components/ui";
+import { Field, fieldClass } from "@/components/ui";
+import { btnGhost, btnSecondary } from "@/lib/button-style";
+import { Button } from "@/components/button";
+import { Alert } from "@/components/alert";
 import { getRole, getSignUpStatus } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -178,17 +181,17 @@ function Login() {
                 />
               </Field>
               {message ? (
-                <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">
+                <Alert tone="danger" title={mode === "masuk" ? "Belum bisa masuk" : "Akun belum dibuat"}>
                   {message}
-                </p>
+                </Alert>
               ) : null}
-              <button type="submit" className={`${btnPrimary} w-full`} disabled={busy}>
-                {busy ? "Sebentar…" : mode === "masuk" ? "Masuk" : "Buat akun"}
-              </button>
+              <Button type="submit" variant="primary" full loading={busy} loadingText="Sebentar…">
+                {mode === "masuk" ? "Masuk" : "Buat akun"}
+              </Button>
               {canSignUp ? (
                 <button
                   type="button"
-                  className="min-h-11 w-full text-sm text-steel underline-offset-4 hover:underline"
+                  className={`${btnGhost} w-full`}
                   onClick={() => {
                     setMode(mode === "masuk" ? "daftar" : "masuk");
                     setMessage(null);

@@ -131,7 +131,7 @@ function pick(names: string[], aliases: string[]): number {
   return -1;
 }
 
-export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string }> {
+export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string; problems?: string[] }> {
   const XLSX = await loadXlsx();
   const book = XLSX.read(buffer, { type: "array", cellDates: false });
   return parseBook(XLSX, book);
@@ -139,7 +139,7 @@ export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRo
 
 type XlsxModule = Pick<typeof import("xlsx"), "utils" | "read">;
 
-export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string } {
+export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string; problems?: string[] } {
   const sheetName = book.SheetNames.find((name) => name.trim().toUpperCase() === "INPUT") ?? book.SheetNames[0];
   if (!sheetName) return { rows: [], error: "File Excel tidak punya sheet." };
   const matrix = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[sheetName], { header: 1, raw: true, defval: "" });
@@ -206,7 +206,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   });
   if (problems.length) {
     const more = problems.length > 5 ? ` +${problems.length - 5} masalah lain.` : "";
-    return { rows: [], error: `Tidak ada yang diimpor: ${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}` };
+    return { rows: [], error: `Tidak ada yang diimpor: ${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}`, problems: problems.slice(0, 200) };
   }
   if (rows.length > 4000) return { rows: [], error: "Maksimal 4000 baris sekali impor." };
   if (!rows.length) return { rows: [], error: "Tidak ada baris yang bisa dibaca." };

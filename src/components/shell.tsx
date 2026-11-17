@@ -5,6 +5,8 @@ import { BookOpen, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, Li
 import { LogoMark, LogoMenu } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
+import { Alert } from "@/components/alert";
+import { Toaster } from "@/components/toaster";
 
 type NavLink = { to: "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/panduan"; label: string; icon: LucideIcon; admin?: true };
 
@@ -119,7 +121,11 @@ export function Shell({
           <div className="ml-auto md:hidden">{isAdmin ? <SignOutButton /> : <AdminLink signedIn={signedIn} compact />}</div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-3 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-3 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">
+        {isAdmin ? null : <GuestNote signedIn={signedIn} pathname={pathname} />}
+        {children}
+      </main>
+      <Toaster />
       <PhoneNav pathname={pathname} isAdmin={isAdmin} />
     </div>
   );
@@ -192,5 +198,17 @@ function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean })
         </li>
       </ul>
     </nav>
+  );
+}
+
+/** Guests: one quiet line on every page so the missing edit buttons make sense. */
+function GuestNote({ signedIn, pathname }: { signedIn: boolean; pathname: string }) {
+  return (
+    <Alert tone="info" compact className="mb-4" title="Mode lihat saja.">
+      <Link to="/login" search={signedIn ? { denied: 1 } : { next: pathname }} className="inline-flex min-h-6 items-center font-medium text-steel underline underline-offset-4">
+        Login admin
+      </Link>{" "}
+      untuk mencatat.
+    </Alert>
   );
 }
