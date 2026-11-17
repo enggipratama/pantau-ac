@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LogoMark } from "@/components/logo-menu";
+import { BrandLogo } from "@/components/logo-menu";
 import { useBranding } from "@/lib/brand-hooks";
 
 
@@ -10,11 +10,9 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex items-center gap-3">
-          <span className="rounded-lg bg-steel p-1.5">
-            <LogoMark logo={brand.logo} />
-          </span>
-          <div>
-            <h1 className="text-xl font-semibold">{brand.name}</h1>
+          <BrandLogo logo={brand.logo} name={brand.name} size="md" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold leading-tight text-pretty [overflow-wrap:anywhere]">{brand.name}</h1>
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
         </div>

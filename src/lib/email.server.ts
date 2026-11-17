@@ -37,7 +37,7 @@ export function resetEmail(brand: EmailBrand, url: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fffcf7;border:1px solid #e4dccd;border-radius:12px">
 <tr><td style="background:${esc(color)};border-radius:12px 12px 0 0;padding:14px 20px">
-<img src="${esc(logo)}" alt="" width="36" height="36" style="vertical-align:middle;border-radius:6px;background:#fff">
+<img src="${esc(logo)}" alt="" height="36" style="height:36px;width:auto;max-width:160px;max-height:36px;object-fit:contain;vertical-align:middle;border-radius:6px;background:#ffffff;padding:4px;border:1px solid rgba(0,0,0,0.1);box-sizing:content-box">
 <span style="vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}</span></td></tr>
 <tr><td style="padding:20px">
 <h1 style="margin:0 0 8px;font-size:18px">Atur ulang kata sandi</h1>

@@ -1,5 +1,5 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { LogoMark } from "@/components/logo-menu";
+import { BrandLogo } from "@/components/logo-menu";
 import type { Branding } from "@/lib/session-api";
 
 const rootRoute = getRouteApi("__root__");
@@ -10,8 +10,8 @@ function Frame({ code, title, text }: { code: string; title: string; text: strin
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-sm space-y-4">
         <div className="flex items-center gap-3">
-          <LogoMark logo={brand?.logo} />
-          <p className="text-base font-semibold">{brand?.name}</p>
+          <BrandLogo logo={brand?.logo} name={brand?.name} size="md" />
+          <p className="min-w-0 text-base font-semibold leading-tight [overflow-wrap:anywhere]">{brand?.name}</p>
         </div>
         <section className="rounded-xl border border-line bg-card p-5">
           <p className="font-mono text-sm text-muted">{code}</p>

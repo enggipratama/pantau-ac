@@ -20,12 +20,21 @@ import {
 } from "@/lib/api";
 import { formatAvg, formatHm } from "@/lib/format";
 import { TableFrame } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
 import { useLoadMore } from "@/lib/use-load-more";
 import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
 type Tab = "unit" | "komponen" | "problem" | "kategori";
+
+const TAB_META: Record<Tab, { label: string; noun: string }> = {
+  unit: { label: "Unit", noun: "unit" },
+  komponen: { label: "Komponen", noun: "komponen" },
+  problem: { label: "Kerusakan", noun: "kerusakan" },
+  kategori: { label: "Kategori", noun: "kategori" },
+};
+
 
 export const Route = createFileRoute("/_app/master")({
   validateSearch: (search: Record<string, unknown>): { catatan?: "belum" } => ({
@@ -90,7 +99,8 @@ function MasterPage() {
         <h1 className="text-2xl font-semibold">Data master</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
       </div>
-      <div className="sticky top-14 z-30 -mx-3 space-y-2 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
+        <div className="space-y-2 border-b border-line pb-2">
       <div className="grid grid-cols-4 gap-1 rounded-lg border border-field bg-soft p-1 sm:inline-flex">
         {(
           [
@@ -115,11 +125,12 @@ function MasterPage() {
         <Input
           className="min-w-0 flex-1 basis-full sm:basis-48 sm:max-w-xs"
           type="search"
-          aria-label={`Cari ${tab === "problem" ? "kerusakan" : tab}`}
+          aria-label={`Cari ${TAB_META[tab].noun}`}
           placeholder={tab === "unit" ? "Cari CN atau model" : "Cari nama"}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        {tab === "unit" ? (
         <button
           type="button"
           className={btnSecondary}
@@ -128,6 +139,7 @@ function MasterPage() {
         >
           Belum dicatat
         </button>
+        ) : null}
         {isAdmin ? (
         <button
           type="button"
@@ -140,10 +152,11 @@ function MasterPage() {
             if (tab === "kategori") setCategory("new");
           }}
         >
-          Tambah {tab}
+          Tambah {TAB_META[tab].noun}
         </button>
         ) : null}
       </div>
+        </div>
       </div>
       {notice && !unit && !component && !problem && !category ? (
         <Alert tone="danger" title="Tidak tersimpan">
@@ -151,9 +164,18 @@ function MasterPage() {
         </Alert>
       ) : null}
 
-      {tab === "unit" && <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} resetKey={`${q}|${search.catatan ?? ""}`} />}
+      {tab === "unit" ? (
+        units.length === 0 ? (
+          <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setUnit("new"); }} />
+        ) : (
+          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} resetKey={`${q}|${search.catatan ?? ""}`} />
+        )
+      ) : null}
 
-      {tab === "komponen" && (
+      {tab === "komponen" ? (
+        components.length === 0 ? (
+          <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setComponent("new"); }} />
+        ) : (
         <TableFrame label="Daftar komponen" total={components.length} shown={components.length} noun="komponen">
           <table className={`${tableClass} min-w-[28rem]`}>
             <thead>
@@ -184,9 +206,13 @@ function MasterPage() {
             </tbody>
           </table>
         </TableFrame>
-      )}
+        )
+      ) : null}
 
-      {tab === "problem" && (
+      {tab === "problem" ? (
+        problems.length === 0 ? (
+          <MasterEmpty tab="problem" filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
+        ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
           {problems.map((item) => (
             <li key={item.id}>
@@ -196,9 +222,13 @@ function MasterPage() {
             </li>
           ))}
         </ul>
-      )}
+        )
+      ) : null}
 
-      {tab === "kategori" && (
+      {tab === "kategori" ? (
+        categories.length === 0 ? (
+          <MasterEmpty tab="kategori" filtered={Boolean(q)} rawEmpty={data.categories.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setCategory("new"); }} />
+        ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
           {categories.map((item) => (
             <li key={item.id}>
@@ -209,7 +239,8 @@ function MasterPage() {
             </li>
           ))}
         </ul>
-      )}
+        )
+      ) : null}
 
       {unit && (
         <UnitModal
@@ -260,6 +291,26 @@ function MasterPage() {
       )}
     </div>
   );
+}
+
+
+function MasterEmpty({
+  tab,
+  filtered,
+  rawEmpty,
+  isAdmin,
+  onAdd,
+}: {
+  tab: Tab;
+  filtered: boolean;
+  rawEmpty: boolean;
+  isAdmin: boolean;
+  onAdd: () => void;
+}) {
+  const { noun } = TAB_META[tab];
+  const message = rawEmpty && !filtered ? `Belum ada ${noun} di site ini` : `Tidak ada ${noun} yang cocok.`;
+  const showAdd = isAdmin && rawEmpty && !filtered;
+  return <EmptyState message={message} action={showAdd ? { label: `Tambah ${noun}`, onClick: onAdd } : undefined} />;
 }
 
 function UnitTable({

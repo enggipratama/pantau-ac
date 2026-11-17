@@ -3,6 +3,7 @@ import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/empty-state";
 import { SelectField } from "@/components/select-field";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -97,7 +98,8 @@ function HmPage() {
         })}
       </div>
 
-      <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
+        <div className="border-b border-line pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="min-w-0 flex-1 basis-56"
@@ -128,6 +130,7 @@ function HmPage() {
             {shown.length.toLocaleString("id-ID")} unit
           </span>
         </div>
+        </div>
       </div>
 
       <HmList rows={shown} sort={sort} onSort={setSort} resetKey={`${q}|${filter}|${sort.key}|${sort.desc}`} />
@@ -152,7 +155,7 @@ function HmList({
       {/* Phone: compact cards. */}
       <div className="md:hidden">
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Tidak ada unit yang cocok.</p>
+          <EmptyState message="Tidak ada unit yang cocok." />
         ) : (
           <TableFrame label="Daftar HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
             <ul>

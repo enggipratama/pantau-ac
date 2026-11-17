@@ -8,7 +8,7 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { buttonClass } from "@/lib/button-style";
 import { DatePicker } from "@/components/date-picker";
 import { ForbiddenPage } from "@/components/error-pages";
-import { LogoMark } from "@/components/logo-menu";
+import { BrandLogo } from "@/components/logo-menu";
 import { fitImage } from "@/lib/fit-image";
 import { SelectField } from "@/components/select-field";
 import { Field, Modal } from "@/components/ui";
@@ -168,8 +168,8 @@ function WebsiteTab({ data }: { data: Data }) {
               </p>
             ) : null}
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
-              <LogoMark logo={b.logo} />
-              {name || "Nama web"}
+              <BrandLogo logo={b.logo} name={name || "Nama web"} size="sm" />
+              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{name || "Nama web"}</span>
             </div>
           </div>
           <Field label="Teks footer / perusahaan (maks. 200)">
@@ -223,11 +223,15 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
   }
 
   return (
-    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB. Dipakai di header, login, email, dan ikon aplikasi." : "PNG, persegi, maks. 64 KB. Ikon di tab browser."}>
+    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB. Tidak akan dipaksa gepeng: rasio aslinya dipertahankan di header, login, email, dan ikon aplikasi." : "PNG, persegi, maks. 64 KB. Ikon di tab browser."}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-lg border border-line bg-steel">
-          <img src={shown} alt={`${label} sekarang`} className="h-full w-full object-contain" />
-        </span>
+        {kind === "logo" ? (
+          <BrandLogo logo={shown} name={label} size="lg" />
+        ) : (
+          <span className="inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border border-black/10 bg-white p-1.5">
+            <img src={shown} alt={`${label} sekarang`} className="h-full w-auto max-h-full max-w-full object-contain" />
+          </span>
+        )}
         <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
           Pilih gambar
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
@@ -973,10 +977,10 @@ function AuditTab({ data }: { data: Data }) {
 
   return (
     <Section title="Log aktivitas" note="Siapa mengubah apa, di site mana, kapan (WITA). Disimpan 365 hari.">
-      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <SelectField label="User" hideLabel value={user} onChange={setUser} options={[{ value: "", label: "Semua user" }, ...data.users.map((u) => ({ value: u.id, label: u.email }))]} />
-        <SelectField label="Site" hideLabel value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
-        <SelectField label="Aksi" hideLabel value={aksi} onChange={setAksi} options={[{ value: "", label: "Semua aksi" }, ...AKSI.map((a) => ({ value: a, label: a.replace("_", " ") }))]} />
+      <div className="mb-3 grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <SelectField label="User" value={user} onChange={setUser} options={[{ value: "", label: "Semua user" }, ...data.users.map((u) => ({ value: u.id, label: u.email }))]} />
+        <SelectField label="Site" value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
+        <SelectField label="Aksi" value={aksi} onChange={setAksi} options={[{ value: "", label: "Semua aksi" }, ...AKSI.map((a) => ({ value: a, label: a.replace("_", " ") }))]} />
         <DatePicker label="Dari tanggal" value={from} onChange={setFrom} />
         <DatePicker label="Sampai tanggal" value={to} onChange={setTo} />
       </div>

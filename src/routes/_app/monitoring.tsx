@@ -3,6 +3,7 @@ import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/empty-state";
 import { btnSecondary } from "@/lib/button-style";
 import { PartCard } from "@/components/part-card";
 import { CardGrid } from "@/components/viz";
@@ -155,7 +156,8 @@ function MonitoringPage() {
         })}
       </div>
 
-      <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
+        <div className="border-b border-line pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="min-w-0 flex-1 basis-56"
@@ -171,6 +173,7 @@ function MonitoringPage() {
           <span className="text-xs text-muted" aria-live="polite">
             {ordered.length.toLocaleString("id-ID")} baris
           </span>
+        </div>
         </div>
       </div>
 
@@ -242,7 +245,7 @@ function MonitoringPage() {
 
       {view === "kartu" ? (
         ordered.length === 0 ? (
-          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Tidak ada komponen untuk filter ini.</p>
+          <EmptyState message="Tidak ada komponen untuk filter ini." />
         ) : (
           <div className="space-y-3">
             <CardGrid gap="gap-3" cols="md:grid-cols-2">

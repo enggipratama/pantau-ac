@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
 import { BookOpen, Building2, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, KeyRound, LayoutGrid, List, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
-import { LogoMark } from "@/components/logo-menu";
+import { BrandLogo } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -55,7 +55,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-sm font-medium" title="Site aktif">
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[10.5rem] shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-sm font-medium lg:max-w-[10rem]" title={label}>
         <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -83,11 +83,14 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
     >
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
-        className={`min-h-9 border-white/30 bg-white/10 text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[9.5rem]" : "max-w-[15rem]"}`}
+        title={label}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 border-white/30 bg-white/10 px-2.5 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[10.5rem] md:max-w-[9.5rem] lg:max-w-[10rem]" : "max-w-[15rem]"}`}
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <SelectValue>{label}</SelectValue>
+          <span className="min-w-0 truncate">
+            <SelectValue>{label}</SelectValue>
+          </span>
         </span>
       </SelectTrigger>
       <SelectContent>
@@ -163,19 +166,21 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-black/10 bg-steel text-steel-ink">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3">
-          <span className="inline-flex min-h-11 min-w-9 shrink-0 items-center justify-center">
-            <LogoMark logo={brand.logo} />
-          </span>
-          <Link to="/" className="hidden min-h-11 shrink-0 flex-col justify-center leading-none sm:inline-flex">
-            <span className="block text-sm font-semibold">{brand.name}</span>
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3">
+          <BrandLogo logo={brand.logo} name={brand.name} size="sm" />
+          <Link
+            to="/"
+            title={brand.name}
+            className="hidden min-h-11 min-w-0 max-w-[9.5rem] flex-col justify-center sm:inline-flex md:hidden lg:inline-flex lg:max-w-[12rem] xl:max-w-[16rem]"
+          >
+            <span className="block w-full truncate text-sm font-semibold leading-tight lg:whitespace-normal lg:line-clamp-2">{brand.name}</span>
           </Link>
           {app ? (
-            <div className="min-w-0">
+            <div className="min-w-0 shrink-0">
               <SitePicker app={app} compact />
             </div>
           ) : null}
-          <nav className="ml-auto hidden min-w-0 items-center gap-1 md:flex" aria-label="Menu utama">
+          <nav className="ml-auto hidden min-w-0 items-center gap-1 overflow-hidden md:flex" aria-label="Menu utama">
             {LINKS.filter((link) => canWrite || !link.admin).map((link) => {
               const active = isActive(pathname, link.to);
               return (
@@ -193,7 +198,7 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
             })}
           </nav>
           {app ? (
-            <div className="ml-auto md:ml-0">
+            <div className="ml-auto shrink-0 md:ml-0">
               <AccountMenu app={app} />
             </div>
           ) : null}
