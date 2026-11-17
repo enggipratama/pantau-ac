@@ -6,6 +6,7 @@ import { ViewOnlyNote } from "@/components/admin-only";
 import { adminErrorMessage, useIsAdmin } from "@/lib/role";
 import { deleteEvent, saveInput, updateEvent } from "@/lib/api";
 import { formatDate, formatHm } from "@/lib/format";
+import { hmIssues, lastHmBefore } from "@/lib/import-plan";
 import type { EventRec } from "@/lib/engine";
 
 const appRoute = getRouteApi("/_app");
@@ -44,6 +45,8 @@ function InputForm() {
   const [cn, setCn] = useState("");
   const [tanggal, setTanggal] = useState(data.today);
   const [hm, setHm] = useState("");
+  // HM typed by hand wins; otherwise the field follows the unit's last known HM.
+  const [hmTouched, setHmTouched] = useState(false);
   const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,6 +57,21 @@ function InputForm() {
     if (search.edit == null) return;
     setEditing(data.events.find((event) => event.id === search.edit) ?? null);
   }, [search.edit, data.events]);
+
+  const lastHm = cn ? lastHmBefore(data.events, cn, tanggal) : null;
+  const lastHmValue = lastHm?.hm ?? null;
+  useEffect(() => {
+    if (hmTouched) return;
+    setHm(lastHmValue == null ? "" : String(lastHmValue));
+  }, [lastHmValue, hmTouched]);
+  const hmProblem =
+    cn && hm !== ""
+      ? hmIssues(
+          data.events.filter((event) => event.cn === cn),
+          tanggal,
+          Number(hm),
+        )
+      : null;
 
   const units = data.units.filter((unit) => unit.status === "Aktif");
   const components = data.components.filter((item) => item.status === "Aktif");
@@ -80,7 +98,7 @@ function InputForm() {
       setMessage(result.message);
       return;
     }
-    setHm("");
+    setHmTouched(false);
     setLines([{ komponen: "", problem: "" }]);
     setMessage("Tersimpan. Daftar pantau sudah ikut berubah.");
     await router.invalidate();
@@ -116,15 +134,40 @@ function InputForm() {
               label: unit.cn,
               hint: unit.section || unit.kategori,
             }))}
-            onChange={setCn}
+            onChange={(value) => {
+              setCn(value);
+              setHmTouched(false);
+            }}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Tanggal">
               <input className={fieldClass} type="date" value={tanggal} max={data.today} onChange={(event) => setTanggal(event.target.value)} />
             </Field>
-            <Field label="Angka HM unit">
-              <input className={`${fieldClass} font-mono tabular-nums`} inputMode="numeric" placeholder="Boleh kosong, isi nanti" value={hm} onChange={(event) => setHm(event.target.value.replace(/[^\d]/g, ""))} />
-            </Field>
+            <div>
+              <Field label="Angka HM unit">
+                <input
+                  className={`${fieldClass} font-mono tabular-nums ${hmProblem ? "border-danger" : ""}`}
+                  inputMode="numeric"
+                  placeholder={cn ? "Belum ada HM, isi bila ada" : "Angka di hour meter"}
+                  aria-invalid={hmProblem ? true : undefined}
+                  aria-describedby="hm-note"
+                  value={hm}
+                  onChange={(event) => {
+                    setHmTouched(true);
+                    setHm(event.target.value.replace(/[^\d]/g, ""));
+                  }}
+                />
+              </Field>
+              <p id="hm-note" className={`mt-1.5 text-xs text-pretty ${hmProblem ? "text-danger" : !cn || lastHm ? "text-muted" : "text-amber"}`}>
+                {hmProblem
+                  ? hmProblem
+                  : !cn
+                    ? "Terisi otomatis dari HM terakhir setelah unit dipilih."
+                    : lastHm
+                      ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Naikkan bila hour meter sudah bertambah.`
+                      : "Unit ini belum punya angka HM. Isi sekarang supaya jadwal ganti bisa dihitung."}
+              </p>
+            </div>
           </div>
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-3">
@@ -157,7 +200,7 @@ function InputForm() {
             </div>
           )}
           {message && <p className="text-sm text-ink">{message}</p>}
-          <button type="button" disabled={busy} className={btnPrimary} onClick={() => void submit()}>
+          <button type="button" disabled={busy || Boolean(hmProblem)} className={`${btnPrimary} min-h-12 w-full sm:w-auto`} onClick={() => void submit()}>
             {busy ? "Menyimpan…" : "Simpan"}
           </button>
           <p className="text-xs text-pretty text-muted">

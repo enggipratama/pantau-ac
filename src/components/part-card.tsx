@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/ui";
+import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { formatAvg, formatAvgSource, formatDate, formatDayCount, formatHm } from "@/lib/format";
 import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
-const BAR: Record<StatusName, string> = {
-  AMAN: "bg-ok",
-  "PREPARE PART": "bg-prepare",
-  "URGENT PREPARE": "bg-amber",
-  OVERDUE: "bg-danger",
-};
 
 const MEANING: Record<StatusName, string> = {
   AMAN: "Masih lebih dari 2 bulan.",
@@ -49,7 +44,7 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
           <span className="shrink-0">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-          <div className={`h-1.5 rounded-full ${part.status ? BAR[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
+          <div className={`h-1.5 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
         {part.aktif && part.status ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>

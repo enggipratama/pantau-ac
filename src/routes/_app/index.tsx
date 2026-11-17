@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
-import { ChartTip, Panel, StackMeter, StatusGuide, StatusKey } from "@/components/viz";
-import { btnSecondary, StatusBadge } from "@/components/ui";
+import { ChartTip, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
+import { statusSvgFill } from "@/lib/status-style";
+import { btnSecondary, StatusBadge, StatusIcon } from "@/components/ui";
 import { formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
@@ -23,13 +24,6 @@ import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topPr
 import { CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 
 const appRoute = getRouteApi("/_app");
-
-const SLICE_FILL: Record<StatusName, string> = {
-  AMAN: "var(--color-ok)",
-  "PREPARE PART": "var(--color-prepare)",
-  "URGENT PREPARE": "var(--color-amber)",
-  OVERDUE: "var(--color-danger)",
-};
 
 const SLICE_LABEL: Record<StatusName, string> = {
   AMAN: "Aman",
@@ -95,7 +89,7 @@ function Dashboard() {
   const sectionRows = pickRanks(sections);
   const componentRows = pickRanks(components);
   const slices = (Object.keys(SLICE_LABEL) as StatusName[])
-    .map((key) => ({ key, name: SLICE_LABEL[key], n: counts[key], fill: SLICE_FILL[key] }))
+    .map((key) => ({ key, name: SLICE_LABEL[key], n: counts[key] }))
     .filter((slice) => slice.n > 0);
   const oldestOverdue = urgent.find((part) => part.status === "OVERDUE");
   const overdueDays = oldestOverdue?.tglPlan ? Math.abs(daysFrom(kpis.today, oldestOverdue.tglPlan)) : null;
@@ -147,7 +141,28 @@ function Dashboard() {
         </p>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <PartList
+          title="Siapkan sekarang"
+          empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
+          rows={urgent.slice(0, 8)}
+          today={kpis.today}
+          href="/monitoring"
+          search={{ status: "aksi" }}
+          more={Math.max(0, urgent.length - 8)}
+        />
+        <PartList
+          title={`Jadwal ${kpis.bulanDepanLabel}`}
+          empty="Tidak ada jadwal ganti di bulan depan."
+          rows={next.slice(0, 8)}
+          today={kpis.today}
+          href="/monitoring"
+          search={{ month: nextKey }}
+          more={Math.max(0, next.length - 8)}
+        />
+      </div>
+
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
           label="Jatuh tempo sebulan"
           value={String(aksi)}
@@ -164,6 +179,12 @@ function Dashboard() {
           to="/monitoring"
           search={{ status: "OVERDUE" }}
         />
+        <Stat
+          label="Catatan perlu dicek"
+          value={perluDicek.toLocaleString("id-ID")}
+          hint={perluDicek === 0 ? "Semua catatan OK" : "Daftarnya ada di bawah"}
+          tone={perluDicek > 0 ? "text-danger" : "text-ok"}
+        />
         <Kpi
           label={`Jadwal ${kpis.bulanDepanLabel}`}
           value={String(kpis.bulanDepan)}
@@ -171,56 +192,18 @@ function Dashboard() {
           to="/monitoring"
           search={{ month: nextKey }}
         />
-        <Kpi
-          label="Masih terpasang"
-          value={String(kpis.partAktif)}
-          hint={`${kpis.unitDipantau} unit, ${kpis.totalGanti} kali diganti`}
-          tone="text-ink"
-          to="/monitoring"
-          search={{}}
-        />
       </section>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="Semua catatan ganti komponen" />
-        <Stat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit punya data ganti`} />
-        <Stat
-          label="Rata-rata umur riwayat"
-          value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`}
-          hint="HM ganti berikutnya dikurangi HM ganti ini"
-        />
-        <Stat
-          label="Catatan perlu dicek"
-          value={perluDicek.toLocaleString("id-ID")}
-          hint={perluDicek === 0 ? "Semua catatan OK" : "Lihat daftar di bawah"}
-          tone={perluDicek > 0 ? "text-danger" : "text-ok"}
-        />
-      </section>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-line bg-card px-4 py-3 text-sm sm:grid-cols-4">
+        <MiniStat label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
+        <MiniStat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
+        <MiniStat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
+        <MiniStat label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
+      </dl>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <RecentInputs events={events} checks={checks} />
         {perluDicek > 0 ? <CheckList events={events} checks={checks} /> : <StatusGuideCompact />}
-      </div>
-
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <PartList
-          title="Siapkan sekarang"
-          empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
-          rows={urgent.slice(0, 8)}
-          today={kpis.today}
-          href="/monitoring"
-          search={{ status: "aksi" }}
-          more={urgent.length > 8 ? urgent.length : 0}
-        />
-        <PartList
-          title={`Jadwal ${kpis.bulanDepanLabel}`}
-          empty="Tidak ada jadwal ganti di bulan depan."
-          rows={next.slice(0, 8)}
-          today={kpis.today}
-          href="/monitoring"
-          search={{ month: nextKey }}
-          more={next.length > 8 ? next.length : 0}
-        />
       </div>
 
       <StatusGuide />
@@ -237,7 +220,8 @@ function Dashboard() {
                   search={{ status: slice.key }}
                   className="flex min-h-11 items-center gap-2 rounded-md px-1 hover:bg-soft"
                 >
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: slice.fill }} />
+                  <StatusSwatch status={slice.key} className="h-3.5 w-3.5" />
+                  <StatusIcon status={slice.key} className="h-4 w-4 text-ink/70" />
                   <span className="min-w-0">
                     <span className="block text-sm">{slice.name}</span>
                     <span className="font-mono text-xs text-muted">
@@ -357,8 +341,30 @@ function nextMonthKey(today: string): string {
   return date.toISOString().slice(0, 7);
 }
 
+function usePatternId() {
+  return `st${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+}
+
+/** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. */
+function statusBars(pid: string) {
+  return (Object.keys(SLICE_LABEL) as StatusName[]).map((key) => (
+    <Bar
+      key={key}
+      dataKey={key}
+      name={SLICE_LABEL[key]}
+      stackId="status"
+      fill={statusSvgFill(key, pid)}
+      stroke="var(--color-card)"
+      strokeWidth={1}
+      isAnimationActive={false}
+    />
+  ));
+}
+
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
+  const pid = usePatternId();
   return (
+    <>
     <FitBox>
       {(width) => {
         const narrow = width < 640;
@@ -378,23 +384,27 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
                 />
                 <YAxis allowDecimals={false} width={narrow ? 24 : 28} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="AMAN" name="Aman" stackId="status" fill="var(--color-ok)" isAnimationActive={false} />
-                <Bar dataKey="PREPARE PART" name="Siapkan part" stackId="status" fill="var(--color-prepare)" isAnimationActive={false} />
-                <Bar dataKey="URGENT PREPARE" name="Segera siapkan" stackId="status" fill="var(--color-amber)" isAnimationActive={false} />
-                <Bar dataKey="OVERDUE" name="Lewat jadwal" stackId="status" fill="var(--color-danger)" isAnimationActive={false} />
+                {StatusPatternDefs({ prefix: pid })}
+                {statusBars(pid)}
               </BarChart>
             </ResponsiveContainer>
           </div>
         );
       }}
     </FitBox>
+    <div className="mt-2">
+      <StatusKey />
+    </div>
+    </>
   );
 }
 
 function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
+  const pid = usePatternId();
   const shown = rows.slice(0, 8);
   if (shown.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
+    <>
     <FitBox>
       {(width) => (
         <div style={{ height: Math.max(180, shown.length * 36) }}>
@@ -411,15 +421,17 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
                 tickLine={false}
               />
               <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-              <Bar dataKey="AMAN" name="Aman" stackId="status" fill="var(--color-ok)" isAnimationActive={false} />
-              <Bar dataKey="PREPARE PART" name="Siapkan part" stackId="status" fill="var(--color-prepare)" isAnimationActive={false} />
-              <Bar dataKey="URGENT PREPARE" name="Segera siapkan" stackId="status" fill="var(--color-amber)" isAnimationActive={false} />
-              <Bar dataKey="OVERDUE" name="Lewat jadwal" stackId="status" fill="var(--color-danger)" isAnimationActive={false} />
+              {StatusPatternDefs({ prefix: pid })}
+              {statusBars(pid)}
             </BarChart>
           </ResponsiveContainer>
         </div>
       )}
     </FitBox>
+    <div className="mt-2">
+      <StatusKey />
+    </div>
+    </>
   );
 }
 
@@ -430,10 +442,21 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
 
 function Stat({ label, value, hint, tone = "text-ink" }: { label: string; value: string; hint: string; tone?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card px-4 py-3">
+    <div className="rounded-xl border border-line bg-card px-3 py-2.5">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 font-mono text-2xl font-medium tabular-nums ${tone}`}>{value}</p>
-      <p className="mt-1 text-xs text-pretty text-muted">{hint}</p>
+      <p className={`font-mono text-xl font-medium tabular-nums ${tone}`}>{value}</p>
+      <p className="text-xs text-pretty text-muted">{hint}</p>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="font-mono text-base font-medium tabular-nums">
+        {value} <span className="font-sans text-xs font-normal text-muted">{hint}</span>
+      </dd>
     </div>
   );
 }
@@ -464,10 +487,10 @@ function Kpi({
   search: { status?: "aksi" | "hm" | StatusName; month?: string };
 }) {
   return (
-    <Link to={to} search={search} className="block rounded-xl border border-line bg-card px-4 py-3 hover:border-steel focus-visible:ring-2 focus-visible:ring-steel">
+    <Link to={to} search={search} className="block rounded-xl border border-line bg-card px-3 py-2.5 hover:border-steel focus-visible:ring-2 focus-visible:ring-steel">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 font-mono text-2xl font-medium tabular-nums ${tone}`}>{value}</p>
-      <p className="mt-1 text-xs text-pretty text-muted">{hint}</p>
+      <p className={`font-mono text-xl font-medium tabular-nums ${tone}`}>{value}</p>
+      <p className="text-xs text-pretty text-muted">{hint}</p>
     </Link>
   );
 }

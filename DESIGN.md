@@ -10,7 +10,7 @@ Kertas bengkel, bukan dashboard teknologi. Latar hangat, tinta gelap, satu aksen
 
 - Latar `#f3efe6`, kartu `#fffcf7`, garis `#e3d9cc`. Alasan: kertas kerja, bukan putih steril.
 - Baja `#1b4f5c` dengan tinta `#f3f7f8`. Alasan: satu aksen untuk menu, tautan, dan tombol utama.
-- Status: hijau, tembaga, kuning tua, merah. Alasan: empat kondisi dari aturan jadwal, bukan dekorasi.
+- Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#a9d6bb`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA.
 
 ## Huruf
 
@@ -19,6 +19,10 @@ IBM Plex Sans untuk teks. Alasan: terbaca di lapangan, karakter industri, bukan 
 ## Radius dan jarak
 
 Kontrol memakai `rounded-md`. Kartu memakai `rounded-xl`. Tidak ada bentuk pil. Target sentuh minimal 44px.
+
+## Navigasi
+
+Di HP menu pindah ke bar bawah: empat tujuan utama dan Lainnya untuk sisanya. Tidak ada menu yang terpotong.
 
 ## Komponen
 

@@ -44,6 +44,17 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await guest.waitForLoadState("networkidle");
     assert.equal(await guest.getByRole("button", { name: /^Tambah/ }).count(), 0);
 
+    // Phone width: bottom nav reaches every page (Lainnya holds the rest).
+    const phone = await (await browser.newContext({ viewport: { width: 375, height: 760 } })).newPage();
+    await phone.goto(BASE + "/");
+    await phone.waitForLoadState("networkidle");
+    const bottom = phone.getByRole("navigation", { name: "Menu utama" }).last();
+    for (const name of ["Hari ini", "Daftar", "Tren", "HM"]) assert.ok(await bottom.getByRole("link", { name, exact: true }).isVisible(), `${name} visible`);
+    await bottom.getByRole("button", { name: /^Lainnya/ }).click();
+    for (const name of ["Master", "Panduan"]) await phone.getByRole("link", { name, exact: true }).last().waitFor();
+    assert.ok(await phone.getByRole("link", { name: /Masuk admin/ }).isVisible(), "phone admin link visible");
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
+
     // Admin: sign in (first account on a fresh DB), save one HM reading.
     const admin = await (await browser.newContext()).newPage();
     const posts = [];
@@ -62,7 +73,11 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await admin.getByRole("button", { name: "Pilih unit" }).click();
     await admin.getByPlaceholder("Pilih unit").fill("CP010-0004");
     await admin.getByRole("button", { name: /^CP010-0004/ }).first().click();
-    await admin.getByPlaceholder("Boleh kosong, isi nanti").fill("17000");
+    // HM is prefilled from the unit's last reading (editable).
+    const hmBox = admin.getByLabel("Angka HM unit");
+    await admin.locator("#hm-note").getByText(/HM terakhir|belum punya angka HM/).waitFor();
+    if (/HM terakhir/.test(await admin.locator("#hm-note").innerText())) assert.notEqual(await hmBox.inputValue(), "", "HM prefilled");
+    await hmBox.fill("17000");
     await admin.getByRole("button", { name: "Simpan", exact: true }).click();
     await admin.getByText(/Tersimpan\.|sudah dicatat/).first().waitFor({ timeout: 15000 });
     const save = posts.find((r) => fnName(r.url()).startsWith("saveInput"));

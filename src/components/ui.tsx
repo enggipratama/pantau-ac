@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import type { StatusName } from "@/lib/engine";
+import { STATUS_ICON } from "@/lib/status-style";
 import { DialogPanel, DialogRoot } from "@/components/ui/dialog";
 import { PopoverPanel, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 
@@ -13,12 +14,14 @@ export const btnSecondary =
 export const btnDanger =
   "inline-flex min-h-11 items-center justify-center rounded-md border border-danger bg-danger-bg px-4 text-sm font-medium text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:opacity-60";
 
+/** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
 const STATUS_CLASS: Record<StatusName, string> = {
   AMAN: "bg-ok-bg text-ok",
-  "PREPARE PART": "bg-prepare-bg text-prepare",
-  "URGENT PREPARE": "bg-amber-bg text-amber",
-  OVERDUE: "bg-danger-bg text-danger",
+  "PREPARE PART": "bg-s-prepare-bg text-s-prepare-ink",
+  "URGENT PREPARE": "bg-s-urgent text-white",
+  OVERDUE: "bg-s-overdue text-white",
 };
+
 
 export const STATUS_LABEL: Record<StatusName, string> = {
   AMAN: "Aman",
@@ -30,10 +33,16 @@ export const STATUS_LABEL: Record<StatusName, string> = {
 export function StatusBadge({ status }: { status: StatusName | null }) {
   if (!status) return <span className="inline-flex shrink-0 items-center rounded-md bg-soft px-2 py-1 text-xs font-medium text-muted">Belum dihitung</span>;
   return (
-    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${STATUS_CLASS[status]}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${STATUS_CLASS[status]}`}>
+      <StatusIcon status={status} />
       {STATUS_LABEL[status]}
     </span>
   );
+}
+
+export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: StatusName; className?: string }) {
+  const Icon = STATUS_ICON[status];
+  return <Icon className={`shrink-0 ${className}`} aria-hidden="true" strokeWidth={2.25} />;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

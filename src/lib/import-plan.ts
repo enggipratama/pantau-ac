@@ -23,6 +23,16 @@ export function hmIssues(existing: EventRec[], tanggal: string, hm: number, excl
   return null;
 }
 
+/** Latest known HM of a unit on or before `tanggal` (used to prefill the Catat form). */
+export function lastHmBefore(events: EventRec[], cn: string, tanggal: string): { hm: number; tanggal: string } | null {
+  let best: { hm: number; tanggal: string } | null = null;
+  for (const e of events) {
+    if (e.cn !== cn || e.hm == null || e.tanggal > tanggal) continue;
+    if (!best || e.tanggal > best.tanggal || (e.tanggal === best.tanggal && e.hm > best.hm)) best = { hm: e.hm, tanggal: e.tanggal };
+  }
+  return best;
+}
+
 /** Shared date rule: real calendar date, not in the future. */
 export function dateIssue(tanggal: string, today: string): string | null {
   if (!isRealIsoDate(tanggal)) return "Tanggal tidak valid.";
