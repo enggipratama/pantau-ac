@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
-import { formatAvg, formatAvgSource, formatDate, formatDayCount, formatHm } from "@/lib/format";
+import { cardNumbers, signedDays, signedHm } from "@/lib/part-display";
+import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
 import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
@@ -17,8 +18,9 @@ const MEANING: Record<StatusName, string> = {
 export function PartCard({ part, today, showUnit = true }: { part: PartRow; today: string; showUnit?: boolean }) {
   const [open, setOpen] = useState(false);
   const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
-  const ratio = part.spoHm && part.spoHm > 0 && part.aktual != null ? part.aktual / part.spoHm : null;
-  const percent = ratio == null ? null : Math.round(ratio * 100);
+  const nums = cardNumbers(part, today);
+  const percent = nums.percent;
+  const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
@@ -40,7 +42,10 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
 
       <div className="px-4 pt-3">
         <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs text-muted">
-          <span>Umur pakai {formatHm(part.aktual)} HM</span>
+          <span>
+            {nums.estimated ? "Perkiraan umur pakai" : "Umur pakai"} {formatHm(nums.used)} HM
+            {nums.estimated ? <span className="block">HM unit belum diperbarui sejak pasang</span> : null}
+          </span>
           <span className="shrink-0">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true">
@@ -50,8 +55,8 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
       </div>
 
       <dl className="mx-4 mt-3 grid grid-cols-3 overflow-hidden rounded-lg border border-line">
-        <Meter label="Sisa HM" value={formatHm(part.sisaHm)} />
-        <Meter label="Sisa hari" value={part.sisaHari == null ? "-" : formatDayCount(part.sisaHari)} />
+        <Meter label={nums.estimated ? "Sisa HM (kira-kira)" : "Sisa HM"} value={signedHm(nums.sisaHm)} danger={(nums.sisaHm ?? 0) < 0} />
+        <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
 
@@ -109,11 +114,11 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
   );
 }
 
-function Meter({ label, value }: { label: string; value: string }) {
+function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
     <div className="border-l border-line px-2 py-2 first:border-l-0">
       <dt className="text-[11px] text-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm leading-snug font-medium tabular-nums">{value}</dd>
+      <dd className={`mt-0.5 text-sm leading-snug font-medium tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
     </div>
   );
 }

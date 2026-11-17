@@ -109,15 +109,12 @@ function InputForm() {
       <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
         <h1 className="text-2xl font-semibold">Catat</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. Angka HM boleh dikosongkan dulu, lalu diisi lewat Ubah.</p>
-        <div className="mt-4">
-          <ExcelBar parts={data.parts} events={data.events} today={data.today} />
-        </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {(["GANTI KOMPONEN", "UPDATE HM"] as const).map((item) => (
             <button
               key={item}
               type="button"
-              className={`min-h-11 rounded-md border px-3 text-sm ${jenis === item ? "border-steel bg-steel text-steel-ink" : "border-line bg-card"}`}
+              className={`min-h-11 rounded-md border px-3 text-sm ${jenis === item ? "border-steel bg-steel text-steel-ink" : "border-field bg-card"}`}
               onClick={() => setJenis(item)}
             >
               {item === "GANTI KOMPONEN" ? "Ganti komponen" : "Catat angka HM"}
@@ -146,7 +143,7 @@ function InputForm() {
             <div>
               <Field label="Angka HM unit">
                 <input
-                  className={`${fieldClass} font-mono tabular-nums ${hmProblem ? "border-danger" : ""}`}
+                  className={`${hmProblem ? fieldClass.replace("border-field", "border-danger") : fieldClass} font-mono tabular-nums`}
                   inputMode="numeric"
                   placeholder={cn ? "Belum ada HM, isi bila ada" : "Angka di hour meter"}
                   aria-invalid={hmProblem ? true : undefined}
@@ -206,6 +203,10 @@ function InputForm() {
           <p className="text-xs text-pretty text-muted">
             Angka HM boleh dikosongkan saat ganti komponen, lalu diisi lewat tombol Ubah. Catatan angka HM tetap wajib ada angkanya.
           </p>
+          <div className="border-t border-line pt-4">
+            <h2 className="mb-2 text-sm font-semibold">Excel</h2>
+            <ExcelBar parts={data.parts} events={data.events} today={data.today} secondary />
+          </div>
         </div>
       </section>
       <section className="rounded-xl border border-line bg-card">

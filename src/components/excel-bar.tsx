@@ -12,12 +12,15 @@ export function ExcelBar({
   today,
   all,
   quiet = false,
+  secondary = false,
 }: {
   parts: PartRow[];
   events: EventRec[];
   today: string;
   all?: { parts: PartRow[]; events: EventRec[] };
   quiet?: boolean;
+  /** All buttons secondary (used on Catat, where Simpan is the main action). */
+  secondary?: boolean;
 }) {
   const router = useRouter();
   // Import is admin-only (the server refuses guests too); download is for everyone.
@@ -61,7 +64,7 @@ export function ExcelBar({
   return (
     <div className="space-y-2">
       <div className={`flex gap-2 ${quiet ? "nav-scroll overflow-x-auto" : "flex-wrap"}`}>
-        <button type="button" className={`${btnPrimary} shrink-0`} onClick={() => void download(parts, events)}>
+        <button type="button" className={`${secondary ? btnSecondary : btnPrimary} shrink-0`} onClick={() => void download(parts, events)}>
           {all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
         {all ? (

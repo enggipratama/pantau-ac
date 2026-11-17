@@ -5,7 +5,7 @@ import { DialogPanel, DialogRoot } from "@/components/ui/dialog";
 import { PopoverPanel, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 
 export const fieldClass =
-  "min-h-11 w-full rounded-md border border-line bg-card px-3 text-sm text-ink focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
+  "min-h-11 w-full rounded-md border border-field bg-card px-3 text-sm text-ink focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
 
 export const btnPrimary =
   "inline-flex min-h-11 items-center justify-center rounded-md border border-steel bg-steel px-4 text-sm font-medium text-steel-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:opacity-60";
