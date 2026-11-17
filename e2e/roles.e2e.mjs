@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * Live role check against a running app (default http://localhost:8080):
- *   guest read OK, guest mutation rejected by the server, admin mutation OK.
+ * Multi-site role check against a running app on a THROWAWAY database
+ * (default http://localhost:8080). Everything is checked on the SERVER by
+ * calling the server functions directly, not only by looking at the UI.
  *
  *   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
  *
- * Use a throwaway database (PGLITE_DATA_DIR=/tmp/x npm run dev). On a fresh
- * database the admin account is created as the first-account owner. Needs
- * Chrome/Chromium (CHROME_PATH, default /usr/bin/google-chrome).
+ * Fresh database expected (the first account becomes super admin). Run the dev
+ * server against a local Postgres (DATABASE_URL=postgresql://…localhost…) so the
+ * login rate limit is active, or PGLite (PGLITE_DATA_DIR=/tmp/x) without it
+ * (set E2E_SKIP_RATE_LIMIT=1). Needs Chrome (CHROME_PATH, default /usr/bin/google-chrome).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,142 +18,279 @@ import { chromium } from "playwright";
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:8080";
 const EMAIL = process.env.E2E_ADMIN_EMAIL;
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD;
-const fnName = (url) => {
-  const id = decodeURIComponent(new URL(url).pathname.split("/_serverFn/")[1] ?? "");
-  try {
-    return JSON.parse(Buffer.from(id, "base64url").toString()).export ?? "";
-  } catch {
-    return "";
-  }
-};
+const NEW_PASSWORD = `${PASSWORD}-baru`;
 
-test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD" : false }, async () => {
+/** Minimal seroval encoder for plain JSON values (the server-fn wire format). */
+function enc(v, st) {
+  if (v === null) return { t: 2, s: 0 };
+  if (v === undefined) return { t: 2, s: 1 };
+  if (v === true) return { t: 2, s: 2 };
+  if (v === false) return { t: 2, s: 3 };
+  if (typeof v === "string") return { t: 1, s: v };
+  if (typeof v === "number") return { t: 0, s: v };
+  const i = st.i++;
+  if (Array.isArray(v)) return { t: 9, i, a: v.map((x) => enc(x, st)), o: 0 };
+  return { t: 10, i, p: { k: Object.keys(v), v: Object.values(v).map((x) => enc(x, st)) }, o: 0 };
+}
+const FILES = { api: "/src/lib/api.ts", session: "/src/lib/session-api.ts", settings: "/src/lib/settings-api.ts" };
+const GETS = new Set(["getSnapshot", "getSettings", "getCompare", "getAppContext", "listAudit", "getBranding", "getSignUpStatus"]);
+
+/** Call a server function from inside `page` (its cookies). Returns { status, text, ok }. */
+async function call(page, file, name, data) {
+  const id = Buffer.from(JSON.stringify({ file: `${FILES[file]}?tss-serverfn-split`, export: `${name}_createServerFn_handler` })).toString("base64url");
+  const payload = JSON.stringify({ t: enc(data === undefined ? { context: { bearerToken: undefined } } : { data, context: { bearerToken: undefined } }, { i: 0 }), f: 127, m: [] });
+  const method = GETS.has(name) ? "GET" : "POST";
+  const res = await page.evaluate(
+    async ({ url, method, payload }) => {
+      const r = await fetch(method === "GET" ? `${url}?payload=${encodeURIComponent(payload)}` : url, {
+        method,
+        body: method === "POST" ? payload : undefined,
+        headers: { "content-type": "application/json", "x-tsr-serverfn": "true", accept: "application/json" },
+      });
+      return { status: r.status, text: await r.text() };
+    },
+    { url: `/_serverFn/${id}`, method, payload },
+  );
+  return { ...res, forbidden: /"s":"Forbidden"/.test(res.text), unauthorized: /Unauthorized/.test(res.text), passwordChange: /PasswordChangeRequired/.test(res.text) };
+}
+const assertForbidden = (r, what) => assert.ok(r.status === 403 && r.forbidden && !r.unauthorized, `${what}: expected 403 Forbidden, got ${r.status} ${r.text.slice(0, 200)}`);
+const assertAllowed = (r, what) => assert.ok(r.status === 200 && !r.forbidden && !r.unauthorized && !r.passwordChange, `${what}: expected allowed, got ${r.status} ${r.text.slice(0, 200)}`);
+
+let ipSeq = 10;
+async function newPage(browser, viewport) {
+  // One client IP per person, like real users (the login limit counts per IP).
+  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { "x-forwarded-for": `10.20.0.${ipSeq++}` } });
+  return ctx.newPage();
+}
+
+async function signIn(page, email, password) {
+  await page.goto(BASE + "/login");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Kata sandi").fill(password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
+  await page.waitForLoadState("networkidle");
+}
+
+async function changePassword(page, temp) {
+  assert.equal(new URL(page.url()).pathname, "/ganti-password", "temporary password forces a change");
+  await page.getByLabel("Kata sandi sementara").fill(temp);
+  await page.getByLabel("Kata sandi baru (min. 8 karakter)").fill(NEW_PASSWORD);
+  await page.getByLabel("Ulangi kata sandi baru").fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "Simpan kata sandi baru" }).click();
+  await page.waitForURL((u) => u.pathname !== "/ganti-password", { timeout: 30000 });
+}
+
+/** Pengaturan > User & akses > Tambah user, returns the temporary password. */
+async function createUser(admin, { name, email, access, grants = {} }) {
+  await admin.goto(BASE + "/pengaturan?tab=user");
+  await admin.waitForLoadState("networkidle");
+  await admin.getByRole("button", { name: "Tambah user" }).click();
+  const modal = admin.getByRole("dialog", { name: "Tambah user" });
+  await modal.getByLabel("Nama").fill(name);
+  await modal.getByLabel("Email").fill(email);
+  await modal.getByRole("radio", { name: access }).click();
+  for (const [site, role] of Object.entries(grants)) {
+    await modal.getByRole("combobox", { name: `Akses ${site}` }).click();
+    await admin.getByRole("option", { name: role, exact: true }).click();
+  }
+  await modal.getByRole("button", { name: "Buat user" }).click();
+  const secret = admin.getByTestId("temp-password");
+  await secret.waitFor({ timeout: 15000 });
+  const temp = (await secret.innerText()).trim();
+  await admin.getByRole("button", { name: "Selesai" }).click();
+  return temp;
+}
+
+async function createSite(admin, kode, nama) {
+  await admin.goto(BASE + "/pengaturan?tab=site");
+  await admin.waitForLoadState("networkidle");
+  await admin.getByRole("button", { name: "Tambah site" }).click();
+  const modal = admin.getByRole("dialog", { name: "Tambah site" });
+  await modal.getByLabel("Kode (huruf kecil, angka, -)").fill(kode);
+  await modal.getByLabel("Nama site").fill(nama);
+  await modal.getByRole("button", { name: "Buat site" }).click();
+  await modal.waitFor({ state: "hidden", timeout: 15000 });
+}
+
+const HM = (site, hm) => ({ site, jenis: "UPDATE HM", cn: "CP010-0004", tanggal: "2026-11-01", hm, lines: [] });
+
+test("multi-site roles, enforced on the server", { skip: !EMAIL || !PASSWORD ? "set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD" : false }, async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    // Guest: read pages open without login, no write controls.
-    const guest = await (await browser.newContext()).newPage();
-    for (const path of ["/", "/monitoring", "/hm", "/tren", "/panduan", "/unit/DT030-0191"]) {
-      await guest.goto(BASE + path);
-      await guest.waitForLoadState("networkidle");
-      assert.equal(new URL(guest.url()).pathname, path, `guest stays on ${path}`);
-    }
-    assert.equal(await guest.locator("header nav").getByRole("link", { name: "Masuk sebagai admin" }).count(), 1);
-    assert.equal(await guest.locator("header nav").getByRole("link", { name: "Catat", exact: true }).count(), 0);
-    await guest.goto(BASE + "/input");
-    await guest.waitForLoadState("networkidle");
-    assert.equal(await guest.getByRole("button", { name: "Simpan" }).count(), 0);
-    await guest.goto(BASE + "/master");
-    await guest.waitForLoadState("networkidle");
-    assert.equal(await guest.getByRole("button", { name: /^Tambah/ }).count(), 0);
+    const guest = await newPage(browser);
 
-    // Phone width: bottom bar with four pages + Lainnya; sign-in stays in the header; no hamburger.
-    const phone = await (await browser.newContext({ viewport: { width: 375, height: 760 } })).newPage();
-    await phone.goto(BASE + "/");
-    await phone.waitForLoadState("networkidle");
-    const bar = phone.locator("nav[aria-label='Menu utama']").last();
-    for (const name of ["Hari ini", "Daftar", "Tren", "HM"]) {
-      assert.ok(await bar.getByRole("link", { name, exact: true }).isVisible(), `${name} in bottom bar`);
-    }
-    assert.equal(await bar.getByRole("link", { name: "Catat", exact: true }).count(), 0, "guest bar has no Catat");
-    assert.equal(await phone.getByRole("button", { name: /Buka menu/ }).count(), 0, "no hamburger");
-    assert.ok(await phone.locator("header").getByRole("link", { name: /Masuk admin/ }).isVisible(), "Masuk admin in header");
-    await bar.getByRole("button", { name: /^Lainnya/ }).click();
-    for (const name of ["Master", "Panduan"]) {
-      assert.ok(await phone.getByRole("dialog").getByRole("link", { name, exact: true }).isVisible(), `${name} under Lainnya`);
-    }
-    await phone.keyboard.press("Escape");
-    await phone.getByRole("dialog").waitFor({ state: "hidden" });
-    for (const path of ["/", "/monitoring", "/hm", "/tren", "/master", "/panduan", "/unit/DT030-0191"]) {
-      await phone.goto(BASE + path);
-      await phone.waitForLoadState("networkidle");
-      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `no sideways scroll on ${path}`);
-    }
-    // "Semua indikator" opens a dialog instead of stretching the card.
-    await phone.goto(BASE + "/monitoring");
-    await phone.waitForLoadState("networkidle");
-    await phone.getByRole("button", { name: "Semua indikator" }).first().click();
-    assert.equal(await phone.getByRole("dialog").count(), 1, "indicator dialog open");
-    // The bottom sheet sits above the bottom bar, not under it.
-    const sheetOnTop = await phone.evaluate(() => {
-      const el = document.elementFromPoint(innerWidth / 2, innerHeight - 8);
-      return Boolean(el?.closest("[role=dialog]"));
+    await t.test("signed out: every page goes to /login; data calls are 401", async () => {
+      for (const path of ["/", "/monitoring", "/hm", "/tren", "/master", "/panduan", "/input", "/pengaturan", "/semua-site", "/unit/DT030-0191"]) {
+        await guest.goto(BASE + path);
+        await guest.waitForLoadState("networkidle");
+        assert.equal(new URL(guest.url()).pathname, "/login", `${path} -> /login`);
+      }
+      const r = await call(guest, "api", "getSnapshot", { site: "maco" });
+      assert.ok(r.unauthorized, `getSnapshot signed out: ${r.text.slice(0, 120)}`);
+      assert.equal((await guest.request.get(BASE + "/api/health")).status(), 200);
     });
-    assert.ok(sheetOnTop, "sheet covers the bottom bar");
-    await phone.keyboard.press("Escape");
-    assert.equal(await phone.getByRole("link", { name: /Ubah catatan|Isi angka HM/ }).count(), 0, "guest sees no edit links");
 
-    // Admin: sign in (first account on a fresh DB), save one HM reading.
-    const admin = await (await browser.newContext()).newPage();
-    const posts = [];
-    admin.on("request", (r) => r.url().includes("/_serverFn/") && r.method() === "POST" && posts.push(r));
-    await admin.goto(BASE + "/login");
-    await admin.waitForLoadState("networkidle");
-    const first = (await admin.getByLabel("Nama").count()) > 0;
-    if (first) await admin.getByLabel("Nama").fill("Admin");
-    await admin.getByLabel("Email").fill(EMAIL);
-    await admin.getByLabel("Kata sandi").fill(PASSWORD);
-    await admin.getByRole("button", { name: first ? "Buat akun" : "Masuk", exact: true }).click();
-    await admin.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
-    await admin.goto(BASE + "/input");
-    await admin.waitForLoadState("networkidle");
-    await admin.getByRole("radio", { name: "Catat angka HM" }).click();
-    await admin.getByRole("combobox", { name: /CN unit/ }).click();
-    await admin.getByPlaceholder("Pilih unit").fill("CP010-0004");
-    await admin.getByRole("option", { name: /^CP010-0004/ }).first().click();
-    // HM is prefilled from the unit's last reading (editable).
-    const hmBox = admin.getByLabel("Angka HM unit");
-    await admin.locator("#hm-note").getByText(/HM terakhir|belum punya angka HM/).waitFor();
-    if (/HM terakhir/.test(await admin.locator("#hm-note").innerText())) assert.notEqual(await hmBox.inputValue(), "", "HM prefilled");
-    await hmBox.fill("17000");
-    await admin.getByRole("button", { name: "Simpan", exact: true }).click();
-    await admin.getByText(/Tersimpan\.|sudah dicatat/).first().waitFor({ timeout: 15000 });
-    // Success toast (Sonner) inside the polite live region.
-    if (/Tersimpan\./.test(await admin.getByText(/Tersimpan\.|sudah dicatat/).first().innerText())) {
-      assert.ok(await admin.locator("section[aria-live] [data-sonner-toast]").filter({ hasText: "Tersimpan." }).count() >= 1, "success toast");
-    }
-    const save = posts.find((r) => fnName(r.url()).startsWith("saveInput"));
-    assert.ok(save, "admin saveInput request seen");
-    // Admin phone bar: Catat is a primary item; Tren moves under Lainnya; Keluar in header.
-    await admin.setViewportSize({ width: 375, height: 760 });
-    await admin.goto(BASE + "/");
-    await admin.waitForLoadState("networkidle");
-    const adminBar = admin.locator("nav[aria-label='Menu utama']").last();
-    for (const name of ["Hari ini", "Catat", "Daftar", "HM"]) {
-      assert.ok(await adminBar.getByRole("link", { name, exact: true }).isVisible(), `${name} in admin bar`);
-    }
-    assert.ok(await admin.locator("header").getByRole("button", { name: "Keluar" }).isVisible(), "Keluar in header");
-    await adminBar.getByRole("button", { name: /^Lainnya/ }).click();
-    for (const name of ["Tren", "Master", "Panduan"]) {
-      assert.ok(await admin.getByRole("dialog").getByRole("link", { name, exact: true }).isVisible(), `${name} under admin Lainnya`);
-    }
-    await admin.keyboard.press("Escape");
+    // First account on a fresh database = super admin.
+    const sa = await newPage(browser);
+    await t.test("first account becomes super admin; sign-up then closes", async () => {
+      await sa.goto(BASE + "/login");
+      await sa.waitForLoadState("networkidle");
+      assert.equal(await sa.getByLabel("Nama").count(), 1, "fresh database shows the first-account form");
+      await sa.getByLabel("Nama").fill("Super Admin");
+      await sa.getByLabel("Email").fill(EMAIL);
+      await sa.getByLabel("Kata sandi").fill(PASSWORD);
+      await sa.getByRole("button", { name: "Buat akun", exact: true }).click();
+      await sa.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
+      assertAllowed(await call(sa, "settings", "getSettings"), "super admin getSettings");
+      const res = await guest.request.post(BASE + "/api/auth/sign-up/email", { data: { name: "X", email: "intruder@example.test", password: "abcdefgh123" }, headers: { origin: BASE } });
+      assert.ok(res.status() >= 400, `sign-up after the first account must fail, got ${res.status()}`);
+      await guest.goto(BASE + "/login");
+      await guest.waitForLoadState("networkidle");
+      assert.equal(await guest.getByLabel("Nama").count(), 0, "no sign-up form any more");
+    });
 
-    // Catatan row opens the Ubah sheet; Hapus sits at its bottom behind a confirm.
-    await admin.goto(BASE + "/input");
-    await admin.waitForLoadState("networkidle");
-    await admin.getByRole("button", { name: /^Ubah catatan CP010-0004/ }).first().waitFor();
-    assert.equal(await admin.locator("ul li").getByRole("button", { name: "Hapus", exact: true }).count(), 0, "no Hapus in list rows");
-    await admin.locator("li", { hasText: "CP010-0004" }).first().locator("p").first().click();
-    const sheet = admin.getByRole("dialog", { name: "Ubah CP010-0004" });
-    await sheet.waitFor();
-    await sheet.getByRole("button", { name: "Hapus catatan ini" }).click();
-    const confirmBox = admin.getByRole("alertdialog", { name: /^Hapus catatan CP010-0004 tanggal / });
-    await confirmBox.waitFor();
-    await confirmBox.getByRole("button", { name: "Batal" }).click();
-    await confirmBox.waitFor({ state: "hidden" });
-    assert.ok(await sheet.isVisible(), "Ubah sheet stays open after Batal");
-    await admin.keyboard.press("Escape");
+    await createSite(sa, "uji-b", "Uji B");
+    const temps = {
+      adminA: await createUser(sa, { name: "Admin A", email: "admin-a@example.test", access: "Per site", grants: { "SIS Maco": "Admin site" } }),
+      viewerA: await createUser(sa, { name: "Viewer A", email: "viewer-a@example.test", access: "Per site", grants: { "SIS Maco": "Lihat saja" } }),
+      all: await createUser(sa, { name: "Lihat Semua", email: "all@example.test", access: "Semua site (lihat saja)" }),
+      adminB: await createUser(sa, { name: "Admin B", email: "admin-b@example.test", access: "Per site", grants: { "Uji B": "Admin site" } }),
+    };
 
-    // Guest replays the exact admin request: the server must refuse it.
-    const replay = await guest.evaluate(
-      async ({ url, body, type }) => {
-        const res = await fetch(url, { method: "POST", body, headers: { "content-type": type, "x-tsr-serverfn": "true", accept: "application/json" } });
-        return res.text();
-      },
-      { url: new URL(save.url()).pathname, body: save.postData(), type: save.headers()["content-type"] },
-    );
-    assert.match(replay, /Unauthorized/);
-    assert.doesNotMatch(replay, /"ok"/);
+    const adminA = await newPage(browser);
+    const viewerA = await newPage(browser);
+    const all = await newPage(browser);
+    const adminB = await newPage(browser);
+    await t.test("temporary password: data is blocked until it is changed", async () => {
+      await signIn(adminA, "admin-a@example.test", temps.adminA);
+      const blocked = await call(adminA, "api", "getSnapshot", { site: "maco" });
+      assert.ok(blocked.passwordChange, `before the change: ${blocked.text.slice(0, 120)}`);
+      await changePassword(adminA, temps.adminA);
+      assertAllowed(await call(adminA, "api", "getSnapshot", { site: "maco" }), "after the change");
+      for (const [page, email, key] of [[viewerA, "viewer-a@example.test", "viewerA"], [all, "all@example.test", "all"], [adminB, "admin-b@example.test", "adminB"]]) {
+        await signIn(page, email, temps[key]);
+        await changePassword(page, temps[key]);
+      }
+    });
+
+    await t.test("admin site: writes its own site only (cross-site 403)", async () => {
+      assertAllowed(await call(adminA, "api", "saveInput", HM("maco", 17001)), "admin A writes SIS Maco");
+      assertForbidden(await call(adminA, "api", "getSnapshot", { site: "uji-b" }), "admin A reads Uji B");
+      assertForbidden(await call(adminA, "api", "saveInput", HM("uji-b", 1)), "admin A writes Uji B");
+      assertForbidden(await call(adminA, "api", "importEvents", { site: "uji-b", rows: [{ jenis: "UPDATE HM", cn: "CP010-0004", tanggal: "2026-11-01", hm: 1, komponen: null, problem: null }] }), "admin A imports into Uji B");
+      assertForbidden(await call(adminB, "api", "saveInput", HM("maco", 1)), "admin B writes SIS Maco");
+      assertForbidden(await call(adminA, "settings", "getSettings"), "admin site opens Pengaturan");
+      assertForbidden(await call(adminA, "session", "getCompare"), "admin site opens Semua site");
+      assertForbidden(await call(adminA, "api", "getSnapshot", { site: "tidak-ada" }), "unknown site");
+      // Event id 1 belongs to SIS Maco (seed): through Uji B it does not exist.
+      const del = await call(adminB, "api", "deleteEvent", { site: "uji-b", id: 1 });
+      assert.match(del.text, /Baris tidak ditemukan/, "admin B cannot delete a SIS Maco event via Uji B");
+    });
+
+    await t.test("viewer: reads its site, every mutation 403", async () => {
+      assertAllowed(await call(viewerA, "api", "getSnapshot", { site: "maco" }), "viewer reads SIS Maco");
+      assertForbidden(await call(viewerA, "api", "getSnapshot", { site: "uji-b" }), "viewer reads Uji B");
+      assertForbidden(await call(viewerA, "api", "saveInput", HM("maco", 17002)), "viewer saveInput");
+      assertForbidden(await call(viewerA, "api", "deleteEvent", { site: "maco", id: 1 }), "viewer deleteEvent");
+      assertForbidden(await call(viewerA, "api", "saveProblem", { site: "maco", id: null, nama: "X" }), "viewer saveProblem");
+      await viewerA.goto(BASE + "/");
+      await viewerA.waitForLoadState("networkidle");
+      assert.equal(await viewerA.locator("header nav").getByRole("link", { name: "Catat", exact: true }).count(), 0, "viewer has no Catat");
+    });
+
+    await t.test("viewer_all: reads every site (also a new one), never writes, no Pengaturan", async () => {
+      assertAllowed(await call(all, "api", "getSnapshot", { site: "maco" }), "viewer_all reads SIS Maco");
+      assertAllowed(await call(all, "api", "getSnapshot", { site: "uji-b" }), "viewer_all reads Uji B");
+      for (const site of ["maco", "uji-b"]) {
+        assertForbidden(await call(all, "api", "saveInput", HM(site, 17003)), `viewer_all saveInput ${site}`);
+        assertForbidden(await call(all, "api", "deleteEvent", { site, id: 1 }), `viewer_all deleteEvent ${site}`);
+        assertForbidden(await call(all, "api", "importEvents", { site, rows: [{ jenis: "UPDATE HM", cn: "CP010-0004", tanggal: "2026-11-01", hm: 1, komponen: null, problem: null }] }), `viewer_all import ${site}`);
+        assertForbidden(await call(all, "api", "deleteUnit", { site, cn: "CP010-0004" }), `viewer_all deleteUnit ${site}`);
+      }
+      assertForbidden(await call(all, "settings", "getSettings"), "viewer_all Pengaturan");
+      assertForbidden(await call(all, "settings", "saveBranding", { name: "X", shortName: "X", accent: "", footer: "" }), "viewer_all saveBranding");
+      const cmp = await call(all, "session", "getCompare");
+      assertAllowed(cmp, "viewer_all Semua site");
+      assert.match(cmp.text, /SIS Maco/);
+      assert.match(cmp.text, /Uji B/);
+      await createSite(sa, "uji-c", "Uji C");
+      assertAllowed(await call(all, "api", "getSnapshot", { site: "uji-c" }), "a new site is visible to viewer_all at once");
+      assertForbidden(await call(adminA, "api", "getSnapshot", { site: "uji-c" }), "but not to admin A");
+      await all.goto(BASE + "/pengaturan");
+      await all.waitForLoadState("networkidle");
+      assert.ok(await all.getByText(/403|tidak punya akses|Khusus super admin/i).first().isVisible(), "Pengaturan shows the 403 page");
+      await all.goto(BASE + "/semua-site");
+      await all.waitForLoadState("networkidle");
+      assert.ok(await all.getByText("Uji C").first().isVisible(), "Semua site lists the new site");
+    });
+
+    await t.test("revoking access takes effect immediately", async () => {
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /viewer-a@example\.test/ }).first().click();
+      const modal = sa.getByRole("dialog", { name: "Ubah viewer-a@example.test" });
+      await modal.getByRole("combobox", { name: "Akses SIS Maco" }).click();
+      await sa.getByRole("option", { name: "Tidak ada akses", exact: true }).click();
+      await modal.getByRole("button", { name: "Simpan", exact: true }).click();
+      await sa.getByRole("alertdialog").getByRole("button", { name: "Simpan", exact: true }).click();
+      await sa.getByText("Akses tersimpan.", { exact: false }).first().waitFor({ timeout: 15000 });
+      assertForbidden(await call(viewerA, "api", "getSnapshot", { site: "maco" }), "viewer after revoke");
+    });
+
+    await t.test("last super admin cannot be demoted", async () => {
+      const myId = await sa.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.id);
+      assert.ok(myId, "own id");
+      const r = await call(sa, "settings", "updateUser", { id: myId, name: "Super Admin", globalRole: null, aktif: true, grants: [{ site: "maco", role: "admin" }] });
+      assert.match(r.text, /minimal satu super admin/);
+      assertAllowed(await call(sa, "settings", "getSettings"), "still super admin");
+    });
+
+    await t.test("temporary reset revokes sessions and forces a new password; Paksa logout = 401", async () => {
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /admin-b@example\.test/ }).first().click();
+      const modal = sa.getByRole("dialog", { name: "Ubah admin-b@example.test" });
+      await modal.getByRole("button", { name: "Reset kata sandi (sementara)" }).click();
+      await sa.getByRole("alertdialog").getByRole("button", { name: "Reset", exact: true }).click();
+      const secret = sa.getByTestId("temp-password");
+      await secret.waitFor({ timeout: 15000 });
+      const temp = (await secret.innerText()).trim();
+      await sa.getByRole("button", { name: "Selesai" }).click();
+      assert.ok((await call(adminB, "api", "getSnapshot", { site: "uji-b" })).unauthorized, "old session is gone");
+      await signIn(adminB, "admin-b@example.test", temp);
+      await changePassword(adminB, temp);
+      assertAllowed(await call(adminB, "api", "getSnapshot", { site: "uji-b" }), "admin B back in");
+
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /all@example\.test/ }).first().click();
+      await sa.getByRole("dialog", { name: "Ubah all@example.test" }).getByRole("button", { name: "Paksa logout" }).click();
+      await sa.getByRole("alertdialog").getByRole("button", { name: "Paksa logout", exact: true }).click();
+      await sa.getByRole("alertdialog").waitFor({ state: "hidden" });
+      assert.ok((await call(all, "api", "getSnapshot", { site: "maco" })).unauthorized, "viewer_all signed out everywhere");
+    });
+
+    await t.test("audit log records the changes", async () => {
+      const r = await call(sa, "settings", "listAudit", {});
+      for (const aksi of ["tambah", "catat", "ubah_akses", "reset_sandi", "paksa_logout", "ganti_sandi"]) assert.match(r.text, new RegExp(aksi), aksi);
+    });
+
+    await t.test("login rate limit: 6th wrong password in a minute is 429", { skip: process.env.E2E_SKIP_RATE_LIMIT ? "PGLite run" : false }, async () => {
+      const page = await newPage(browser);
+      await page.goto(BASE + "/login");
+      const codes = await page.evaluate(async () => {
+        const out = [];
+        for (let i = 0; i < 6; i += 1) {
+          const r = await fetch("/api/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "admin-a@example.test", password: "salah-salah-salah" }) });
+          out.push(r.status);
+        }
+        return out;
+      });
+      assert.deepEqual(codes.slice(0, 5).every((c) => c === 401), true, String(codes));
+      assert.equal(codes[5], 429, String(codes));
+    });
   } finally {
     await browser.close();
   }

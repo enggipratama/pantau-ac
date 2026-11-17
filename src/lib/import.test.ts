@@ -126,7 +126,7 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
   const count = async () => Number((await pg.query<{ n: number }>("select count(*)::int as n from events")).rows[0].n);
 
   before(async () => {
-    dir = mkdtempSync(join(tmpdir(), "pantau-ac-test-"));
+    dir = mkdtempSync(join(tmpdir(), "pac-import-test-"));
     pg = new PGlite(dir, { parsers: { 1082: (v: string) => v, 20: Number } });
     await pg.waitReady;
     const migDir = new URL("../../migrations/", import.meta.url);

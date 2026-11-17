@@ -26,7 +26,12 @@ function round1(value: number | null): number | "" {
   return Math.round(value * 10) / 10;
 }
 
-export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string, siteKode = "") {
+/** File-name part from the configured web name, e.g. "Monitor AC Tambang" -> "monitor-ac-tambang". */
+export function fileSlug(name: string): string {
+  return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "data";
+}
+
+export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string, siteKode = "", brandName = "") {
   const XLSX = await loadXlsx();
   const monitoring = parts.map((part, index) => ({
     NO: index + 1,
@@ -79,7 +84,7 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     });
   }
   XLSX.utils.book_append_sheet(book, inputSheet, "INPUT");
-  XLSX.writeFile(book, `pantau-ac-${siteKode ? `${siteKode}-` : ""}${today}.xlsx`);
+  XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${today}.xlsx`);
 }
 
 function norm(value: unknown): string {

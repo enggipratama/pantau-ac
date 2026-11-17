@@ -2,7 +2,7 @@ import { createMiddleware } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 /**
- * Pantau AC access model (multi-site):
+ * Access model (multi-site):
  *
  * - Every page and every server function needs a signed-in, ACTIVE account
  *   (`signedIn`: 401 "Unauthorized" when signed out). Only /login, the

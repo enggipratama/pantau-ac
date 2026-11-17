@@ -91,7 +91,7 @@ test("only a divergence warns the smoke verdict", () => {
 });
 
 test("the build side resolves this app's app-env (sign-in on)", () => {
-  // Pantau AC removed the template's VITE_AUTH_ENABLED=false, so auth is on.
+  // This app removed the template's VITE_AUTH_ENABLED=false, so auth is on.
   assert.equal(buildAuthEnabled(projectRoot(), {}), true);
   assert.equal(buildAuthEnabled(projectRoot(), { VITE_AUTH_ENABLED: "false" }), false);
   assert.equal(buildAuthEnabled(projectRoot(), { VITE_AUTH_ENABLED: "true" }), true);

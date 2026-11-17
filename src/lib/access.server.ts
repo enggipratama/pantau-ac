@@ -10,6 +10,7 @@
  * `scripts/check-site-scope.mjs` fails the build-time tests when one is missing.
  * The site id used by queries ALWAYS comes from the result, never from input.
  */
+import { setResponseStatus } from "@tanstack/react-start/server";
 import { getSql, type Sql } from "@/lib/db";
 import {
   canCompare,
@@ -31,6 +32,16 @@ export class ForbiddenError extends Error {
     super(reason === "password_change" ? "PasswordChangeRequired" : "Forbidden");
     this.name = "ForbiddenError";
   }
+}
+
+/** Build the 403 and mark the HTTP response 403 too (server-fn errors are otherwise sent as 200). */
+function forbid(reason?: "forbidden" | "password_change" | "inactive"): ForbiddenError {
+  try {
+    setResponseStatus(403);
+  } catch {
+    // Outside a request (unit tests): the error alone is enough.
+  }
+  return new ForbiddenError(reason);
 }
 
 type UserRow = {
@@ -73,8 +84,8 @@ export async function allSites(sql: Sql): Promise<SiteRow[]> {
 export async function requireViewer(userId: string, opts: { allowPasswordChange?: boolean } = {}): Promise<Viewer> {
   const sql = await getSql();
   const viewer = await loadViewer(sql, userId);
-  if (!viewer || !viewer.aktif) throw new ForbiddenError("inactive");
-  if (viewer.mustChangePassword && !opts.allowPasswordChange) throw new ForbiddenError("password_change");
+  if (!viewer || !viewer.aktif) throw forbid("inactive");
+  if (viewer.mustChangePassword && !opts.allowPasswordChange) throw forbid("password_change");
   return viewer;
 }
 
@@ -86,27 +97,27 @@ export type SiteAccess = { viewer: Viewer; site: SiteRow; role: EffectiveRole };
  */
 export async function requireSite(userId: string, kode: unknown, need: "read" | "write"): Promise<SiteAccess> {
   const viewer = await requireViewer(userId);
-  if (typeof kode !== "string" || !kode) throw new ForbiddenError();
+  if (typeof kode !== "string" || !kode) throw forbid();
   const sql = await getSql();
   const rows = await sql<{ id: number; kode: string; nama: string; lokasi: string; aktif: boolean }>`
     select id, kode, nama, lokasi, aktif from sites where kode = ${kode}`;
   const r = rows[0];
-  if (!r) throw new ForbiddenError();
+  if (!r) throw forbid();
   const site: SiteRow = { id: Number(r.id), kode: r.kode, nama: r.nama, lokasi: r.lokasi, aktif: Boolean(r.aktif) };
   const role = effectiveRole(viewer, site, await grantsOf(sql, userId));
-  if (!canRead(role) || (need === "write" && !canWrite(role)) || role === null) throw new ForbiddenError();
+  if (!canRead(role) || (need === "write" && !canWrite(role)) || role === null) throw forbid();
   return { viewer, site, role };
 }
 
 export async function requireSuperAdmin(userId: string): Promise<Viewer> {
   const viewer = await requireViewer(userId);
-  if (viewer.globalRole !== "superadmin") throw new ForbiddenError();
+  if (viewer.globalRole !== "superadmin") throw forbid();
   return viewer;
 }
 
 export async function requireCompare(userId: string): Promise<Viewer> {
   const viewer = await requireViewer(userId);
-  if (!canCompare(viewer)) throw new ForbiddenError();
+  if (!canCompare(viewer)) throw forbid();
   return viewer;
 }
 

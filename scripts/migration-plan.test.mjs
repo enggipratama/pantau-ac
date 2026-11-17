@@ -57,7 +57,7 @@ test("non-.sql entries are dropped (readdir also yields the auth/ directory)", (
 });
 
 test("the auth schema ships outside the globbed directory", () => {
-  // The template ships no app migrations; Pantau AC has its own (0001_auth is
+  // The template ships no app migrations; this app has its own (0001_auth is
   // the copied-up auth schema, 0002+ the app). The check that matters stays:
   // nothing from migrations/auth/ is globbed directly.
   const migrationsDir = join(projectRoot(), "migrations");

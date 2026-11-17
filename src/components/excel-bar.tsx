@@ -9,6 +9,7 @@ import { showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
 import { importEvents } from "@/lib/api";
 import { downloadWorkbook, parseImport } from "@/lib/excel";
+import { useBranding } from "@/lib/brand-hooks";
 import type { EventRec, PartRow } from "@/lib/engine";
 
 type ImportOutcome =
@@ -35,6 +36,7 @@ export function ExcelBar({
   const isAdmin = useIsAdmin();
   const site = useSiteKode();
   const siteName = useSiteName();
+  const brand = useBranding();
   const [pending, setPending] = useState<{ name: string; rows: ImportRow[] } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function ExcelBar({
   async function download(rows: PartRow[], list: EventRec[]) {
     setMessage(null);
     try {
-      await downloadWorkbook(rows, list, today, site);
+      await downloadWorkbook(rows, list, today, site, brand.name);
     } catch {
       setMessage("Excel tidak bisa dibuat. Coba lagi.");
     }

@@ -25,7 +25,7 @@ async function guardSignUp(request: Request): Promise<Response | null> {
 
 /**
  * Outside Grok App Builder (e.g. a plain Vercel deploy) there is no per-app
- * `GROK_AUTH_*` broker client, so Pantau AC signs in with email + password only.
+ * `GROK_AUTH_*` broker client, so this app signs in with email + password only.
  * Refuse the broker OAuth routes there instead of letting them fall back to the
  * template's preview client.
  */

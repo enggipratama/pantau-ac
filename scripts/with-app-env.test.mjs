@@ -59,7 +59,7 @@ test("an explicit process-env override wins over the file", () => {
   assert.equal(merged.PATH, "/usr/bin");
 });
 
-// Pantau AC turned sign-in ON: the VITE_AUTH_ENABLED key was removed from
+// This app turned sign-in ON: the VITE_AUTH_ENABLED key was removed from
 // .grok/app-env.json (the template ships it as "false"), so nothing is injected.
 test("this app ships auth on (no VITE_AUTH_ENABLED override)", () => {
   assert.deepEqual(readAppEnv(projectRoot()), {});
