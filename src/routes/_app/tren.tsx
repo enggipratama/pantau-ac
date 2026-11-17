@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WrapTick } from "@/components/excel-charts";
+import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { Modal, Picker } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
-import { ChartTip, Panel } from "@/components/viz";
+import { CardGrid, ChartTip, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel } from "@/lib/engine";
 
@@ -50,6 +52,7 @@ function TrenPage() {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "id"))
     .slice(0, 8);
+  const axisOf = (width: number) => wrapAxis(width, monthBars.map((row) => row.name));
 
   const shareMap = new Map<string, number>();
   for (const event of events) {
@@ -105,21 +108,23 @@ function TrenPage() {
           ) : (
             <FitBox>
               {(width) => (
-                <div style={{ height: Math.max(180, monthBars.length * 36) }}>
+                <div style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 8, left: 4, bottom: 0 }}>
+                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
-                        width={width < 520 ? 96 : 140}
-                        tick={{ fontSize: 11, fill: "var(--color-ink)" }}
-                        tickFormatter={(value: string) => (value.length > (width < 520 ? 12 : 18) ? `${value.slice(0, width < 520 ? 11 : 17)}…` : value)}
+                        width={axisOf(width).axis}
+                        tick={<WrapTick maxChars={axisOf(width).maxChars} mono={false} />}
+                        interval={0}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                      <Bar dataKey="count" name="Ganti" fill="var(--color-steel)" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                      <Bar dataKey="count" name="Ganti" fill="var(--color-steel)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
+                        <LabelList dataKey="count" position="right" offset={4} fontSize={10} fill="var(--color-muted)" />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -133,7 +138,7 @@ function TrenPage() {
         )}
       </Panel>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <CardGrid>
         <Panel
           title="Komponen mana yang paling sering diganti?"
           note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh penggantian.` : "Belum ada data."}
@@ -173,7 +178,7 @@ function TrenPage() {
             <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} />
           )}
         </Panel>
-      </div>
+      </CardGrid>
     </div>
   );
 }
@@ -240,7 +245,7 @@ function YearChart({
         return (
           <div className={narrow ? "h-64" : "h-72"}>
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+              <ComposedChart data={data} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--color-line)" />
                 <XAxis
                   dataKey="short"
@@ -254,7 +259,16 @@ function YearChart({
                 />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="count" name={barName} fill={barColor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="count" name={barName} fill={barColor} radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
+                  <LabelList
+                    dataKey="count"
+                    position="top"
+                    offset={4}
+                    fontSize={10}
+                    fill="var(--color-muted)"
+                    formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
+                  />
+                </Bar>
                 <Line dataKey="rata" name={lineName} stroke="var(--color-ink)" strokeWidth={2} dot={false} isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>

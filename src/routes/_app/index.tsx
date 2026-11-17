@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { WrapTick } from "@/components/excel-charts";
+import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
-import { ChartTip, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
+import { CardGrid, ChartTip, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
@@ -106,7 +108,7 @@ function Dashboard() {
       </div>
 
       {counts.OVERDUE > 0 || perluDicek > 0 ? (
-        <div className="grid items-start gap-2 md:grid-cols-2">
+        <CardGrid gap="gap-2" cols="md:grid-cols-2">
           {counts.OVERDUE > 0 ? (
             <Alert
               tone="danger"
@@ -135,7 +137,7 @@ function Dashboard() {
               Angka HM atau tanggalnya tidak cocok dengan catatan lain unit itu.
             </Alert>
           ) : null}
-        </div>
+        </CardGrid>
       ) : null}
 
       <section className="rounded-xl bg-steel px-4 py-4 text-steel-ink">
@@ -178,7 +180,7 @@ function Dashboard() {
         </p>
       </section>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <CardGrid>
         <PartList
           title="Siapkan sekarang"
           empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
@@ -197,7 +199,7 @@ function Dashboard() {
           search={{ month: nextKey }}
           more={Math.max(0, next.length - 8)}
         />
-      </div>
+      </CardGrid>
 
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
@@ -238,7 +240,7 @@ function Dashboard() {
         <MiniStat label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <CardGrid>
         <RecentInputs events={events} checks={checks} />
         {perluDicek > 0 ? (
           <div id="catatan-dicek" className="min-w-0 scroll-mt-20">
@@ -247,7 +249,7 @@ function Dashboard() {
         ) : (
           <StatusGuideCompact />
         )}
-      </div>
+      </CardGrid>
 
       <StatusGuide />
 
@@ -343,7 +345,7 @@ function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <CardGrid>
         <RankCard
           title="Section mana yang paling mendesak?"
           note="Diurut dari yang lewat jadwal, lalu yang segera, lalu yang perlu disiapkan."
@@ -358,22 +360,25 @@ function Dashboard() {
           empty="Belum ada komponen terpasang."
           searchOf={(name) => ({ komponen: name, status: "aksi" as const })}
         />
-      </div>
+      </CardGrid>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <CardGrid cols="lg:grid-cols-2 xl:grid-cols-3">
         <Panel title="Unit paling sering ganti komponen" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
           <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono />
         </Panel>
         <Panel title="Alasan ganti terbanyak" note="10 kerusakan teratas dari semua catatan ganti.">
           <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." />
         </Panel>
-        <Panel title="Komponen terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
-          <RankBars rows={perKategori} name="Komponen terpasang" empty="Belum ada komponen terpasang." />
-        </Panel>
-        <Panel title="Umur pakai dibanding target SPO" note="Per komponen, dalam HM. Riwayat = umur nyata part yang sudah diganti lagi.">
-          <LifetimeBars rows={lifetime} />
-        </Panel>
-      </div>
+        <div className="min-w-0 lg:col-span-2 xl:col-span-1">
+          <Panel title="Komponen terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
+            <RankBars rows={perKategori} name="Komponen terpasang" empty="Belum ada komponen terpasang." />
+          </Panel>
+        </div>
+      </CardGrid>
+
+      <Panel title="Umur pakai dibanding target SPO" note="Per komponen, dibanding target SPO masing-masing (100%). Riwayat = umur nyata part yang sudah diganti lagi.">
+        <LifetimeBars rows={lifetime} />
+      </Panel>
     </div>
   );
 }
@@ -388,9 +393,15 @@ function usePatternId() {
   return `st${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
-/** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. */
-function statusBars(pid: string) {
-  return (Object.keys(SLICE_LABEL) as StatusName[]).map((key) => (
+/** Adds the stack total so small months/names still show a readable number next to a thin bar. */
+function withTotals<T extends StatusCounts>(rows: T[]): (T & { total: number })[] {
+  return rows.map((row) => ({ ...row, total: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE }));
+}
+
+/** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. The total sits at the end of the stack. */
+function statusBars(pid: string, totalAt: "top" | "right") {
+  const keys = Object.keys(SLICE_LABEL) as StatusName[];
+  return keys.map((key, index) => (
     <Bar
       key={key}
       dataKey={key}
@@ -400,7 +411,18 @@ function statusBars(pid: string) {
       stroke="var(--color-card)"
       strokeWidth={1}
       isAnimationActive={false}
-    />
+    >
+      {index === keys.length - 1 ? (
+        <LabelList
+          dataKey="total"
+          position={totalAt}
+          offset={4}
+          fontSize={10}
+          fill="var(--color-muted)"
+          formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
+        />
+      ) : null}
+    </Bar>
   ));
 }
 
@@ -414,7 +436,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
         return (
           <div className={narrow ? "h-64" : "h-56"}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={months} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+              <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis
                   dataKey="label"
                   interval={0}
@@ -428,7 +450,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
                 {StatusPatternDefs({ prefix: pid })}
-                {statusBars(pid)}
+                {statusBars(pid, "top")}
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -449,27 +471,30 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
   return (
     <>
     <FitBox>
-      {(width) => (
-        <div style={{ height: Math.max(180, shown.length * 36) }}>
+      {(width) => {
+        const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
+        return (
+        <div style={{ height: Math.max(180, shown.length * 22 + lines * 13 + 24) }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart layout="vertical" data={shown} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+            <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
               <YAxis
                 type="category"
                 dataKey="name"
-                width={width < 520 ? 96 : 140}
-                tick={{ fontSize: 11, fill: "var(--color-ink)" }}
-                tickFormatter={(value: string) => (value.length > (width < 520 ? 12 : 18) ? `${value.slice(0, width < 520 ? 11 : 17)}…` : value)}
+                width={axis}
+                tick={<WrapTick maxChars={maxChars} mono={false} />}
+                interval={0}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
               {StatusPatternDefs({ prefix: pid })}
-              {statusBars(pid)}
+              {statusBars(pid, "right")}
             </BarChart>
           </ResponsiveContainer>
         </div>
-      )}
+        );
+      }}
     </FitBox>
     <div className="mt-2">
       <StatusKey />

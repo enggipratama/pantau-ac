@@ -133,3 +133,11 @@ export function ChartTip({ active, payload, label }: { active?: boolean; payload
     </div>
   );
 }
+
+/**
+ * Shared grid for side-by-side cards. Always `items-start`: every card keeps the height of its own
+ * content, so a short card never stretches to match a taller neighbour.
+ */
+export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-4", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
+  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
+}

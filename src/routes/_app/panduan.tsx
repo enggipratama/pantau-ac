@@ -5,6 +5,7 @@ const headCell = thClass.replace("sticky top-0 z-20 ", "");
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/ui";
+import { CardGrid } from "@/components/viz";
 
 export const Route = createFileRoute("/_app/panduan")({
   head: () => ({ meta: [{ title: "Panduan · Pantau AC" }] }),
@@ -82,7 +83,7 @@ function Panduan() {
       </div>
 
       <Section n={1} title="Alur mencatat">
-        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <ol className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map((step, index) => (
             <li key={step.title} className="flex flex-col rounded-lg border border-line bg-bg p-3">
               <span className="font-mono text-xs text-muted">Langkah {index + 1}</span>
@@ -97,7 +98,7 @@ function Panduan() {
       </Section>
 
       <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)">
-        <div className="grid gap-3 md:grid-cols-2">
+        <CardGrid gap="gap-3" cols="md:grid-cols-2">
           <div className="rounded-lg border border-line p-3">
             <h3 className="text-sm font-semibold">Ganti komponen: setiap part yang diganti</h3>
             <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
@@ -132,7 +133,7 @@ function Panduan() {
               Contoh: update HM semua unit tiap akhir bulan, satu catatan per unit. Makin rutin, HM per hari dan tanggal rencana makin akurat.
             </p>
           </div>
-        </div>
+        </CardGrid>
       </Section>
 
       <Section n={3} title="Arti angka umur pakai dan rencana">
@@ -194,7 +195,7 @@ function Panduan() {
       </Section>
 
       <Section n={5} title="Boleh dan jangan">
-        <div className="grid gap-3 md:grid-cols-2">
+        <CardGrid gap="gap-3" cols="md:grid-cols-2">
           <ul className="space-y-2 rounded-lg bg-ok-bg/60 p-3 text-sm">
             {DO.map((item) => (
               <li key={item} className="flex gap-2">
@@ -211,7 +212,7 @@ function Panduan() {
               </li>
             ))}
           </ul>
-        </div>
+        </CardGrid>
       </Section>
 
       <Section n={6} title="Pesan cek dan cara memperbaiki">

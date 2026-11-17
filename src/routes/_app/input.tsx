@@ -121,7 +121,7 @@ function InputForm() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="min-w-0 rounded-xl border border-line bg-card p-4 sm:p-5">
         <h1 className="text-2xl font-semibold">Catat</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. HM terisi otomatis dari catatan terakhir.</p>

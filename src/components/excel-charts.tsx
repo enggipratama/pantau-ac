@@ -1,10 +1,29 @@
 import { Link } from "@tanstack/react-router";
-import { Bar, BarChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FitBox } from "@/components/fit-chart";
 import { ChartTip, Panel } from "@/components/viz";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
+import { percentOfTarget, wrapAxis, wrapLabel } from "@/lib/wrap-label";
+
+type TickProps = { x?: number; y?: number; payload?: { value: string | number } };
+
+/** Category tick that wraps long names over several lines (no ellipsis) and shows the full name on hover. */
+export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & { maxChars: number; mono: boolean }) {
+  const text = String(payload?.value ?? "");
+  const lines = wrapLabel(text, maxChars);
+  return (
+    <text x={x} y={y} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily={mono ? "var(--font-mono)" : undefined}>
+      <title>{text}</title>
+      {lines.map((line, index) => (
+        <tspan key={index} x={x} dy={index === 0 ? `${0.35 - (lines.length - 1) * 0.6}em` : "1.2em"}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
 export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; name: string; empty: string; mono?: boolean }) {
@@ -12,24 +31,26 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
   return (
     <FitBox>
       {(width) => {
-        const narrow = width < 520;
-        const cut = narrow ? 13 : 22;
+        const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
+        const height = Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
-          <div style={{ height: Math.max(180, rows.length * 30 + 16) }}>
+          <div style={{ height }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
+              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
                   type="category"
                   dataKey="name"
-                  width={narrow ? 104 : 168}
-                  tick={{ fontSize: 11, fill: "var(--color-ink)", fontFamily: mono ? "var(--font-mono)" : undefined }}
-                  tickFormatter={(value: string) => (value.length > cut ? `${value.slice(0, cut - 1)}…` : value)}
+                  width={axis}
+                  tick={<WrapTick maxChars={maxChars} mono={mono} />}
                   axisLine={false}
                   tickLine={false}
+                  interval={0}
                 />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="n" name={name} fill="var(--color-steel)" radius={[0, 3, 3, 0]} isAnimationActive={false} />
+                <Bar dataKey="n" name={name} fill="var(--color-steel)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={10} fill="var(--color-muted)" />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -39,41 +60,65 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
   );
 }
 
-/** Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)". */
+const LIFE_SERIES = [
+  { key: "riwayat", label: "Umur riwayat", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-prepare" },
+  { key: "aktual", label: "Umur terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
+] as const;
+
+/**
+ * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)", shown as % of each component's own SPO target
+ * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
+ */
 export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
   if (rows.length === 0) return <p className="text-sm text-muted">Belum ada komponen di data master.</p>;
-  const data = rows.map((row) => ({ name: row.komponen, spo: row.spo, riwayat: row.riwayat ?? 0, aktual: row.aktual ?? 0 }));
+  const shares = rows.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
+  const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
+  const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
   return (
-    <FitBox>
-      {(width) => {
-        const narrow = width < 520;
-        const cut = narrow ? 18 : 22;
-        return (
-          <div style={{ height: Math.max(260, rows.length * 44 + 40) }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }} barCategoryGap={6}>
-                <XAxis type="number" tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={narrow ? 128 : 168}
-                  tick={{ fontSize: 11, fill: "var(--color-ink)" }}
-                  tickFormatter={(value: string) => (value.length > cut ? `${value.slice(0, cut - 1)}…` : value)}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="spo" name="Target SPO" fill="var(--color-line)" stroke="var(--color-muted)" strokeWidth={0.5} isAnimationActive={false} />
-                <Bar dataKey="riwayat" name="Rata-rata umur riwayat" fill="var(--color-prepare)" isAnimationActive={false} />
-                <Bar dataKey="aktual" name="Rata-rata umur terpasang" fill="var(--color-steel)" isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        );
-      }}
-    </FitBox>
+    <div>
+      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink" aria-label="Keterangan">
+        {LIFE_SERIES.map((series) => (
+          <li key={series.key} className="flex items-center gap-1.5">
+            <span className={`inline-block h-3 w-3 rounded-sm border border-ink/40 ${series.fill}`} aria-hidden="true" />
+            {series.label}
+          </li>
+        ))}
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-0.5 bg-danger" aria-hidden="true" />
+          {scale > 100 ? `100% = target SPO (skala sampai ${scale}%)` : "100% = target SPO"}
+        </li>
+      </ul>
+      <ul className="grid gap-x-8 lg:grid-cols-2">
+        {rows.map((row) => (
+          <li key={row.komponen} className="border-b border-line py-2.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="min-w-0 text-sm font-medium break-words">{row.komponen}</span>
+              <span className="shrink-0 font-mono text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
+            </div>
+            {LIFE_SERIES.map((series) => {
+              const value = row[series.key];
+              const pct = percentOfTarget(value, row.spo);
+              return (
+                <div key={series.key} className="mt-1.5">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="text-muted">{series.label}</span>
+                    <span className={`font-mono tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
+                      {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
+                    </span>
+                  </div>
+                  <div className="relative mt-1 h-2 rounded-full bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
+                    {pct != null && pct > 0 ? (
+                      <div className={`h-full rounded-full ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
+                    ) : null}
+                    <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
+                  </div>
+                </div>
+              );
+            })}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

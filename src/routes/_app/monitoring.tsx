@@ -3,6 +3,7 @@ import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react
 import { fieldClass, Picker, StatusBadge } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
 import { PartCard } from "@/components/part-card";
+import { CardGrid } from "@/components/viz";
 import { ExcelBar } from "@/components/excel-bar";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -233,11 +234,11 @@ function MonitoringPage() {
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Tidak ada komponen untuk filter ini.</p>
         ) : (
           <div className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
+            <CardGrid gap="gap-3" cols="md:grid-cols-2">
               {shown.map((part) => (
                 <PartCard key={part.id} part={part} today={today} avgCheck={avgChecks.get(part.cn) ?? null} />
               ))}
-            </div>
+            </CardGrid>
             {shown.length < ordered.length ? (
               <button type="button" className={`${btnSecondary} w-full`} onClick={() => setLimit((value) => value + 24)}>
                 Tampilkan lagi · {shown.length} dari {ordered.length}
