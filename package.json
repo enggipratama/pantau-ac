@@ -16,7 +16,7 @@
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
     "check:auth": "node scripts/check-auth-invariant.mjs",
-    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts && npm run test:app",
+    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/auth/trusted-origin-policy.test.ts src/lib/preview-path-prefix.test.ts && npm run test:app",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:app": "node --import ./scripts/ts-alias.mjs --experimental-strip-types --test src/lib/engine.test.ts src/lib/import.test.ts src/lib/roles.test.ts src/lib/part-display.test.ts src/lib/wrap-label.test.ts src/lib/date-iso.test.ts src/lib/site-admin.test.ts src/lib/email.server.test.ts",

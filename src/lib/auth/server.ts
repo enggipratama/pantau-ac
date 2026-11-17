@@ -48,6 +48,7 @@ import {
   PREVIEW_CLIENT_ID,
   PREVIEW_CLIENT_SECRET,
 } from "./preview";
+import { vercelProductionRequestOrigin } from "./trusted-origin-policy";
 
 // Kick (and share) PGLite bootstrap as soon as the auth server module loads.
 void ensureDbReady();
@@ -117,7 +118,7 @@ const baseURL = explicitBaseURL ?? {
 
 // Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
 // Missing entries here surface as FORBIDDEN "Invalid origin".
-const trustedOrigins: string[] = explicitBaseURL
+const configuredTrustedOrigins: string[] = explicitBaseURL
   ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS]
   : [
       // Host wildcards (matched against Origin's host)
@@ -126,6 +127,15 @@ const trustedOrigins: string[] = explicitBaseURL
       ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
       ...LOCAL_DEV_ORIGINS,
     ];
+const isVercelProduction = env("VERCEL") === "1" && env("VERCEL_ENV") === "production";
+// Vercel routes project domains to the deployment. Trust only the exact HTTPS
+// origin of the request received by this production deployment; do not trust a
+// client-supplied Origin/Host header or a broad domain wildcard. This lets newly
+// attached production domains work without maintaining a second domain list.
+const trustedOrigins = async (request?: Request) => [
+  ...configuredTrustedOrigins,
+  vercelProductionRequestOrigin(request, isVercelProduction),
+];
 
 const databaseUrl = env("DATABASE_URL");
 

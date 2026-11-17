@@ -49,13 +49,14 @@ const AUTH_ERRORS: Record<string, string> = {
   INVALID_EMAIL: "Format email tidak benar.",
   SIGN_UP_CLOSED: "Email ini belum terdaftar. Minta super admin menambahkan akun Anda.",
   ACCOUNT_DISABLED: "Akun ini dinonaktifkan. Hubungi super admin.",
+  INVALID_ORIGIN: "Permintaan login ditolak oleh pemeriksaan keamanan domain. Muat ulang halaman lalu coba lagi.",
+  CROSS_SITE_NAVIGATION_LOGIN_BLOCKED: "Permintaan login ditolak oleh pemeriksaan keamanan. Muat ulang halaman lalu coba lagi.",
 };
 
 function authError(error: { code?: string; message?: string; status?: number } | null | undefined): string {
   if (!error) return "Tidak bisa masuk. Coba lagi.";
   if (error.code && AUTH_ERRORS[error.code]) return AUTH_ERRORS[error.code];
   if (error.status === 429) return "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.";
-  if (error.status === 403) return AUTH_ERRORS.SIGN_UP_CLOSED;
   return "Tidak bisa masuk. Periksa email dan kata sandi.";
 }
 
