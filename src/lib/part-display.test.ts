@@ -51,13 +51,14 @@ describe("Primary HM figure (display only)", () => {
     assert.equal(fresh.kind, "aktual");
     assert.equal(fresh.used, stale.aktual);
   });
-  it("avg check flags a stretch that is off by more than 10%", () => {
+  it("avg check flags a stretch that is off by more than 25%", () => {
     const ev = [
       { cn: "X", tanggal: "2026-01-01", hm: 1000 },
       { cn: "X", tanggal: "2026-01-11", hm: 1100 },
     ];
     assert.equal(avgCheck(ev, "X", 10)?.suspect, false);
-    assert.equal(avgCheck(ev, "X", 12)?.suspect, true);
+    assert.equal(avgCheck(ev, "X", 12)?.suspect, false); // 17% off: within 25%
+    assert.equal(avgCheck(ev, "X", 14)?.suspect, true); // 29% off
     assert.equal(avgCheck(ev.slice(0, 1), "X", 10), null);
   });
 });

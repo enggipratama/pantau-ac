@@ -230,7 +230,7 @@ function InputForm() {
             Simpan
           </Button>
           <p className="text-xs text-pretty text-muted">
-            Angka HM boleh dikosongkan saat ganti komponen, lalu diisi lewat tombol Ubah. Catatan angka HM tetap wajib ada angkanya.
+            HM terisi otomatis dari catatan terakhir; ubah bila angka di unit berbeda. Catatan angka HM wajib ada angkanya.
           </p>
           <div className="border-t border-line pt-4">
             <h2 className="mb-2 text-sm font-semibold">Excel</h2>

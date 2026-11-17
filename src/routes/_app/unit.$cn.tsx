@@ -7,7 +7,7 @@ import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { PartCard } from "@/components/part-card";
 import { Alert } from "@/components/alert";
-import { avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
+import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { daysFrom } from "@/lib/insights";
 
@@ -127,7 +127,7 @@ function UnitPage() {
             <p className="mt-2 text-xs text-pretty text-muted">
               Uji rata-rata: {formatDate(check.fromDate)} ke {formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari) hour meter naik{" "}
               <span className="font-mono">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari), perkiraan <span className="font-mono">{formatHm(check.predicted)}</span> HM.
-              Selisih {Math.round(check.diffPct * 100).toLocaleString("id-ID")}%{check.suspect ? ", lebih dari 10%." : "."}
+              Selisih {Math.round(check.diffPct * 100).toLocaleString("id-ID")}%{check.suspect ? `, lebih dari ${Math.round(AVG_CHECK_TOLERANCE * 100)}%.` : "."}
             </p>
           ) : null}
           <p className="mt-2 text-xs text-pretty text-muted">Hanya tampilan. Status dan jadwal ganti tetap dihitung seperti Excel.</p>

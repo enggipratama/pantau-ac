@@ -53,7 +53,7 @@ export function signedHm(value: number | null): string {
 /** A unit HM reading older than this many days is projected forward. */
 export const STALE_HM_DAYS = 7;
 /** Flag the HM/hari average when the last stretch of readings is off by more than this. */
-export const AVG_CHECK_TOLERANCE = 0.1;
+export const AVG_CHECK_TOLERANCE = 0.25;
 
 export type HmFigure = {
   kind: "aktual" | "estimasi";

@@ -27,7 +27,7 @@ const COLUMNS = [
   ["Rencana ganti", "Tanggal dasar + sisa HM ÷ HM per hari", "Perkiraan tanggal ganti berikutnya. HM per hari diambil dari kategori unit (atau angka khusus unit bila diisi)."],
   ["Status", "Tanggal rencana dibanding hari ini", "Aman, Siapkan part, Segera siapkan, atau Lewat jadwal. Lihat bagian 4."],
   ["Angka utama di kartu", "Catatan HM ≤ 7 hari: umur aktual. Lebih lama: umur aktual + HM per hari × hari sejak catatan", "Satu angka per kartu dengan label aktual atau est. dan tanggal catatannya. Hanya tampilan: status dan jadwal tetap seperti Excel."],
-  ["Uji HM per hari", "Kenaikan HM nyata dibanding HM per hari × jumlah hari, antara dua catatan HM berjarak ≥ 7 hari", "Selisih lebih dari 10% memunculkan label kuning Rata-rata HM/hari perlu dicek. Perbarui angka di kategori atau angka khusus unit di Master."],
+  ["Uji HM per hari", "Kenaikan HM nyata dibanding HM per hari × jumlah hari, antara dua catatan HM berjarak ≥ 7 hari", "Selisih lebih dari 25% memunculkan label kuning Rata-rata HM/hari perlu dicek. Perbarui angka di kategori atau angka khusus unit di Master."],
 ] as const;
 
 const DO = [
