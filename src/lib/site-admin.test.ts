@@ -48,6 +48,7 @@ describe("purgeSite on PGLite", () => {
   let pg: PGlite;
   let sql: Sql;
   let B = 0;
+  let chatRoomB = 0;
   const wrap = (run: (text: string, params: unknown[]) => Promise<unknown[]>): Sql => {
     const s = ((strings: TemplateStringsArray, ...values: unknown[]) => {
       let text = strings[0];
@@ -84,6 +85,10 @@ describe("purgeSite on PGLite", () => {
     await pg.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem) values (${B}, 'GANTI KOMPONEN', 'B-0001', '2026-11-03', 60, $1, $2)`, [comp, prob]);
     await pg.query(`insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ('u-b', 'Admin B', 'b@example.test', true, now(), now())`);
     await pg.query(`insert into user_sites (user_id, site_id, role) values ('u-b', ${B}, 'admin'), ('u-b', ${MACO}, 'viewer')`);
+    chatRoomB = Number((await pg.query<{ id: number }>(`insert into chat_rooms (room_type, site_id) values ('site', ${B}) returning id`)).rows[0].id);
+    await pg.query(`insert into chat_messages (room_id, sender_id, body) values (${chatRoomB}, 'u-b', 'Pesan site B')`);
+    await pg.query(`insert into chat_notifications (recipient_id, message_id, kind) select 'u-b', id, 'message' from chat_messages where room_id = ${chatRoomB}`);
+    await pg.query(`insert into chat_presence (site_id, user_id, last_seen_at) values (${B}, 'u-b', now())`);
     await pg.query(`insert into audit_log (user_id, site_id, aksi, entitas, ringkasan) values ('u-b', ${B}, 'catat', 'event', 'riwayat lama B')`);
   });
   after(async () => {
@@ -180,6 +185,9 @@ describe("purgeSite on PGLite", () => {
       assert.equal(n, 0, t);
     }
     assert.equal((await pg.query(`select 1 from sites where id = ${B}`)).rows.length, 0);
+    assert.equal((await pg.query(`select 1 from chat_rooms where id = ${chatRoomB}`)).rows.length, 0);
+    assert.equal((await pg.query(`select 1 from chat_messages where room_id = ${chatRoomB}`)).rows.length, 0);
+    assert.equal((await pg.query(`select 1 from chat_presence where site_id = ${B}`)).rows.length, 0);
     assert.deepEqual(await macoRows(), beforeMaco);
     assert.equal(JSON.stringify(await kpis()), beforeKpis);
     const k = await kpis();
