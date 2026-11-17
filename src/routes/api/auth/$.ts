@@ -23,26 +23,22 @@ async function guardSignUp(request: Request): Promise<Response | null> {
   );
 }
 
-/**
- * Outside Grok App Builder (e.g. a plain Vercel deploy) there is no per-app
- * `GROK_AUTH_*` broker client, so this app signs in with email + password only.
- * Refuse the broker OAuth routes there instead of letting them fall back to the
- * template's preview client.
- */
-const brokerConfigured = Boolean(process.env.GROK_AUTH_CLIENT_ID?.trim());
-const OAUTH_PATH = /\/api\/auth\/(sign-in\/(oauth2|social)|oauth2\/|callback\/|link-social)/;
+/** Social/OAuth sign-in is not configured; only email/password is supported. */
+const SOCIAL_AUTH_PATH = /\/api\/auth\/(sign-in\/(oauth2|social)|oauth2\/|callback\/|link-social)/;
 
-function blockOAuth(request: Request): Response | null {
-  if (brokerConfigured) return null;
-  if (!OAUTH_PATH.test(new URL(request.url).pathname)) return null;
-  return Response.json({ code: "EMAIL_PASSWORD_ONLY", message: "Masuk hanya dengan email dan kata sandi." }, { status: 404 });
+function blockSocialAuth(request: Request): Response | null {
+  if (!SOCIAL_AUTH_PATH.test(new URL(request.url).pathname)) return null;
+  return Response.json(
+    { code: "SOCIAL_LOGIN_DISABLED", message: "Masuk hanya dengan email dan kata sandi." },
+    { status: 404 },
+  );
 }
 
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
-      GET: ({ request }) => blockOAuth(request) ?? auth.handler(request),
-      POST: async ({ request }) => blockOAuth(request) ?? (await guardSignUp(request)) ?? auth.handler(request),
+      GET: ({ request }) => blockSocialAuth(request) ?? auth.handler(request),
+      POST: async ({ request }) => blockSocialAuth(request) ?? (await guardSignUp(request)) ?? auth.handler(request),
     },
   },
 });

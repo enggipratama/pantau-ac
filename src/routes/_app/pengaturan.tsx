@@ -388,7 +388,6 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
   const [aktif, setAktif] = useState<"ya" | "tidak">(user?.aktif === false ? "tidak" : "ya");
   const [access, setAccess] = useState<Access>(user?.globalRole ?? "site");
   const [grants, setGrants] = useState<Record<string, SiteGrant>>(() => Object.fromEntries((user?.grants ?? []).map((g) => [g.site, g.role])));
-  const [withPassword, setWithPassword] = useState<"ya" | "tidak">("ya");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -412,7 +411,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
     setMessage(null);
     try {
       if (!user) {
-        const result = await createUser({ data: { name, email, globalRole, grants: grantList, withPassword: withPassword === "ya" } });
+        const result = await createUser({ data: { name, email, globalRole, grants: grantList } });
         if (!result.ok) {
           setMessage(result.message);
           return;
@@ -552,20 +551,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               : "Membaca semua site, termasuk site baru nanti, tanpa diberi akses satu per satu. Tidak bisa mencatat, mengimpor, mengubah, atau membuka Pengaturan."}
           </p>
         )}
-        {!user ? (
-          <div>
-            <span className="mb-1.5 block text-sm text-muted">Kata sandi awal</span>
-            <SegmentedControl
-              label="Kata sandi awal"
-              value={withPassword}
-              onChange={setWithPassword}
-              options={[
-                { value: "ya", label: "Buat sementara" },
-                { value: "tidak", label: "Tanpa (Google/X)" },
-              ]}
-            />
-          </div>
-        ) : null}
+        {!user ? <p className="text-sm text-muted">Kata sandi sementara akan ditampilkan sekali setelah user dibuat.</p> : null}
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
         <Button type="submit" variant="primary" fullOnMobile loading={busy}>
           {user ? "Simpan" : "Buat user"}
@@ -665,7 +651,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
       <AlertDialogContent>
         <AlertDialogTitle>Ubah email {user.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          Email sekarang: <strong className="font-mono">{user.email}</strong>. Email baru jadi kunci login (kata sandi dan Google/X). Semua sesi user ini keluar; login Google/X yang tertaut dilepas dan tertaut lagi saat masuk dengan email baru. Kata sandi tetap.
+          Email sekarang: <strong className="font-mono">{user.email}</strong>. Email baru menjadi kunci login email/kata sandi. Semua sesi user ini keluar, tautan identitas eksternal dilepas, dan kata sandi tetap.
         </AlertDialogDescription>
         <form
           className="mt-4 space-y-3"
@@ -726,7 +712,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
       <AlertDialogContent>
         <AlertDialogTitle>Hapus user {user.name}?</AlertDialogTitle>
         <AlertDialogDescription>
-          Akun <strong className="font-mono">{user.email}</strong> dihapus permanen: {user.sessions} sesi aktif, login (kata sandi/Google/X), dan akses {user.grants.length} site. Data yang pernah dicatat dan riwayat di Log tetap tersimpan.
+          Akun <strong className="font-mono">{user.email}</strong> dihapus permanen: {user.sessions} sesi aktif, akun login, dan akses {user.grants.length} site. Data yang pernah dicatat dan riwayat di Log tetap tersimpan.
         </AlertDialogDescription>
         <form
           className="mt-4 space-y-3"

@@ -5,15 +5,13 @@
  */
 import type { Sql } from "@/lib/db";
 
-export type EmailChange = { ok: true; before: string; oauthUnlinked: string[] } | { ok: false; message: string };
+export type EmailChange = { ok: true; before: string; otherAccountsUnlinked: string[] } | { ok: false; message: string };
 
 /**
- * New email = the login key (email/password AND Google/X matching by email).
- * OAuth account rows are linked by the provider's account id, not by email,
- * so they would keep letting the OLD Google/X identity in: unlink them. The
- * user links again on the next Google/X sign-in with the NEW email. The
- * password (credential account) is kept. emailVerified → false (new address).
- * All sessions and pending reset links of that user are revoked.
+ * New email = the login key for the user's local email/password account. Remove
+ * non-credential identity links so none remain attached to the old email; keep
+ * the password credential. emailVerified → false (new address). All sessions
+ * and pending reset links of that user are revoked.
  */
 export async function changeUserEmail(tx: Sql, userId: string, email: string): Promise<EmailChange> {
   const next = email.trim().toLowerCase();
@@ -27,7 +25,7 @@ export async function changeUserEmail(tx: Sql, userId: string, email: string): P
   const unlinked = await tx<{ providerId: string }>`delete from account where "userId" = ${userId} and "providerId" <> 'credential' returning "providerId"`;
   await tx`delete from session where "userId" = ${userId}`;
   await tx`delete from verification where value = ${userId}`;
-  return { ok: true, before, oauthUnlinked: unlinked.map((r) => r.providerId) };
+  return { ok: true, before, otherAccountsUnlinked: unlinked.map((r) => r.providerId) };
 }
 
 export type UserDeleteCounts = { sessions: number; accounts: number; user_sites: number; verifications: number };

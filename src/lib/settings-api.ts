@@ -412,7 +412,6 @@ export const createUser = createServerFn({ method: "POST" })
       email: z.string().trim().toLowerCase().email().max(120),
       globalRole: globalRoleSchema,
       grants: grantsSchema,
-      withPassword: z.boolean(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -424,7 +423,7 @@ export const createUser = createServerFn({ method: "POST" })
     const { allowUserCreate } = await import("@/lib/auth/account-gate.server");
     const { randomBytes } = await import("node:crypto");
     const ctx = await auth.$context;
-    const password = data.withPassword ? tempPassword((n) => randomBytes(n)) : null;
+    const password = tempPassword((n) => randomBytes(n));
     const user = await allowUserCreate(() =>
       ctx.internalAdapter.createUser(
         { email: data.email, name: data.name, emailVerified: false },
@@ -432,17 +431,15 @@ export const createUser = createServerFn({ method: "POST" })
       ),
     );
     if (!user) return fail("Akun tidak bisa dibuat.");
-    if (password) {
-      await ctx.internalAdapter.linkAccount({
-        userId: user.id,
-        providerId: "credential",
-        accountId: user.id,
-        password: await ctx.password.hash(password),
-      });
-    }
+    await ctx.internalAdapter.linkAccount({
+      userId: user.id,
+      providerId: "credential",
+      accountId: user.id,
+      password: await ctx.password.hash(password),
+    });
     try {
       await withTransaction(async (tx) => {
-        await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = ${Boolean(password)} where id = ${user.id}`;
+        await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
         await writeGrants(tx, user.id, data.globalRole ? [] : data.grants, me.id);
         await auditLog(
           tx,
@@ -458,7 +455,7 @@ export const createUser = createServerFn({ method: "POST" })
             email: data.email,
             globalRole: data.globalRole,
             grants: data.grants,
-            password: password ? "sementara" : "tidak ada",
+            password: "sementara",
           },
         );
       });
@@ -539,7 +536,7 @@ export const updateUser = createServerFn({ method: "POST" })
     }
   });
 
-/** Change a user's email (the login key, also for Google/X). Signs the user out everywhere. */
+/** Change a user's email and unlink non-password identities. Signs out everywhere. */
 export const changeUserEmail = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(
@@ -555,8 +552,8 @@ export const changeUserEmail = createServerFn({ method: "POST" })
       const res = await withTransaction(async (tx) => {
         const r = await change(tx, data.id, data.email);
         if (!r.ok) throw new Reject(r.message);
-        const unlinked = r.oauthUnlinked.length
-          ? `, tautan ${[...new Set(r.oauthUnlinked)].join("/")} dilepas`
+        const unlinked = r.otherAccountsUnlinked.length
+          ? `, tautan identitas eksternal dilepas (${[...new Set(r.otherAccountsUnlinked)].join("/")})`
           : "";
         await auditLog(
           tx,
@@ -567,11 +564,11 @@ export const changeUserEmail = createServerFn({ method: "POST" })
           `Ubah email ${r.before} → ${data.email} (semua sesi keluar${unlinked})`,
           null,
           { email: r.before },
-          { email: data.email, oauthUnlinked: r.oauthUnlinked },
+          { email: data.email, otherAccountsUnlinked: r.otherAccountsUnlinked },
         );
         return r;
       });
-      return { ok: true as const, email: data.email, oauthUnlinked: res.oauthUnlinked.length };
+      return { ok: true as const, email: data.email, otherAccountsUnlinked: res.otherAccountsUnlinked.length };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
       if ((err as { code?: string }).code === "23505")

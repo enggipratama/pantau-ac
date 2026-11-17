@@ -208,11 +208,9 @@ don't scaffold from stale priors — and keep each contract:
    editing the app itself.
 5. **Auth routes only when §0.5 says accounts** — then add `src/routes/login.tsx`
    + `src/routes/api/auth/$.ts` from the `auth` skill. Otherwise don't create
-   them, don't import `@/lib/db`, don't add migrations. **Never create
-   `src/routes/auth/popup.tsx`**: the template Vite plugin already serves
-   `/auth/popup` (`popup.server.ts`), and a React page there shows the app
-   inside the popup. Viewers opened from Grok are gate-signed-in with zero
-   clicks — **never render "Sign in / Re-auth with Grok" buttons** outside the
+   them, don't import `@/lib/db`, don't add migrations. This app uses
+   email/password and has no OAuth popup route. Grok viewers use the platform
+   gate; **never render "Sign in / Re-auth with Grok" buttons** outside the
    `app-data` skill's `login` error state. Wiring:
    `.grok/references/data-and-auth.md`.
 

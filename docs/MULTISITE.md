@@ -9,7 +9,7 @@ Branch `multisite`. Rencana awal: `PLAN_MULTISITE_PANTAU_AC.md` (di luar repo), 
 | Peran | Tepat 3: **Lihat saja** (`user_sites.role='viewer'`, per site) atau **Semua site (lihat saja)** (`"user".global_role='viewer_all'`), **Admin site** (`user_sites.role='admin'`), **Super admin** (`global_role='superadmin'`) | Tidak ada Operator/Supervisor/Admin master. `viewer_all` disimpan di user (bukan baris site NULL), jadi site baru langsung terbaca tanpa grant ulang. |
 | Site aktif | Cookie `pac_site` (hanya preferensi) | Setiap server function menerima kode site dan memanggil `requireSite(userId, kode, "read"\|"write")`; query memakai `site.id` hasil cek, tidak pernah dari input. Tanpa prefix URL `/s/$kode` supaya rute tidak dibongkar. |
 | Akses ditolak | HTTP **403** + error `Forbidden` (situs lain, peran baca saja menulis, non-super-admin ke Pengaturan); 401 `Unauthorized` saat belum masuk | Pesan sama untuk site tidak ada/nonaktif/tanpa akses (tidak membocorkan daftar site). |
-| Akun | Hanya super admin yang membuat akun; sign-up hanya untuk akun pertama (DB kosong) **dan** hanya untuk email di `SUPER_ADMIN_EMAILS` (koma, tanpa beda huruf besar/kecil; kosong = tertutup total). Google/X dicocokkan lewat email ke akun yang sudah dibuat; email tak terdaftar ditolak (`SIGN_UP_CLOSED`) | Better Auth `databaseHooks`; tanpa plugin admin/organization (tidak ada endpoint admin HTTP tambahan). |
+| Akun | Hanya super admin yang membuat akun; sign-up hanya untuk akun pertama (DB kosong) **dan** hanya untuk email di `SUPER_ADMIN_EMAILS` (koma, tanpa beda huruf besar/kecil; kosong = tertutup total). Login memakai email/kata sandi; identitas gate platform hanya untuk sesi gate yang memang diaktifkan. | Better Auth `databaseHooks`; tanpa plugin admin/organization (tidak ada endpoint admin HTTP tambahan). |
 | Kata sandi | Reset sementara (16 karakter, tampil sekali, wajib ganti saat masuk) selalu ada; reset lewat email hanya muncul bila `RESEND_API_KEY` + `EMAIL_FROM` diisi | Sesi dicabut saat reset. Batas login: 5/menit per IP (tabel `rateLimit`). |
 | Branding | Satu sumber: `app_settings` (`brand.*`) + `app_assets` (logo/favicon bytea, URL ber-hash) | Berlaku langsung tanpa deploy: login, reset/ganti sandi, header, nav HP, judul tab, meta, favicon, manifest dinamis `/api/brand/manifest`, footer, email reset, halaman 403/404. |
 | Log aktivitas | `audit_log`, retensi 365 hari (dipangkas saat Log dibuka) | |
@@ -50,10 +50,9 @@ ikut dipindah; user lain jatuh ke site pertama yang bisa diakses tanpa error.
 ## Ubah email & Hapus user (Pengaturan > User & akses, khusus super admin)
 
 - **Ubah email**: format dicek, unik (tanpa beda huruf besar/kecil). `user.email` diganti,
-  `emailVerified` = false, semua sesi dan link reset user itu dicabut. Baris `account` Google/X
-  **dilepas** (Better Auth mencocokkan akun sosial lewat id provider, bukan email, jadi tanpa ini
-  Google/X lama tetap bisa masuk). Login Google/X berikutnya dengan email baru tertaut lagi otomatis;
-  kata sandi (akun `credential`) tetap. Log: "Ubah email lama → baru".
+  `emailVerified` = false, semua sesi dan link reset user itu dicabut. Akun identitas selain
+  `credential` dilepas agar tidak tetap terikat pada email lama; kata sandi (akun `credential`)
+  tetap. Log: "Ubah email lama → baru".
 - **Hapus user**: ketik email user; tidak bisa hapus diri sendiri atau super admin aktif terakhir.
   Satu transaksi: sesi, akun login, akses site, link reset, lalu user. Riwayat aman tanpa migrasi:
   `audit_log.user_id` → NULL (FK `on delete set null`) tapi `user_email` tetap; `user_sites.granted_by`
