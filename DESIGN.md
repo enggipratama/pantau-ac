@@ -22,7 +22,7 @@ Kontrol memakai `rounded-md`. Kartu memakai `rounded-xl`. Tidak ada bentuk pil. 
 
 ## Navigasi
 
-Layar lebar (≥1024px): menu penuh di header. Di bawah itu: tombol menu (hamburger) di header membuka laci dari kanan berisi semua halaman plus Masuk admin/Keluar. Tidak ada menu yang terpotong.
+Mulai 768px (tablet ke atas): menu penuh di header, sudah diukur muat di 768px untuk tamu dan admin. Di bawah 768px menu pindah ke bar bawah: tamu Hari ini, Daftar, Tren, HM, Lainnya; admin Hari ini, Catat, Daftar, HM, Lainnya. Lainnya membuka daftar halaman sisanya. Masuk admin/Keluar tetap di header. Bar bawah memakai jarak aman layar (safe-area) dan konten diberi ruang bawah agar tidak tertutup; dialog dan lembar bawah tampil di atas bar. Tidak ada menu yang terpotong.
 
 ## Tabel dan detail
 

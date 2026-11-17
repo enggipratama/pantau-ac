@@ -44,18 +44,23 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await guest.waitForLoadState("networkidle");
     assert.equal(await guest.getByRole("button", { name: /^Tambah/ }).count(), 0);
 
-    // Phone width: hamburger opens a drawer with every page; Esc closes it.
+    // Phone width: bottom bar with four pages + Lainnya; sign-in stays in the header; no hamburger.
     const phone = await (await browser.newContext({ viewport: { width: 375, height: 760 } })).newPage();
     await phone.goto(BASE + "/");
     await phone.waitForLoadState("networkidle");
-    await phone.getByRole("button", { name: /^Buka menu/ }).click();
-    const drawer = phone.getByRole("dialog", { name: "Menu" });
-    for (const name of ["Hari ini", "Daftar", "Tren", "HM", "Master", "Panduan", "Masuk sebagai admin"]) {
-      assert.ok(await drawer.getByRole("link", { name, exact: true }).isVisible(), `${name} in drawer`);
+    const bar = phone.locator("nav[aria-label='Menu utama']").last();
+    for (const name of ["Hari ini", "Daftar", "Tren", "HM"]) {
+      assert.ok(await bar.getByRole("link", { name, exact: true }).isVisible(), `${name} in bottom bar`);
     }
-    assert.equal(await drawer.getByRole("link", { name: "Catat", exact: true }).count(), 0, "guest drawer has no Catat");
+    assert.equal(await bar.getByRole("link", { name: "Catat", exact: true }).count(), 0, "guest bar has no Catat");
+    assert.equal(await phone.getByRole("button", { name: /Buka menu/ }).count(), 0, "no hamburger");
+    assert.ok(await phone.locator("header").getByRole("link", { name: /Masuk admin/ }).isVisible(), "Masuk admin in header");
+    await bar.getByRole("button", { name: /^Lainnya/ }).click();
+    for (const name of ["Master", "Panduan"]) {
+      assert.ok(await phone.getByRole("dialog").getByRole("link", { name, exact: true }).isVisible(), `${name} under Lainnya`);
+    }
     await phone.keyboard.press("Escape");
-    await drawer.waitFor({ state: "hidden" });
+    await phone.getByRole("dialog").waitFor({ state: "hidden" });
     for (const path of ["/", "/monitoring", "/hm", "/tren", "/master", "/panduan", "/unit/DT030-0191"]) {
       await phone.goto(BASE + path);
       await phone.waitForLoadState("networkidle");
@@ -66,6 +71,12 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await phone.waitForLoadState("networkidle");
     await phone.getByRole("button", { name: "Semua indikator" }).first().click();
     assert.equal(await phone.getByRole("dialog").count(), 1, "indicator dialog open");
+    // The bottom sheet sits above the bottom bar, not under it.
+    const sheetOnTop = await phone.evaluate(() => {
+      const el = document.elementFromPoint(innerWidth / 2, innerHeight - 8);
+      return Boolean(el?.closest("[role=dialog]"));
+    });
+    assert.ok(sheetOnTop, "sheet covers the bottom bar");
     await phone.keyboard.press("Escape");
     assert.equal(await phone.getByRole("link", { name: /Ubah catatan|Isi angka HM/ }).count(), 0, "guest sees no edit links");
 
@@ -96,6 +107,20 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await admin.getByText(/Tersimpan\.|sudah dicatat/).first().waitFor({ timeout: 15000 });
     const save = posts.find((r) => fnName(r.url()).startsWith("saveInput"));
     assert.ok(save, "admin saveInput request seen");
+    // Admin phone bar: Catat is a primary item; Tren moves under Lainnya; Keluar in header.
+    await admin.setViewportSize({ width: 375, height: 760 });
+    await admin.goto(BASE + "/");
+    await admin.waitForLoadState("networkidle");
+    const adminBar = admin.locator("nav[aria-label='Menu utama']").last();
+    for (const name of ["Hari ini", "Catat", "Daftar", "HM"]) {
+      assert.ok(await adminBar.getByRole("link", { name, exact: true }).isVisible(), `${name} in admin bar`);
+    }
+    assert.ok(await admin.locator("header").getByRole("button", { name: "Keluar" }).isVisible(), "Keluar in header");
+    await adminBar.getByRole("button", { name: /^Lainnya/ }).click();
+    for (const name of ["Tren", "Master", "Panduan"]) {
+      assert.ok(await admin.getByRole("dialog").getByRole("link", { name, exact: true }).isVisible(), `${name} under admin Lainnya`);
+    }
+    await admin.keyboard.press("Escape");
 
     // Guest replays the exact admin request: the server must refuse it.
     const replay = await guest.evaluate(
