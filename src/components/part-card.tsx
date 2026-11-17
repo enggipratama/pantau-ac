@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
-import { btnGhost } from "@/lib/button-style";
+import { btnSecondary } from "@/lib/button-style";
 import { useIsAdmin } from "@/lib/role";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { cardNumbers, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
@@ -107,15 +107,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
       ) : null}
 
       <div className="min-h-3 flex-1" />
-      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-1">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-3 sm:px-4">
         {isAdmin ? (
-          <Link to="/input" search={{ edit: part.id }} className={`${btnGhost} -ml-4`}>
+          <Link to="/input" search={{ edit: part.id }} className={btnSecondary}>
             {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
           </Link>
-        ) : (
-          <span />
-        )}
-        <button type="button" className={`${btnGhost} -mr-4`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        ) : null}
+        <button type="button" className={`${btnSecondary} ml-auto`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           Semua indikator
         </button>
       </div>
@@ -166,7 +164,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
             ]}
           />
           {isAdmin ? (
-            <Link to="/input" search={{ edit: part.id }} className={`${btnGhost} -ml-4`}>
+            <Link to="/input" search={{ edit: part.id }} className={btnSecondary}>
               {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
             </Link>
           ) : null}
