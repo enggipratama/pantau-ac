@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: #f3efe6;
+  --color-ink: #1c1915;
+  --color-muted: #6f675e;
+  --color-line: #e3d9cc;
+  --color-card: #fffcf7;
+  --color-steel: #1b4f5c;
+  --color-steel-ink: #f3f7f8;
+  --color-amber: #8a5a00;
+  --color-amber-bg: #f8e7c4;
+  --color-danger: #9f2d22;
+  --color-danger-bg: #f8d9d4;
+  --color-ok: #1c6b45;
+  --color-ok-bg: #d7efe3;
+  --color-prepare: #8a4b12;
+  --color-prepare-bg: #f6e2cf;
+  --color-soft: #efe8dc;
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --color-primary: var(--color-steel);
+  --color-primary-foreground: var(--color-steel-ink);
+  --color-border: var(--color-line);
+  --color-popover: var(--color-card);
+  --color-popover-foreground: var(--color-ink);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  .nav-scroll {
+    scrollbar-width: none;
+  }
+  .nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--color-steel);
+    outline-offset: 2px;
+  }
+  header a:focus-visible,
+  header button:focus-visible {
+    outline-color: var(--color-steel-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

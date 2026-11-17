@@ -1,0 +1,302 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
+import { btnDanger, btnPrimary, btnSecondary, Field, fieldClass, Picker } from "@/components/ui";
+import { ExcelBar } from "@/components/excel-bar";
+import { ViewOnlyNote } from "@/components/admin-only";
+import { adminErrorMessage, useIsAdmin } from "@/lib/role";
+import { deleteEvent, saveInput, updateEvent } from "@/lib/api";
+import { formatDate, formatHm } from "@/lib/format";
+import type { EventRec } from "@/lib/engine";
+
+const appRoute = getRouteApi("/_app");
+
+export const Route = createFileRoute("/_app/input")({
+  validateSearch: (search: Record<string, unknown>): { edit?: number } => {
+    const edit = typeof search.edit === "number" ? search.edit : typeof search.edit === "string" ? Number(search.edit) : NaN;
+    return Number.isInteger(edit) && edit > 0 ? { edit } : {};
+  },
+  component: InputPage,
+});
+
+type Line = { komponen: string; problem: string };
+
+function InputPage() {
+  // Catat is admin-only; the server refuses guests anyway (adminAuth).
+  return useIsAdmin() ? <InputForm /> : <GuestInput />;
+}
+
+function GuestInput() {
+  return (
+    <div className="max-w-xl space-y-3">
+      <h1 className="text-2xl font-semibold">Catat</h1>
+      <p className="text-sm text-pretty text-muted">Mencatat ganti komponen, angka HM, dan impor Excel khusus admin.</p>
+      <ViewOnlyNote what="mencatat atau mengimpor data" />
+    </div>
+  );
+}
+
+function InputForm() {
+  const data = appRoute.useLoaderData();
+  const search = Route.useSearch();
+  const router = useRouter();
+  const navigate = useNavigate({ from: "/input" });
+  const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">("GANTI KOMPONEN");
+  const [cn, setCn] = useState("");
+  const [tanggal, setTanggal] = useState(data.today);
+  const [hm, setHm] = useState("");
+  const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<EventRec | null>(null);
+  const [find, setFind] = useState("");
+
+  useEffect(() => {
+    if (search.edit == null) return;
+    setEditing(data.events.find((event) => event.id === search.edit) ?? null);
+  }, [search.edit, data.events]);
+
+  const units = data.units.filter((unit) => unit.status === "Aktif");
+  const components = data.components.filter((item) => item.status === "Aktif");
+  const needle = find.trim().toLowerCase();
+  const recent = [...data.events]
+    .reverse()
+    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""}`.toLowerCase().includes(needle))
+    .slice(0, needle ? 40 : 12);
+
+  async function submit() {
+    setBusy(true);
+    setMessage(null);
+    const result = await saveInput({
+      data: {
+        jenis,
+        cn,
+        tanggal,
+        hm: hm === "" ? null : Number(hm),
+        lines: jenis === "GANTI KOMPONEN" ? lines : [],
+      },
+    }).catch((err: unknown) => ({ ok: false as const, message: adminErrorMessage(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setHm("");
+    setLines([{ komponen: "", problem: "" }]);
+    setMessage("Tersimpan. Daftar pantau sudah ikut berubah.");
+    await router.invalidate();
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
+        <h1 className="text-2xl font-semibold">Catat</h1>
+        <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. Angka HM boleh dikosongkan dulu, lalu diisi lewat Ubah.</p>
+        <div className="mt-4">
+          <ExcelBar parts={data.parts} events={data.events} today={data.today} />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {(["GANTI KOMPONEN", "UPDATE HM"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`min-h-11 rounded-md border px-3 text-sm ${jenis === item ? "border-steel bg-steel text-steel-ink" : "border-line bg-card"}`}
+              onClick={() => setJenis(item)}
+            >
+              {item === "GANTI KOMPONEN" ? "Ganti komponen" : "Catat angka HM"}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 space-y-4">
+          <Picker
+            label="CN unit"
+            value={cn}
+            placeholder="Pilih unit"
+            options={units.map((unit) => ({
+              value: unit.cn,
+              label: unit.cn,
+              hint: unit.section || unit.kategori,
+            }))}
+            onChange={setCn}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Tanggal">
+              <input className={fieldClass} type="date" value={tanggal} max={data.today} onChange={(event) => setTanggal(event.target.value)} />
+            </Field>
+            <Field label="Angka HM unit">
+              <input className={`${fieldClass} font-mono tabular-nums`} inputMode="numeric" placeholder="Boleh kosong, isi nanti" value={hm} onChange={(event) => setHm(event.target.value.replace(/[^\d]/g, ""))} />
+            </Field>
+          </div>
+          {jenis === "GANTI KOMPONEN" && (
+            <div className="space-y-3">
+              {lines.map((line, index) => (
+                <div key={index} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-2">
+                  <Picker
+                    label={`Komponen ${index + 1}`}
+                    value={line.komponen}
+                    placeholder="Pilih komponen"
+                    options={components.map((item) => ({ value: item.nama, label: item.nama, hint: `target ${formatHm(item.spoHm)} HM` }))}
+                    onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, komponen: value } : item)))}
+                  />
+                  <Picker
+                    label="Kerusakan"
+                    value={line.problem}
+                    placeholder="Pilih kerusakan"
+                    options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
+                    onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)))}
+                  />
+                  {lines.length > 1 && (
+                    <button type="button" className={btnDanger} onClick={() => setLines(lines.filter((_, i) => i !== index))}>
+                      Hapus baris ini
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button type="button" className={btnSecondary} onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+                + Komponen lain, tanggal sama
+              </button>
+            </div>
+          )}
+          {message && <p className="text-sm text-ink">{message}</p>}
+          <button type="button" disabled={busy} className={btnPrimary} onClick={() => void submit()}>
+            {busy ? "Menyimpan…" : "Simpan"}
+          </button>
+          <p className="text-xs text-pretty text-muted">
+            Angka HM boleh dikosongkan saat ganti komponen, lalu diisi lewat tombol Ubah. Catatan angka HM tetap wajib ada angkanya.
+          </p>
+        </div>
+      </section>
+      <section className="rounded-xl border border-line bg-card">
+        <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Catatan</h2>
+        <div className="border-b border-line px-4 py-3">
+          <input className={fieldClass} placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
+        </div>
+        <ul>
+          {recent.map((event) => (
+            <li key={event.id} className="border-b border-line px-4 py-3 last:border-b-0">
+              <p className="font-mono text-sm">{event.cn}</p>
+              <p className="text-xs text-muted">
+                {formatDate(event.tanggal)} · {event.hm == null ? "HM belum diisi" : `HM ${formatHm(event.hm)}`} · {event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}
+              </p>
+              <div className="mt-1 flex gap-3">
+                <button type="button" className={btnSecondary} onClick={() => setEditing(event)}>
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  className={btnDanger}
+                  onClick={() => {
+                    if (!confirm("Hapus baris ini?")) return;
+                    void deleteEvent({ data: { id: event.id } })
+                      .then((result) => (result.ok ? router.invalidate() : setMessage(result.message)))
+                      .catch((err: unknown) => setMessage(adminErrorMessage(err)));
+                  }}
+                >
+                  Hapus
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {editing && (
+        <EditEvent
+          event={editing}
+          components={components.map((item) => item.nama)}
+          problems={data.problems.map((item) => item.nama)}
+          today={data.today}
+          onClose={() => {
+            setEditing(null);
+            void navigate({ search: {}, replace: true });
+          }}
+          onSaved={async () => {
+            setEditing(null);
+            await router.invalidate();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditEvent({
+  event,
+  components,
+  problems,
+  today,
+  onClose,
+  onSaved,
+}: {
+  event: EventRec;
+  components: string[];
+  problems: string[];
+  today: string;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [tanggal, setTanggal] = useState(event.tanggal);
+  const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
+  const [komponen, setKomponen] = useState(event.komponen ?? "");
+  const [problem, setProblem] = useState(event.problem ?? "");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6" onClick={onClose}>
+      <form
+        className="w-full space-y-3 rounded-t-xl bg-card p-5 sm:max-w-md sm:rounded-xl"
+        onClick={(click) => click.stopPropagation()}
+        onSubmit={(submitEvent) => {
+          submitEvent.preventDefault();
+          void updateEvent({
+            data: {
+              id: event.id,
+              tanggal,
+              hm: hm === "" ? null : Number(hm),
+              komponen: event.jenis === "GANTI KOMPONEN" ? komponen : null,
+              problem: event.jenis === "GANTI KOMPONEN" ? problem : null,
+            },
+          }).then(async (result) => {
+            if (!result.ok) {
+              setError(result.message);
+              return;
+            }
+            await onSaved();
+          }, (err: unknown) => setError(adminErrorMessage(err)));
+        }}
+      >
+        <h2 className="text-lg font-semibold">Ubah {event.cn}</h2>
+        <Field label="Tanggal">
+          <input className={fieldClass} type="date" max={today} value={tanggal} onChange={(item) => setTanggal(item.target.value)} />
+        </Field>
+        <Field label="Angka HM unit">
+          <input className={`${fieldClass} font-mono`} inputMode="numeric" placeholder="Isi angka HM" value={hm} onChange={(item) => setHm(item.target.value.replace(/[^\d]/g, ""))} />
+        </Field>
+        {event.jenis === "GANTI KOMPONEN" && (
+          <>
+            <Picker
+              label="Komponen"
+              value={komponen}
+              placeholder="Pilih komponen"
+              options={components.map((name) => ({ value: name, label: name }))}
+              onChange={setKomponen}
+            />
+            <Picker
+              label="Kerusakan"
+              value={problem}
+              placeholder="Pilih kerusakan"
+              options={problems.map((name) => ({ value: name, label: name }))}
+              onChange={setProblem}
+            />
+          </>
+        )}
+        {error && <p className="text-sm text-danger">{error}</p>}
+        <div className="flex gap-2">
+          <button type="submit" className={btnPrimary}>
+            Simpan
+          </button>
+          <button type="button" className={btnSecondary} onClick={onClose}>
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

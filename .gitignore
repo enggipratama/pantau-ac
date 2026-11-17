@@ -1,0 +1,33 @@
+# dependencies / build output
+node_modules/
+dist/
+.output/
+.vercel/
+.tanstack/
+.nitro/
+*.tsbuildinfo
+.node_modules.lock
+
+# local databases
+.data/
+*.db
+
+# platform / local state
+.project_id
+.grok/preview.log
+.grok/status
+*.log
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# test output
+playwright-report/
+test-results/

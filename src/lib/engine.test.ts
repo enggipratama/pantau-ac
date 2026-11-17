@@ -1,0 +1,117 @@
+/**
+ * Parity with the Excel workbook MONITORING_AC_v6.xlsx (fixture = its data plus
+ * the values Excel itself calculated, frozen at 2026-11-16).
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildReport, hmLogSummary, isRealIsoDate, kategoriFromEqType, latestHmByUnit, type EventRec } from "@/lib/engine";
+import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
+
+const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
+const today: string = v6.expected.today;
+const report = buildReport({ today, units: v6.units, components: v6.components, categories: v6.categories, events: v6.events });
+const pairs = (rows: { name: string; n: number }[]) => rows.map((r) => [r.name, r.n]);
+
+describe("engine parity with Excel v6 MONITORING", () => {
+  it("has the same 324 rows in the same order", () => {
+    assert.equal(report.parts.length, 324);
+    assert.equal(v6.mon.length, 324);
+    report.parts.forEach((p, i) => {
+      assert.equal(p.cn, v6.mon[i].cn, `row ${i}`);
+      assert.equal(p.komponen, v6.mon[i].komp, `row ${i}`);
+    });
+  });
+
+  it("matches status, plan, aktual, sisa, avg, aktif and estimasi on all 324 rows", () => {
+    let same = 0;
+    report.parts.forEach((p, i) => {
+      const m = v6.mon[i];
+      const at = `${p.cn} ${p.komponen} (row ${i})`;
+      assert.equal(p.status, m.status, at);
+      assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
+      assert.equal(p.aktual, m.aktual, at);
+      assert.equal(p.sisaHm, m.sisa, at);
+      assert.equal(p.avg, m.avg, at);
+      assert.equal(p.aktif, m.aktif, at);
+      assert.equal(p.estimasi ?? "", m.est == null || m.est === "" ? "" : Math.round(Number(m.est)), at);
+      same += 1;
+    });
+    assert.equal(same, 324);
+  });
+
+  it("matches HM terakhir except where Excel reads a blank HM as 0", () => {
+    const diffs = report.parts.filter((p, i) => String(p.hmTerakhir ?? "") !== String(v6.mon[i].hmT ?? "")).map((p) => p.cn);
+    // DT090-0617: the newest INPUT row has no HM; Excel shows 0, the web ignores
+    // the blank reading (documented difference).
+    assert.deepEqual([...new Set(diffs)], ["DT090-0617"]);
+  });
+
+  it("matches the dashboard KPIs", () => {
+    const k = report.kpis;
+    const e = v6.expected.kpis;
+    for (const key of Object.keys(e)) assert.equal((k as Record<string, unknown>)[key], e[key], key);
+  });
+});
+
+describe("dashboard analytics parity", () => {
+  it("top 10 units", () => assert.deepEqual(pairs(topUnits(report.parts)), v6.expected.topUnits));
+  it("top 10 problems", () => assert.deepEqual(pairs(topProblems(report.parts, v6.problems)), v6.expected.topProblems));
+  it("installed parts per category", () =>
+    assert.deepEqual(pairs(aktifPerKategori(report.parts, v6.categories)), v6.expected.aktifPerKategori));
+  it("lifetime vs SPO", () =>
+    assert.deepEqual(
+      lifetimeVsSpo(report.parts, v6.components).map((r) => [r.komponen, r.spo, r.riwayat, r.aktual]),
+      v6.expected.lifetime,
+    ));
+  it("rata-rata lifetime riwayat = 309", () => assert.equal(avgLifetimeRiwayat(report.parts), v6.expected.avgLifetimeRiwayat));
+  it("baris perlu dicek = 1", () => {
+    const checks = eventChecks(v6.events, report.parts, v6.units, today);
+    assert.equal([...checks.values()].filter((v) => v !== "OK").length, v6.expected.perluDicek);
+  });
+  it("74 units qualify for the HM-log average", () => {
+    const cns = [...new Set(v6.events.map((e: EventRec) => e.cn))] as string[];
+    assert.equal(cns.filter((cn) => hmLogSummary(v6.events, cn).qualifies).length, v6.expected.qualifyingUnits);
+  });
+});
+
+describe("rules", () => {
+  it("HM terakhir: same-date tie takes the highest HM", () => {
+    const events: EventRec[] = [
+      { id: 1, jenis: "UPDATE HM", cn: "A", tanggal: "2026-01-05", hm: 900, komponen: null, problem: null },
+      { id: 2, jenis: "GANTI KOMPONEN", cn: "A", tanggal: "2026-01-05", hm: 1000, komponen: "X", problem: "P" },
+      { id: 3, jenis: "UPDATE HM", cn: "A", tanggal: "2026-01-04", hm: 2000, komponen: null, problem: null },
+    ];
+    assert.equal(latestHmByUnit(events).get("A")?.hm, 1000);
+  });
+
+  it("HM-log average needs >= 2 readings, >= 7 days and rising HM", () => {
+    const up = (id: number, tanggal: string, hm: number): EventRec => ({ id, jenis: "UPDATE HM", cn: "A", tanggal, hm, komponen: null, problem: null });
+    assert.equal(hmLogSummary([up(1, "2026-01-01", 100)], "A").qualifies, false);
+    assert.equal(hmLogSummary([up(1, "2026-01-01", 100), up(2, "2026-01-05", 150)], "A").qualifies, false);
+    const ok = hmLogSummary([up(1, "2026-01-01", 100), up(2, "2026-01-11", 225)], "A");
+    assert.equal(ok.qualifies, true);
+    assert.equal(ok.avg, 12.5);
+  });
+
+  it("category from EQ_TYPE matches the Excel MASTER_UNIT column", () => {
+    // Two BACKHOE LOADER units carry a typed-over value instead of the formula
+    // (manual override, a category not in MASTER_KATEGORI) — skip those.
+    const known = new Set(v6.categories.map((c: { nama: string }) => c.nama));
+    let checked = 0;
+    for (const u of v6.units) {
+      if (u.kategori && !known.has(u.kategori)) continue;
+      assert.equal(kategoriFromEqType(u.eqType, v6.categories), u.kategori, u.cn);
+      checked += 1;
+    }
+    assert.ok(checked > 400);
+    assert.equal(kategoriFromEqType("  dump  truck HINO ", v6.categories), "DUMP TRUCK");
+    assert.equal(kategoriFromEqType("GENSET", v6.categories), "");
+  });
+
+  it("isRealIsoDate rejects impossible dates", () => {
+    for (const ok of ["2026-11-16", "2024-02-29", "2000-02-29"]) assert.equal(isRealIsoDate(ok), true, ok);
+    for (const bad of ["2025-02-29", "2026-02-31", "2026-13-01", "2026-00-10", "2026-04-31", "1900-02-29", "26-11-16", "2026-1-5", "", "abc"])
+      assert.equal(isRealIsoDate(bad), false, bad);
+  });
+});

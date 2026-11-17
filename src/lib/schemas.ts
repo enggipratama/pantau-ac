@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+/**
+ * Input shapes for every server function in `api.ts`. These only check types and
+ * sizes; the business rules (date in the future, HM going down, unknown unit…)
+ * stay in the handlers so they can answer with a clear Indonesian message.
+ */
+const text = (max = 120) => z.string().max(max);
+const id = z.number().int().positive();
+const hm = z.number().int().min(0).max(10_000_000);
+const day = z.string().max(10);
+const jenis = z.enum(["GANTI KOMPONEN", "UPDATE HM"]);
+
+export const logoSchema = z.object({ logo: z.string().max(200_000) });
+
+export const unitSchema = z.object({
+  originalCn: text(40),
+  cn: text(40),
+  model: text(),
+  eqType: text(),
+  kategori: text(),
+  site: text(),
+  section: text(),
+  status: text(20),
+  avgOverride: z.number().min(0).max(24).nullable(),
+});
+
+export const componentSchema = z.object({
+  id: id.nullable(),
+  nama: text(),
+  spoHm: z.number().int().min(0).max(1_000_000),
+  brand: text(),
+  status: text(20),
+});
+
+export const problemSchema = z.object({ id: id.nullable(), nama: text() });
+
+export const categorySchema = z.object({
+  id: id.nullable(),
+  nama: text(),
+  avgHmHari: z.number().min(0).max(24),
+});
+
+export const idSchema = z.object({ id });
+export const cnSchema = z.object({ cn: text(40) });
+
+export const inputSchema = z.object({
+  jenis,
+  cn: text(40),
+  tanggal: day,
+  hm: hm.nullable(),
+  lines: z.array(z.object({ komponen: text(), problem: text() })).max(20),
+});
+
+export const eventEditSchema = z.object({
+  id,
+  tanggal: day,
+  hm: hm.nullable(),
+  komponen: text().nullable(),
+  problem: text().nullable(),
+});
+
+export const importRowSchema = z.object({
+  jenis,
+  cn: text(40),
+  tanggal: text(20),
+  hm: hm.nullable(),
+  komponen: text().nullable(),
+  problem: text().nullable(),
+});
+
+export const MAX_IMPORT_ROWS = 4000;
+
+export const importSchema = z.object({
+  rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
+});
+
+export type UnitInput = z.infer<typeof unitSchema>;
+export type ImportRow = z.infer<typeof importRowSchema>;

@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { btnSecondary } from "@/components/ui";
+import { Panel } from "@/components/viz";
+import { PartCard } from "@/components/part-card";
+import { formatAvg, formatDate, formatHm } from "@/lib/format";
+import { daysFrom } from "@/lib/insights";
+
+const appRoute = getRouteApi("/_app");
+
+export const Route = createFileRoute("/_app/unit/$cn")({
+  component: UnitPage,
+});
+
+function UnitPage() {
+  const { cn } = Route.useParams();
+  const data = appRoute.useLoaderData();
+  const unit = data.units.find((item) => item.cn === cn);
+  const parts = data.parts.filter((part) => part.cn === cn);
+  const aktif = parts.filter((part) => part.aktif);
+  const events = data.events
+    .filter((event) => event.cn === cn)
+    .slice()
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id);
+  const newest = [...events].reverse();
+  const [history, setHistory] = useState(30);
+  const measured = data.measured.find((item) => item.cn === cn)?.avg ?? null;
+  const category = data.categories.find((item) => item.nama === unit?.kategori);
+  const points = events
+    .filter((event) => event.hm != null)
+    .map((event) => ({
+      label: formatDate(event.tanggal),
+      hm: event.hm as number,
+      jenis: event.jenis === "UPDATE HM" ? "Catatan HM" : event.komponen || "Ganti",
+    }));
+  // Same-date tie: the highest HM counts as the latest (Excel HM_TERAKHIR).
+  const dated = events
+    .filter((event) => event.hm != null)
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || (a.hm as number) - (b.hm as number) || a.id - b.id);
+  const first = dated[0];
+  const last = dated[dated.length - 1];
+  const span = first && last && first !== last ? daysFrom(first.tanggal, last.tanggal) : 0;
+  const rise = first && last && first.hm != null && last.hm != null ? last.hm - first.hm : 0;
+
+  if (!unit) {
+    return (
+      <div>
+        <h1 className="text-2xl font-semibold">Unit tidak ditemukan</h1>
+        <Link to="/master" className="mt-3 inline-flex min-h-11 items-center text-sm text-steel">
+          Tambah di master
+        </Link>
+      </div>
+    );
+  }
+
+  const attention = aktif.filter((part) => part.status === "OVERDUE" || part.status === "URGENT PREPARE").length;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-xs text-muted">{unit.site || "Lokasi belum diisi"} · {unit.section || "Section belum diisi"}</p>
+        <h1 className="font-mono text-2xl font-semibold">{unit.cn}</h1>
+        <p className="text-sm text-muted">{[unit.model, unit.eqType].filter(Boolean).join(" · ") || "Tipe belum diisi"}</p>
+        <p className="mt-2 text-sm text-pretty text-muted">
+          {aktif.length === 0
+            ? "Belum ada komponen yang tercatat pada unit ini."
+            : attention > 0
+              ? `${attention} dari ${aktif.length} komponen yang masih terpasang perlu disiapkan.`
+              : `${aktif.length} komponen masih terpasang, belum ada yang jatuh tempo dalam sebulan.`}
+        </p>
+      </div>
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Info label="HM terakhir" value={last ? formatHm(last.hm) : "-"} />
+        <Info label="Tanggal dicatat" value={formatDate(last?.tanggal)} />
+        <Info label="HM per hari dipakai" value={formatAvg(unit.avgOverride ?? category?.avgHmHari ?? null)} />
+        <Info label="HM per hari dari catatan" value={measured == null ? "Catatan belum cukup" : formatAvg(measured)} />
+      </section>
+      <p className="text-xs text-pretty text-muted">
+        Jadwal ganti memakai{" "}
+        {unit.avgOverride != null
+          ? "angka HM per hari khusus unit ini"
+          : unit.kategori
+            ? `rata-rata kategori ${unit.kategori}`
+            : "belum ada angka HM per hari. Isi kategori atau angka khusus di Data master"}.
+        {measured != null && category ? ` Dari catatan unit ini ${formatAvg(measured)} HM per hari, kategori ${formatAvg(category.avgHmHari)}.` : ""}
+      </p>
+
+      <Panel
+        title="Perjalanan angka HM"
+        note={
+          points.length < 2
+            ? "Perlu minimal dua catatan angka HM supaya grafiknya muncul."
+            : `HM naik ${formatHm(rise)} dalam ${span.toLocaleString("id-ID")} hari, dari ${formatDate(first?.tanggal)} ke ${formatDate(last?.tanggal)}.`
+        }
+      >
+        {points.length < 2 ? (
+          <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
+        ) : (
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--color-line)" />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} minTickGap={28} />
+                <YAxis width={56} tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} tickFormatter={(value: number) => formatHm(value)} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const point = payload[0].payload as { label: string; hm: number; jenis: string };
+                    return (
+                      <div className="rounded-md border border-line bg-card px-3 py-2 text-xs">
+                        <p className="font-medium">{point.label}</p>
+                        <p className="text-muted">{point.jenis}</p>
+                        <p className="font-mono tabular-nums">HM {formatHm(point.hm)}</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Line dataKey="hm" name="HM" stroke="var(--color-steel)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </Panel>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold">Komponen yang masih terpasang</h2>
+        {aktif.length === 0 ? (
+          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
+        ) : (
+          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} />)
+        )}
+      </section>
+      <section className="rounded-xl border border-line bg-card">
+        <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Riwayat</h2>
+        {newest.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-muted">Belum ada catatan.</p>
+        ) : (
+          <ul>
+            {newest.slice(0, history).map((event) => (
+              <li key={event.id} className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0">
+                <span>
+                  <span className="block">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
+                  <span className="text-xs text-muted">{event.problem || "Update angka HM"}</span>
+                </span>
+                <span className="text-right font-mono text-xs tabular-nums">
+                  {formatDate(event.tanggal)}
+                  <span className="block">HM {formatHm(event.hm)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {history < newest.length ? (
+          <div className="flex flex-wrap gap-2 p-3">
+            <button type="button" className={btnSecondary} onClick={() => setHistory((value) => value + 30)}>
+              Tampilkan lagi
+            </button>
+            <button type="button" className={btnSecondary} onClick={() => setHistory(newest.length)}>
+              Tampilkan semua · {newest.length}
+            </button>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-card px-4 py-3">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 font-mono text-lg tabular-nums">{value}</p>
+    </div>
+  );
+}

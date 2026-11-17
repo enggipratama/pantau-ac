@@ -1,0 +1,214 @@
+import { isRealIsoDate, type EventRec, type PartRow } from "@/lib/engine";
+
+/** SheetJS is ~400 kB; load it only when someone imports or exports Excel. */
+async function loadXlsx() {
+  return import("xlsx");
+}
+
+export type ImportRow = {
+  jenis: "GANTI KOMPONEN" | "UPDATE HM";
+  cn: string;
+  tanggal: string;
+  hm: number | null;
+  komponen: string | null;
+  problem: string | null;
+};
+
+const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM"] as const;
+
+function blank(value: number | string | null | undefined): string | number {
+  if (value == null || value === "") return "";
+  return value;
+}
+
+function round1(value: number | null): number | "" {
+  if (value == null || Number.isNaN(value)) return "";
+  return Math.round(value * 10) / 10;
+}
+
+export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string) {
+  const XLSX = await loadXlsx();
+  const monitoring = parts.map((part, index) => ({
+    NO: index + 1,
+    CN_UNIT: part.cn,
+    EQ_MODEL: part.model,
+    EQ_TYPE: part.eqType,
+    SITE: part.site,
+    KATEGORI: part.kategori,
+    SECTION: part.section,
+    HM_TERAKHIR: part.hmTerakhir,
+    TGL_HM_TERAKHIR: part.tglHm,
+    KOMPONEN: part.komponen,
+    SPO_HM: blank(part.spoHm),
+    TGL_GANTI: part.tglGanti,
+    HM_GANTI: part.hmGanti,
+    PROBLEM: part.problem,
+    LIFETIME_AKTUAL: part.aktual,
+    LIFETIME_ESTIMASI: part.estimasi,
+    HM_PLAN_NEXT: blank(part.hmPlanNext),
+    HM_SISA: blank(part.sisaHm),
+    AVG_HM_HARI: round1(part.avg),
+    AVG_SUMBER: part.avgSumber,
+    SISA_HARI: round1(part.sisaHari),
+    TGL_DASAR: part.tglDasar,
+    TGL_PLAN_NEXT: part.tglPlan ?? "",
+    STATUS: part.status ?? "",
+    CEK: part.cek,
+    AKTIF: part.aktif ? "TRUE" : "FALSE",
+    KET: part.ket,
+    LIFETIME_RIWAYAT: blank(part.lifetimeRiwayat),
+  }));
+  const input = [...events]
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id)
+    .map((event) => ({
+      JENIS: event.jenis,
+      CN_UNIT: event.cn,
+      TANGGAL: event.tanggal,
+    HM: blank(event.hm),
+      KOMPONEN: event.komponen ?? "",
+      PROBLEM: event.problem ?? "",
+    }));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(monitoring), "MONITORING");
+  const inputSheet = XLSX.utils.json_to_sheet(input.length ? input : [{ JENIS: "", CN_UNIT: "", TANGGAL: "", HM: "", KOMPONEN: "", PROBLEM: "" }]);
+  if (!input.length) {
+    inputSheet["!ref"] = "A1:F1";
+    INPUT_HEADERS.forEach((header, index) => {
+      const cell = XLSX.utils.encode_cell({ r: 0, c: index });
+      inputSheet[cell] = { t: "s", v: header };
+    });
+  }
+  XLSX.utils.book_append_sheet(book, inputSheet, "INPUT");
+  XLSX.writeFile(book, `pantau-ac-${today}.xlsx`);
+}
+
+function norm(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "_");
+}
+
+/**
+ * Excel cell → real YYYY-MM-DD, or null. Accepts Excel serial numbers, ISO text
+ * and day-first text (31/12/2026, 31-12-2026, 31.12.2026). Impossible dates
+ * (2025-02-31, month 13) come back null so the row is rejected, not imported.
+ */
+export function excelDate(value: unknown): string | null {
+  let iso: string | null = null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, "0");
+    const d = String(value.getDate()).padStart(2, "0");
+    iso = `${y}-${m}-${d}`;
+  } else if (typeof value === "number" && Number.isFinite(value)) {
+    if (value < 1 || value > 2958465) return null;
+    const utc = new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000);
+    iso = utc.toISOString().slice(0, 10);
+  } else {
+    const text = String(value ?? "").trim();
+    if (!text) return null;
+    const isoText = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/);
+    const local = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+    if (isoText) iso = `${isoText[1]}-${isoText[2].padStart(2, "0")}-${isoText[3].padStart(2, "0")}`;
+    else if (local) iso = `${local[3]}-${local[2].padStart(2, "0")}-${local[1].padStart(2, "0")}`;
+  }
+  return iso && isRealIsoDate(iso) ? iso : null;
+}
+
+function headerIndex(cells: unknown[]): number {
+  const names = cells.map(norm);
+  const hasJenis = names.includes("JENIS");
+  const hasCn = names.includes("CN_UNIT") || names.includes("CN");
+  return hasJenis && hasCn ? 0 : -1;
+}
+
+function pick(names: string[], aliases: string[]): number {
+  for (const alias of aliases) {
+    const index = names.indexOf(alias);
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
+export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string }> {
+  const XLSX = await loadXlsx();
+  const book = XLSX.read(buffer, { type: "array", cellDates: false });
+  return parseBook(XLSX, book);
+}
+
+type XlsxModule = Pick<typeof import("xlsx"), "utils" | "read">;
+
+export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string } {
+  const sheetName = book.SheetNames.find((name) => name.trim().toUpperCase() === "INPUT") ?? book.SheetNames[0];
+  if (!sheetName) return { rows: [], error: "File Excel tidak punya sheet." };
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[sheetName], { header: 1, raw: true, defval: "" });
+  let headerAt = -1;
+  for (let i = 0; i < Math.min(matrix.length, 20); i += 1) {
+    if (headerIndex(matrix[i] ?? []) === 0) {
+      headerAt = i;
+      break;
+    }
+  }
+  if (headerAt < 0) {
+    return { rows: [], error: "Tidak ketemu kolom JENIS dan CN_UNIT. Pakai sheet INPUT." };
+  }
+  const names = (matrix[headerAt] ?? []).map(norm);
+  const jenisCol = pick(names, ["JENIS"]);
+  const cnCol = pick(names, ["CN_UNIT", "CN"]);
+  const dateCol = pick(names, ["TANGGAL", "TGL", "TGL_GANTI"]);
+  const hmCol = pick(names, ["HM", "HM_GANTI", "HM_UNIT"]);
+  const partCol = pick(names, ["KOMPONEN", "COMPONENT", "KOMPONEN_ID"]);
+  const problemCol = pick(names, ["PROBLEM"]);
+  if (dateCol < 0 || hmCol < 0) return { rows: [], error: "Kolom TANGGAL atau HM tidak ada." };
+
+  const rows: ImportRow[] = [];
+  const problems: string[] = [];
+  matrix.slice(headerAt + 1).forEach((line, index) => {
+    if (!line || line.every((cell) => String(cell ?? "").trim() === "")) return;
+    const excelRow = headerAt + 2 + index;
+    const hmRaw = line[hmCol];
+    const dateRaw = line[dateCol];
+    const cn = String(line[cnCol] ?? "").trim();
+    const tanggal = excelDate(dateRaw);
+    const komponen = partCol >= 0 ? String(line[partCol] ?? "").trim() : "";
+    const problem = problemCol >= 0 ? String(line[problemCol] ?? "").trim() : "";
+    const jenisText = String(line[jenisCol] ?? "").trim().toUpperCase();
+    const dateGiven = String(dateRaw ?? "").trim() !== "";
+    if (!cn && !dateGiven && !komponen && (hmRaw === "" || hmRaw == null)) return;
+    const where = `Baris ${excelRow}${cn ? ` (${cn})` : ""}`;
+    let hm: number | null = null;
+    if (hmRaw !== "" && hmRaw != null) {
+      const parsed = typeof hmRaw === "number" ? hmRaw : Number(String(hmRaw).replace(/\./g, "").replace(",", "."));
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        problems.push(`${where}: HM bukan angka.`);
+        return;
+      }
+      hm = Math.round(parsed);
+    }
+    let jenis: ImportRow["jenis"] | null = null;
+    if (jenisText.includes("UPDATE")) jenis = "UPDATE HM";
+    else if (jenisText.includes("GANTI")) jenis = "GANTI KOMPONEN";
+    else if (!jenisText && komponen) jenis = "GANTI KOMPONEN";
+    else if (!jenisText && cn) jenis = "UPDATE HM";
+    if (!jenis) return void problems.push(`${where}: JENIS harus GANTI KOMPONEN atau UPDATE HM.`);
+    if (!cn) return void problems.push(`${where}: CN unit kosong.`);
+    if (!tanggal) return void problems.push(`${where}: tanggal ${dateGiven ? "tidak valid" : "kosong"}.`);
+    if (jenis === "UPDATE HM" && hm == null) return void problems.push(`${where}: angka HM wajib untuk UPDATE HM.`);
+    rows.push({
+      jenis,
+      cn,
+      tanggal,
+      hm,
+      komponen: jenis === "GANTI KOMPONEN" ? komponen || null : null,
+      problem: jenis === "GANTI KOMPONEN" ? problem || null : null,
+    });
+  });
+  if (problems.length) {
+    const more = problems.length > 5 ? ` +${problems.length - 5} masalah lain.` : "";
+    return { rows: [], error: `Tidak ada yang diimpor: ${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}` };
+  }
+  if (rows.length > 4000) return { rows: [], error: "Maksimal 4000 baris sekali impor." };
+  if (!rows.length) return { rows: [], error: "Tidak ada baris yang bisa dibaca." };
+  return { rows };
+}

@@ -1,0 +1,384 @@
+export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "OVERDUE";
+
+export type UnitRec = {
+  cn: string;
+  model: string;
+  eqType: string;
+  kategori: string;
+  site: string;
+  section: string;
+  status: string;
+  avgOverride: number | null;
+};
+
+export type ComponentRec = {
+  id: number;
+  nama: string;
+  spoHm: number;
+  brand: string;
+  status: string;
+};
+
+export type ProblemRec = { id: number; nama: string };
+
+export type CategoryRec = {
+  id: number;
+  nama: string;
+  avgHmHari: number;
+  sort: number;
+};
+
+export type EventRec = {
+  id: number;
+  jenis: "GANTI KOMPONEN" | "UPDATE HM";
+  cn: string;
+  tanggal: string;
+  hm: number | null;
+  komponen: string | null;
+  problem: string | null;
+};
+
+export type PartRow = {
+  id: number;
+  cn: string;
+  model: string;
+  eqType: string;
+  kategori: string;
+  site: string;
+  section: string;
+  komponen: string;
+  problem: string;
+  spoHm: number | null;
+  tglGanti: string;
+  hmGanti: number | null;
+  hmTerakhir: number | null;
+  tglHm: string;
+  aktual: number | null;
+  estimasi: number | null;
+  sisaHm: number | null;
+  avg: number | null;
+  avgSumber: "unit" | "kategori" | "kosong";
+  sisaHari: number | null;
+  tglDasar: string;
+  tglPlan: string | null;
+  hmPlanNext: number | null;
+  status: StatusName | null;
+  cek: string;
+  ket: "Aktif" | "Riwayat (sudah diganti lagi)";
+  aktif: boolean;
+  lifetimeRiwayat: number | null;
+};
+
+export type Kpis = {
+  today: string;
+  totalGanti: number;
+  partAktif: number;
+  aman: number;
+  prepare: number;
+  urgent: number;
+  overdue: number;
+  bulanDepan: number;
+  bulanDepanLabel: string;
+  unitTerdaftar: number;
+  unitDipantau: number;
+};
+
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+export function addMonthsISO(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const idx = m - 1 + months;
+  const year = y + Math.floor(idx / 12);
+  const month = ((idx % 12) + 12) % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Math.min(d, last);
+  const dt = new Date(Date.UTC(year, month, day));
+  return dt.toISOString().slice(0, 10);
+}
+
+function utcMidnight(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((utcMidnight(to) - utcMidnight(from)) / 86400000);
+}
+
+function isoFromMs(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export function monthKey(iso: string): string {
+  return iso.slice(0, 7);
+}
+
+export function monthLabel(isoMonth: string): string {
+  const [y, m] = isoMonth.split("-").map(Number);
+  return `${BULAN[m - 1]} ${y}`;
+}
+
+function cekBaris(event: EventRec, unit: UnitRec | undefined, knownPart: boolean, today: string, events: EventRec[]): string {
+  if (!unit) return "Unit ini belum ada di data master.";
+  if (!event.komponen || !knownPart) return "Komponen ini belum ada di data master.";
+  if (!event.tanggal || event.hm == null || !Number.isFinite(event.hm)) return "Angka HM belum diisi. Isi lewat Catat, tombol Ubah.";
+  if (event.tanggal > today) return "Tanggal masih di depan.";
+  const turun = events.some(
+    (other) =>
+      other.cn === event.cn &&
+      other.id !== event.id &&
+      other.hm != null &&
+      other.tanggal < event.tanggal &&
+      other.hm > event.hm!,
+  );
+  if (turun) return "Angka HM lebih kecil dari catatan tanggal sebelumnya.";
+  return "OK";
+}
+
+function statusOf(planMs: number, today: string): StatusName {
+  const todayMs = utcMidnight(today);
+  if (planMs < todayMs) return "OVERDUE";
+  if (planMs <= utcMidnight(addMonthsISO(today, 1))) return "URGENT PREPARE";
+  if (planMs <= utcMidnight(addMonthsISO(today, 2))) return "PREPARE PART";
+  return "AMAN";
+}
+
+export function measuredAvg(events: EventRec[], cn: string): number | null {
+  const points = new Map<string, number>();
+  for (const e of events) {
+    if (e.cn !== cn || e.hm == null) continue;
+    const prev = points.get(e.tanggal);
+    if (prev === undefined || e.hm > prev) points.set(e.tanggal, e.hm);
+  }
+  const dates = [...points.keys()].sort();
+  if (dates.length < 2) return null;
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const span = daysBetween(first, last);
+  if (span < 7) return null;
+  const delta = points.get(last)! - points.get(first)!;
+  if (delta <= 0) return null;
+  return delta / span;
+}
+
+export function buildReport(input: {
+  today: string;
+  units: UnitRec[];
+  components: ComponentRec[];
+  categories: CategoryRec[];
+  events: EventRec[];
+}): { kpis: Kpis; parts: PartRow[]; trend: { month: string; label: string; count: number }[] } {
+  const { today, units, components, categories, events } = input;
+  const unitMap = new Map(units.map((u) => [u.cn, u]));
+  const spoMap = new Map(components.map((c) => [c.nama, c.spoHm]));
+  const catMap = new Map(categories.map((c) => [c.nama, c.avgHmHari]));
+
+  const latest = latestHmByUnit(events);
+
+  const ganti = events.filter((e) => e.jenis === "GANTI KOMPONEN" && e.komponen);
+  const groups = new Map<string, EventRec[]>();
+  for (const e of ganti) {
+    const key = `${e.cn}||${e.komponen}`;
+    const list = groups.get(key);
+    if (list) list.push(e);
+    else groups.set(key, [e]);
+  }
+
+  const parts: PartRow[] = ganti.map((e) => {
+    const unit = unitMap.get(e.cn);
+    const siblings = groups.get(`${e.cn}||${e.komponen}`) ?? [];
+    const aktif = !siblings.some((o) => o.tanggal > e.tanggal);
+    const next = siblings
+      .filter((o) => o.tanggal > e.tanggal)
+      .sort((a, b) => (a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a.id - b.id))[0];
+    const last = latest.get(e.cn);
+    const tglHm = last?.tanggal ?? e.tanggal;
+    const hmTerakhir = last?.hm ?? null;
+    const missingHm = e.hm == null;
+    const useLast = !missingHm && hmTerakhir != null && tglHm >= e.tanggal;
+    const dasarHm = useLast ? hmTerakhir : e.hm;
+    const tglDasar = useLast ? tglHm : e.tanggal;
+    const aktual = missingHm || dasarHm == null ? null : Math.max(0, dasarHm - e.hm!);
+    const spoHm = spoMap.get(e.komponen ?? "") ?? null;
+    let avg: number | null = null;
+    let avgSumber: PartRow["avgSumber"] = "kosong";
+    // Excel v6 MONITORING!P takes AVG HM/hari from the unit's category only (the
+    // HM_LOG average in HM_TERAKHIR is informative, not used for the plan). The
+    // web adds an optional per-unit override; with none set this equals Excel.
+    if (unit?.avgOverride != null && unit.avgOverride > 0) {
+      avg = unit.avgOverride;
+      avgSumber = "unit";
+    } else if (unit?.kategori && catMap.has(unit.kategori)) {
+      avg = catMap.get(unit.kategori)!;
+      avgSumber = "kategori";
+    }
+    const elapsed = !missingHm && tglDasar < today ? daysBetween(tglDasar, today) : 0;
+    const estimasi = aktual == null ? null : Math.round(aktual + (avg ? elapsed * avg : 0));
+    let sisaHm: number | null = null;
+    let sisaHari: number | null = null;
+    let tglPlan: string | null = null;
+    let status: StatusName | null = null;
+    // Parity with Excel v6 MONITORING!O (HM_SISA = MAX(0, SPO - LIFETIME_AKTUAL))
+    // and S/T (plan = TGL_DASAR + HM_SISA / AVG; status from plan vs today).
+    // Known behaviour, kept on purpose: once a part is past its SPO the clamp
+    // makes sisaHm 0, so the plan date equals TGL_DASAR. If that HM reading is
+    // dated today the status reads URGENT PREPARE instead of OVERDUE until the
+    // next day. Change this only together with the Excel workbook.
+    if (!missingHm && spoHm != null && aktual != null) sisaHm = Math.max(0, spoHm - aktual);
+    if (sisaHm != null && avg != null && avg > 0) {
+      sisaHari = sisaHm / avg;
+      const planMs = utcMidnight(tglDasar) + sisaHari * 86400000;
+      tglPlan = isoFromMs(planMs);
+      status = statusOf(planMs, today);
+    }
+    const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
+    return {
+      id: e.id,
+      cn: e.cn,
+      model: unit?.model ?? "",
+      eqType: unit?.eqType ?? "",
+      kategori: unit?.kategori ?? "",
+      site: unit?.site ?? "",
+      section: unit?.section ?? "",
+      komponen: e.komponen ?? "",
+      problem: e.problem ?? "",
+      spoHm,
+      tglGanti: e.tanggal,
+      hmGanti: e.hm,
+      hmTerakhir,
+      tglHm,
+      aktual,
+      estimasi,
+      sisaHm,
+      avg,
+      avgSumber,
+      sisaHari,
+      tglDasar,
+      tglPlan,
+      hmPlanNext,
+      status,
+      cek: cekBaris(e, unit, spoHm != null, today, events),
+      ket: aktif ? "Aktif" : "Riwayat (sudah diganti lagi)",
+      aktif,
+      lifetimeRiwayat: next && next.hm != null && e.hm != null ? next.hm - e.hm : null,
+    };
+  });
+
+  const aktifParts = parts.filter((p) => p.aktif);
+  const nextMonth = monthKey(addMonthsISO(today, 1));
+  const count = (s: StatusName) => aktifParts.filter((p) => p.status === s).length;
+  const monitored = new Set(ganti.map((e) => e.cn));
+
+  const trendMap = new Map<string, number>();
+  for (const e of ganti) {
+    const key = monthKey(e.tanggal);
+    trendMap.set(key, (trendMap.get(key) ?? 0) + 1);
+  }
+  const trend = [...trendMap.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([month, n]) => ({ month, label: monthLabel(month), count: n }));
+
+  return {
+    kpis: {
+      today,
+      totalGanti: ganti.length,
+      partAktif: aktifParts.length,
+      aman: count("AMAN"),
+      prepare: count("PREPARE PART"),
+      urgent: count("URGENT PREPARE"),
+      overdue: count("OVERDUE"),
+      bulanDepan: aktifParts.filter((p) => p.tglPlan && monthKey(p.tglPlan) === nextMonth).length,
+      bulanDepanLabel: monthLabel(nextMonth),
+      unitTerdaftar: units.length,
+      unitDipantau: monitored.size,
+    },
+    parts,
+    trend,
+  };
+}
+
+/**
+ * Latest HM reading per unit, as Excel v6 HM_TERAKHIR!E/F: the newest date that
+ * has an HM, and on that date the HIGHEST HM (UPDATE HM and GANTI KOMPONEN rows
+ * alike). Rows without an HM are skipped.
+ */
+export function latestHmByUnit(events: EventRec[]): Map<string, EventRec> {
+  const latest = new Map<string, EventRec>();
+  for (const e of events) {
+    if (e.hm == null) continue;
+    const cur = latest.get(e.cn);
+    if (!cur || e.tanggal > cur.tanggal || (e.tanggal === cur.tanggal && e.hm > (cur.hm ?? -1))) {
+      latest.set(e.cn, e);
+    }
+  }
+  return latest;
+}
+
+export type HmLogSummary = {
+  readings: number;
+  firstDate: string | null;
+  firstHm: number | null;
+  lastDate: string | null;
+  lastHm: number | null;
+  /** (lastHm - firstHm) / days, rounded to 1 decimal; null when not qualified. */
+  avg: number | null;
+  /** Excel PAKAI_AVG_LOG: >= 2 readings, >= 7 days apart, HM went up. */
+  qualifies: boolean;
+};
+
+/** Excel v6 HM_TERAKHIR!G:M for one unit — UPDATE HM rows (HM_LOG) only. */
+export function hmLogSummary(events: EventRec[], cn: string): HmLogSummary {
+  const byDate = new Map<string, number>();
+  let readings = 0;
+  for (const e of events) {
+    if (e.cn !== cn || e.jenis !== "UPDATE HM") continue;
+    readings += 1;
+    if (e.hm == null) continue;
+    const prev = byDate.get(e.tanggal);
+    if (prev === undefined || e.hm > prev) byDate.set(e.tanggal, e.hm);
+  }
+  const dates = [...byDate.keys()].sort();
+  const firstDate = dates[0] ?? null;
+  const lastDate = dates[dates.length - 1] ?? null;
+  const firstHm = firstDate ? byDate.get(firstDate)! : null;
+  const lastHm = lastDate ? byDate.get(lastDate)! : null;
+  const span = firstDate && lastDate ? daysBetween(firstDate, lastDate) : 0;
+  const qualifies = readings >= 2 && span >= 7 && lastHm != null && firstHm != null && lastHm > firstHm;
+  const avg = qualifies ? Math.round(((lastHm! - firstHm!) / span) * 10) / 10 : null;
+  return { readings, firstDate, firstHm, lastDate, lastHm, avg, qualifies };
+}
+
+/**
+ * Category for an equipment type, as the Excel v6 MASTER_UNIT!D formula:
+ * the FIRST category (in master order) whose name appears anywhere in EQ_TYPE,
+ * case-insensitive, after collapsing double spaces. "" when none match.
+ */
+export function kategoriFromEqType(eqType: string, categories: { nama: string; sort?: number }[]): string {
+  const text = eqType.replace(/\s+/g, " ").trim().toUpperCase();
+  if (!text) return "";
+  const ordered = [...categories].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  for (const category of ordered) {
+    const name = category.nama.trim().toUpperCase();
+    if (name && text.includes(name)) return category.nama;
+  }
+  return "";
+}
+
+/** Real calendar date in YYYY-MM-DD (rejects 2025-02-31, month 13, …). */
+export function isRealIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (y < 1900 || y > 2999) return false;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+export function todayInWita(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Makassar",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}

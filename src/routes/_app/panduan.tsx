@@ -1,0 +1,214 @@
+import type { ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { StatusBadge } from "@/components/ui";
+
+export const Route = createFileRoute("/_app/panduan")({
+  head: () => ({ meta: [{ title: "Panduan · Pantau AC" }] }),
+  component: Panduan,
+});
+
+const STEPS = [
+  { title: "Data master", text: "Pastikan unit, komponen (dengan target SPO HM), kerusakan, dan kategori sudah terdaftar.", to: "/master", link: "Buka Master" },
+  { title: "Catat", text: "Satu-satunya tempat mengisi: ganti komponen atau update HM. Bisa juga impor sheet INPUT dari Excel.", to: "/input", link: "Buka Catat" },
+  { title: "Cek = OK", text: "Catatan yang bertabrakan ditolak saat disimpan. Yang perlu dicek muncul di Hari ini.", to: "/", link: "Buka Hari ini" },
+  { title: "Otomatis", text: "Daftar komponen, HM terakhir, dan jadwal ganti dihitung sendiri. Tidak ada yang perlu diketik ulang.", to: "/hm", link: "Buka HM" },
+  { title: "Lihat hasil", text: "Hari ini untuk ringkasan dan grafik, Daftar untuk semua komponen, Tren untuk per bulan.", to: "/monitoring", link: "Buka Daftar" },
+] as const;
+
+const COLUMNS = [
+  ["Umur aktual", "HM terakhir unit − HM saat ganti (minimal 0)", "Jam pakai part sampai catatan HM terakhir. Naik setiap ada update HM."],
+  ["Umur perkiraan", "Umur aktual + (hari sejak HM terakhir sampai hari ini × HM per hari)", "Perkiraan jam pakai HARI INI walau HM belum di-update."],
+  ["Umur riwayat", "HM ganti berikutnya − HM ganti ini (unit dan komponen sama)", "Umur NYATA part yang sudah diganti lagi. Hanya ada di baris riwayat. Bandingkan dengan SPO."],
+  ["Sisa HM", "Target SPO HM − umur aktual (minimal 0)", "Sisa jam pakai sebelum part harus diganti."],
+  ["Rencana ganti", "Tanggal dasar + sisa HM ÷ HM per hari", "Perkiraan tanggal ganti berikutnya. HM per hari diambil dari kategori unit (atau angka khusus unit bila diisi)."],
+  ["Status", "Tanggal rencana dibanding hari ini", "Aman, Siapkan part, Segera siapkan, atau Lewat jadwal. Lihat bagian 4."],
+] as const;
+
+const DO = [
+  "Catat hanya lewat halaman Catat (atau impor sheet INPUT).",
+  "Ganti beberapa komponen sekaligus: satu catatan dengan beberapa baris komponen, tanggal dan HM sama.",
+  "Update HM rutin (mingguan atau bulanan) supaya HM per hari dan jadwal akurat.",
+  "Pakai saringan di Daftar dan pencarian di HM untuk mencari data.",
+  "Tambah unit, komponen, kerusakan, atau kategori baru di Master.",
+  "Hapus atau ubah catatan yang salah dari riwayat unit; daftar dan jadwal ikut menyesuaikan.",
+];
+
+const DONT = [
+  "Mengisi komponen atau kerusakan pada update HM.",
+  "Mencatat unit atau komponen yang belum ada di Master.",
+  "Membiarkan catatan yang perlu dicek; hasil baris itu tidak akurat.",
+  "Mengimpor file dengan tanggal atau HM yang salah: satu baris salah membatalkan seluruh impor.",
+];
+
+const CHECKS = [
+  ["OK", "Data lengkap dan konsisten."],
+  ["Unit belum ada di data master", "Perbaiki ejaan CN, atau tambahkan unit di Master."],
+  ["Komponen belum ada di data master", "Pilih komponen dari daftar, atau tambahkan di Master (isi target SPO HM)."],
+  ["Angka HM belum diisi / tanggal tidak valid", "Lengkapi tanggal (tanggal yang benar-benar ada) dan angka HM."],
+  ["Tanggal masih di depan", "Tanggal melebihi hari ini. Periksa kembali."],
+  ["Angka HM lebih kecil dari catatan tanggal sebelumnya", "HM lebih kecil dari catatan atau penggantian di tanggal sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
+  ["Angka HM unit ini sudah dicatat di tanggal yang sama", "Sudah ada update HM untuk unit dan tanggal yang sama. Hapus salah satu."],
+  ["HM beda dengan HM ganti komponen di tanggal yang sama", "Update HM berbeda dengan HM ganti komponen di tanggal yang sama. Samakan."],
+  ["Kerusakan belum dipilih", "Ganti komponen wajib punya alasan (kerusakan)."],
+] as const;
+
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
+      <h2 className="mb-3 text-base font-semibold">
+        <span className="mr-2 font-mono text-muted">{n}.</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Panduan() {
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Panduan</h1>
+        <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">
+          Alur mencatat, arti angka umur pakai dan status, yang boleh dan jangan, serta arti pesan cek. Isinya sama dengan sheet PANDUAN di Excel v6,
+          disesuaikan untuk website.
+        </p>
+      </div>
+
+      <Section n={1} title="Alur mencatat">
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="flex flex-col rounded-lg border border-line bg-bg p-3">
+              <span className="font-mono text-xs text-muted">Langkah {index + 1}</span>
+              <span className="mt-1 text-sm font-semibold">{step.title}</span>
+              <span className="mt-1 flex-1 text-xs text-pretty text-muted">{step.text}</span>
+              <Link to={step.to} className="mt-2 inline-flex min-h-11 items-center text-sm text-steel underline-offset-4 hover:underline">
+                {step.link}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-line p-3">
+            <h3 className="text-sm font-semibold">Ganti komponen: setiap part yang diganti</h3>
+            <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-muted">CN unit</dt>
+              <dd>pilih dari daftar (harus ada di Master)</dd>
+              <dt className="text-muted">Tanggal</dt>
+              <dd>tanggal penggantian</dd>
+              <dt className="text-muted">HM</dt>
+              <dd>HM unit saat penggantian</dd>
+              <dt className="text-muted">Komponen</dt>
+              <dd>yang diganti, satu baris per komponen</dd>
+              <dt className="text-muted">Kerusakan</dt>
+              <dd>alasan ganti (wajib)</dd>
+            </dl>
+            <p className="mt-3 text-xs text-pretty text-muted">
+              Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
+            </p>
+          </div>
+          <div className="rounded-lg border border-line p-3">
+            <h3 className="text-sm font-semibold">Update HM: bacaan HM meter unit</h3>
+            <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-muted">CN unit</dt>
+              <dd>pilih dari daftar</dd>
+              <dt className="text-muted">Tanggal</dt>
+              <dd>tanggal pembacaan HM</dd>
+              <dt className="text-muted">HM</dt>
+              <dd>angka HM meter</dd>
+              <dt className="text-muted">Komponen</dt>
+              <dd>kosongkan</dd>
+            </dl>
+            <p className="mt-3 text-xs text-pretty text-muted">
+              Contoh: update HM semua unit tiap akhir bulan, satu catatan per unit. Makin rutin, HM per hari dan tanggal rencana makin akurat.
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      <Section n={3} title="Arti angka umur pakai dan rencana">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="border-b border-line px-2 py-2 font-medium">Nama</th>
+                <th className="border-b border-line px-2 py-2 font-medium">Cara hitung</th>
+                <th className="border-b border-line px-2 py-2 font-medium">Cara membaca</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COLUMNS.map(([name, how, read]) => (
+                <tr key={name}>
+                  <td className="border-b border-line px-2 py-2 align-top font-medium whitespace-nowrap">{name}</td>
+                  <td className="border-b border-line px-2 py-2 align-top">{how}</td>
+                  <td className="border-b border-line px-2 py-2 align-top text-muted">{read}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-pretty text-muted">
+          Catatan: pada baris riwayat (part sudah diganti lagi) umur aktual dan perkiraan tetap dihitung sampai HM terakhir unit, jadi angkanya terus
+          naik. Untuk umur part riwayat pakai umur riwayat. Sisa HM tidak pernah di bawah 0, sama seperti Excel; part yang sudah lewat target dengan HM
+          dicatat hari ini baru tampil Lewat jadwal mulai besok.
+        </p>
+      </Section>
+
+      <Section n={4} title="Status part (dihitung dari tanggal rencana ganti)">
+        <ul className="space-y-2 text-sm">
+          <li className="flex flex-wrap items-center gap-2">
+            <StatusBadge status="AMAN" /> Rencana ganti masih lebih dari 2 bulan lagi. Tidak perlu tindakan.
+          </li>
+          <li className="flex flex-wrap items-center gap-2">
+            <StatusBadge status="PREPARE PART" /> Rencana ganti 2 bulan lagi atau kurang. Siapkan atau pesan part.
+          </li>
+          <li className="flex flex-wrap items-center gap-2">
+            <StatusBadge status="URGENT PREPARE" /> Rencana ganti 1 bulan lagi atau kurang. Part harus siap, jadwalkan penggantian.
+          </li>
+          <li className="flex flex-wrap items-center gap-2">
+            <StatusBadge status="OVERDUE" /> Tanggal rencana sudah lewat. Segera ganti, atau cek apakah HM dan data sudah di-update.
+          </li>
+        </ul>
+        <p className="mt-3 text-xs text-pretty text-muted">
+          Hari ini dan ringkasan hanya menghitung part yang masih terpasang. Part yang sudah diganti lagi menjadi riwayat. Batas bulan memakai tanggal
+          yang sama: 1 bulan = sampai tanggal yang sama bulan depan.
+        </p>
+      </Section>
+
+      <Section n={5} title="Boleh dan jangan">
+        <div className="grid gap-3 md:grid-cols-2">
+          <ul className="space-y-2 rounded-lg bg-ok-bg/60 p-3 text-sm">
+            {DO.map((item) => (
+              <li key={item} className="flex gap-2">
+                <span className="font-semibold text-ok" aria-hidden="true">✓</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="space-y-2 rounded-lg bg-danger-bg/60 p-3 text-sm">
+            {DONT.map((item) => (
+              <li key={item} className="flex gap-2">
+                <span className="font-semibold text-danger" aria-hidden="true">✕</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+
+      <Section n={6} title="Pesan cek dan cara memperbaiki">
+        <dl className="divide-y divide-line text-sm">
+          {CHECKS.map(([message, fix]) => (
+            <div key={message} className="grid gap-1 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
+              <dt className={message === "OK" ? "font-medium text-ok" : "font-medium"}>{message}</dt>
+              <dd className="text-muted">{fix}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+    </div>
+  );
+}

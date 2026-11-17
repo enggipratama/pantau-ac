@@ -1,0 +1,537 @@
+import { useState } from "react";
+import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
+import { btnDanger, btnPrimary, btnSecondary, Field, fieldClass, Modal } from "@/components/ui";
+import {
+  deleteCategory,
+  deleteComponent,
+  deleteProblem,
+  deleteUnit,
+  saveCategory,
+  saveComponent,
+  saveProblem,
+  saveUnit,
+} from "@/lib/api";
+import { formatHm } from "@/lib/format";
+import { ViewOnlyNote } from "@/components/admin-only";
+import { adminErrorMessage, useIsAdmin } from "@/lib/role";
+import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
+
+const appRoute = getRouteApi("/_app");
+type Tab = "unit" | "komponen" | "problem" | "kategori";
+
+export const Route = createFileRoute("/_app/master")({
+  validateSearch: (search: Record<string, unknown>): { catatan?: "belum" } => ({
+    catatan: search.catatan === "belum" ? "belum" : undefined,
+  }),
+  component: MasterPage,
+});
+
+function MasterPage() {
+  const data = appRoute.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/master" });
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("unit");
+  const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [unit, setUnit] = useState<UnitRec | "new" | null>(null);
+  const [component, setComponent] = useState<ComponentRec | "new" | null>(null);
+  const [problem, setProblem] = useState<ProblemRec | "new" | null>(null);
+  const [category, setCategory] = useState<CategoryRec | "new" | null>(null);
+  // Guests see the lists read-only; every change is admin-only on the server.
+  const isAdmin = useIsAdmin();
+  const run = (call: Promise<{ ok: boolean; message?: string }>) =>
+    void call.then(done, (err: unknown) => done({ ok: false, message: adminErrorMessage(err) }));
+
+  async function done(result: { ok: boolean; message?: string }) {
+    if (!result.ok) {
+      setNotice(result.message ?? "Gagal menyimpan.");
+      return;
+    }
+    setNotice(null);
+    setUnit(null);
+    setComponent(null);
+    setProblem(null);
+    setCategory(null);
+    await router.invalidate();
+  }
+
+  const q = query.trim().toLowerCase();
+  const noted = new Set(data.events.map((event) => event.cn));
+  const units = data.units.filter((item) => {
+    const matches = `${item.cn} ${item.model} ${item.eqType} ${item.kategori} ${item.site} ${item.section}`.toLowerCase().includes(q);
+    if (!matches) return false;
+    if (search.catatan === "belum" && noted.has(item.cn)) return false;
+    return true;
+  });
+  const components = data.components.filter((item) => item.nama.toLowerCase().includes(q));
+  const problems = data.problems.filter((item) => item.nama.toLowerCase().includes(q));
+  const categories = data.categories.filter((item) => item.nama.toLowerCase().includes(q));
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Data master</h1>
+        <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
+      </div>
+      <div className="flex gap-2 overflow-x-auto">
+        {(
+          [
+            ["unit", "Unit"],
+            ["komponen", "Komponen"],
+            ["problem", "Kerusakan"],
+            ["kategori", "Kategori"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`min-h-11 shrink-0 rounded-md px-3 text-sm ${tab === id ? "bg-steel text-steel-ink" : "border border-line bg-card"}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <input className={`${fieldClass} min-w-0 flex-1 sm:max-w-xs`} placeholder="Cari" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <button
+          type="button"
+          className={search.catatan === "belum" ? btnPrimary : btnSecondary}
+          onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}
+        >
+          Belum dicatat
+        </button>
+        {isAdmin ? (
+        <button
+          type="button"
+          className={btnPrimary}
+          onClick={() => {
+            setNotice(null);
+            if (tab === "unit") setUnit("new");
+            if (tab === "komponen") setComponent("new");
+            if (tab === "problem") setProblem("new");
+            if (tab === "kategori") setCategory("new");
+          }}
+        >
+          Tambah {tab}
+        </button>
+        ) : null}
+      </div>
+      {isAdmin ? null : <ViewOnlyNote what="menambah atau mengubah data master" />}
+      {notice && <p className="text-sm text-danger">{notice}</p>}
+
+      {tab === "unit" && (
+        <>
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {units.map((item) => (
+            <li key={item.cn}>
+              <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left" disabled={!isAdmin} onClick={() => setUnit(item)}>
+                <span className="min-w-0">
+                  <span className="block font-mono text-sm">{item.cn}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{noted.has(item.cn) ? item.status : "Belum dicatat"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted">{units.length.toLocaleString("id-ID")} unit ditampilkan.</p>
+        </>
+      )}
+
+      {tab === "komponen" && (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {components.map((item) => (
+            <li key={item.id}>
+              <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left" disabled={!isAdmin} onClick={() => setComponent(item)}>
+                <span>
+                  <span className="block text-sm font-medium">{item.nama}</span>
+                  <span className="text-xs text-muted">{item.brand || "Merek belum diisi"} · {item.status}</span>
+                </span>
+                <span className="font-mono text-sm tabular-nums">Target {formatHm(item.spoHm)} HM</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {tab === "problem" && (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {problems.map((item) => (
+            <li key={item.id}>
+              <button type="button" className="min-h-12 w-full px-4 text-left text-sm" disabled={!isAdmin} onClick={() => setProblem(item)}>
+                {item.nama}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {tab === "kategori" && (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {categories.map((item) => (
+            <li key={item.id}>
+              <button type="button" className="flex min-h-14 w-full items-center justify-between px-4 text-left" disabled={!isAdmin} onClick={() => setCategory(item)}>
+                <span className="text-sm">{item.nama}</span>
+                <span className="font-mono text-sm tabular-nums">{item.avgHmHari} HM/hari</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {unit && (
+        <UnitModal
+          key={unit === "new" ? "new-unit" : unit.cn}
+          draft={unit}
+          categories={data.categories}
+          measured={data.measured}
+          onClose={() => setUnit(null)}
+          onSave={(input) => run(saveUnit({ data: input }))}
+          onDelete={(cn) => run(deleteUnit({ data: { cn } }))}
+        />
+      )}
+      {component && (
+        <ComponentModal
+          key={component === "new" ? "new-comp" : component.id}
+          draft={component}
+          onClose={() => setComponent(null)}
+          onSave={(input) => run(saveComponent({ data: input }))}
+          onDelete={(id) => run(deleteComponent({ data: { id } }))}
+        />
+      )}
+      {problem && (
+        <NameModal
+          key={problem === "new" ? "new-problem" : problem.id}
+          title="Kerusakan"
+          draft={problem}
+          onClose={() => setProblem(null)}
+          onSave={(input) => run(saveProblem({ data: input }))}
+          onDelete={(id) => run(deleteProblem({ data: { id } }))}
+        />
+      )}
+      {category && (
+        <CategoryModal
+          key={category === "new" ? "new-cat" : category.id}
+          draft={category}
+          onClose={() => setCategory(null)}
+          onSave={(input) => run(saveCategory({ data: input }))}
+          onDelete={(id) => run(deleteCategory({ data: { id } }))}
+        />
+      )}
+    </div>
+  );
+}
+
+function UnitModal({
+  draft,
+  categories,
+  measured,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  draft: UnitRec | "new" | null;
+  categories: CategoryRec[];
+  measured: { cn: string; avg: number | null }[];
+  onClose: () => void;
+  onSave: (input: {
+    originalCn: string;
+    cn: string;
+    model: string;
+    eqType: string;
+    kategori: string;
+    site: string;
+    section: string;
+    status: string;
+    avgOverride: number | null;
+  }) => void;
+  onDelete: (cn: string) => void;
+}) {
+  const source = draft && draft !== "new" ? draft : null;
+  const [cn, setCn] = useState(source?.cn ?? "");
+  const [model, setModel] = useState(source?.model ?? "");
+  const [eqType, setEqType] = useState(source?.eqType ?? "");
+  const [kategori, setKategori] = useState(source?.kategori ?? "");
+  // Excel MASTER_UNIT!D: category follows the equipment type until picked by hand.
+  const [kategoriManual, setKategoriManual] = useState(Boolean(source?.kategori) && source?.kategori !== kategoriFromEqType(source?.eqType ?? "", categories));
+  const [site, setSite] = useState(source?.site ?? "");
+  const [section, setSection] = useState(source?.section ?? "");
+  const [status, setStatus] = useState(source?.status ?? "Aktif");
+  const [avg, setAvg] = useState(source?.avgOverride == null ? "" : String(source.avgOverride));
+  const measuredAvg = source ? measured.find((item) => item.cn === source.cn)?.avg : null;
+  return (
+    <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({
+            originalCn: source?.cn ?? "",
+            cn,
+            model,
+            eqType,
+            kategori,
+            site,
+            section,
+            status,
+            avgOverride: avg.trim() === "" ? null : Number(avg),
+          });
+        }}
+      >
+        <Field label="CN unit">
+          <input className={`${fieldClass} font-mono`} value={cn} onChange={(event) => setCn(event.target.value)} />
+        </Field>
+        <Field label="Model">
+          <input className={fieldClass} value={model} onChange={(event) => setModel(event.target.value)} />
+        </Field>
+        <Field label="Tipe alat">
+          <input
+            className={fieldClass}
+            value={eqType}
+            onChange={(event) => {
+              const next = event.target.value;
+              setEqType(next);
+              if (!kategoriManual) setKategori(kategoriFromEqType(next, categories));
+            }}
+          />
+        </Field>
+        <Field label="Kategori">
+          <select
+            className={fieldClass}
+            value={kategori}
+            onChange={(event) => {
+              setKategori(event.target.value);
+              setKategoriManual(true);
+            }}
+          >
+            <option value="">Belum diisi</option>
+            {kategori && !categories.some((item) => item.nama === kategori) ? <option value={kategori}>{kategori} · belum ada di daftar</option> : null}
+            {categories.map((item) => (
+              <option key={item.id} value={item.nama}>
+                {item.nama} · {item.avgHmHari} HM/hari
+              </option>
+            ))}
+          </select>
+        </Field>
+        <KategoriHint eqType={eqType} kategori={kategori} manual={kategoriManual} categories={categories} onUse={(nama) => {
+          setKategori(nama);
+          setKategoriManual(false);
+        }} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Lokasi">
+            <input className={fieldClass} value={site} onChange={(event) => setSite(event.target.value)} />
+          </Field>
+          <Field label="Section">
+            <input className={fieldClass} value={section} onChange={(event) => setSection(event.target.value)} />
+          </Field>
+        </div>
+        <Field label="Status">
+          <select className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option>Aktif</option>
+            <option>Nonaktif</option>
+          </select>
+        </Field>
+        <Field label="HM per hari khusus unit ini">
+          <input className={fieldClass} inputMode="decimal" placeholder="Kosongkan kalau ikut rata-rata kategori" value={avg} onChange={(event) => setAvg(event.target.value)} />
+        </Field>
+        {measuredAvg != null && (
+          <p className="text-xs text-muted">
+            Dari catatan HM unit ini: {measuredAvg.toFixed(1)} jam per hari. Angka itu bisa diisi ke kolom di atas.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2 pt-2">
+          <button type="submit" className={btnPrimary}>
+            Simpan
+          </button>
+          {source && (
+            <button
+              type="button"
+              className={btnDanger}
+              onClick={() => {
+                if (confirm("Hapus unit ini? Hanya bisa jika belum punya catatan.")) onDelete(source.cn);
+              }}
+            >
+              Hapus
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ComponentModal({
+  draft,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  draft: ComponentRec | "new" | null;
+  onClose: () => void;
+  onSave: (input: { id: number | null; nama: string; spoHm: number; brand: string; status: string }) => void;
+  onDelete: (id: number) => void;
+}) {
+  const source = draft && draft !== "new" ? draft : null;
+  const [nama, setNama] = useState(source?.nama ?? "");
+  const [spo, setSpo] = useState(source ? String(source.spoHm) : "");
+  const [brand, setBrand] = useState(source?.brand ?? "");
+  const [status, setStatus] = useState(source?.status ?? "Aktif");
+  return (
+    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah komponen" : "Komponen baru"} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({ id: source?.id ?? null, nama, spoHm: Number(spo), brand, status });
+        }}
+      >
+        <Field label="Nama">
+          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+        </Field>
+        <Field label="Target HM">
+          <input className={`${fieldClass} font-mono`} inputMode="numeric" value={spo} onChange={(event) => setSpo(event.target.value.replace(/[^\d]/g, ""))} />
+        </Field>
+        <Field label="Merek">
+          <input className={fieldClass} value={brand} onChange={(event) => setBrand(event.target.value)} />
+        </Field>
+        <Field label="Status">
+          <select className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option>Aktif</option>
+            <option>Nonaktif</option>
+          </select>
+        </Field>
+        <p className="text-xs text-pretty text-muted">Target HM adalah angka jam yang diharapkan sampai komponen ini diganti. Mengubah nama ikut mengubah catatan lama.</p>
+        <div className="flex gap-2">
+          <button type="submit" className={btnPrimary}>
+            Simpan
+          </button>
+          {source && (
+            <button type="button" className={btnDanger} onClick={() => confirm("Hapus komponen yang belum pernah dicatat?") && onDelete(source.id)}>
+              Hapus
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function NameModal({
+  title,
+  draft,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  title: string;
+  draft: ProblemRec | "new" | null;
+  onClose: () => void;
+  onSave: (input: { id: number | null; nama: string }) => void;
+  onDelete: (id: number) => void;
+}) {
+  const source = draft && draft !== "new" ? draft : null;
+  const [nama, setNama] = useState(source?.nama ?? "");
+  return (
+    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({ id: source?.id ?? null, nama });
+        }}
+      >
+        <Field label="Nama">
+          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+        </Field>
+        <div className="flex gap-2">
+          <button type="submit" className={btnPrimary}>
+            Simpan
+          </button>
+          {source && (
+            <button type="button" className={btnDanger} onClick={() => confirm("Hapus kerusakan yang tidak dipakai?") && onDelete(source.id)}>
+              Hapus
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function CategoryModal({
+  draft,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  draft: CategoryRec | "new" | null;
+  onClose: () => void;
+  onSave: (input: { id: number | null; nama: string; avgHmHari: number }) => void;
+  onDelete: (id: number) => void;
+}) {
+  const source = draft && draft !== "new" ? draft : null;
+  const [nama, setNama] = useState(source?.nama ?? "");
+  const [avg, setAvg] = useState(source ? String(source.avgHmHari) : "");
+  return (
+    <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({ id: source?.id ?? null, nama, avgHmHari: Number(avg) });
+        }}
+      >
+        <Field label="Nama kategori">
+          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+        </Field>
+        <Field label="Rata-rata HM/hari">
+          <input className={`${fieldClass} font-mono`} inputMode="decimal" value={avg} onChange={(event) => setAvg(event.target.value)} />
+        </Field>
+        <p className="text-xs text-pretty text-muted">Dipakai untuk menghitung jadwal ganti bila unit tidak punya angka HM per hari sendiri.</p>
+        <div className="flex gap-2">
+          <button type="submit" className={btnPrimary}>
+            Simpan
+          </button>
+          {source && (
+            <button type="button" className={btnDanger} onClick={() => confirm("Hapus kategori yang tidak dipakai unit?") && onDelete(source.id)}>
+              Hapus
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function KategoriHint({
+  eqType,
+  kategori,
+  manual,
+  categories,
+  onUse,
+}: {
+  eqType: string;
+  kategori: string;
+  manual: boolean;
+  categories: CategoryRec[];
+  onUse: (nama: string) => void;
+}) {
+  const saran = kategoriFromEqType(eqType, categories);
+  if (!eqType.trim()) return <p className="-mt-1 text-xs text-muted">Kategori terisi otomatis dari tipe alat, seperti di Excel.</p>;
+  if (!saran) return <p className="-mt-1 text-xs text-muted">Tipe alat ini tidak cocok dengan kategori mana pun. Pilih sendiri bila perlu.</p>;
+  if (saran === kategori) return <p className="-mt-1 text-xs text-muted">Otomatis dari tipe alat: {saran}.</p>;
+  return (
+    <p className="-mt-1 text-xs text-muted">
+      Saran dari tipe alat: {saran}.{" "}
+      {manual ? (
+        <button type="button" className="text-steel underline underline-offset-4" onClick={() => onUse(saran)}>
+          Pakai saran
+        </button>
+      ) : null}
+    </p>
+  );
+}
