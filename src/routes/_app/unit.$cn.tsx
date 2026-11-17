@@ -1,5 +1,7 @@
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Badge } from "@/components/ui/badge";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
 import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
@@ -30,13 +32,21 @@ function UnitPage() {
   const newest = [...events].reverse();
   const measured = data.measured.find((item) => item.cn === cn)?.avg ?? null;
   const category = data.categories.find((item) => item.nama === unit?.kategori);
-  const points = events
-    .filter((event) => event.hm != null)
-    .map((event) => ({
-      label: formatDate(event.tanggal),
-      hm: event.hm as number,
-      jenis: event.jenis === "UPDATE HM" ? "Catatan HM" : event.komponen || "Ganti",
-    }));
+  // One point per date (chart only): the highest HM that day, all of that day's notes listed in the tooltip.
+  const points: { label: string; hm: number; jenis: string }[] = [];
+  let lastDate = "";
+  for (const event of events) {
+    if (event.hm == null) continue;
+    const jenis = event.jenis === "UPDATE HM" ? "Catatan HM" : event.komponen || "Ganti";
+    const prev = points[points.length - 1];
+    if (prev && lastDate === event.tanggal) {
+      prev.hm = Math.max(prev.hm, event.hm);
+      if (!prev.jenis.split(", ").includes(jenis)) prev.jenis = `${prev.jenis}, ${jenis}`;
+    } else {
+      points.push({ label: formatDate(event.tanggal), hm: event.hm, jenis });
+      lastDate = event.tanggal;
+    }
+  }
   // Same-date tie: the highest HM counts as the latest (Excel HM_TERAKHIR).
   const dated = events
     .filter((event) => event.hm != null)
@@ -104,16 +114,16 @@ function UnitPage() {
             <h2 id="hm-now" className="text-sm font-semibold">
               HM unit hari ini
             </h2>
-            {check?.suspect ? <span className="rounded bg-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-amber">Rata-rata HM/hari perlu dicek</span> : null}
+            {check?.suspect ? <Badge tone="warning">Rata-rata HM/hari unit ini perlu dicek</Badge> : null}
           </div>
           <p className="mt-1 text-2xl">
-            <span className="font-mono tabular-nums">{formatHm(hmNow)}</span>{" "}
-            <span className={`rounded px-1.5 py-0.5 align-middle text-xs font-medium ${stale ? "bg-soft text-ink" : "bg-ok-bg text-ok"}`}>{stale ? "estimasi" : "aktual"}</span>
+            <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
+            <Badge tone={stale ? "neutral" : "ok"} className="align-middle">{stale ? "estimasi" : "aktual"}</Badge>
           </p>
           <p className="mt-1 text-sm text-pretty text-muted">
             {stale ? (
               <>
-                = HM terakhir <span className="font-mono">{formatHm(last.hm)}</span> ({formatDate(last.tanggal)}) + {formatAvg(avgUsed)} HM/hari × {sinceLast.toLocaleString("id-ID")} hari.
+                = HM terakhir <span className="tabular-nums">{formatHm(last.hm)}</span> ({formatDate(last.tanggal)}) + {formatAvg(avgUsed)} HM/hari × {sinceLast.toLocaleString("id-ID")} hari.
                 Catatan HM lebih dari {STALE_HM_DAYS} hari dihitung estimasi.
               </>
             ) : (
@@ -126,7 +136,7 @@ function UnitPage() {
           {check ? (
             <p className="mt-2 text-xs text-pretty text-muted">
               Uji rata-rata: {formatDate(check.fromDate)} ke {formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari) hour meter naik{" "}
-              <span className="font-mono">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari), perkiraan <span className="font-mono">{formatHm(check.predicted)}</span> HM.
+              <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari), perkiraan <span className="tabular-nums">{formatHm(check.predicted)}</span> HM.
               Selisih {Math.round(check.diffPct * 100).toLocaleString("id-ID")}%{check.suspect ? `, lebih dari ${Math.round(AVG_CHECK_TOLERANCE * 100)}%.` : "."}
             </p>
           ) : null}
@@ -154,29 +164,30 @@ function UnitPage() {
         {points.length < 2 ? (
           <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
         ) : (
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
+          <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-56">
               <LineChart data={points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} minTickGap={28} />
-                <YAxis width={56} tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} tickFormatter={(value: number) => formatHm(value)} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const point = payload[0].payload as { label: string; hm: number; jenis: string };
-                    return (
-                      <div className="rounded-md border border-line bg-card px-3 py-2 text-xs">
-                        <p className="font-medium">{point.label}</p>
-                        <p className="text-muted">{point.jenis}</p>
-                        <p className="font-mono tabular-nums">HM {formatHm(point.hm)}</p>
-                      </div>
-                    );
-                  }}
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
+                <YAxis
+                  width={56}
+                  tick={{ fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[(min: number) => Math.max(0, Math.floor((min * 0.98) / 100) * 100), (max: number) => Math.ceil((max * 1.02) / 100) * 100]}
+                  allowDataOverflow={false}
+                  tickFormatter={(value: number) => formatHm(value)}
                 />
-                <Line dataKey="hm" name="HM" stroke="var(--color-steel)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false} />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      valueFormatter={(value) => formatHm(Number(value))}
+                      extra={(payload) => <p className="mt-1 text-muted">{String(payload[0]?.payload?.jenis ?? "")}</p>}
+                    />
+                  }
+                />
+                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false} />
               </LineChart>
-            </ResponsiveContainer>
-          </div>
+          </ChartContainer>
         )}
       </Panel>
 
@@ -185,7 +196,7 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
         ) : (
-          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} avgCheck={check} />)
+          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} />)
         )}
       </section>
       <section className="space-y-3">
@@ -211,7 +222,7 @@ function History({ events, resetKey }: { events: EventRec[]; resetKey: string })
                   <span className="block">{what(event)}</span>
                   <span className="text-xs text-muted">{event.problem || "Update angka HM"}</span>
                 </span>
-                <span className="shrink-0 text-right font-mono text-xs tabular-nums">
+                <span className="shrink-0 text-right text-xs tabular-nums">
                   {formatDate(event.tanggal)}
                   <span className="block">HM {formatHm(event.hm)}</span>
                 </span>
@@ -252,7 +263,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-line bg-card px-4 py-3">
       <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 font-mono text-lg tabular-nums">{value}</p>
+      <p className="mt-1 text-lg tabular-nums">{value}</p>
     </div>
   );
 }

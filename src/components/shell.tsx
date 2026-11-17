@@ -98,7 +98,7 @@ export function Shell({
           )}
           <Link to="/" className="inline-flex min-h-11 shrink-0 flex-col justify-center leading-none">
             <span className="block text-sm font-semibold">Pantau AC</span>
-            <span className="mt-0.5 hidden text-[11px] text-steel-ink/70 sm:block">Umur pakai komponen</span>
+            <span className="mt-0.5 hidden text-xs text-steel-ink/75 sm:block">Umur pakai komponen</span>
           </Link>
           <nav className="ml-auto hidden min-w-0 items-center gap-1 md:flex" aria-label="Menu utama">
             {LINKS.filter((link) => isAdmin || !link.admin).map((link) => {
@@ -108,7 +108,7 @@ export function Shell({
                   key={link.to}
                   to={link.to}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-2.5 text-sm font-medium ${
+                  className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-medium ${
                     active ? "bg-steel-ink text-steel" : "text-steel-ink/85 hover:bg-white/10"
                   }`}
                 >
@@ -139,7 +139,7 @@ function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean })
   const primary = visible.filter((link) => primaryKeys.includes(link.to));
   const rest = visible.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium";
+  const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium";
   return (
     <nav
       aria-label="Menu utama"

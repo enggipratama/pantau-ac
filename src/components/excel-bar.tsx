@@ -85,8 +85,8 @@ export function ExcelBar({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${btnSecondary} shrink-0`} onClick={() => void download(parts, events)}>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <button type="button" className={`${btnSecondary} shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`} onClick={() => void download(parts, events)}>
           {all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
@@ -96,7 +96,7 @@ export function ExcelBar({
         ) : null}
         {isAdmin ? (
           <>
-            <Button className="shrink-0" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="col-span-2 shrink-0 sm:col-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />

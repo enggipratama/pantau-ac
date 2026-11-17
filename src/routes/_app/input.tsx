@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Picker } from "@/components/ui";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
@@ -255,15 +256,13 @@ function InputForm() {
             >
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm">{event.cn}</p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
-                  <span>{formatDate(event.tanggal)}</span>
-                  <span aria-hidden="true">·</span>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span className="whitespace-nowrap">{formatDate(event.tanggal)}</span>
                   {event.hm == null ? (
-                    <span className="rounded bg-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-amber">HM belum diisi</span>
+                    <Badge tone="warning">HM belum diisi</Badge>
                   ) : (
-                    <span className="font-mono tabular-nums">HM {formatHm(event.hm)}</span>
+                    <span className="whitespace-nowrap tabular-nums">HM {formatHm(event.hm)}</span>
                   )}
-                  <span aria-hidden="true">·</span>
                   <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
                 </p>
               </div>
@@ -403,7 +402,7 @@ function EditEvent({
       <ConfirmDialog
         open={confirming}
         busy={deleting}
-        title={`Hapus catatan ${event.cn} tanggal ${formatDate(event.tanggal)}?`}
+        title={`Hapus catatan ${event.cn} tanggal ${formatDate(event.tanggal).replace(/ /g, "\u00a0")}?`}
         description="Catatan yang dihapus tidak bisa dikembalikan."
         onOpenChange={setConfirming}
         onConfirm={() => {

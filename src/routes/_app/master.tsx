@@ -204,7 +204,7 @@ function MasterPage() {
             <li key={item.id}>
               <button type="button" className="flex min-h-14 w-full items-center justify-between px-4 text-left" disabled={!isAdmin} onClick={() => setCategory(item)}>
                 <span className="text-sm">{item.nama}</span>
-                <span className="font-mono text-sm tabular-nums">{item.avgHmHari} HM/hari</span>
+                <span className="text-sm tabular-nums">{item.avgHmHari} HM/hari</span>
               </button>
             </li>
           ))}

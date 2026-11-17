@@ -90,7 +90,7 @@ function HmPage() {
               className={`rounded-xl border px-3 py-2 text-left ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card"}`}
             >
               <span className={`block text-xs ${active ? "text-steel-ink/75" : "text-muted"}`}>{chip.label}</span>
-              <span className="font-mono text-xl tabular-nums">{counts[chip.id]}</span>
+              <span className="text-xl tabular-nums">{counts[chip.id]}</span>
             </button>
           );
         })}
@@ -161,7 +161,7 @@ function HmList({
                     <Link to="/unit/$cn" params={{ cn: row.cn }} className="inline-flex min-h-11 items-center font-mono text-sm text-steel">
                       {row.cn}
                     </Link>
-                    <span className="text-right font-mono text-sm tabular-nums">
+                    <span className="text-right text-sm tabular-nums">
                       {formatHm(row.hmTerakhir)} <span className="font-sans text-xs text-muted">HM</span>
                     </span>
                   </div>
@@ -175,11 +175,11 @@ function HmList({
                     </div>
                     <div>
                       <dt className="text-muted">Update HM</dt>
-                      <dd className="font-mono tabular-nums">{row.readings}</dd>
+                      <dd className="tabular-nums">{row.readings}</dd>
                     </div>
                     <div>
                       <dt className="text-muted">HM/hari jadwal</dt>
-                      <dd className="font-mono tabular-nums">{formatAvg(row.avgUsed)}</dd>
+                      <dd className="tabular-nums">{formatAvg(row.avgUsed)}</dd>
                     </div>
                   </dl>
                   {row.qualifies ? (
@@ -253,7 +253,7 @@ function HmList({
                     <td className={`${tdClass} text-right`}>
                       {row.qualifies ? (
                         <>
-                          <span className="font-mono tabular-nums">{formatAvg(row.avgLog)}</span>
+                          <span className="tabular-nums">{formatAvg(row.avgLog)}</span>
                           <span className="block text-xs text-ok">Memenuhi syarat</span>
                         </>
                       ) : (
@@ -261,7 +261,7 @@ function HmList({
                       )}
                     </td>
                     <td className={`${tdClass} text-right`}>
-                      <span className="font-mono tabular-nums">{formatAvg(row.avgUsed)}</span>
+                      <span className="tabular-nums">{formatAvg(row.avgUsed)}</span>
                       <span className="block text-xs text-muted">
                         {row.avgUsedSource === "unit" ? "khusus unit" : row.avgUsedSource === "kategori" ? "kategori" : "belum ada"}
                       </span>

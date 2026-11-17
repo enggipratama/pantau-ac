@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartLegend, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { Modal, Picker } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
-import { CardGrid, ChartTip, Panel } from "@/components/viz";
+import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel } from "@/lib/engine";
 
@@ -108,10 +109,9 @@ function TrenPage() {
           ) : (
             <FitBox>
               {(width) => (
-                <div style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
-                  <ResponsiveContainer width="100%" height="100%">
+                <ChartContainer config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
-                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
@@ -121,20 +121,19 @@ function TrenPage() {
                         axisLine={false}
                         tickLine={false}
                       />
-                      <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                      <Bar dataKey="count" name="Ganti" fill="var(--color-steel)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
-                        <LabelList dataKey="count" position="right" offset={4} fontSize={10} fill="var(--color-muted)" />
+                      <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                      <Bar dataKey="count" name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
+                        <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                       </Bar>
                     </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                </ChartContainer>
               )}
             </FitBox>
           )
         ) : points.every((point) => point.count === 0) ? (
           <p className="text-sm text-muted">Belum ada penggantian untuk filter ini. Coba tahun lain, atau catat ganti komponen.</p>
         ) : (
-          <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} />
+          <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
       </Panel>
 
@@ -175,7 +174,7 @@ function TrenPage() {
           {hmShown.every((point) => point.count === 0) ? (
             <p className="text-sm text-muted">Belum ada catatan HM pada periode ini.</p>
           ) : (
-            <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} />
+            <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
         </Panel>
       </CardGrid>
@@ -232,51 +231,92 @@ function YearChart({
   barName,
   barColor,
   lineName,
+  current,
 }: {
-  data: { short: string; count: number; rata: number }[];
+  data: { month: string; short: string; label: string; count: number; rata: number }[];
   barName: string;
   barColor: string;
   lineName: string;
+  /** "2026-11" (or "2026" for the all-years view): this period and later are not complete yet. */
+  current: string;
 }) {
+  // Average line: solid through the last complete period, dashed from there into the running/future ones.
+  const rows = data.map((row, index) => {
+    const done = row.month < current;
+    const nextOpen = index + 1 < data.length && data[index + 1].month >= current;
+    return { ...row, rataSelesai: done ? row.rata : null, rataBerjalan: !done || nextOpen ? row.rata : null };
+  });
+  const config: ChartConfig = {
+    count: { label: barName, color: barColor },
+    rataSelesai: { label: lineName, color: "var(--color-ink)" },
+    rataBerjalan: { label: `${lineName} (periode berjalan)`, color: "var(--color-ink)" },
+  };
   return (
     <FitBox>
       {(width) => {
         const narrow = width < 640;
         return (
-          <div className={narrow ? "h-64" : "h-72"}>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                <XAxis
-                  dataKey="short"
-                  interval={0}
-                  tick={{ fontSize: narrow ? 10 : 12, fill: "var(--color-muted)" }}
-                  angle={narrow ? -40 : 0}
-                  textAnchor={narrow ? "end" : "middle"}
-                  height={narrow ? 46 : 24}
-                  axisLine={false}
-                  tickLine={false}
+          <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
+              <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="short" interval={0} tick={{ fontSize: narrow ? 11 : 12 }} tickFormatter={narrow ? shortTick : undefined} height={24} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <ChartTooltip
+                  cursor={{ fill: "var(--color-soft)" }}
+                  content={
+                    <ChartTooltipContent
+                      labelFormatter={(_, payload) => String(payload[0]?.payload?.label ?? "")}
+                      valueFormatter={(value) => (typeof value === "number" ? value.toLocaleString("id-ID", { maximumFractionDigits: 1 }) : String(value ?? ""))}
+                    />
+                  }
                 />
-                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
-                <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="count" name={barName} fill={barColor} radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
+                <ChartLegend content={<LineLegend lineName={lineName} />} verticalAlign="bottom" />
+                <Bar dataKey="count" name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
                   <LabelList
                     dataKey="count"
                     position="top"
                     offset={4}
-                    fontSize={10}
+                    fontSize={11}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
                 </Bar>
-                <Line dataKey="rata" name={lineName} stroke="var(--color-ink)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none" />
               </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          </ChartContainer>
         );
       }}
     </FitBox>
   );
+}
+
+/** Legend: bar swatch + solid line + dashed line explained in words (no colour-only meaning). */
+function LineLegend({ lineName, payload }: { lineName: string; payload?: { value?: string; dataKey?: string | number; color?: string; type?: string }[] }) {
+  const bar = payload?.find((entry) => entry.dataKey === "count");
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs text-muted">
+      {bar ? (
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: bar.color }} aria-hidden="true" />
+          {bar.value}
+        </li>
+      ) : null}
+      <li className="inline-flex items-center gap-1.5">
+        <span className="h-0.5 w-4 shrink-0 bg-ink" aria-hidden="true" />
+        Garis = {lineName.toLowerCase()}
+      </li>
+      <li className="inline-flex items-center gap-1.5">
+        <span className="w-4 shrink-0 border-t-2 border-dashed border-ink" aria-hidden="true" />
+        putus-putus = periode belum selesai
+      </li>
+    </ul>
+  );
+}
+
+/** Phones: month initials (J F M …) flat at 11px instead of tilted 10px labels; years stay whole. */
+function shortTick(value: string) {
+  return /^\d{4}$/.test(value) ? value : value.slice(0, 1);
 }
 
 function formatAvg(value: number): string {
@@ -288,7 +328,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
   return (
     <div className="rounded-xl border border-line bg-card px-4 py-3">
       <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 font-mono text-2xl font-medium tabular-nums">{value}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums">{value}</p>
       <p className="mt-1 truncate text-xs text-muted">{hint}</p>
     </div>
   );

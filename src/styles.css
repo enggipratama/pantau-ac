@@ -24,7 +24,7 @@
   /* Status fills for bars and meters: a light-to-dark ladder so the four
      states differ by lightness, not only hue (deutan/protan safe). Text keeps
      the AA tokens above. */
-  --color-s-aman: #a9d6bb;
+  --color-s-aman: #5fa57e;
   --color-s-prepare: #d99a1c;
   --color-s-urgent: #a8370a;
   --color-s-overdue: #3f0b0b;

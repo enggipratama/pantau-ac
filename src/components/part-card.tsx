@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { btnGhost } from "@/lib/button-style";
 import { useIsAdmin } from "@/lib/role";
@@ -44,24 +45,26 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
         </div>
-        {part.aktif ? <StatusBadge status={part.status} /> : <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-xs text-muted">Sudah diganti</span>}
+        {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
 
       <div className="px-4 pt-3">
         <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs text-muted">
           {fig ? (
-            <span className="min-w-0">
-              <span className="text-ink">
-                Umur pakai <span className="font-mono tabular-nums">{formatHm(fig.used)}</span>
-                {fig.spo != null ? <span className="font-mono tabular-nums"> / {formatHm(fig.spo)}</span> : null} HM
-              </span>{" "}
-              <span className={`rounded px-1 py-px text-[11px] font-medium ${fig.kind === "estimasi" ? "bg-soft text-ink" : "bg-ok-bg text-ok"}`}>{fig.kind === "estimasi" ? "est." : "aktual"}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="whitespace-nowrap text-ink tabular-nums">
+                Umur pakai {formatHm(fig.used)}
+                {fig.spo != null ? ` / ${formatHm(fig.spo)}` : ""} HM
+              </span>
+              <Badge tone={fig.kind === "estimasi" ? "neutral" : "ok"} className="h-5 px-1.5">
+                {fig.kind === "estimasi" ? "est." : "aktual"}
+              </Badge>
               {fig.kind === "estimasi" ? (
-                <span>
-                  {" "}· aktual <span className="font-mono tabular-nums">{formatHm(fig.actualUsed)}</span> per {formatDate(fig.actualDate)}
+                <span className="whitespace-nowrap tabular-nums">
+                  dicatat {formatHm(fig.actualUsed)} ({formatDate(fig.actualDate)})
                 </span>
               ) : (
-                <span> · per {formatDate(fig.actualDate)}</span>
+                <span className="whitespace-nowrap">per {formatDate(fig.actualDate)}</span>
               )}
             </span>
           ) : (
@@ -84,12 +87,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
       <DueAlert part={part} days={days} />
       {avgCheck?.suspect ? (
         <p className="mx-4 mt-2">
-          <span
-            className="inline-flex items-center rounded bg-amber-bg px-1.5 py-0.5 text-[11px] font-medium text-amber"
+          <Badge
+            tone="warning"
             title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
           >
-            Rata-rata HM/hari perlu dicek
-          </span>
+            Rata-rata HM/hari unit ini perlu dicek
+          </Badge>
         </p>
       ) : null}
       {part.hmGanti == null ? (
@@ -176,7 +179,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
     <div className="border-l border-line px-2 py-2 first:border-l-0">
-      <dt className="text-[11px] text-muted">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className={`mt-0.5 text-sm leading-snug font-medium tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
     </div>
   );
@@ -189,7 +192,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <dl className="mt-1 grid grid-cols-2 gap-x-4 sm:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0 border-b border-line/70 py-1.5">
-            <dt className="text-[11px] text-muted">{label}</dt>
+            <dt className="text-xs text-muted">{label}</dt>
             <dd className="text-sm leading-snug text-pretty">{value}</dd>
           </div>
         ))}

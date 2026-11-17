@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
-import { ChartTip, Panel } from "@/components/viz";
+import { Panel } from "@/components/viz";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
@@ -34,8 +35,7 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
         const height = Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
-          <div style={{ height }}>
-            <ResponsiveContainer width="100%" height="100%">
+          <ChartContainer config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }}>
               <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
@@ -47,13 +47,12 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
                   tickLine={false}
                   interval={0}
                 />
-                <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="n" name={name} fill="var(--color-steel)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
+                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                <Bar dataKey="n" name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="n" position="right" offset={4} fontSize={10} fill="var(--color-muted)" />
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
-          </div>
+          </ChartContainer>
         );
       }}
     </FitBox>
@@ -76,7 +75,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
   const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
   return (
     <div>
-      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink" aria-label="Keterangan">
+      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex items-center gap-1.5">
             <span className={`inline-block h-3 w-3 rounded-sm border border-ink/40 ${series.fill}`} aria-hidden="true" />
@@ -93,7 +92,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
           <li key={row.komponen} className="border-b border-line py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="min-w-0 text-sm font-medium break-words">{row.komponen}</span>
-              <span className="shrink-0 font-mono text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
+              <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
             </div>
             {LIFE_SERIES.map((series) => {
               const value = row[series.key];
@@ -102,7 +101,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
                 <div key={series.key} className="mt-1.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{series.label}</span>
-                    <span className={`font-mono tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
+                    <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
                       {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
                     </span>
                   </div>

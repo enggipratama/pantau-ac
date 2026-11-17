@@ -115,26 +115,7 @@ export function StatusGuide() {
   );
 }
 
-type TipRow = { name?: string; value?: number | string; dataKey?: string | number };
 
-export function ChartTip({ active, payload, label }: { active?: boolean; payload?: TipRow[]; label?: string | number }) {
-  if (!active || !payload?.length) return null;
-  const rows = payload.filter((row) => row.value !== 0 && row.value !== "0");
-  if (!rows.length) return null;
-  return (
-    <div className="rounded-md border border-line bg-card px-3 py-2 text-xs">
-      {label != null && label !== "" ? <p className="mb-1 font-medium">{label}</p> : null}
-      <ul className="space-y-0.5">
-        {rows.map((row) => (
-          <li key={String(row.dataKey ?? row.name)} className="flex items-center justify-between gap-4">
-            <span className="text-muted">{row.name}</span>
-            <span className="font-mono tabular-nums">{row.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /**
  * Shared grid for side-by-side cards. Always `items-start`: every card keeps the height of its own

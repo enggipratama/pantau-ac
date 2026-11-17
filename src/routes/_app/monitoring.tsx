@@ -103,6 +103,16 @@ function MonitoringPage() {
     return rank(a) - rank(b) || (a.tglPlan ?? "9999").localeCompare(b.tglPlan ?? "9999") || a.cn.localeCompare(b.cn, "id");
   });
   const shown = view === "kartu" ? ordered.slice(0, limit) : ordered;
+  // "Rata-rata HM/hari perlu dicek" is a unit-level note: show it on the first card of each unit only.
+  const firstOfUnit = new Set<number>();
+  {
+    const seen = new Set<string>();
+    for (const part of shown) {
+      if (seen.has(part.cn)) continue;
+      seen.add(part.cn);
+      firstOfUnit.add(part.id);
+    }
+  }
 
   const chips: { id: MonitoringSearch["status"]; label: string; n: number }[] = [
     { id: "aksi", label: "Perlu tindakan", n: aksi },
@@ -139,7 +149,7 @@ function MonitoringPage() {
               className={`rounded-xl border px-3 py-2 text-left ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card"}`}
             >
               <span className={`block text-xs ${active ? "text-steel-ink/75" : "text-muted"}`}>{chip.label}</span>
-              <span className="font-mono text-xl tabular-nums">{chip.n}</span>
+              <span className="text-xl tabular-nums">{chip.n}</span>
             </button>
           );
         })}
@@ -237,7 +247,7 @@ function MonitoringPage() {
           <div className="space-y-3">
             <CardGrid gap="gap-3" cols="md:grid-cols-2">
               {shown.map((part) => (
-                <PartCard key={part.id} part={part} today={today} avgCheck={avgChecks.get(part.cn) ?? null} />
+                <PartCard key={part.id} part={part} today={today} avgCheck={firstOfUnit.has(part.id) ? (avgChecks.get(part.cn) ?? null) : null} />
               ))}
             </CardGrid>
             {shown.length < ordered.length ? (
@@ -305,7 +315,7 @@ function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; 
                 key={label}
                 colSpan={span}
                 scope="colgroup"
-                className={`${index === 0 ? thFirstClass : thClass} h-8 py-0 text-[11px] uppercase tracking-wide`}
+                className={`${index === 0 ? thFirstClass : thClass} h-8 py-0 text-xs uppercase tracking-wide`}
               >
                 {label}
               </th>

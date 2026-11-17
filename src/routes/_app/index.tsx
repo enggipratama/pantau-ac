@@ -1,11 +1,12 @@
 import { useId, useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
-import { CardGrid, ChartTip, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
+import { CardGrid, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
@@ -35,6 +36,27 @@ const SLICE_LABEL: Record<StatusName, string> = {
   "URGENT PREPARE": "Segera siapkan",
   OVERDUE: "Lewat jadwal",
 };
+
+function statusLegendIcon(status: StatusName) {
+  return function LegendIcon() {
+    return (
+      <>
+        <StatusSwatch status={status} className="h-3 w-3 border border-ink/30" />
+        <StatusIcon status={status} className="h-3.5 w-3.5 text-ink/70" />
+      </>
+    );
+  };
+}
+
+/** shadcn chart config for the stacked status charts (legend shows swatch + icon, never colour alone). */
+const STATUS_CHART: ChartConfig = Object.fromEntries(
+  (Object.keys(SLICE_LABEL) as StatusName[]).map((key) => [key, { label: SLICE_LABEL[key], icon: statusLegendIcon(key) }]),
+);
+
+/** Phones: month initials (J F M …) flat at 11px instead of tilted 10px labels; years stay whole. */
+function shortTick(value: string) {
+  return /^\d{4}$/.test(value) ? value : value.slice(0, 1);
+}
 
 export const Route = createFileRoute("/_app/")({
   component: Dashboard,
@@ -417,7 +439,7 @@ function statusBars(pid: string, totalAt: "top" | "right") {
           dataKey="total"
           position={totalAt}
           offset={4}
-          fontSize={10}
+          fontSize={11}
           fill="var(--color-muted)"
           formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
         />
@@ -429,38 +451,31 @@ function statusBars(pid: string, totalAt: "top" | "right") {
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
   const pid = usePatternId();
   return (
-    <>
     <FitBox>
       {(width) => {
         const narrow = width < 640;
         return (
-          <div className={narrow ? "h-64" : "h-56"}>
-            <ResponsiveContainer width="100%" height="100%">
+          <ChartContainer config={STATUS_CHART} className={narrow ? "h-72" : "h-64"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis
                   dataKey="label"
                   interval={0}
-                  tick={{ fontSize: narrow ? 10 : 12, fill: "var(--color-muted)" }}
-                  angle={narrow ? -40 : 0}
-                  textAnchor={narrow ? "end" : "middle"}
-                  height={narrow ? 46 : 24}
+                  tick={{ fontSize: narrow ? 11 : 12 }}
+                  tickFormatter={narrow ? shortTick : undefined}
+                  height={24}
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
-                <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
+                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
                 {StatusPatternDefs({ prefix: pid })}
                 {statusBars(pid, "top")}
               </BarChart>
-            </ResponsiveContainer>
-          </div>
+          </ChartContainer>
         );
       }}
     </FitBox>
-    <div className="mt-2">
-      <StatusKey />
-    </div>
-    </>
   );
 }
 
@@ -469,15 +484,13 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
   const shown = rows.slice(0, 8);
   if (shown.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <>
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
         return (
-        <div style={{ height: Math.max(180, shown.length * 22 + lines * 13 + 24) }}>
-          <ResponsiveContainer width="100%" height="100%">
+        <ChartContainer config={STATUS_CHART} style={{ height: Math.max(220, shown.length * 22 + lines * 13 + 64) }}>
             <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
-              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis
                 type="category"
                 dataKey="name"
@@ -487,19 +500,15 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
+              <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+              <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
               {StatusPatternDefs({ prefix: pid })}
               {statusBars(pid, "right")}
             </BarChart>
-          </ResponsiveContainer>
-        </div>
+        </ChartContainer>
         );
       }}
     </FitBox>
-    <div className="mt-2">
-      <StatusKey />
-    </div>
-    </>
   );
 }
 
@@ -512,7 +521,7 @@ function Stat({ label, value, hint, tone = "text-ink" }: { label: string; value:
   return (
     <div className="rounded-xl border border-line bg-card px-3 py-2.5">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`font-mono text-xl font-medium tabular-nums ${tone}`}>{value}</p>
+      <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </div>
   );
@@ -522,7 +531,7 @@ function MiniStat({ label, value, hint }: { label: string; value: string; hint: 
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-mono text-base font-medium tabular-nums">
+      <dd className="text-base font-medium tabular-nums">
         {value} <span className="font-sans text-xs font-normal text-muted">{hint}</span>
       </dd>
     </div>
@@ -557,7 +566,7 @@ function Kpi({
   return (
     <Link to={to} search={search} className="block rounded-xl border border-line bg-card px-3 py-2.5 hover:border-steel focus-visible:ring-2 focus-visible:ring-steel">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`font-mono text-xl font-medium tabular-nums ${tone}`}>{value}</p>
+      <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </Link>
   );
