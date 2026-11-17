@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { useSnapshot } from "@/lib/role";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { WrapTick } from "@/components/excel-charts";
@@ -28,7 +29,6 @@ import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
 import { CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 
-const appRoute = getRouteApi("/_app");
 
 const SLICE_LABEL: Record<StatusName, string> = {
   AMAN: "Aman",
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function Dashboard() {
-  const data = appRoute.useLoaderData();
+  const data = useSnapshot();
   const { kpis, parts, units, events, problems, categories } = data;
   const masterComponents = data.components;
   const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);

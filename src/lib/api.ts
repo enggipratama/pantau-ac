@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
-import { adminAuth, viewerAuth } from "@/lib/app-auth";
+import { signedIn } from "@/lib/app-auth";
 import {
   buildReport,
   hmLogSummary,
@@ -12,7 +12,6 @@ import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
 import { applyWorstCase } from "@/lib/part-display";
 import {
-  type ImportRow,
   categorySchema,
   cnSchema,
   componentSchema,
@@ -20,16 +19,16 @@ import {
   idSchema,
   importSchema,
   inputSchema,
-  logoSchema,
   problemSchema,
+  siteSchema,
   unitSchema,
 } from "@/lib/schemas";
 
 export type Snapshot = Awaited<ReturnType<typeof buildSnapshot>>;
 
-async function buildSnapshot() {
-  const sql = await getSql();
-  const masters = await readMasters(sql);
+/** One site's data + report. `siteId` comes from requireSite, never from input. */
+export async function buildSnapshot(sql: Sql, siteId: number) {
+  const masters = await readMasters(sql, siteId);
   const today = todayInWita();
   const engineReport = buildReport({ today, ...masters });
   // "HM per hari dari catatan" = Excel HM_TERAKHIR (HM_LOG rows only, >= 2
@@ -37,189 +36,235 @@ async function buildSnapshot() {
   const measured = masters.units.map((u) => ({ cn: u.cn, avg: hmLogSummary(masters.events, u.cn).avg }));
   // OFF by default (Excel v6 parity). See STATUS_USES_WORST_CASE.
   const report = applyWorstCase(engineReport, new Map(measured.map((m) => [m.cn, m.avg])), today);
-  const logoRows = await sql<{ value: string }>`select value from app_settings where key = 'logo'`;
-  return { ...masters, ...report, measured, today, logo: logoRows[0]?.value || null };
+  return { ...masters, ...report, measured, today };
 }
 
 const fail = (message: string) => ({ ok: false as const, message });
 
-/** Public read (guest view). */
-export const getSnapshot = createServerFn({ method: "GET" })
-  .handler(async () => buildSnapshot());
+async function access(userId: string, site: string, need: "read" | "write") {
+  const { requireSite } = await import("@/lib/access.server");
+  return requireSite(userId, site, need);
+}
 
-export const saveLogo = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
-  .validator(logoSchema)
-  .handler(async ({ data }) => {
-    const logo = data.logo.trim();
+async function writeAudit(tx: Sql, a: Awaited<ReturnType<typeof access>>, aksi: string, entitas: string, entitasId: string | number | null, ringkasan: string, before?: unknown, after?: unknown) {
+  const { audit } = await import("@/lib/access.server");
+  await audit(tx, { viewer: a.viewer, siteId: a.site.id, aksi, entitas, entitasId, ringkasan, before, after });
+}
+
+/** Site data for the signed-in caller (403 without access to that site). */
+export const getSnapshot = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "read");
     const sql = await getSql();
-    if (!logo) {
-      await sql`delete from app_settings where key = 'logo'`;
-      return { ok: true as const };
-    }
-    if (!/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(logo) || logo.length > 180000) {
-      return fail("Pakai gambar PNG, JPG, atau WebP yang tidak terlalu besar.");
-    }
-    await sql`insert into app_settings (key, value) values ('logo', ${logo})
-      on conflict (key) do update set value = excluded.value`;
-    return { ok: true as const };
+    return { ...(await buildSnapshot(sql, a.site.id)), site: { kode: a.site.kode, nama: a.site.nama }, role: a.role };
   });
 
 export const saveUnit = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(unitSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     const cn = clean(data.cn).toUpperCase();
     if (!cn) return fail("CN unit wajib diisi.");
     const status = data.status === "Nonaktif" ? "Nonaktif" : "Aktif";
-    const sql = await getSql();
     try {
-      let kategori = clean(data.kategori);
-      if (!kategori) {
-        // Excel MASTER_UNIT!D: category follows EQ_TYPE unless set by hand.
-        const categories = await sql<{ nama: string; sort_order: number }>`select nama, sort_order from categories`;
-        kategori = kategoriFromEqType(data.eqType, categories.map((c) => ({ nama: c.nama, sort: Number(c.sort_order) })));
-      }
-      if (!data.originalCn) {
-        await sql`insert into units (cn_unit, eq_model, eq_type, kategori, site, section, status, avg_override)
-          values (${cn}, ${clean(data.model)}, ${clean(data.eqType)}, ${kategori}, ${clean(data.site)}, ${clean(data.section)}, ${status}, ${data.avgOverride})`;
-      } else {
-        const updated = await sql`update units set
+      await withTransaction(async (tx) => {
+        let kategori = clean(data.kategori);
+        if (!kategori) {
+          // Excel MASTER_UNIT!D: category follows EQ_TYPE unless set by hand.
+          const categories = await tx<{ nama: string; sort_order: number }>`select nama, sort_order from categories where site_id = ${siteId}`;
+          kategori = kategoriFromEqType(data.eqType, categories.map((c) => ({ nama: c.nama, sort: Number(c.sort_order) })));
+        }
+        const after = { cn, model: clean(data.model), eqType: clean(data.eqType), kategori, section: clean(data.section), status, avgOverride: data.avgOverride };
+        if (!data.originalCn) {
+          await tx`insert into units (site_id, cn_unit, eq_model, eq_type, kategori, section, status, avg_override)
+            values (${siteId}, ${cn}, ${after.model}, ${after.eqType}, ${kategori}, ${after.section}, ${status}, ${data.avgOverride})`;
+          await writeAudit(tx, a, "tambah", "unit", cn, `Tambah unit ${cn}`, undefined, after);
+          return;
+        }
+        const before = await tx`select cn_unit, eq_model, eq_type, kategori, section, status, avg_override from units where site_id = ${siteId} and cn_unit = ${data.originalCn}`;
+        if (!before.length) throw new Reject("Unit tidak ditemukan.");
+        await tx`update units set
           cn_unit = ${cn},
-          eq_model = ${clean(data.model)},
-          eq_type = ${clean(data.eqType)},
+          eq_model = ${after.model},
+          eq_type = ${after.eqType},
           kategori = ${kategori},
-          site = ${clean(data.site)},
-          section = ${clean(data.section)},
+          section = ${after.section},
           status = ${status},
           avg_override = ${data.avgOverride},
           updated_at = now()
-          where cn_unit = ${data.originalCn} returning cn_unit`;
-        if (!updated.length) return fail("Unit tidak ditemukan.");
-      }
+          where site_id = ${siteId} and cn_unit = ${data.originalCn}`;
+        await writeAudit(tx, a, "ubah", "unit", cn, `Ubah unit ${data.originalCn}`, before[0], after);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const saveComponent = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(componentSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     const nama = clean(data.nama);
     if (!nama) return fail("Nama komponen wajib diisi.");
     const status = data.status === "Nonaktif" ? "Nonaktif" : "Aktif";
-    const sql = await getSql();
+    const after = { nama, spoHm: data.spoHm, brand: clean(data.brand), status };
     try {
-      if (data.id == null) {
-        await sql`insert into components (nama, spo_hm, brand, status) values (${nama}, ${data.spoHm}, ${clean(data.brand)}, ${status})`;
-      } else {
-        await sql`update components set nama = ${nama}, spo_hm = ${data.spoHm}, brand = ${clean(data.brand)}, status = ${status} where id = ${data.id}`;
-      }
+      await withTransaction(async (tx) => {
+        if (data.id == null) {
+          await tx`insert into components (site_id, nama, spo_hm, brand, status) values (${siteId}, ${nama}, ${data.spoHm}, ${after.brand}, ${status})`;
+          await writeAudit(tx, a, "tambah", "komponen", nama, `Tambah komponen ${nama}`, undefined, after);
+          return;
+        }
+        const before = await tx`select nama, spo_hm, brand, status from components where site_id = ${siteId} and id = ${data.id}`;
+        if (!before.length) throw new Reject("Komponen tidak ditemukan.");
+        await tx`update components set nama = ${nama}, spo_hm = ${data.spoHm}, brand = ${after.brand}, status = ${status} where site_id = ${siteId} and id = ${data.id}`;
+        await writeAudit(tx, a, "ubah", "komponen", data.id, `Ubah komponen ${nama}`, before[0], after);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const deleteComponent = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(idSchema)
-  .handler(async ({ data }) => {
-    const sql = await getSql();
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
     try {
-      const removed = await sql`delete from components where id = ${data.id} returning id`;
-      if (!removed.length) return fail("Komponen tidak ditemukan.");
+      await withTransaction(async (tx) => {
+        const removed = await tx<{ nama: string }>`delete from components where site_id = ${a.site.id} and id = ${data.id} returning nama`;
+        if (!removed.length) throw new Reject("Komponen tidak ditemukan.");
+        await writeAudit(tx, a, "hapus", "komponen", data.id, `Hapus komponen ${removed[0].nama}`, removed[0]);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const saveProblem = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(problemSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
     const nama = clean(data.nama);
     if (!nama) return fail("Nama kerusakan wajib diisi.");
-    const sql = await getSql();
     try {
-      if (data.id == null) await sql`insert into problems (nama) values (${nama})`;
-      else await sql`update problems set nama = ${nama} where id = ${data.id}`;
+      await withTransaction(async (tx) => {
+        if (data.id == null) {
+          await tx`insert into problems (site_id, nama) values (${a.site.id}, ${nama})`;
+          await writeAudit(tx, a, "tambah", "kerusakan", nama, `Tambah kerusakan ${nama}`, undefined, { nama });
+          return;
+        }
+        const before = await tx<{ nama: string }>`select nama from problems where site_id = ${a.site.id} and id = ${data.id}`;
+        if (!before.length) throw new Reject("Kerusakan tidak ditemukan.");
+        await tx`update problems set nama = ${nama} where site_id = ${a.site.id} and id = ${data.id}`;
+        await writeAudit(tx, a, "ubah", "kerusakan", data.id, `Ubah kerusakan ${before[0].nama} → ${nama}`, before[0], { nama });
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const deleteProblem = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(idSchema)
-  .handler(async ({ data }) => {
-    const sql = await getSql();
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
     try {
-      const removed = await sql`delete from problems where id = ${data.id} returning id`;
-      if (!removed.length) return fail("Kerusakan tidak ditemukan.");
+      await withTransaction(async (tx) => {
+        const removed = await tx<{ nama: string }>`delete from problems where site_id = ${a.site.id} and id = ${data.id} returning nama`;
+        if (!removed.length) throw new Reject("Kerusakan tidak ditemukan.");
+        await writeAudit(tx, a, "hapus", "kerusakan", data.id, `Hapus kerusakan ${removed[0].nama}`, removed[0]);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const saveCategory = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(categorySchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     const nama = clean(data.nama);
     if (!nama) return fail("Nama kategori wajib diisi.");
     try {
       await withTransaction(async (tx) => {
         if (data.id == null) {
-          const max = await tx<{ sort_order: number }>`select coalesce(max(sort_order), 0) as sort_order from categories`;
-          await tx`insert into categories (nama, avg_hm_hari, sort_order) values (${nama}, ${data.avgHmHari}, ${Number(max[0]?.sort_order ?? 0) + 1})`;
+          const max = await tx<{ sort_order: number }>`select coalesce(max(sort_order), 0) as sort_order from categories where site_id = ${siteId}`;
+          await tx`insert into categories (site_id, nama, avg_hm_hari, sort_order) values (${siteId}, ${nama}, ${data.avgHmHari}, ${Number(max[0]?.sort_order ?? 0) + 1})`;
+          await writeAudit(tx, a, "tambah", "kategori", nama, `Tambah kategori ${nama}`, undefined, { nama, avgHmHari: data.avgHmHari });
           return;
         }
-        const old = await tx<{ nama: string }>`select nama from categories where id = ${data.id}`;
-        if (!old.length) throw Object.assign(new Error("Kategori tidak ditemukan."), { code: "APP404" });
-        await tx`update categories set nama = ${nama}, avg_hm_hari = ${data.avgHmHari} where id = ${data.id}`;
-        if (old[0].nama !== nama) await tx`update units set kategori = ${nama} where kategori = ${old[0].nama}`;
+        const old = await tx<{ nama: string; avg_hm_hari: number }>`select nama, avg_hm_hari from categories where site_id = ${siteId} and id = ${data.id}`;
+        if (!old.length) throw new Reject("Kategori tidak ditemukan.");
+        await tx`update categories set nama = ${nama}, avg_hm_hari = ${data.avgHmHari} where site_id = ${siteId} and id = ${data.id}`;
+        if (old[0].nama !== nama) await tx`update units set kategori = ${nama} where site_id = ${siteId} and kategori = ${old[0].nama}`;
+        await writeAudit(tx, a, "ubah", "kategori", data.id, `Ubah kategori ${nama}`, old[0], { nama, avgHmHari: data.avgHmHari });
       });
       return { ok: true as const };
     } catch (err) {
-      if (typeof err === "object" && err && (err as { code?: string }).code === "APP404") return fail("Kategori tidak ditemukan.");
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 export const deleteCategory = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(idSchema)
-  .handler(async ({ data }) => {
-    const sql = await getSql();
-    const rows = await sql<{ nama: string }>`select nama from categories where id = ${data.id}`;
-    if (!rows.length) return fail("Kategori tidak ditemukan.");
-    const used = await sql<{ n: number }>`select count(*)::int as n from units where kategori = ${rows[0].nama}`;
-    if (Number(used[0]?.n ?? 0) > 0) {
-      return fail("Kategori masih dipakai unit. Pindahkan unitnya dulu, atau ubah angkanya saja.");
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
+    try {
+      await withTransaction(async (tx) => {
+        const rows = await tx<{ nama: string }>`select nama from categories where site_id = ${siteId} and id = ${data.id}`;
+        if (!rows.length) throw new Reject("Kategori tidak ditemukan.");
+        const used = await tx<{ n: number }>`select count(*)::int as n from units where site_id = ${siteId} and kategori = ${rows[0].nama}`;
+        if (Number(used[0]?.n ?? 0) > 0) throw new Reject("Kategori masih dipakai unit. Pindahkan unitnya dulu, atau ubah angkanya saja.");
+        await tx`delete from categories where site_id = ${siteId} and id = ${data.id}`;
+        await writeAudit(tx, a, "hapus", "kategori", data.id, `Hapus kategori ${rows[0].nama}`, rows[0]);
+      });
+      return { ok: true as const };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
+      return fail(dbMessage(err));
     }
-    await sql`delete from categories where id = ${data.id}`;
-    return { ok: true as const };
   });
 
 export const deleteUnit = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(cnSchema)
-  .handler(async ({ data }) => {
-    const sql = await getSql();
-    const used = await sql<{ n: number }>`select count(*)::int as n from events where cn_unit = ${data.cn}`;
-    if (Number(used[0]?.n ?? 0) > 0) {
-      return fail("Unit ini punya catatan. Ubah status jadi Nonaktif, jangan dihapus.");
-    }
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     try {
-      await sql`delete from units where cn_unit = ${data.cn}`;
+      await withTransaction(async (tx) => {
+        const used = await tx<{ n: number }>`select count(*)::int as n from events where site_id = ${siteId} and cn_unit = ${data.cn}`;
+        if (Number(used[0]?.n ?? 0) > 0) throw new Reject("Unit ini punya catatan. Ubah status jadi Nonaktif, jangan dihapus.");
+        const removed = await tx`delete from units where site_id = ${siteId} and cn_unit = ${data.cn} returning cn_unit`;
+        if (!removed.length) throw new Reject("Unit tidak ditemukan.");
+        await writeAudit(tx, a, "hapus", "unit", data.cn, `Hapus unit ${data.cn}`);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
@@ -227,15 +272,17 @@ export const deleteUnit = createServerFn({ method: "POST" })
 /** Thrown inside a transaction to roll back with a user-facing message. */
 class Reject extends Error {}
 
-async function unitEventsTx(tx: Sql, cn: string): Promise<EventRec[]> {
-  const rows = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where cn_unit = ${cn} order by id`;
+async function unitEventsTx(tx: Sql, siteId: number, cn: string): Promise<EventRec[]> {
+  const rows = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} and cn_unit = ${cn} order by id`;
   return rows.map(mapEvent);
 }
 
 export const saveInput = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(inputSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     const today = todayInWita();
     const badDate = dateIssue(data.tanggal, today);
     if (badDate) return fail(badDate);
@@ -244,11 +291,11 @@ export const saveInput = createServerFn({ method: "POST" })
     const cn = clean(data.cn);
     try {
       await withTransaction(async (tx) => {
-        await lockEvents(tx);
-        const unit = await tx<{ status: string }>`select status from units where cn_unit = ${cn}`;
+        await lockEvents(tx, siteId);
+        const unit = await tx<{ status: string }>`select status from units where site_id = ${siteId} and cn_unit = ${cn}`;
         if (!unit.length) throw new Reject("Unit belum ada di data master. Tambahkan dulu di Data master.");
         if (unit[0].status !== "Aktif") throw new Reject("Unit ini nonaktif.");
-        const unitEvents = await unitEventsTx(tx, cn);
+        const unitEvents = await unitEventsTx(tx, siteId, cn);
         if (hm != null) {
           const issue = hmIssues(unitEvents, data.tanggal, hm);
           if (issue) throw new Reject(issue);
@@ -257,14 +304,15 @@ export const saveInput = createServerFn({ method: "POST" })
           if (unitEvents.some((e) => e.jenis === "UPDATE HM" && e.tanggal === data.tanggal)) {
             throw new Reject("Angka HM untuk unit dan tanggal ini sudah dicatat.");
           }
-          await tx`insert into events (jenis, cn_unit, tanggal, hm, komponen, problem)
-            values ('UPDATE HM', ${cn}, ${data.tanggal}, ${hm}, null, null)`;
+          await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem)
+            values (${siteId}, 'UPDATE HM', ${cn}, ${data.tanggal}, ${hm}, null, null)`;
+          await writeAudit(tx, a, "catat", "event", cn, `Catat HM ${cn} ${data.tanggal}: ${hm}`, undefined, { jenis: data.jenis, tanggal: data.tanggal, hm });
           return;
         }
         const lines = data.lines.map((l) => ({ komponen: clean(l.komponen), problem: clean(l.problem) }));
         if (!lines.length) throw new Reject("Isi minimal satu komponen.");
-        const components = await tx<{ nama: string; status: string }>`select nama, status from components`;
-        const problems = await tx<{ nama: string }>`select nama from problems`;
+        const components = await tx<{ nama: string; status: string }>`select nama, status from components where site_id = ${siteId}`;
+        const problems = await tx<{ nama: string }>`select nama from problems where site_id = ${siteId}`;
         const seen = new Set<string>();
         for (const line of lines) {
           if (!line.komponen || !line.problem) throw new Reject("Komponen dan kerusakan wajib diisi.");
@@ -279,9 +327,10 @@ export const saveInput = createServerFn({ method: "POST" })
           }
         }
         for (const line of lines) {
-          await tx`insert into events (jenis, cn_unit, tanggal, hm, komponen, problem)
-            values ('GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem})`;
+          await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem)
+            values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem})`;
         }
+        await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines });
       });
       return { ok: true as const };
     } catch (err) {
@@ -291,21 +340,23 @@ export const saveInput = createServerFn({ method: "POST" })
   });
 
 export const updateEvent = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(eventEditSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const siteId = a.site.id;
     const today = todayInWita();
     const badDate = dateIssue(data.tanggal, today);
     if (badDate) return fail(badDate);
     const hm = data.hm;
     try {
       await withTransaction(async (tx) => {
-        await lockEvents(tx);
-        const found = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where id = ${data.id}`;
+        await lockEvents(tx, siteId);
+        const found = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} and id = ${data.id}`;
         if (!found.length) throw new Reject("Baris tidak ditemukan.");
         const current = mapEvent(found[0]);
         if (current.jenis === "UPDATE HM" && hm == null) throw new Reject("Catatan angka HM wajib diisi.");
-        const unitEvents = await unitEventsTx(tx, current.cn);
+        const unitEvents = await unitEventsTx(tx, siteId, current.cn);
         if (hm != null) {
           const issue = hmIssues(unitEvents, data.tanggal, hm, [data.id]);
           if (issue) throw new Reject(issue);
@@ -314,19 +365,21 @@ export const updateEvent = createServerFn({ method: "POST" })
           if (unitEvents.some((e) => e.id !== data.id && e.jenis === "UPDATE HM" && e.tanggal === data.tanggal)) {
             throw new Reject("Angka HM untuk unit dan tanggal ini sudah dicatat.");
           }
-          await tx`update events set tanggal = ${data.tanggal}, hm = ${hm} where id = ${data.id}`;
+          await tx`update events set tanggal = ${data.tanggal}, hm = ${hm} where site_id = ${siteId} and id = ${data.id}`;
+          await writeAudit(tx, a, "ubah", "event", data.id, `Ubah HM ${current.cn}`, current, { tanggal: data.tanggal, hm });
           return;
         }
         const komponen = clean(data.komponen ?? "");
         const problem = clean(data.problem ?? "");
-        const comp = await tx`select 1 from components where nama = ${komponen}`;
+        const comp = await tx`select 1 from components where site_id = ${siteId} and nama = ${komponen}`;
         if (!comp.length) throw new Reject("Komponen belum ada di data master.");
-        const prob = await tx`select 1 from problems where nama = ${problem}`;
+        const prob = await tx`select 1 from problems where site_id = ${siteId} and nama = ${problem}`;
         if (!prob.length) throw new Reject("Kerusakan belum ada di data master.");
         if (unitEvents.some((e) => e.id !== data.id && e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === komponen)) {
           throw new Reject("Komponen itu sudah dicatat di tanggal yang sama.");
         }
-        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem} where id = ${data.id}`;
+        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem} where site_id = ${siteId} and id = ${data.id}`;
+        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem });
       });
       return { ok: true as const };
     } catch (err) {
@@ -336,43 +389,43 @@ export const updateEvent = createServerFn({ method: "POST" })
   });
 
 export const deleteEvent = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(idSchema)
-  .handler(async ({ data }) => {
-    const sql = await getSql();
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
     try {
-      await sql`delete from events where id = ${data.id}`;
+      await withTransaction(async (tx) => {
+        const removed = await tx<EventRow>`delete from events where site_id = ${a.site.id} and id = ${data.id} returning id, jenis, cn_unit, tanggal, hm, komponen, problem`;
+        if (!removed.length) throw new Reject("Baris tidak ditemukan.");
+        const ev = mapEvent(removed[0]);
+        await writeAudit(tx, a, "hapus", "event", data.id, `Hapus catatan ${ev.cn} ${ev.tanggal}`, ev);
+      });
       return { ok: true as const };
     } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
     }
   });
 
 /**
- * Excel import, all-or-nothing: if ANY row is rejected nothing is saved and the
+ * Excel import into the ACTIVE site only (any SITE column in the file is
+ * ignored), all-or-nothing: if ANY row is rejected nothing is saved and the
  * reasons come back; rows already in the database are skipped; the insert runs
  * in one transaction, so a database error also leaves nothing behind.
  */
-export async function runImport(rows: ImportRow[]) {
-  return runImportWith(withTransaction, rows, todayInWita());
-}
-
 export const importEvents = createServerFn({ method: "POST" })
-  .middleware([adminAuth])
+  .middleware([signedIn])
   .validator(importSchema)
-  .handler(async ({ data }) => runImport(data.rows));
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const result = await runImportWith(withTransaction, a.site.id, data.rows, todayInWita(), (tx, added) =>
+      writeAudit(tx, a, "impor", "event", null, `Impor ${added} baris ke ${a.site.nama}`, undefined, { rows: data.rows.length, added }),
+    );
+    return { ...result, site: a.site.nama };
+  });
 
-/** Public: what the sign-in page may offer. Reveals no emails. */
+/** Public: whether the very first account may still be created (fresh install only). */
 export const getSignUpStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { signUpStatus } = await import("@/lib/access.server");
   return signUpStatus();
 });
-
-/** Public: the caller's role. Guests get { role: "guest" }; never throws. */
-export const getRole = createServerFn({ method: "GET" })
-  .middleware([viewerAuth])
-  .handler(async ({ context }): Promise<{ role: "admin" | "guest"; signedIn: boolean }> => {
-    if (!context.viewerId) return { role: "guest", signedIn: false };
-    const { isMember } = await import("@/lib/access.server");
-    return { role: (await isMember(context.viewerId)) ? "admin" : "guest", signedIn: true };
-  });

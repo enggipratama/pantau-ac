@@ -10,6 +10,8 @@ export function ConfirmDialog({
   description = "Data yang dihapus tidak bisa dikembalikan.",
   confirmLabel = "Hapus",
   busy = false,
+  tone = "danger",
+  loadingText = "Menghapus…",
   onConfirm,
   onOpenChange,
 }: {
@@ -18,6 +20,8 @@ export function ConfirmDialog({
   description?: string;
   confirmLabel?: string;
   busy?: boolean;
+  tone?: "danger" | "primary";
+  loadingText?: string;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -30,7 +34,7 @@ export function ConfirmDialog({
           <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant="danger" loading={busy} loadingText="Menghapus…" onClick={onConfirm}>
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

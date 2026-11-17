@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { pageTitle } from "@/lib/page-title";
+import { useSnapshot } from "@/lib/role";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
 import { TableFrame } from "@/components/data-table";
@@ -8,10 +10,9 @@ import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, t
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
 
-const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/hm")({
-  head: () => ({ meta: [{ title: "HM terakhir · Pantau AC" }] }),
+  head: ({ matches }) => pageTitle(matches, "HM terakhir"),
   component: HmPage,
 });
 
@@ -39,7 +40,7 @@ function compare(a: HmRow, b: HmRow, key: SortKey): number {
 }
 
 function HmPage() {
-  const data = appRoute.useLoaderData();
+  const data = useSnapshot();
   const rows = useMemo(() => hmRows(data.units, data.events, data.categories), [data.units, data.events, data.categories]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("semua");

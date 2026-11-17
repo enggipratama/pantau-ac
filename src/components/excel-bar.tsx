@@ -1,4 +1,6 @@
-import { useIsAdmin, adminErrorMessage } from "@/lib/role";
+import { useIsAdmin, adminErrorMessage, useSiteKode, useSiteName } from "@/lib/role";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import type { ImportRow } from "@/lib/schemas";
 import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { btnSecondary } from "@/lib/button-style";
@@ -31,6 +33,9 @@ export function ExcelBar({
   const router = useRouter();
   // Import is admin-only (the server refuses guests too); download is for everyone.
   const isAdmin = useIsAdmin();
+  const site = useSiteKode();
+  const siteName = useSiteName();
+  const [pending, setPending] = useState<{ name: string; rows: ImportRow[] } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -39,7 +44,7 @@ export function ExcelBar({
   async function download(rows: PartRow[], list: EventRec[]) {
     setMessage(null);
     try {
-      await downloadWorkbook(rows, list, today);
+      await downloadWorkbook(rows, list, today, site);
     } catch {
       setMessage("Excel tidak bisa dibuat. Coba lagi.");
     }
@@ -60,9 +65,23 @@ export function ExcelBar({
         setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${rows.length.toLocaleString("id-ID")} baris tidak bisa dibaca, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : text, rows });
         return;
       }
-      const result = await importEvents({ data: { rows: parsed.rows } });
+      // Confirm the target site before anything is saved (rows go to the ACTIVE site only).
+      setPending({ name, rows: parsed.rows });
+    } catch {
+      setOutcome({ ok: false, title: `${name} tidak diimpor`, text: "File tidak bisa dibaca. Periksa filenya lalu impor lagi.", rows: [] });
+    } finally {
+      setBusy(false);
+      if (file.current) file.current.value = "";
+    }
+  }
+
+  async function runImport(name: string, rows: ImportRow[]) {
+    setBusy(true);
+    try {
+      const result = await importEvents({ data: { site, rows } });
+      setPending(null);
       if (result.ok) {
-        setOutcome({ ok: true, title: `Impor selesai: ${result.added.toLocaleString("id-ID")} baris masuk`, text: `${result.skipped.toLocaleString("id-ID")} baris sudah ada dan dilewati. Dari ${name}.` });
+        setOutcome({ ok: true, title: `Impor selesai: ${result.added.toLocaleString("id-ID")} baris masuk ke ${result.site}`, text: `${result.skipped.toLocaleString("id-ID")} baris sudah ada dan dilewati. Dari ${name}.` });
         showToast(`Impor selesai. ${result.added.toLocaleString("id-ID")} baris masuk.`);
         if (result.added > 0) await router.invalidate();
       } else {
@@ -70,6 +89,7 @@ export function ExcelBar({
         setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${result.rejected.toLocaleString("id-ID")} baris ditolak, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : result.message, rows });
       }
     } catch (err) {
+      setPending(null);
       const kind = err instanceof Error ? err.message : "";
       setOutcome({
         ok: false,
@@ -85,6 +105,17 @@ export function ExcelBar({
 
   return (
     <div className="space-y-2">
+      <ConfirmDialog
+        open={pending !== null}
+        title={`Impor ke site ${siteName}?`}
+        description={pending ? `${pending.rows.length.toLocaleString("id-ID")} baris dari ${pending.name} masuk ke site ${siteName}. Kolom site di file diabaikan.` : ""}
+        confirmLabel="Impor"
+        tone="primary"
+        loadingText="Mengimpor…"
+        busy={busy}
+        onOpenChange={(open) => !open && setPending(null)}
+        onConfirm={() => pending && void runImport(pending.name, pending.rows)}
+      />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button type="button" className={`${btnSecondary} shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`} onClick={() => void download(parts, events)}>
           {all ? "Unduh yang tampil" : "Unduh Excel"}

@@ -17,7 +17,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border border-steel bg-steel text-white hover:bg-[#164450] active:bg-[#0f3540]",
+        primary: "border border-steel bg-steel text-white hover:brightness-90 active:brightness-75",
         secondary:
           "border border-steel bg-card text-steel hover:bg-[#e6eff1] active:bg-[#d3e3e7] " +
           "aria-pressed:border-steel aria-pressed:bg-[#d3e3e7] aria-pressed:font-semibold aria-pressed:text-ink",

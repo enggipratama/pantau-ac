@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { useSnapshot } from "@/lib/role";
+import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { WrapTick } from "@/components/excel-charts";
@@ -12,14 +13,13 @@ import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel } from "@/lib/engine";
 
-const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/tren")({
   component: TrenPage,
 });
 
 function TrenPage() {
-  const { events, components, today } = appRoute.useLoaderData();
+  const { events, components, today } = useSnapshot();
   const [komponen, setKomponen] = useState("");
   const [allOpen, setAllOpen] = useState(false);
   const todayYear = Number(today.slice(0, 4));

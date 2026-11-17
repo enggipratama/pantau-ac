@@ -1,0 +1,59 @@
+/**
+ * Who may get a NEW account row, and who may get a session (server-only).
+ *
+ * - New users: only (a) inside `allowUserCreate()` — a super admin creating a
+ *   user from Pengaturan — or (b) the very first account of a fresh install,
+ *   which becomes super admin. A Google/X sign-in whose email is not already a
+ *   user therefore fails here ("unregistered emails rejected"); a matching
+ *   email links to the existing user through Better Auth account linking.
+ * - Sessions: refused for deactivated users.
+ */
+import { AsyncLocalStorage } from "node:async_hooks";
+import { APIError } from "better-auth/api";
+import { getSql } from "@/lib/db";
+
+const createScope = new AsyncLocalStorage<boolean>();
+
+export function allowUserCreate<T>(fn: () => Promise<T>): Promise<T> {
+  return createScope.run(true, fn);
+}
+
+async function userCount(): Promise<number> {
+  const sql = await getSql();
+  const rows = await sql<{ n: number }>`select count(*)::int as n from "user"`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+export const accountDatabaseHooks = {
+  user: {
+    create: {
+      before: async (user: Record<string, unknown>) => {
+        if (createScope.getStore() === true) return { data: user };
+        if ((await userCount()) === 0) return { data: user };
+        throw new APIError("FORBIDDEN", {
+          code: "SIGN_UP_CLOSED",
+          message: "Email ini belum terdaftar. Minta super admin menambahkan akun Anda.",
+        });
+      },
+      after: async (user: { id: string }) => {
+        // Fresh install: the first account is the super admin.
+        const sql = await getSql();
+        await sql`update "user" set global_role = 'superadmin'
+          where id = ${user.id} and not exists (select 1 from "user" where global_role = 'superadmin')
+            and (select count(*) from "user") = 1`;
+      },
+    },
+  },
+  session: {
+    create: {
+      before: async (session: Record<string, unknown>) => {
+        const sql = await getSql();
+        const rows = await sql<{ aktif: boolean }>`select aktif from "user" where id = ${String(session.userId)}`;
+        if (rows.length && rows[0].aktif === false) {
+          throw new APIError("FORBIDDEN", { code: "ACCOUNT_DISABLED", message: "Akun ini dinonaktifkan." });
+        }
+        return { data: session };
+      },
+    },
+  },
+};

@@ -10,24 +10,46 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as GantiPasswordRouteImport } from './routes/ganti-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LupaPasswordRouteImport } from './routes/lupa-password'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppHmRouteImport } from './routes/_app/hm'
 import { Route as AppInputRouteImport } from './routes/_app/input'
 import { Route as AppMasterRouteImport } from './routes/_app/master'
 import { Route as AppMonitoringRouteImport } from './routes/_app/monitoring'
 import { Route as AppPanduanRouteImport } from './routes/_app/panduan'
+import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
+import { Route as AppSemuaSiteRouteImport } from './routes/_app/semua-site'
 import { Route as AppTrenRouteImport } from './routes/_app/tren'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppUnitCnRouteImport } from './routes/_app/unit.$cn'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBrandKindRouteImport } from './routes/api/brand/$kind'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GantiPasswordRoute = GantiPasswordRouteImport.update({
+  id: '/ganti-password',
+  path: '/ganti-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LupaPasswordRoute = LupaPasswordRouteImport.update({
+  id: '/lupa-password',
+  path: '/lupa-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -60,10 +82,25 @@ const AppPanduanRoute = AppPanduanRouteImport.update({
   path: '/panduan',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPengaturanRoute = AppPengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSemuaSiteRoute = AppSemuaSiteRouteImport.update({
+  id: '/semua-site',
+  path: '/semua-site',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTrenRoute = AppTrenRouteImport.update({
   id: '/tren',
   path: '/tren',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppUnitCnRoute = AppUnitCnRouteImport.update({
   id: '/unit/$cn',
@@ -75,89 +112,141 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBrandKindRoute = ApiBrandKindRouteImport.update({
+  id: '/api/brand/$kind',
+  path: '/api/brand/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/lupa-password': typeof LupaPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
   '/master': typeof AppMasterRoute
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
+  '/pengaturan': typeof AppPengaturanRoute
+  '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
+  '/api/health': typeof ApiHealthRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesByTo {
+  '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/lupa-password': typeof LupaPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
   '/master': typeof AppMasterRoute
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
+  '/pengaturan': typeof AppPengaturanRoute
+  '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
+  '/api/health': typeof ApiHealthRoute
   '/': typeof AppIndexRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/lupa-password': typeof LupaPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_app/hm': typeof AppHmRoute
   '/_app/input': typeof AppInputRoute
   '/_app/master': typeof AppMasterRoute
   '/_app/monitoring': typeof AppMonitoringRoute
   '/_app/panduan': typeof AppPanduanRoute
+  '/_app/pengaturan': typeof AppPengaturanRoute
+  '/_app/semua-site': typeof AppSemuaSiteRoute
   '/_app/tren': typeof AppTrenRoute
+  '/api/health': typeof ApiHealthRoute
   '/_app/': typeof AppIndexRoute
   '/_app/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ganti-password'
     | '/login'
+    | '/lupa-password'
+    | '/reset-password'
     | '/hm'
     | '/input'
     | '/master'
     | '/monitoring'
     | '/panduan'
+    | '/pengaturan'
+    | '/semua-site'
     | '/tren'
+    | '/api/health'
     | '/unit/$cn'
     | '/api/auth/$'
+    | '/api/brand/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/ganti-password'
     | '/login'
+    | '/lupa-password'
+    | '/reset-password'
     | '/hm'
     | '/input'
     | '/master'
     | '/monitoring'
     | '/panduan'
+    | '/pengaturan'
+    | '/semua-site'
     | '/tren'
+    | '/api/health'
     | '/'
     | '/unit/$cn'
     | '/api/auth/$'
+    | '/api/brand/$kind'
   id:
     | '__root__'
     | '/_app'
+    | '/ganti-password'
     | '/login'
+    | '/lupa-password'
+    | '/reset-password'
     | '/_app/hm'
     | '/_app/input'
     | '/_app/master'
     | '/_app/monitoring'
     | '/_app/panduan'
+    | '/_app/pengaturan'
+    | '/_app/semua-site'
     | '/_app/tren'
+    | '/api/health'
     | '/_app/'
     | '/_app/unit/$cn'
     | '/api/auth/$'
+    | '/api/brand/$kind'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  GantiPasswordRoute: typeof GantiPasswordRoute
   LoginRoute: typeof LoginRoute
+  LupaPasswordRoute: typeof LupaPasswordRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBrandKindRoute: typeof ApiBrandKindRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -169,11 +258,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ganti-password': {
+      id: '/ganti-password'
+      path: '/ganti-password'
+      fullPath: '/ganti-password'
+      preLoaderRoute: typeof GantiPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lupa-password': {
+      id: '/lupa-password'
+      path: '/lupa-password'
+      fullPath: '/lupa-password'
+      preLoaderRoute: typeof LupaPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -218,12 +328,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPanduanRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pengaturan': {
+      id: '/_app/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof AppPengaturanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/semua-site': {
+      id: '/_app/semua-site'
+      path: '/semua-site'
+      fullPath: '/semua-site'
+      preLoaderRoute: typeof AppSemuaSiteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tren': {
       id: '/_app/tren'
       path: '/tren'
       fullPath: '/tren'
       preLoaderRoute: typeof AppTrenRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/unit/$cn': {
       id: '/_app/unit/$cn'
@@ -239,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/brand/$kind': {
+      id: '/api/brand/$kind'
+      path: '/api/brand/$kind'
+      fullPath: '/api/brand/$kind'
+      preLoaderRoute: typeof ApiBrandKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -248,6 +386,8 @@ interface AppRouteChildren {
   AppMasterRoute: typeof AppMasterRoute
   AppMonitoringRoute: typeof AppMonitoringRoute
   AppPanduanRoute: typeof AppPanduanRoute
+  AppPengaturanRoute: typeof AppPengaturanRoute
+  AppSemuaSiteRoute: typeof AppSemuaSiteRoute
   AppTrenRoute: typeof AppTrenRoute
   AppIndexRoute: typeof AppIndexRoute
   AppUnitCnRoute: typeof AppUnitCnRoute
@@ -259,6 +399,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterRoute: AppMasterRoute,
   AppMonitoringRoute: AppMonitoringRoute,
   AppPanduanRoute: AppPanduanRoute,
+  AppPengaturanRoute: AppPengaturanRoute,
+  AppSemuaSiteRoute: AppSemuaSiteRoute,
   AppTrenRoute: AppTrenRoute,
   AppIndexRoute: AppIndexRoute,
   AppUnitCnRoute: AppUnitCnRoute,
@@ -268,8 +410,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  GantiPasswordRoute: GantiPasswordRoute,
   LoginRoute: LoginRoute,
+  LupaPasswordRoute: LupaPasswordRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBrandKindRoute: ApiBrandKindRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

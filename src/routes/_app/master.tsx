@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
@@ -22,10 +22,9 @@ import { formatAvg, formatHm } from "@/lib/format";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
 import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
-import { adminErrorMessage, useIsAdmin } from "@/lib/role";
+import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
-const appRoute = getRouteApi("/_app");
 type Tab = "unit" | "komponen" | "problem" | "kategori";
 
 export const Route = createFileRoute("/_app/master")({
@@ -36,7 +35,8 @@ export const Route = createFileRoute("/_app/master")({
 });
 
 function MasterPage() {
-  const data = appRoute.useLoaderData();
+  const data = useSnapshot();
+  const site = useSiteKode();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/master" });
   const router = useRouter();
@@ -47,7 +47,7 @@ function MasterPage() {
   const [component, setComponent] = useState<ComponentRec | "new" | null>(null);
   const [problem, setProblem] = useState<ProblemRec | "new" | null>(null);
   const [category, setCategory] = useState<CategoryRec | "new" | null>(null);
-  // Guests see the lists read-only; every change is admin-only on the server.
+  // Viewers see the lists read-only; every change is checked per site on the server.
   const isAdmin = useIsAdmin();
   const [busy, setBusy] = useState(false);
   const run = (call: Promise<{ ok: boolean; message?: string }>, okText = "Tersimpan.") => {
@@ -220,8 +220,8 @@ function MasterPage() {
           error={notice}
           busy={busy}
           onClose={() => { setUnit(null); setNotice(null); }}
-          onSave={(input) => run(saveUnit({ data: input }))}
-          onDelete={(cn) => run(deleteUnit({ data: { cn } }), "Dihapus.")}
+          onSave={(input) => run(saveUnit({ data: { ...input, site } }))}
+          onDelete={(cn) => run(deleteUnit({ data: { site, cn } }), "Dihapus.")}
         />
       )}
       {component && (
@@ -231,8 +231,8 @@ function MasterPage() {
           error={notice}
           busy={busy}
           onClose={() => { setComponent(null); setNotice(null); }}
-          onSave={(input) => run(saveComponent({ data: input }))}
-          onDelete={(id) => run(deleteComponent({ data: { id } }), "Dihapus.")}
+          onSave={(input) => run(saveComponent({ data: { ...input, site } }))}
+          onDelete={(id) => run(deleteComponent({ data: { site, id } }), "Dihapus.")}
         />
       )}
       {problem && (
@@ -243,8 +243,8 @@ function MasterPage() {
           error={notice}
           busy={busy}
           onClose={() => { setProblem(null); setNotice(null); }}
-          onSave={(input) => run(saveProblem({ data: input }))}
-          onDelete={(id) => run(deleteProblem({ data: { id } }), "Dihapus.")}
+          onSave={(input) => run(saveProblem({ data: { ...input, site } }))}
+          onDelete={(id) => run(deleteProblem({ data: { site, id } }), "Dihapus.")}
         />
       )}
       {category && (
@@ -254,8 +254,8 @@ function MasterPage() {
           error={notice}
           busy={busy}
           onClose={() => { setCategory(null); setNotice(null); }}
-          onSave={(input) => run(saveCategory({ data: input }))}
-          onDelete={(id) => run(deleteCategory({ data: { id } }), "Dihapus.")}
+          onSave={(input) => run(saveCategory({ data: { ...input, site } }))}
+          onDelete={(id) => run(deleteCategory({ data: { site, id } }), "Dihapus.")}
         />
       )}
     </div>
@@ -373,7 +373,6 @@ function UnitModal({
     model: string;
     eqType: string;
     kategori: string;
-    site: string;
     section: string;
     status: string;
     avgOverride: number | null;
@@ -389,7 +388,6 @@ function UnitModal({
   const [kategori, setKategori] = useState(source?.kategori ?? "");
   // Excel MASTER_UNIT!D: category follows the equipment type until picked by hand.
   const [kategoriManual, setKategoriManual] = useState(Boolean(source?.kategori) && source?.kategori !== kategoriFromEqType(source?.eqType ?? "", categories));
-  const [site, setSite] = useState(source?.site ?? "");
   const [section, setSection] = useState(source?.section ?? "");
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   const [avg, setAvg] = useState(source?.avgOverride == null ? "" : String(source.avgOverride));
@@ -407,7 +405,6 @@ function UnitModal({
             model,
             eqType,
             kategori,
-            site,
             section,
             status,
             avgOverride: avg.trim() === "" ? null : Number(avg),
@@ -447,14 +444,9 @@ function UnitModal({
           setKategori(nama);
           setKategoriManual(false);
         }} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Lokasi">
-            <Input value={site} onChange={(event) => setSite(event.target.value)} />
-          </Field>
-          <Field label="Section">
-            <Input value={section} onChange={(event) => setSection(event.target.value)} />
-          </Field>
-        </div>
+        <Field label="Section">
+          <Input value={section} onChange={(event) => setSection(event.target.value)} />
+        </Field>
         <SelectField
           label="Status"
           value={status}

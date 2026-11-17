@@ -1,0 +1,49 @@
+/**
+ * Outgoing email (server-only), used for "lupa kata sandi" links only.
+ * Provider: Resend HTTP API, configured by env RESEND_API_KEY + EMAIL_FROM.
+ * When either is missing, email reset is OFF: the UI hides it and a super admin
+ * resets with a temporary password instead.
+ */
+export function emailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
+}
+
+export async function sendEmail(input: { to: string; subject: string; text: string; html: string }): Promise<void> {
+  const key = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+  if (!key || !from) throw new Error("email not configured");
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [input.to], subject: input.subject, text: input.text, html: input.html }),
+  });
+  if (!res.ok) throw new Error(`email provider error ${res.status}`);
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export type EmailBrand = { name: string; accent: string | null; footer: string; logo: string | null };
+
+/** Reset-password email, branded from Pengaturan → Website (name, color, logo, footer). */
+export function resetEmail(brand: EmailBrand, url: string) {
+  const origin = new URL(url).origin;
+  const color = brand.accent ?? "#1b4f5c";
+  const logo = `${origin}${brand.logo ?? "/api/brand/logo"}`;
+  const footer = brand.footer ? `<p style="margin:16px 0 0;font-size:12px;color:#6f675e">${esc(brand.footer)}</p>` : "";
+  return {
+    subject: `Atur ulang kata sandi ${brand.name}`,
+    text: `${brand.name}\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 1 jam):\n${url}\n\nAbaikan email ini bila Anda tidak memintanya.${brand.footer ? `\n\n${brand.footer}` : ""}`,
+    html: `<!doctype html><html lang="id"><body style="margin:0;background:#f3efe6;font-family:Arial,sans-serif;color:#1c1915">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fffcf7;border:1px solid #e4dccd;border-radius:12px">
+<tr><td style="background:${esc(color)};border-radius:12px 12px 0 0;padding:14px 20px">
+<img src="${esc(logo)}" alt="" width="36" height="36" style="vertical-align:middle;border-radius:6px;background:#fff">
+<span style="vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}</span></td></tr>
+<tr><td style="padding:20px">
+<h1 style="margin:0 0 8px;font-size:18px">Atur ulang kata sandi</h1>
+<p style="margin:0 0 16px;font-size:14px;line-height:1.5">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 1 jam dan hanya bisa dipakai sekali.</p>
+<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:${esc(color)};color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;font-size:14px">Buat kata sandi baru</a></p>
+<p style="margin:0;font-size:12px;color:#6f675e">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
+</td></tr></table></td></tr></table></body></html>`,
+  };
+}

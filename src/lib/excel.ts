@@ -26,7 +26,7 @@ function round1(value: number | null): number | "" {
   return Math.round(value * 10) / 10;
 }
 
-export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string) {
+export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string, siteKode = "") {
   const XLSX = await loadXlsx();
   const monitoring = parts.map((part, index) => ({
     NO: index + 1,
@@ -79,7 +79,7 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     });
   }
   XLSX.utils.book_append_sheet(book, inputSheet, "INPUT");
-  XLSX.writeFile(book, `pantau-ac-${today}.xlsx`);
+  XLSX.writeFile(book, `pantau-ac-${siteKode ? `${siteKode}-` : ""}${today}.xlsx`);
 }
 
 function norm(value: unknown): string {

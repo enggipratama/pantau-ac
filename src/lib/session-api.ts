@@ -1,0 +1,161 @@
+/**
+ * The signed-in caller's context: account, sites they may open, active site,
+ * branding, own password change, and the cross-site comparison.
+ */
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { optionalUser, signedIn } from "@/lib/app-auth";
+import { getSql } from "@/lib/db";
+import { siteKode } from "@/lib/schemas";
+import type { EffectiveRole, GlobalRole } from "@/lib/site-rules";
+
+export const SITE_COOKIE = "pac_site";
+
+export type Branding = {
+  name: string;
+  shortName: string;
+  accent: string | null;
+  footer: string;
+  logo: string | null;
+  favicon: string | null;
+  emailReset: boolean;
+};
+
+export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", footer: "" };
+
+export async function readBranding(): Promise<Branding> {
+  const sql = await getSql();
+  const rows = await sql<{ key: string; value: string }>`select key, value from app_settings where key like 'brand.%'`;
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const assets = await sql<{ kind: string; sha256: string }>`select kind, sha256 from app_assets`;
+  const v = new Map(assets.map((a) => [a.kind, a.sha256.slice(0, 16)]));
+  const { emailConfigured } = await import("@/lib/email.server");
+  return {
+    name: map.get("brand.name") || DEFAULT_BRAND.name,
+    shortName: map.get("brand.short_name") || DEFAULT_BRAND.shortName,
+    accent: map.get("brand.accent") || null,
+    footer: map.get("brand.footer") ?? DEFAULT_BRAND.footer,
+    logo: v.has("logo") ? `/api/brand/logo?v=${v.get("logo")}` : null,
+    favicon: v.has("favicon") ? `/api/brand/favicon?v=${v.get("favicon")}` : null,
+    emailReset: emailConfigured(),
+  };
+}
+
+/** Public: name, colors, logo URLs (the login page needs them too). */
+export const getBranding = createServerFn({ method: "GET" }).handler(async () => readBranding());
+
+export type AppSite = { kode: string; nama: string; role: EffectiveRole };
+
+export type AppContext =
+  | { signedIn: false; reason: "signed_out" | "inactive" }
+  | {
+      signedIn: true;
+      mustChangePassword: boolean;
+      user: { name: string; email: string; globalRole: GlobalRole };
+      sites: AppSite[];
+      active: AppSite | null;
+      canCompare: boolean;
+      isSuperAdmin: boolean;
+    };
+
+/** Who is signed in and which site is open. Never throws for signed-out callers. */
+export const getAppContext = createServerFn({ method: "GET" })
+  .middleware([optionalUser])
+  .handler(async ({ context }): Promise<AppContext> => {
+    if (!context.viewerId) return { signedIn: false, reason: "signed_out" };
+    const { loadViewer, sitesFor } = await import("@/lib/access.server");
+    const { canCompare } = await import("@/lib/site-rules");
+    const sql = await getSql();
+    const viewer = await loadViewer(sql, context.viewerId);
+    if (!viewer || !viewer.aktif) return { signedIn: false, reason: "inactive" };
+    const sites = (await sitesFor(viewer)).filter((s) => s.aktif).map((s) => ({ kode: s.kode, nama: s.nama, role: s.role }));
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const wanted = getCookie(SITE_COOKIE);
+    const active = sites.find((s) => s.kode === wanted) ?? sites[0] ?? null;
+    return {
+      signedIn: true,
+      mustChangePassword: viewer.mustChangePassword,
+      user: { name: viewer.name, email: viewer.email, globalRole: viewer.globalRole },
+      sites,
+      active,
+      canCompare: canCompare(viewer),
+      isSuperAdmin: viewer.globalRole === "superadmin",
+    };
+  });
+
+/** Remember the picked site (a preference only; every call re-checks access). */
+export const setActiveSite = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ site: siteKode }))
+  .handler(async ({ data, context }) => {
+    const { requireSite } = await import("@/lib/access.server");
+    const a = await requireSite(context.userId, data.site, "read");
+    const { setCookie } = await import("@tanstack/react-start/server");
+    setCookie(SITE_COOKIE, a.site.kode, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
+    return { ok: true as const };
+  });
+
+/** Own password change (also clears "wajib ganti kata sandi"). Signs out other devices. */
+export const changeOwnPassword = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ current: z.string().min(1).max(128), next: z.string().min(8).max(128) }))
+  .handler(async ({ data, context }) => {
+    const { requireViewer, audit } = await import("@/lib/access.server");
+    const viewer = await requireViewer(context.userId, { allowPasswordChange: true });
+    if (data.current === data.next) return { ok: false as const, message: "Kata sandi baru harus berbeda." };
+    const { auth } = await import("@/lib/auth/server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    try {
+      await auth.api.changePassword({
+        body: { currentPassword: data.current, newPassword: data.next, revokeOtherSessions: true },
+        headers: getRequest().headers,
+      });
+    } catch (err) {
+      const status = (err as { statusCode?: number; status?: number }).statusCode;
+      if (status === 429) return { ok: false as const, message: "Terlalu banyak percobaan. Tunggu 1 menit." };
+      return { ok: false as const, message: "Kata sandi lama salah." };
+    }
+    const sql = await getSql();
+    await sql`update "user" set must_change_password = false where id = ${viewer.id}`;
+    await audit(sql, { viewer, siteId: null, aksi: "ganti_sandi", entitas: "user", entitasId: viewer.id, ringkasan: "Ganti kata sandi sendiri" });
+    return { ok: true as const };
+  });
+
+export type CompareRow = {
+  kode: string;
+  nama: string;
+  units: number;
+  partAktif: number;
+  aman: number;
+  prepare: number;
+  urgent: number;
+  overdue: number;
+  bulanDepan: number;
+};
+
+/** Read-only, every site side by side (super admin and "semua site (lihat saja)"). */
+export const getCompare = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .handler(async ({ context }) => {
+    const { requireCompare, sitesFor } = await import("@/lib/access.server");
+    const viewer = await requireCompare(context.userId);
+    const { buildSnapshot } = await import("@/lib/api");
+    const sql = await getSql();
+    const sites = (await sitesFor(viewer)).filter((s) => s.aktif);
+    const rows: CompareRow[] = [];
+    for (const site of sites) {
+      const snap = await buildSnapshot(sql, site.id);
+      rows.push({
+        kode: site.kode,
+        nama: site.nama,
+        units: snap.kpis.unitTerdaftar,
+        partAktif: snap.kpis.partAktif,
+        aman: snap.kpis.aman,
+        prepare: snap.kpis.prepare,
+        urgent: snap.kpis.urgent,
+        overdue: snap.kpis.overdue,
+        bulanDepan: snap.kpis.bulanDepan,
+      });
+    }
+    return { rows };
+  });

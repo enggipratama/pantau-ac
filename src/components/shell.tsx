@@ -1,14 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
-import { BookOpen, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, List, LogIn, type LucideIcon } from "lucide-react";
-import { LogoMark, LogoMenu } from "@/components/logo-menu";
+import { BookOpen, Building2, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, KeyRound, LayoutGrid, List, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { LogoMark } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
-import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { Alert } from "@/components/alert";
 import { Toaster } from "@/components/ui/sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
+import { useBranding } from "@/lib/brand-hooks";
+import { showToast } from "@/lib/toast";
 
-type NavLink = { to: "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/panduan"; label: string; icon: LucideIcon; admin?: true };
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/panduan";
+type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
@@ -22,86 +25,158 @@ const LINKS: NavLink[] = [
 
 /** Phone bottom bar: four primary destinations, the rest behind "Lainnya". */
 const PHONE_PRIMARY_ADMIN = ["/", "/input", "/monitoring", "/hm"];
-const PHONE_PRIMARY_GUEST = ["/", "/monitoring", "/tren", "/hm"];
+const PHONE_PRIMARY_VIEW = ["/", "/monitoring", "/tren", "/hm"];
+
+const ROLE_LABEL: Record<AppSite["role"], string> = {
+  superadmin: "Super admin",
+  admin: "Admin site",
+  viewer: "Lihat saja",
+  viewer_all: "Lihat semua site",
+};
+
+
 
 function isActive(pathname: string, to: string) {
   return to === "/" ? pathname === "/" : pathname.startsWith(to);
 }
 
-function SignOutButton() {
-  const user = useCurrentUser();
+type SignedIn = Extract<AppContext, { signedIn: true }>;
+
+const COMPARE = "__semua__";
+
+/** Active site, always visible. A picker when the account has more than one site (or may compare). */
+export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: boolean }) {
+  const router = useRouter();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  if (!user || user.isDevFallback) return null;
+  const onCompare = pathname.startsWith("/semua-site");
+  const current = onCompare ? COMPARE : (app.active?.kode ?? "");
+  const many = app.sites.length > 1 || app.canCompare;
+  const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
+  if (!many) {
+    return (
+      <span className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-sm font-medium" title="Site aktif">
+        <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">{label}</span>
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      title={user.primaryEmail ? `Keluar dari ${user.primaryEmail}` : "Keluar"}
-      className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2.5 text-sm font-medium text-steel-ink/85 hover:bg-white/10 disabled:opacity-60"
+    <Select
+      value={current}
       disabled={busy}
-      onClick={() => {
+      onValueChange={(next) => {
+        if (next === COMPARE) {
+          void router.navigate({ to: "/semua-site" });
+          return;
+        }
         setBusy(true);
-        setFailed(false);
-        signOut("/").catch(() => {
-          setBusy(false);
-          setFailed(true);
-        });
+        setActiveSite({ data: { site: next } })
+          .then(async () => {
+            await router.invalidate();
+            if (onCompare) await router.navigate({ to: "/" });
+            showToast(`Site aktif: ${app.sites.find((s) => s.kode === next)?.nama ?? next}`);
+          })
+          .catch(() => showToast("Site tidak bisa dibuka."))
+          .finally(() => setBusy(false));
       }}
     >
-      {failed ? "Gagal, ulangi" : busy ? "Keluar…" : "Keluar"}
-    </button>
+      <SelectTrigger
+        aria-label={`Site aktif: ${label}. Ganti site`}
+        className={`min-h-9 border-white/30 bg-white/10 text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[9.5rem]" : "max-w-[15rem]"}`}
+      >
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <SelectValue>{label}</SelectValue>
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {app.sites.map((site) => (
+          <SelectItem key={site.kode} value={site.kode}>
+            {site.nama}
+            <span className="ml-2 text-xs text-muted">{ROLE_LABEL[site.role]}</span>
+          </SelectItem>
+        ))}
+        {app.canCompare ? <SelectItem value={COMPARE}>Semua site (bandingkan, lihat saja)</SelectItem> : null}
+      </SelectContent>
+    </Select>
   );
 }
 
-function AdminLink({ signedIn, compact = false }: { signedIn: boolean; compact?: boolean }) {
+function AccountMenu({ app }: { app: SignedIn }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => setOpen(false), [pathname]);
+  const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
+  const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
-    <Link
-      to="/login"
-      search={signedIn ? { denied: 1 } : { next: pathname }}
-      className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-steel-ink/40 px-2.5 text-sm font-medium text-steel-ink hover:bg-white/10"
-    >
-      {compact ? (
-        <>
-          <LogIn className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          Masuk admin
-        </>
-      ) : (
-        "Masuk sebagai admin"
-      )}
-    </Link>
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-steel-ink/90 hover:bg-white/10" aria-label={`Akun ${app.user.email}`}>
+        <UserRound className="h-5 w-5" aria-hidden="true" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
+          <div className="border-b border-line px-4 py-3">
+            <p className="truncate text-sm font-semibold">{app.user.name}</p>
+            <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
+            {role ? <p className="mt-1 text-xs text-muted">{role}</p> : null}
+          </div>
+          {app.isSuperAdmin ? (
+            <Link to="/pengaturan" className={item}>
+              <Settings className="h-4 w-4 text-steel" aria-hidden="true" />
+              Pengaturan
+            </Link>
+          ) : null}
+          {app.canCompare ? (
+            <Link to="/semua-site" className={item}>
+              <LayoutGrid className="h-4 w-4 text-steel" aria-hidden="true" />
+              Semua site
+            </Link>
+          ) : null}
+          <Link to="/ganti-password" className={item}>
+            <KeyRound className="h-4 w-4 text-steel" aria-hidden="true" />
+            Ganti kata sandi
+          </Link>
+          <button
+            type="button"
+            className={`${item} border-t border-line`}
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              signOut("/login").catch(() => setBusy(false));
+            }}
+          >
+            <LogOut className="h-4 w-4 text-steel" aria-hidden="true" />
+            {busy ? "Keluar…" : "Keluar"}
+          </button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
-export function Shell({
-  children,
-  logo = null,
-  isAdmin = false,
-  signedIn = false,
-}: {
-  children: ReactNode;
-  logo?: string | null;
-  isAdmin?: boolean;
-  signedIn?: boolean;
-}) {
+export function Shell({ children, app = null }: { children: ReactNode; app?: SignedIn | null }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const brand = useBranding();
+  const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-black/10 bg-steel text-steel-ink">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3">
-          {isAdmin ? (
-            <LogoMenu logo={logo} />
-          ) : (
-            <span className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center">
-              <LogoMark logo={logo} />
-            </span>
-          )}
-          <Link to="/" className="inline-flex min-h-11 shrink-0 flex-col justify-center leading-none">
-            <span className="block text-sm font-semibold">Pantau AC</span>
-            <span className="mt-0.5 hidden text-xs text-steel-ink/75 sm:block">Umur pakai komponen</span>
+          <span className="inline-flex min-h-11 min-w-9 shrink-0 items-center justify-center">
+            <LogoMark logo={brand.logo} />
+          </span>
+          <Link to="/" className="hidden min-h-11 shrink-0 flex-col justify-center leading-none sm:inline-flex">
+            <span className="block text-sm font-semibold">{brand.name}</span>
           </Link>
+          {app ? (
+            <div className="min-w-0">
+              <SitePicker app={app} compact />
+            </div>
+          ) : null}
           <nav className="ml-auto hidden min-w-0 items-center gap-1 md:flex" aria-label="Menu utama">
-            {LINKS.filter((link) => isAdmin || !link.admin).map((link) => {
+            {LINKS.filter((link) => canWrite || !link.admin).map((link) => {
               const active = isActive(pathname, link.to);
               return (
                 <Link
@@ -116,17 +191,22 @@ export function Shell({
                 </Link>
               );
             })}
-            {isAdmin ? <SignOutButton /> : <AdminLink signedIn={signedIn} />}
           </nav>
-          <div className="ml-auto md:hidden">{isAdmin ? <SignOutButton /> : <AdminLink signedIn={signedIn} compact />}</div>
+          {app ? (
+            <div className="ml-auto md:ml-0">
+              <AccountMenu app={app} />
+            </div>
+          ) : null}
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-3 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">
-        {isAdmin ? null : <GuestNote signedIn={signedIn} pathname={pathname} />}
-        {children}
-      </main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-4 sm:py-6">{children}</main>
+      {brand.footer ? (
+        <footer className="mx-auto w-full max-w-6xl px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-xs text-muted sm:px-4 md:pb-6">{brand.footer}</footer>
+      ) : (
+        <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0" />
+      )}
       <Toaster />
-      <PhoneNav pathname={pathname} isAdmin={isAdmin} />
+      {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} /> : null}
     </div>
   );
 }
@@ -135,7 +215,7 @@ function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean })
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   const visible = LINKS.filter((link) => isAdmin || !link.admin);
-  const primaryKeys = isAdmin ? PHONE_PRIMARY_ADMIN : PHONE_PRIMARY_GUEST;
+  const primaryKeys = isAdmin ? PHONE_PRIMARY_ADMIN : PHONE_PRIMARY_VIEW;
   const primary = visible.filter((link) => primaryKeys.includes(link.to));
   const rest = visible.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
@@ -198,17 +278,5 @@ function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean })
         </li>
       </ul>
     </nav>
-  );
-}
-
-/** Guests: one quiet line on every page so the missing edit buttons make sense. */
-function GuestNote({ signedIn, pathname }: { signedIn: boolean; pathname: string }) {
-  return (
-    <Alert tone="info" compact className="mb-4" title="Mode lihat saja.">
-      <Link to="/login" search={signedIn ? { denied: 1 } : { next: pathname }} className="inline-flex min-h-6 items-center font-medium text-steel underline underline-offset-4">
-        Login admin
-      </Link>{" "}
-      untuk mencatat.
-    </Alert>
   );
 }

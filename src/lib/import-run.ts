@@ -82,13 +82,15 @@ export function mapEvent(r: EventRow): EventRec {
   };
 }
 
-export async function readMasters(sql: Sql) {
+/** Masters + events of ONE site. `site` on each unit is the site's name. */
+export async function readMasters(sql: Sql, siteId: number) {
   const [units, components, problems, categories, events] = await Promise.all([
-    sql<UnitRow>`select cn_unit, eq_model, eq_type, kategori, site, section, status, avg_override from units order by cn_unit`,
-    sql<ComponentRow>`select id, nama, spo_hm, brand, status from components order by nama`,
-    sql<ProblemRow>`select id, nama from problems order by nama`,
-    sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories order by sort_order, nama`,
-    sql<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events order by id`,
+    sql<UnitRow>`select u.cn_unit, u.eq_model, u.eq_type, u.kategori, s.nama as site, u.section, u.status, u.avg_override
+      from units u join sites s on s.id = u.site_id where u.site_id = ${siteId} order by u.cn_unit`,
+    sql<ComponentRow>`select id, nama, spo_hm, brand, status from components where site_id = ${siteId} order by nama`,
+    sql<ProblemRow>`select id, nama from problems where site_id = ${siteId} order by nama`,
+    sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
+    sql<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} order by id`,
   ]);
   return {
     units: units.map(mapUnit),
@@ -107,9 +109,9 @@ export async function readMasters(sql: Sql) {
   };
 }
 
-/** Serialize writers to events so two saves can't both pass the HM checks. */
-export async function lockEvents(tx: Sql): Promise<void> {
-  await tx`select pg_advisory_xact_lock(4207311)`;
+/** Serialize writers to ONE site's events so two saves can't both pass the HM checks. Other sites are not blocked. */
+export async function lockEvents(tx: Sql, siteId: number): Promise<void> {
+  await tx`select pg_advisory_xact_lock(4207311, ${siteId}::int)`;
 }
 
 export type ImportResult = {
@@ -126,11 +128,11 @@ export type ImportResult = {
  * Import rows in ONE transaction. Any rejected row, or any database error part
  * way through, leaves the events table exactly as it was.
  */
-export async function runImportWith(withTx: WithTx, rows: ImportRow[], today: string): Promise<ImportResult> {
+export async function runImportWith(withTx: WithTx, siteId: number, rows: ImportRow[], today: string, after?: (tx: Sql, added: number) => Promise<void>): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
-      await lockEvents(tx);
-      const masters = await readMasters(tx);
+      await lockEvents(tx, siteId);
+      const masters = await readMasters(tx, siteId);
       const plan = planImport(rows, masters, today);
       if (plan.errors.length) {
         const preview = plan.errors.slice(0, 5).join(" ");
@@ -148,12 +150,13 @@ export async function runImportWith(withTx: WithTx, rows: ImportRow[], today: st
         const chunk = plan.pending.slice(offset, offset + 80);
         const values: unknown[] = [];
         const tuples = chunk.map((row, index) => {
-          const base = index * 6;
-          values.push(row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem);
-          return `($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6})`;
+          const base = index * 7;
+          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem);
+          return `($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6},$${base + 7})`;
         });
-        await tx.query(`insert into events (jenis, cn_unit, tanggal, hm, komponen, problem) values ${tuples.join(",")}`, values);
+        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem) values ${tuples.join(",")}`, values);
       }
+      if (after) await after(tx, plan.pending.length);
       return {
         ok: true,
         message: `${plan.pending.length} baris masuk, ${plan.skipped} sudah ada dan dilewati.`,

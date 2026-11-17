@@ -1,60 +1,128 @@
 /**
- * Roles: GUEST reads without login, only ADMIN may change data.
- * (The live HTTP check of the same rules is e2e/roles.e2e.mjs.)
+ * Roles (multi-site): viewer (per site, or every site = viewer_all), admin
+ * site, super admin. Pure rules + a static check that every server function
+ * asks the server-side guard first. The live HTTP checks are e2e/roles.e2e.mjs.
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isAdminUser, isSignUpAllowed, parseAllowedEmails } from "@/lib/access-rules";
+import {
+  accentIssue,
+  canCompare,
+  canWrite,
+  contrastRatio,
+  effectiveRole,
+  leavesNoSuperAdmin,
+  sniffImage,
+  tempPassword,
+  visibleSites,
+  type SiteRole,
+  type Viewer,
+} from "@/lib/site-rules";
+import { randomBytes } from "node:crypto";
 
-const api = readFileSync(new URL("./api.ts", import.meta.url), "utf8");
-const fns = [...api.matchAll(/export const (\w+) = createServerFn\(\{ method: "(GET|POST)" \}\)([\s\S]*?)\.handler/g)].map((m) => ({
-  name: m[1],
-  method: m[2],
-  chain: m[3],
-}));
-const READS = ["getSnapshot", "getRole", "getSignUpStatus"];
+const A = { id: 1, kode: "maco", nama: "SIS Maco", aktif: true };
+const B = { id: 2, kode: "b", nama: "Site B", aktif: true };
+const OFF = { id: 3, kode: "off", nama: "Lama", aktif: false };
+const user = (over: Partial<Viewer> = {}): Viewer => ({ id: "u", email: "u@x.test", name: "U", globalRole: null, aktif: true, mustChangePassword: false, ...over });
+const grants = (entries: Array<[number, SiteRole]>) => new Map(entries);
 
-describe("server function guards (api.ts)", () => {
-  it("finds every server function", () => {
-    assert.ok(fns.length >= 16, `found ${fns.length}`);
+describe("effectiveRole", () => {
+  it("admin site writes only its own site", () => {
+    const g = grants([[1, "admin"]]);
+    assert.equal(effectiveRole(user(), A, g), "admin");
+    assert.equal(effectiveRole(user(), B, g), null);
+    assert.equal(canWrite(effectiveRole(user(), A, g)), true);
   });
-  it("guest reads need no login", () => {
-    for (const name of READS) {
-      const fn = fns.find((f) => f.name === name);
-      assert.ok(fn, name);
-      assert.equal(fn.method, "GET", name);
-      assert.doesNotMatch(fn.chain, /adminAuth|authMiddleware/, `${name} must stay public`);
-    }
+  it("viewer reads, never writes", () => {
+    const role = effectiveRole(user(), A, grants([[1, "viewer"]]));
+    assert.equal(role, "viewer");
+    assert.equal(canWrite(role), false);
   });
-  it("every other server function is a POST behind adminAuth", () => {
-    const writes = fns.filter((f) => !READS.includes(f.name));
-    assert.ok(writes.length >= 13);
-    for (const fn of writes) {
-      assert.equal(fn.method, "POST", fn.name);
-      assert.match(fn.chain, /\.middleware\(\[adminAuth\]\)/, `${fn.name} must use adminAuth`);
-      assert.match(fn.chain, /\.validator\(\w+Schema\)/, `${fn.name} must validate with zod`);
+  it("viewer_all reads every active site, including one created later, without grants", () => {
+    const v = user({ globalRole: "viewer_all" });
+    const later = { id: 99, kode: "baru", nama: "Baru", aktif: true };
+    for (const s of [A, B, later]) {
+      assert.equal(effectiveRole(v, s, grants([])), "viewer_all");
+      assert.equal(canWrite(effectiveRole(v, s, grants([]))), false);
     }
+    assert.equal(effectiveRole(v, OFF, grants([])), null);
+    assert.equal(canCompare(v), true);
+  });
+  it("super admin: every site incl. inactive, writes", () => {
+    const s = user({ globalRole: "superadmin" });
+    for (const site of [A, B, OFF]) assert.equal(canWrite(effectiveRole(s, site, grants([]))), true);
+  });
+  it("inactive account: nothing", () => {
+    assert.equal(effectiveRole(user({ aktif: false, globalRole: "superadmin" }), A, grants([])), null);
+    assert.equal(canCompare(user({ aktif: false, globalRole: "viewer_all" })), false);
+  });
+  it("a plain site user cannot compare; picker lists only granted sites", () => {
+    assert.equal(canCompare(user()), false);
+    assert.deepEqual(visibleSites(user(), [A, B, OFF], grants([[2, "viewer"]])).map((s) => s.kode), ["b"]);
   });
 });
 
-describe("who is admin", () => {
-  const allowlist = parseAllowedEmails(" Admin@Contoh.id, kedua@contoh.id;bukan-email ");
-  it("parses ALLOWED_EMAILS", () => assert.deepEqual(allowlist, ["admin@contoh.id", "kedua@contoh.id"]));
-  it("allowlist mode: only listed emails", () => {
-    assert.equal(isAdminUser({ allowlist, userId: "u1", email: "ADMIN@contoh.id", ownerId: null }), true);
-    assert.equal(isAdminUser({ allowlist, userId: "u2", email: "lain@contoh.id", ownerId: "u2" }), false);
-    assert.equal(isAdminUser({ allowlist, userId: "u3", email: null, ownerId: null }), false);
+describe("last super admin guard", () => {
+  it("refuses to demote or deactivate the only active super admin", () => {
+    assert.equal(leavesNoSuperAdmin(["s1"], "s1", { globalRole: null, aktif: true }), true);
+    assert.equal(leavesNoSuperAdmin(["s1"], "s1", { globalRole: "superadmin", aktif: false }), true);
+    assert.equal(leavesNoSuperAdmin(["s1"], "s1", { globalRole: "viewer_all", aktif: true }), true);
   });
-  it("first-account mode: only the owner", () => {
-    assert.equal(isAdminUser({ allowlist: [], userId: "u1", email: "a@b.c", ownerId: "u1" }), true);
-    assert.equal(isAdminUser({ allowlist: [], userId: "u2", email: "a@b.c", ownerId: "u1" }), false);
-    assert.equal(isAdminUser({ allowlist: [], userId: "u2", email: "a@b.c", ownerId: null }), false);
+  it("allows it when another active super admin remains, and for non-super users", () => {
+    assert.equal(leavesNoSuperAdmin(["s1", "s2"], "s1", { globalRole: null, aktif: false }), false);
+    assert.equal(leavesNoSuperAdmin(["s1"], "u", { globalRole: null, aktif: false }), false);
+    assert.equal(leavesNoSuperAdmin(["s1"], "s1", { globalRole: "superadmin", aktif: true }), false);
   });
-  it("sign-up stays closed", () => {
-    assert.equal(isSignUpAllowed({ allowlist, email: "kedua@contoh.id", ownerExists: true }), true);
-    assert.equal(isSignUpAllowed({ allowlist, email: "orang@contoh.id", ownerExists: false }), false);
-    assert.equal(isSignUpAllowed({ allowlist: [], email: "x@y.z", ownerExists: false }), true);
-    assert.equal(isSignUpAllowed({ allowlist: [], email: "x@y.z", ownerExists: true }), false);
+});
+
+describe("branding checks", () => {
+  it("WCAG contrast", () => {
+    assert.equal(contrastRatio("#000000", "#ffffff").toFixed(0), "21");
+    assert.equal(accentIssue("#1b4f5c"), null);
+    assert.match(accentIssue("#9fd3e0") ?? "", /Kontras kurang/);
+    assert.match(accentIssue("blue") ?? "", /#RRGGBB/);
+  });
+  it("image type from magic bytes; SVG refused", () => {
+    assert.equal(sniffImage(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])), "png");
+    assert.equal(sniffImage(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])), "jpeg");
+    assert.equal(sniffImage(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>')), null);
+  });
+  it("temporary password: 16 chars, unambiguous alphabet", () => {
+    const pw = tempPassword((n) => randomBytes(n));
+    assert.match(pw, /^[A-HJ-NP-Za-km-z2-9]{16}$/);
+    assert.notEqual(pw, tempPassword((n) => randomBytes(n)));
+  });
+});
+
+const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+const serverFns = (src: string) =>
+  [...src.matchAll(/export const (\w+) = createServerFn\(\{ method: "(GET|POST)" \}\)([\s\S]*?)(?=\nexport |\n\/\*|$)/g)].map((m) => ({ name: m[1], method: m[2], body: m[3] }));
+
+describe("server function guards", () => {
+  const api = serverFns(read("./api.ts"));
+  const settings = serverFns(read("./settings-api.ts"));
+  const session = serverFns(read("./session-api.ts"));
+  it("finds them", () => {
+    assert.ok(api.length >= 14, `api ${api.length}`);
+    assert.ok(settings.length >= 9, `settings ${settings.length}`);
+  });
+  it("site data: signed in + requireSite; writes need 'write'", () => {
+    for (const fn of api.filter((f) => f.name !== "getSignUpStatus")) {
+      assert.match(fn.body, /\.middleware\(\[signedIn\]\)/, fn.name);
+      if (fn.method === "POST") assert.match(fn.body, /access\(context\.userId, data\.site, "write"\)/, `${fn.name} must require write`);
+      else assert.match(fn.body, /access\(context\.userId, data\.site, "read"\)/, fn.name);
+    }
+  });
+  it("Pengaturan: every function calls superAdmin first", () => {
+    for (const fn of settings) {
+      assert.match(fn.body, /\.middleware\(\[signedIn\]\)/, fn.name);
+      assert.match(fn.body, /await superAdmin\(context\.userId\)/, fn.name);
+    }
+  });
+  it("session functions: compare needs requireCompare, the rest are the caller's own", () => {
+    const compare = session.find((f) => f.name === "getCompare");
+    assert.match(compare?.body ?? "", /requireCompare\(context\.userId\)/);
+    for (const name of ["setActiveSite", "changeOwnPassword"]) assert.match(session.find((f) => f.name === name)?.body ?? "", /\.middleware\(\[signedIn\]\)/, name);
   });
 });

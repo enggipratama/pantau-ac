@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Picker } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -10,13 +10,12 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { buttonClass } from "@/lib/button-style";
 import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
-import { adminErrorMessage, useIsAdmin } from "@/lib/role";
+import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { deleteEvent, saveInput, updateEvent } from "@/lib/api";
 import { formatDate, formatHm } from "@/lib/format";
 import { hmIssues, lastHmBefore } from "@/lib/import-plan";
 import type { EventRec } from "@/lib/engine";
 
-const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/input")({
   validateSearch: (search: Record<string, unknown>): { edit?: number } => {
@@ -36,7 +35,7 @@ function failureOf(err: unknown): Failure {
 }
 
 function InputPage() {
-  // Catat is admin-only; the server refuses guests anyway (adminAuth).
+  // Catat needs write access to the active site; the server re-checks (403).
   return useIsAdmin() ? <InputForm /> : <GuestInput />;
 }
 
@@ -44,13 +43,14 @@ function GuestInput() {
   return (
     <div className="max-w-xl space-y-3">
       <h1 className="text-2xl font-semibold">Catat</h1>
-      <p className="text-sm text-pretty text-muted">Mencatat ganti komponen, angka HM, dan impor Excel khusus admin.</p>
+      <p className="text-sm text-pretty text-muted">Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site.</p>
     </div>
   );
 }
 
 function InputForm() {
-  const data = appRoute.useLoaderData();
+  const data = useSnapshot();
+  const site = useSiteKode();
   const search = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate({ from: "/input" });
@@ -102,6 +102,7 @@ function InputForm() {
     let thrown: Failure | null = null;
     const result = await saveInput({
       data: {
+        site,
         jenis,
         cn,
         tanggal,
@@ -227,6 +228,9 @@ function InputForm() {
               </Button>
             </div>
           )}
+          <p className="text-sm text-muted">
+            Site: <span className="font-semibold text-ink">{data.site.nama}</span>
+          </p>
           <Button variant="primary" fullOnMobile className="min-h-12" loading={busy} disabled={Boolean(hmProblem)} onClick={() => void submit()}>
             Simpan
           </Button>
@@ -316,6 +320,7 @@ function EditEvent({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const site = useSiteKode();
   const [tanggal, setTanggal] = useState(event.tanggal);
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
@@ -335,6 +340,7 @@ function EditEvent({
           setFailure(null);
           void updateEvent({
             data: {
+              site,
               id: event.id,
               tanggal,
               hm: hm === "" ? null : Number(hm),
@@ -408,7 +414,7 @@ function EditEvent({
         onConfirm={() => {
           setDeleting(true);
           setFailure(null);
-          deleteEvent({ data: { id: event.id } }).then(
+          deleteEvent({ data: { site, id: event.id } }).then(
             async (result) => {
               setDeleting(false);
               setConfirming(false);

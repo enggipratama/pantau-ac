@@ -1,76 +1,152 @@
 /**
- * Who may use Pantau AC (server-only).
+ * Who may see and change what (server-only). Every page needs a signed-in,
+ * ACTIVE account; access is per site (see `site-rules.ts`).
  *
- * Signing in only proves who someone is; this file decides whether that person
- * is an ADMIN who may change the monitoring data (reading is public). Two modes, picked by one env var:
- *
- * - `ALLOWED_EMAILS` set (comma/space separated, case-insensitive): only those
- *   emails may sign up with email+password and only those accounts get access.
- *   This is the recommended mode for the deployed app.
- * - `ALLOWED_EMAILS` empty/unset: "first account is the owner". Email sign-up is
- *   open only while no email+password account exists; the oldest email+password
- *   account is the only one with access. Every later sign-up is refused.
- *
- * Accounts that arrive another way (Grok gate identity, Google, X) never become
- * the owner by being first; they only get in when their email is allowlisted.
+ * Every server function starts with exactly one of:
+ *   requireSite(userId, kode, "read" | "write")  – site data
+ *   requireSuperAdmin(userId)                   – Pengaturan
+ *   requireCompare(userId)                      – cross-site read (superadmin, viewer_all)
+ *   requireViewer(userId)                       – the caller's own account
+ * `scripts/check-site-scope.mjs` fails the build-time tests when one is missing.
+ * The site id used by queries ALWAYS comes from the result, never from input.
  */
 import { getSql, type Sql } from "@/lib/db";
-import { isAdminUser, isSignUpAllowed, parseAllowedEmails } from "@/lib/access-rules";
+import {
+  canCompare,
+  canRead,
+  canWrite,
+  effectiveRole,
+  visibleSites,
+  type EffectiveRole,
+  type GlobalRole,
+  type SiteRef,
+  type SiteRole,
+  type Viewer,
+} from "@/lib/site-rules";
 
 export class ForbiddenError extends Error {
   readonly status = 403;
-  constructor() {
-    super("Forbidden");
+  constructor(readonly reason: "forbidden" | "password_change" | "inactive" = "forbidden") {
+    // The message is the client contract (`authErrorKind`).
+    super(reason === "password_change" ? "PasswordChangeRequired" : "Forbidden");
     this.name = "ForbiddenError";
   }
 }
 
-export function allowedEmails(raw = process.env.ALLOWED_EMAILS): string[] {
-  return parseAllowedEmails(raw);
+type UserRow = {
+  id: string;
+  email: string;
+  name: string;
+  global_role: GlobalRole;
+  aktif: boolean;
+  must_change_password: boolean;
+};
+
+export async function loadViewer(sql: Sql, userId: string): Promise<Viewer | null> {
+  const rows = await sql<UserRow>`select id, email, name, global_role, aktif, must_change_password from "user" where id = ${userId}`;
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    id: r.id,
+    email: r.email,
+    name: r.name,
+    globalRole: r.global_role ?? null,
+    aktif: Boolean(r.aktif),
+    mustChangePassword: Boolean(r.must_change_password),
+  };
 }
 
-export type AccessMode = "allowlist" | "first-account";
-
-export function accessMode(): AccessMode {
-  return allowedEmails().length > 0 ? "allowlist" : "first-account";
+export async function grantsOf(sql: Sql, userId: string): Promise<Map<number, SiteRole>> {
+  const rows = await sql<{ site_id: number; role: SiteRole }>`select site_id, role from user_sites where user_id = ${userId}`;
+  return new Map(rows.map((r) => [Number(r.site_id), r.role]));
 }
 
-async function ownerUserId(sql: Sql): Promise<string | null> {
-  const rows = await sql<{ id: string }>`
-    select u.id from "user" u
-    where exists (select 1 from "account" a where a."userId" = u.id and a."providerId" = 'credential')
-    order by u."createdAt" asc, u.id asc
-    limit 1`;
-  return rows[0]?.id ?? null;
+export type SiteRow = SiteRef & { lokasi: string };
+
+export async function allSites(sql: Sql): Promise<SiteRow[]> {
+  const rows = await sql<{ id: number; kode: string; nama: string; lokasi: string; aktif: boolean }>`
+    select id, kode, nama, lokasi, aktif from sites order by nama, id`;
+  return rows.map((r) => ({ id: Number(r.id), kode: r.kode, nama: r.nama, lokasi: r.lokasi, aktif: Boolean(r.aktif) }));
 }
 
-/** True when this user id is an ADMIN (may change data). */
-export async function isMember(userId: string): Promise<boolean> {
+/** The signed-in caller's account; inactive → 403, pending password change → 403 unless allowed. */
+export async function requireViewer(userId: string, opts: { allowPasswordChange?: boolean } = {}): Promise<Viewer> {
   const sql = await getSql();
-  const allowlist = allowedEmails();
-  if (allowlist.length > 0) {
-    const rows = await sql<{ email: string }>`select email from "user" where id = ${userId}`;
-    return isAdminUser({ allowlist, userId, email: rows[0]?.email ?? null, ownerId: null });
-  }
-  return isAdminUser({ allowlist, userId, email: null, ownerId: await ownerUserId(sql) });
+  const viewer = await loadViewer(sql, userId);
+  if (!viewer || !viewer.aktif) throw new ForbiddenError("inactive");
+  if (viewer.mustChangePassword && !opts.allowPasswordChange) throw new ForbiddenError("password_change");
+  return viewer;
 }
 
-export async function assertMember(userId: string): Promise<void> {
-  if (!(await isMember(userId))) throw new ForbiddenError();
-}
+export type SiteAccess = { viewer: Viewer; site: SiteRow; role: EffectiveRole };
 
-/** Whether an email+password sign-up for `email` should be let through. */
-export async function signUpAllowed(email: string): Promise<boolean> {
-  const allowlist = allowedEmails();
-  if (allowlist.length > 0) return isSignUpAllowed({ allowlist, email, ownerExists: false });
+/**
+ * Resolve `kode` for the caller. Unknown site, inactive site, or no grant → the
+ * SAME 403, so a caller cannot probe which sites exist.
+ */
+export async function requireSite(userId: string, kode: unknown, need: "read" | "write"): Promise<SiteAccess> {
+  const viewer = await requireViewer(userId);
+  if (typeof kode !== "string" || !kode) throw new ForbiddenError();
   const sql = await getSql();
-  return isSignUpAllowed({ allowlist, email, ownerExists: (await ownerUserId(sql)) !== null });
+  const rows = await sql<{ id: number; kode: string; nama: string; lokasi: string; aktif: boolean }>`
+    select id, kode, nama, lokasi, aktif from sites where kode = ${kode}`;
+  const r = rows[0];
+  if (!r) throw new ForbiddenError();
+  const site: SiteRow = { id: Number(r.id), kode: r.kode, nama: r.nama, lokasi: r.lokasi, aktif: Boolean(r.aktif) };
+  const role = effectiveRole(viewer, site, await grantsOf(sql, userId));
+  if (!canRead(role) || (need === "write" && !canWrite(role)) || role === null) throw new ForbiddenError();
+  return { viewer, site, role };
 }
 
-/** What the sign-in page may say about sign-up, without leaking the allowlist. */
-export async function signUpStatus(): Promise<{ mode: AccessMode; open: boolean }> {
-  const mode = accessMode();
-  if (mode === "allowlist") return { mode, open: true };
+export async function requireSuperAdmin(userId: string): Promise<Viewer> {
+  const viewer = await requireViewer(userId);
+  if (viewer.globalRole !== "superadmin") throw new ForbiddenError();
+  return viewer;
+}
+
+export async function requireCompare(userId: string): Promise<Viewer> {
+  const viewer = await requireViewer(userId);
+  if (!canCompare(viewer)) throw new ForbiddenError();
+  return viewer;
+}
+
+/** Sites this caller may open, with the role on each. */
+export async function sitesFor(viewer: Viewer): Promise<Array<SiteRow & { role: EffectiveRole }>> {
   const sql = await getSql();
-  return { mode, open: (await ownerUserId(sql)) === null };
+  const grants = await grantsOf(sql, viewer.id);
+  const sites = await allSites(sql);
+  return visibleSites(viewer, sites, grants).map((site) => ({ ...site, role: effectiveRole(viewer, site, grants) as EffectiveRole }));
+}
+
+export type AuditEntry = {
+  viewer: Pick<Viewer, "id" | "email">;
+  siteId: number | null;
+  aksi: string;
+  entitas: string;
+  entitasId?: string | number | null;
+  ringkasan: string;
+  before?: unknown;
+  after?: unknown;
+};
+
+/** One audit row, in the caller's transaction. Never pass passwords, hashes or tokens. */
+export async function audit(sql: Sql, e: AuditEntry): Promise<void> {
+  await sql`insert into audit_log (user_id, user_email, site_id, aksi, entitas, entitas_id, ringkasan, before, after)
+    values (${e.viewer.id}, ${e.viewer.email}, ${e.siteId}, ${e.aksi}, ${e.entitas}, ${e.entitasId == null ? null : String(e.entitasId)},
+      ${e.ringkasan}, ${e.before === undefined ? null : JSON.stringify(e.before)}::jsonb, ${e.after === undefined ? null : JSON.stringify(e.after)}::jsonb)`;
+}
+
+/**
+ * Email+password sign-up over HTTP: only the very first account of a fresh
+ * install (it becomes the super admin). Everyone else is created by a super
+ * admin in Pengaturan.
+ */
+export async function signUpAllowed(_email: string): Promise<boolean> {
+  const sql = await getSql();
+  const rows = await sql<{ n: number }>`select count(*)::int as n from "user"`;
+  return Number(rows[0]?.n ?? 0) === 0;
+}
+
+export async function signUpStatus(): Promise<{ open: boolean }> {
+  return { open: await signUpAllowed("") };
 }

@@ -1,4 +1,5 @@
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,6 @@ import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { daysFrom } from "@/lib/insights";
 
-const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/unit/$cn")({
   component: UnitPage,
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_app/unit/$cn")({
 
 function UnitPage() {
   const { cn } = Route.useParams();
-  const data = appRoute.useLoaderData();
+  const data = useSnapshot();
   const unit = data.units.find((item) => item.cn === cn);
   const parts = data.parts.filter((part) => part.cn === cn);
   const aktif = parts.filter((part) => part.aktif);

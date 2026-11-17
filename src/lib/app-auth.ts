@@ -2,28 +2,35 @@ import { createMiddleware } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 /**
- * Roles in Pantau AC:
+ * Pantau AC access model (multi-site):
  *
- * - GUEST: anyone, no sign-in. May READ (dashboard, daftar, HM, tren, unit,
- *   panduan, unduh Excel). Read server functions carry no auth middleware.
- * - ADMIN: signed in AND allowed (`ALLOWED_EMAILS`, or the first-account owner;
- *   see `access.server.ts`). Every server function that CHANGES data uses
- *   `adminAuth`: 401 "Unauthorized" when signed out, 403 "Forbidden" when the
- *   account is not an admin. Enforced on the server, the UI only hides buttons.
+ * - Every page and every server function needs a signed-in, ACTIVE account
+ *   (`signedIn`: 401 "Unauthorized" when signed out). Only /login, the
+ *   password-reset pages, /api/auth/*, /api/brand/* and /api/health are public.
+ * - What the account may do is decided per call inside the handler by
+ *   `requireSite` / `requireSuperAdmin` / `requireCompare` / `requireViewer`
+ *   (`access.server.ts`): 403 "Forbidden" for another site, a read-only role
+ *   writing, or a non-super-admin in Pengaturan. The UI only hides buttons.
  */
-export const adminAuth = createMiddleware({ type: "function" })
+export const signedIn = createMiddleware({ type: "function" })
   .middleware([authMiddleware])
-  .server(async ({ next, context }) => {
-    const { assertMember } = await import("./access.server");
-    await assertMember(context.userId);
-    return next({ context: { userId: context.userId } });
-  });
+  .server(async ({ next, context }) => next({ context: { userId: context.userId } }));
+
+/** Error message → kind, for forms on the client. */
+export function authErrorKind(err: unknown): "unauthorized" | "forbidden" | "password_change" | null {
+  const message = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  if (message === "Unauthorized") return "unauthorized";
+  if (message === "Forbidden") return "forbidden";
+  if (message === "PasswordChangeRequired") return "password_change";
+  return null;
+}
 
 /**
- * Optional identity for public reads: never throws. `viewerId` is the verified
- * user id, or null for a guest (or an invalid/expired session).
+ * Optional identity (never throws): `viewerId` is the verified user id, or null
+ * when signed out / the session is invalid. Used only by the app-context call
+ * that decides between "go to /login" and "open the app".
  */
-export const viewerAuth = createMiddleware({ type: "function" })
+export const optionalUser = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
     const { getBearerToken } = await import("./auth/client");
     return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
@@ -38,11 +45,3 @@ export const viewerAuth = createMiddleware({ type: "function" })
     }
     return next({ context: { viewerId } });
   });
-
-/** Error message → kind, for forms on the client. */
-export function authErrorKind(err: unknown): "unauthorized" | "forbidden" | null {
-  const message = err instanceof Error ? err.message : typeof err === "string" ? err : "";
-  if (message === "Unauthorized") return "unauthorized";
-  if (message === "Forbidden") return "forbidden";
-  return null;
-}

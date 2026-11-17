@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useSnapshot } from "@/lib/role";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { btnSecondary } from "@/lib/button-style";
@@ -14,7 +15,6 @@ import { formatAvg, formatAvgSource, formatDate, formatDayCount, formatHm } from
 import { countStatus, daysFrom, relativeDay } from "@/lib/insights";
 import { monthKey, monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 
-const appRoute = getRouteApi("/_app");
 
 const STATUS_RANK: Record<StatusName, number> = {
   OVERDUE: 0,
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 });
 
 function MonitoringPage() {
-  const { parts, components, events, today } = appRoute.useLoaderData();
+  const { parts, components, events, today } = useSnapshot();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/monitoring" });
   const [query, setQuery] = useState("");

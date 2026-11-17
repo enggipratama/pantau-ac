@@ -1,0 +1,127 @@
+/**
+ * Pure multi-site access rules (no database), shared by `access.server.ts`,
+ * the settings server functions and the tests.
+ *
+ * Roles:
+ * - superadmin (user-level `global_role`): every site, read + write, Pengaturan.
+ * - viewer_all (user-level `global_role`): reads EVERY site, including sites
+ *   created later, without per-site grants. Never writes, never Pengaturan.
+ *   Stored on the user (not as a NULL-site row in user_sites) so "all sites"
+ *   cannot be mistaken for a missing site id and needs no backfill per new site.
+ * - admin / viewer (per site, `user_sites`): write+read / read on that site.
+ * Nobody else sees anything: every page requires login.
+ */
+export type GlobalRole = "superadmin" | "viewer_all" | null;
+export type SiteRole = "admin" | "viewer";
+export type EffectiveRole = "superadmin" | "admin" | "viewer" | "viewer_all";
+
+export type Viewer = {
+  id: string;
+  email: string;
+  name: string;
+  globalRole: GlobalRole;
+  aktif: boolean;
+  mustChangePassword: boolean;
+};
+
+export type SiteRef = { id: number; kode: string; nama: string; aktif: boolean };
+
+/** The caller's role on one site, or null (no access → 403). */
+export function effectiveRole(viewer: Viewer, site: SiteRef, grants: ReadonlyMap<number, SiteRole>): EffectiveRole | null {
+  if (!viewer.aktif) return null;
+  if (viewer.globalRole === "superadmin") return "superadmin";
+  if (!site.aktif) return null;
+  if (viewer.globalRole === "viewer_all") return "viewer_all";
+  return grants.get(site.id) ?? null;
+}
+
+export function canWrite(role: EffectiveRole | null): boolean {
+  return role === "superadmin" || role === "admin";
+}
+
+export function canRead(role: EffectiveRole | null): boolean {
+  return role !== null;
+}
+
+/** May open the cross-site comparison / "Semua site" mode (read-only). */
+export function canCompare(viewer: Viewer): boolean {
+  return viewer.aktif && (viewer.globalRole === "superadmin" || viewer.globalRole === "viewer_all");
+}
+
+/** Sites the viewer can pick, in display order. */
+export function visibleSites<S extends SiteRef>(viewer: Viewer, sites: readonly S[], grants: ReadonlyMap<number, SiteRole>): S[] {
+  return sites.filter((site) => effectiveRole(viewer, site, grants) !== null);
+}
+
+/**
+ * Last-super-admin guard: a change that would leave zero ACTIVE super admins is
+ * refused. `activeSuperAdmins` = ids of active super admins BEFORE the change.
+ */
+export function leavesNoSuperAdmin(activeSuperAdmins: readonly string[], target: string, after: { globalRole: GlobalRole; aktif: boolean }): boolean {
+  if (!activeSuperAdmins.includes(target)) return false;
+  if (after.globalRole === "superadmin" && after.aktif) return false;
+  return activeSuperAdmins.filter((id) => id !== target).length === 0;
+}
+
+export const SITE_KODE = /^[a-z0-9][a-z0-9-]{1,19}$/;
+
+/** WCAG 2.1 relative luminance of #rrggbb. */
+export function luminance(hex: string): number {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) throw new Error("bad color");
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Accent must carry white text (buttons, header) and read on the cream page: >= 4.5:1 each. */
+export function accentIssue(hex: string, page = "#f3efe6"): string | null {
+  if (!/^#[0-9a-f]{6}$/i.test(hex.trim())) return "Warna harus format #RRGGBB.";
+  const onWhite = contrastRatio(hex, "#ffffff");
+  const onPage = contrastRatio(hex, page);
+  if (onWhite < 4.5 || onPage < 4.5) {
+    return `Kontras kurang: ${onWhite.toFixed(2)}:1 dengan teks putih, ${onPage.toFixed(2)}:1 dengan latar. Minimal 4.5:1. Pilih warna lebih gelap.`;
+  }
+  return null;
+}
+
+export type ImageKind = "png" | "jpeg" | "webp" | "ico";
+
+/** Image type from magic bytes (never trust the declared mime). SVG is refused. */
+export function sniffImage(bytes: Uint8Array): ImageKind | null {
+  const b = bytes;
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpeg";
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "webp";
+  if (b.length > 4 && b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return "ico";
+  return null;
+}
+
+export const IMAGE_MIME: Record<ImageKind, string> = {
+  png: "image/png",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  ico: "image/x-icon",
+};
+
+/** Temporary password: 16 chars from an unambiguous alphabet, from a CSPRNG. */
+export function tempPassword(random: (n: number) => Uint8Array): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const out: string[] = [];
+  while (out.length < 16) {
+    for (const v of random(32)) {
+      if (v < 224 && out.length < 16) out.push(alphabet[v % alphabet.length]);
+    }
+  }
+  return out.join("");
+}
+
+export const AUDIT_RETENTION_DAYS = 365;

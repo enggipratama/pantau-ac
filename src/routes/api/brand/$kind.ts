@@ -1,0 +1,58 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getSql } from "@/lib/db";
+
+/**
+ * Public brand endpoints, all from ONE source (app_settings + app_assets,
+ * edited in Pengaturan → Website by a super admin; no redeploy):
+ * - /api/brand/logo, /api/brand/favicon: image bytes. The page links carry the
+ *   content hash (?v=), so they are cached for a year and a new upload changes
+ *   the URL. No upload yet → redirect to the bundled default file.
+ * - /api/brand/manifest: the PWA manifest (name, short_name, colors, icons).
+ */
+const DEFAULT_FILE: Record<string, string> = { logo: "/logo.jpg", favicon: "/favicon.svg" };
+
+export const Route = createFileRoute("/api/brand/$kind")({
+  server: {
+    handlers: {
+      GET: async ({ params }) => {
+        const kind = params.kind;
+        if (kind === "manifest") {
+          const { readBranding } = await import("@/lib/session-api");
+          const brand = await readBranding();
+          const icon = brand.logo ?? DEFAULT_FILE.logo;
+          const body = {
+            name: brand.name,
+            short_name: brand.shortName,
+            id: "/",
+            start_url: "/",
+            scope: "/",
+            display: "standalone",
+            background_color: "#f3efe6",
+            theme_color: brand.accent ?? "#1b4f5c",
+            icons: [
+              { src: icon, sizes: "192x192", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },
+              { src: icon, sizes: "512x512", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },
+            ],
+          };
+          return new Response(JSON.stringify(body), {
+            headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-cache" },
+          });
+        }
+        if (!(kind in DEFAULT_FILE)) return new Response("Not found", { status: 404 });
+        const sql = await getSql();
+        const rows = await sql<{ mime: string; bytes: Uint8Array; sha256: string }>`select mime, bytes, sha256 from app_assets where kind = ${kind}`;
+        const row = rows[0];
+        if (!row) return new Response(null, { status: 302, headers: { Location: DEFAULT_FILE[kind], "Cache-Control": "no-store" } });
+        return new Response(new Uint8Array(row.bytes), {
+          headers: {
+            "Content-Type": row.mime,
+            "Cache-Control": "public, max-age=31536000, immutable",
+            ETag: `"${row.sha256.slice(0, 32)}"`,
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'",
+          },
+        });
+      },
+    },
+  },
+});

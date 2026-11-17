@@ -37,6 +37,8 @@ import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
+import { accountDatabaseHooks } from "./account-gate.server";
+import { emailConfigured, resetEmail, sendEmail } from "../email.server";
 import { GATE_PROVIDER_ID, gateIdentitySessions } from "./gate-session.server";
 import { GROK_PROVIDERS } from "./providers";
 import { pgliteDialect } from "./pglite-dialect";
@@ -211,7 +213,51 @@ export const auth = betterAuth({
   session: { cookieCache: { enabled: true, maxAge: 300 } },
 
   // Local email/password — toggled only via `./email-password` (not a plugin).
-  ...(emailAndPasswordEnabled ? { emailAndPassword: { enabled: true } } : {}),
+  ...(emailAndPasswordEnabled
+    ? {
+        emailAndPassword: {
+          enabled: true,
+          // This app: no public sign-up (see account-gate.server.ts); reset by
+          // email only when a provider is configured (RESEND_API_KEY + EMAIL_FROM).
+          revokeSessionsOnPasswordReset: true,
+          resetPasswordTokenExpiresIn: 3600,
+          ...(emailConfigured()
+            ? {
+                sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+                  const { readBranding } = await import("../session-api");
+                  await sendEmail({ to: user.email, ...resetEmail(await readBranding(), url) });
+                },
+              }
+            : {}),
+          onPasswordReset: async ({ user }: { user: { id: string } }) => {
+            const { getSql } = await import("../db");
+            const sql = await getSql();
+            await sql`update "user" set must_change_password = false where id = ${user.id}`;
+          },
+        },
+      }
+    : {}),
+
+  // Users and sessions are gated: only super-admin-created accounts (or the very
+  // first account), and no session for a deactivated user.
+  databaseHooks: accountDatabaseHooks,
+
+  // Login brute-force limit. Stored in Postgres ("rateLimit" table, migration
+  // 0007) because in-memory counters do not survive serverless instances.
+  rateLimit: {
+    // AUTH_RATE_LIMIT=off only works on the local PGLite database (tests), never with DATABASE_URL.
+    enabled: !(env("AUTH_RATE_LIMIT") === "off" && !databaseUrl),
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 3 },
+      "/request-password-reset": { window: 300, max: 3 },
+      "/reset-password": { window: 300, max: 5 },
+      "/change-password": { window: 60, max: 5 },
+    },
+  },
 
   // `__Host-` prefixed cookies: the browser REFUSES any same-named cookie that
   // carries a `Domain` attribute, so a sibling `*.grok.me` app cannot "toss" a

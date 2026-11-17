@@ -21,18 +21,23 @@ const TODAY = "2026-11-16";
 
 describe("zod schemas", () => {
   it("accepts a normal input", () => {
-    const ok = inputSchema.safeParse({ jenis: "UPDATE HM", cn: "DT030-0191", tanggal: "2026-11-10", hm: 12000, lines: [] });
+    const ok = inputSchema.safeParse({ site: "maco", jenis: "UPDATE HM", cn: "DT030-0191", tanggal: "2026-11-10", hm: 12000, lines: [] });
     assert.equal(ok.success, true);
+  });
+  it("every write names a valid site", () => {
+    const base = { jenis: "UPDATE HM", cn: "DT030-0191", tanggal: "2026-11-10", hm: 12000, lines: [] };
+    assert.equal(inputSchema.safeParse(base).success, false);
+    for (const site of ["", "MACO", "a", "x'; drop", "-maco", "a".repeat(21)]) assert.equal(inputSchema.safeParse({ ...base, site }).success, false, site);
   });
   it("rejects wrong types, unknown jenis, negative HM and oversize payloads", () => {
     assert.equal(inputSchema.safeParse({ jenis: "HAPUS", cn: "A", tanggal: "2026-11-10", hm: 1, lines: [] }).success, false);
     assert.equal(inputSchema.safeParse({ jenis: "UPDATE HM", cn: "A", tanggal: "2026-11-10", hm: -1, lines: [] }).success, false);
     assert.equal(inputSchema.safeParse({ jenis: "UPDATE HM", cn: 5, tanggal: "2026-11-10", hm: 1, lines: [] }).success, false);
     assert.equal(inputSchema.safeParse({ jenis: "UPDATE HM", cn: "A", tanggal: "2026-11-10", hm: 1.5, lines: [] }).success, false);
-    assert.equal(unitSchema.safeParse({ originalCn: "", cn: "A", model: "", eqType: "", kategori: "", site: "", section: "", status: "Aktif", avgOverride: 30 }).success, false);
-    assert.equal(importSchema.safeParse({ rows: [] }).success, false);
+    assert.equal(unitSchema.safeParse({ originalCn: "", site: "maco", cn: "A", model: "", eqType: "", kategori: "", section: "", status: "Aktif", avgOverride: 30 }).success, false);
+    assert.equal(importSchema.safeParse({ site: "maco", rows: [] }).success, false);
     const row = { jenis: "UPDATE HM", cn: "A", tanggal: "2026-01-01", hm: 1, komponen: null, problem: null };
-    assert.equal(importSchema.safeParse({ rows: Array(4001).fill(row) }).success, false);
+    assert.equal(importSchema.safeParse({ site: "maco", rows: Array(4001).fill(row) }).success, false);
   });
 });
 
@@ -70,7 +75,7 @@ describe("parseBook", () => {
 });
 
 const masters = {
-  units: [{ cn: "A", model: "", eqType: "", kategori: "", site: "", section: "", status: "Aktif", avgOverride: null }],
+  units: [{ site: "maco", cn: "A", model: "", eqType: "", kategori: "", section: "", status: "Aktif", avgOverride: null }],
   components: [{ id: 1, nama: "V-BELT", spoHm: 2000, brand: "", status: "Aktif" }],
   problems: [{ id: 1, nama: "PS 2000" }],
   events: [{ id: 1, jenis: "UPDATE HM" as const, cn: "A", tanggal: "2026-01-01", hm: 100, komponen: null, problem: null }],
@@ -100,6 +105,8 @@ describe("planImport", () => {
     assert.doesNotMatch(dbMessage(new Error("connection refused at 10.0.0.1")), /10\.0\.0\.1/);
   });
 });
+
+const MACO = 1;
 
 describe("runImportWith on PGLite (all-or-nothing)", () => {
   let dir = "";
@@ -144,20 +151,20 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
   });
 
   it("seed has no duplicates under the new unique index", async () => {
-    const rows = await pg.query("select indexname from pg_indexes where indexname = 'events_unit_day_kind_part_uq'");
+    const rows = await pg.query("select indexname from pg_indexes where indexname = 'events_site_unit_day_kind_part_uq'");
     assert.equal(rows.rows.length, 1);
   });
 
   it("a file with one bad row imports nothing", async () => {
     const before = await count();
-    const res = await runImportWith(withTx, [upd("DT030-0191", "2026-11-14", 999999), upd("DT030-0191", "2026-02-30", 1)], TODAY);
+    const res = await runImportWith(withTx, MACO, [upd("DT030-0191", "2026-11-14", 999999), upd("DT030-0191", "2026-02-30", 1)], TODAY);
     assert.equal(res.ok, false);
     assert.match(res.message, /Tidak ada yang diimpor/);
     assert.equal(await count(), before);
   });
 
   it("a database error halfway rolls back the rows already inserted", async () => {
-    const m = await withTx((tx) => readMasters(tx));
+    const m = await withTx((tx) => readMasters(tx, MACO));
     const units = m.units.filter((u) => u.status === "Aktif").slice(0, 100);
     const lastHm = new Map<string, number>();
     for (const e of m.events) if (e.hm != null) lastHm.set(e.cn, Math.max(lastHm.get(e.cn) ?? 0, e.hm));
@@ -165,17 +172,17 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
     const rows = units.map((u) => upd(u.cn, TODAY, (lastHm.get(u.cn) ?? 0) + 50));
     const before = await count();
     failOnSecondInsert = true;
-    const res = await runImportWith(withTx, rows, TODAY);
+    const res = await runImportWith(withTx, MACO, rows, TODAY);
     failOnSecondInsert = false;
     assert.equal(res.ok, false);
     assert.match(res.message, /Tidak ada yang diimpor\. Data yang sama sudah ada/);
     assert.equal(await count(), before);
 
-    const good = await runImportWith(withTx, rows, TODAY);
+    const good = await runImportWith(withTx, MACO, rows, TODAY);
     assert.equal(good.ok, true, good.message);
     assert.equal(good.added, 100);
     assert.equal(await count(), before + 100);
-    const again = await runImportWith(withTx, rows, TODAY);
+    const again = await runImportWith(withTx, MACO, rows, TODAY);
     assert.deepEqual([again.ok, again.added, again.skipped], [true, 0, 100]);
   });
 
@@ -184,6 +191,57 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
       pg.query("insert into events (jenis, cn_unit, tanggal, hm) select jenis, cn_unit, tanggal, hm from events where jenis = 'UPDATE HM' limit 1"),
       /duplicate key|unique/i,
     );
+  });
+
+  it("migration 0007 put every existing row in SIS Maco", async () => {
+    const site = await pg.query<{ id: number; nama: string }>("select id, nama from sites where kode = 'maco'");
+    assert.deepEqual([Number(site.rows[0].id), site.rows[0].nama], [MACO, "SIS Maco"]);
+    for (const t of ["units", "components", "problems", "categories", "events"]) {
+      const r = await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where site_id is distinct from ${MACO}`);
+      assert.equal(Number(r.rows[0].n), 0, t);
+    }
+  });
+
+  describe("two sites", () => {
+    let B = 0;
+    before(async () => {
+      B = Number((await pg.query<{ id: number }>("insert into sites (kode, nama) values ('situs-b', 'Site B') returning id")).rows[0].id);
+      // Same CN, same part names as Maco: allowed, keys are per site.
+      await pg.query(`insert into units (site_id, cn_unit, kategori, status) values (${B}, 'DT030-0191', 'DUMP TRUCK', 'Aktif')`);
+      await pg.query(`insert into components (site_id, nama, spo_hm) select ${B}, nama, spo_hm from components where site_id = ${MACO}`);
+      await pg.query(`insert into problems (site_id, nama) select ${B}, nama from problems where site_id = ${MACO}`);
+      await pg.query(`insert into categories (site_id, nama, avg_hm_hari, sort_order) select ${B}, nama, avg_hm_hari, sort_order from categories where site_id = ${MACO}`);
+    });
+
+    it("readMasters returns only the asked site", async () => {
+      const b = await withTx((tx) => readMasters(tx, B));
+      assert.deepEqual(b.units.map((u) => u.cn), ["DT030-0191"]);
+      assert.equal(b.units[0].site, "Site B");
+      assert.equal(b.events.length, 0);
+    });
+
+    it("an import into site B leaves SIS Maco untouched", async () => {
+      const snapshot = async () => (await pg.query("select id, site_id, jenis, cn_unit, tanggal::text, hm, komponen, problem from events where site_id = 1 order by id")).rows;
+      const maco = JSON.stringify(await snapshot());
+      const res = await runImportWith(withTx, B, [upd("DT030-0191", "2026-11-01", 100), upd("DT030-0191", "2026-11-10", 180)], TODAY);
+      assert.equal(res.ok, true, res.message);
+      assert.equal(res.added, 2);
+      assert.equal(JSON.stringify(await snapshot()), maco);
+      const inB = await pg.query<{ n: number }>(`select count(*)::int as n from events where site_id = ${B}`);
+      assert.equal(Number(inB.rows[0].n), 2);
+    });
+
+    it("an import into site B refuses a CN that only exists in SIS Maco", async () => {
+      const res = await runImportWith(withTx, B, [upd("DT030-0074", "2026-11-01", 100)], TODAY);
+      assert.equal(res.ok, false);
+    });
+
+    it("the database refuses an event of site B pointing at a SIS Maco-only unit", async () => {
+      await assert.rejects(
+        pg.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm) values (${B}, 'UPDATE HM', 'DT030-0074', '2026-11-01', 1)`),
+        /foreign key/i,
+      );
+    });
   });
 });
 

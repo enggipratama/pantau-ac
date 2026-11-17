@@ -1,0 +1,795 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { Copy, Plus } from "lucide-react";
+import { Alert } from "@/components/alert";
+import { Button, SegmentedControl } from "@/components/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DatePicker } from "@/components/date-picker";
+import { ForbiddenPage } from "@/components/error-pages";
+import { LogoMark } from "@/components/logo-menu";
+import { fitImage } from "@/lib/fit-image";
+import { SelectField } from "@/components/select-field";
+import { Field, Modal } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { authErrorKind } from "@/lib/app-auth";
+import { pageTitle } from "@/lib/page-title";
+import { accentIssue, contrastRatio } from "@/lib/site-rules";
+import { showToast } from "@/lib/toast";
+import {
+  createUser,
+  getSettings,
+  listAudit,
+  previewResetEmail,
+  resetUserPassword,
+  revokeUserSessions,
+  saveAsset,
+  saveBranding,
+  saveSite,
+  updateUser,
+  type SettingsUser,
+} from "@/lib/settings-api";
+
+type Tab = "website" | "user" | "site" | "log";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "website", label: "Website" },
+  { value: "user", label: "User & akses" },
+  { value: "site", label: "Site" },
+  { value: "log", label: "Log" },
+];
+
+/** Pengaturan: super admin only. The server answers 403 to everyone else (every call re-checks). */
+export const Route = createFileRoute("/_app/pengaturan")({
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
+    const tab = TABS.find((t) => t.value === search.tab)?.value;
+    return tab ? { tab } : {};
+  },
+  head: ({ matches }) => pageTitle(matches, "Pengaturan"),
+  loader: async () => getSettings(),
+  errorComponent: ({ error }) =>
+    authErrorKind(error) === "forbidden" ? (
+      <ForbiddenInline />
+    ) : (
+      <Alert tone="danger" title="Pengaturan tidak termuat">
+        Muat ulang halaman.
+      </Alert>
+    ),
+  component: Settings,
+});
+
+function ForbiddenInline() {
+  return (
+    <div className="-mx-3 -my-5">
+      <ForbiddenPage />
+    </div>
+  );
+}
+
+type Data = Awaited<ReturnType<typeof getSettings>>;
+
+function Settings() {
+  const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/pengaturan" });
+  const tab = search.tab ?? "website";
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">Pengaturan</h1>
+        <p className="text-sm text-pretty text-muted">Khusus super admin. Semua perubahan tercatat di Log.</p>
+      </div>
+      <SegmentedControl label="Bagian pengaturan" value={tab} options={TABS} onChange={(next) => void navigate({ search: { tab: next } })} />
+      {tab === "website" ? <WebsiteTab data={data} /> : null}
+      {tab === "user" ? <UsersTab data={data} /> : null}
+      {tab === "site" ? <SitesTab data={data} /> : null}
+      {tab === "log" ? <AuditTab data={data} /> : null}
+    </div>
+  );
+}
+
+function Section({ title, note, children, action }: { title: string; note?: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold">{title}</h2>
+          {note ? <p className="text-sm text-pretty text-muted">{note}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const failText = (err: unknown) => (authErrorKind(err) === "forbidden" ? "Khusus super admin." : "Tidak tersimpan. Coba lagi.");
+
+/* ------------------------------------------------------------------ Website */
+
+function WebsiteTab({ data }: { data: Data }) {
+  const router = useRouter();
+  const b = data.branding;
+  const [name, setName] = useState(b.name);
+  const [shortName, setShortName] = useState(b.shortName);
+  const [accent, setAccent] = useState(b.accent ?? "");
+  const [footer, setFooter] = useState(b.footer);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const issue = accent ? accentIssue(accent) : null;
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    const result = await saveBranding({ data: { name, shortName, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    await router.invalidate();
+    showToast("Tampilan website tersimpan.");
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <Section title="Nama, warna, footer" note="Berlaku langsung di semua halaman, tab browser, email reset, dan aplikasi terpasang. Tanpa deploy.">
+        <div className="space-y-3">
+          <Field label="Nama web">
+            <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Nama singkat (ikon HP, maks. 12)">
+            <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
+          </Field>
+          <div>
+            <span className="mb-1.5 block text-sm text-muted">Warna aksen (kosong = bawaan)</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Pilih warna aksen"
+                className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
+                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#1b4f5c"}
+                onChange={(e) => setAccent(e.target.value)}
+              />
+              <Input aria-label="Kode warna aksen" placeholder="#1b4f5c" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
+              {accent ? (
+                <Button variant="ghost" onClick={() => setAccent("")}>
+                  Bawaan
+                </Button>
+              ) : null}
+            </div>
+            {accent && /^#[0-9a-f]{6}$/i.test(accent) ? (
+              <p className={`mt-1.5 text-xs ${issue ? "text-danger" : "text-ok"}`}>
+                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, "#f3efe6").toFixed(2)}:1 (minimal 4.5:1).
+              </p>
+            ) : null}
+            <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
+              <LogoMark logo={b.logo} />
+              {name || "Nama web"}
+            </div>
+          </div>
+          <Field label="Teks footer / perusahaan (maks. 200)">
+            <Input value={footer} maxLength={200} onChange={(e) => setFooter(e.target.value)} />
+          </Field>
+          {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
+          <Button variant="primary" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim()} onClick={() => void save()}>
+            Simpan tampilan
+          </Button>
+        </div>
+      </Section>
+      <div className="space-y-4">
+        <AssetEditor kind="logo" current={b.logo} />
+        <AssetEditor kind="favicon" current={b.favicon} />
+        <EmailPreview />
+      </div>
+    </div>
+  );
+}
+
+function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: string | null }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const label = kind === "logo" ? "Logo" : "Favicon";
+  const shown = draft ?? current ?? `/api/brand/${kind}`;
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setMessage(null);
+    try {
+      setDraft(await fitImage(file, kind === "logo" ? 512 : 64));
+    } catch {
+      setMessage("Gambar tidak bisa dipakai. Pilih PNG, JPG, atau WebP.");
+    }
+  }
+
+  async function save(dataUrl: string | null) {
+    setBusy(true);
+    setMessage(null);
+    const result = await saveAsset({ data: { kind, dataUrl } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setDraft(null);
+    await router.invalidate();
+    showToast(`${label} tersimpan.`);
+  }
+
+  return (
+    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB. Dipakai di header, login, email, dan ikon aplikasi." : "PNG, persegi, maks. 64 KB. Ikon di tab browser."}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-lg border border-line bg-steel">
+          <img src={shown} alt={`${label} sekarang`} className="h-full w-full object-contain" />
+        </span>
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
+          Pilih gambar
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+        </label>
+        {draft ? (
+          <Button variant="primary" loading={busy} onClick={() => void save(draft)}>
+            Simpan {label.toLowerCase()}
+          </Button>
+        ) : current ? (
+          <Button variant="ghost" loading={busy} onClick={() => void save(null)}>
+            Pakai bawaan
+          </Button>
+        ) : null}
+      </div>
+      {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-3">{message}</Alert> : null}
+    </Section>
+  );
+}
+
+function EmailPreview() {
+  const [mail, setMail] = useState<{ subject: string; html: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    previewResetEmail()
+      .then((m) => alive && setMail(m))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <Section title="Pratinjau email reset kata sandi" note="Isi email persis seperti yang dikirim, dengan nama, warna, logo, dan footer di atas.">
+      {mail ? (
+        <>
+          <p className="mb-2 text-sm">
+            Subjek: <span className="font-medium">{mail.subject}</span>
+          </p>
+          <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="h-[26rem] w-full rounded-lg border border-line bg-white" />
+        </>
+      ) : (
+        <p className="text-sm text-muted">Memuat…</p>
+      )}
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ Users */
+
+type Access = "site" | "viewer_all" | "superadmin";
+type SiteGrant = "" | "admin" | "viewer";
+
+const ACCESS_OPTIONS: { value: Access; label: string }[] = [
+  { value: "site", label: "Per site" },
+  { value: "viewer_all", label: "Semua site (lihat saja)" },
+  { value: "superadmin", label: "Super admin" },
+];
+
+function roleSummary(u: SettingsUser, sites: Data["sites"]): string {
+  if (u.globalRole === "superadmin") return "Super admin";
+  if (u.globalRole === "viewer_all") return "Semua site (lihat saja)";
+  if (!u.grants.length) return "Belum ada akses";
+  return u.grants.map((g) => `${sites.find((s) => s.kode === g.site)?.nama ?? g.site}: ${g.role === "admin" ? "Admin site" : "Lihat saja"}`).join(", ");
+}
+
+function UsersTab({ data }: { data: Data }) {
+  const [query, setQuery] = useState("");
+  const [site, setSite] = useState("");
+  const [role, setRole] = useState("");
+  const [status, setStatus] = useState("");
+  const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
+  const users = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return data.users.filter((u) => {
+      if (q && !`${u.name} ${u.email}`.toLowerCase().includes(q)) return false;
+      if (status === "aktif" && !u.aktif) return false;
+      if (status === "nonaktif" && u.aktif) return false;
+      if (site && u.globalRole === null && !u.grants.some((g) => g.site === site)) return false;
+      if (role === "superadmin" && u.globalRole !== "superadmin") return false;
+      if (role === "viewer_all" && u.globalRole !== "viewer_all") return false;
+      if ((role === "admin" || role === "viewer") && !u.grants.some((g) => g.role === role && (!site || g.site === site))) return false;
+      return true;
+    });
+  }, [data.users, query, site, role, status]);
+
+  return (
+    <Section
+      title="User & akses"
+      note="Tiga peran: Lihat saja (per site, atau semua site), Admin site (ubah data di site-nya), Super admin (semua)."
+      action={
+        <Button variant="primary" onClick={() => setEditing("new")}>
+          <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+          Tambah user
+        </Button>
+      }
+    >
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Input placeholder="Cari nama atau email" aria-label="Cari user" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <SelectField label="Site" hideLabel value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
+        <SelectField
+          label="Peran"
+          hideLabel
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: "", label: "Semua peran" },
+            { value: "superadmin", label: "Super admin" },
+            { value: "admin", label: "Admin site" },
+            { value: "viewer", label: "Lihat saja (per site)" },
+            { value: "viewer_all", label: "Semua site (lihat saja)" },
+          ]}
+        />
+        <SelectField
+          label="Status"
+          hideLabel
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "", label: "Semua status" },
+            { value: "aktif", label: "Aktif" },
+            { value: "nonaktif", label: "Nonaktif" },
+          ]}
+        />
+      </div>
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {users.map((u) => (
+          <li key={u.id}>
+            <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left hover:bg-soft" onClick={() => setEditing(u)}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">
+                  {u.name} {u.id === data.me ? <span className="text-xs text-muted">(Anda)</span> : null}
+                </span>
+                <span className="block truncate font-mono text-xs text-muted">{u.email}</span>
+                <span className="block text-xs text-pretty text-muted">{roleSummary(u, data.sites)}</span>
+              </span>
+              <span className="flex flex-wrap gap-1">
+                {u.globalRole === "superadmin" ? <Badge tone="info">Super admin</Badge> : null}
+                {u.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
+                {u.mustChangePassword ? <Badge tone="warning">Wajib ganti sandi</Badge> : null}
+              </span>
+            </button>
+          </li>
+        ))}
+        {users.length === 0 ? <li className="px-3 py-3 text-sm text-muted">Tidak ada user yang cocok.</li> : null}
+      </ul>
+      {editing ? <UserModal key={editing === "new" ? "new" : editing.id} data={data} user={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+    </Section>
+  );
+}
+
+function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | null; onClose: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState(user?.name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [aktif, setAktif] = useState<"ya" | "tidak">(user?.aktif === false ? "tidak" : "ya");
+  const [access, setAccess] = useState<Access>(user?.globalRole ?? "site");
+  const [grants, setGrants] = useState<Record<string, SiteGrant>>(() => Object.fromEntries((user?.grants ?? []).map((g) => [g.site, g.role])));
+  const [withPassword, setWithPassword] = useState<"ya" | "tidak">("ya");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<null | "save" | "reset" | "revoke">(null);
+
+  const grantList = Object.entries(grants)
+    .filter(([, role]) => role)
+    .map(([site, role]) => ({ site, role: role as "admin" | "viewer" }));
+  const globalRole = access === "site" ? null : access;
+  const losing =
+    user &&
+    ((user.aktif && aktif === "tidak") ||
+      (user.globalRole !== null && globalRole !== user.globalRole) ||
+      user.grants.some((g) => grants[g.site] !== g.role));
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      if (!user) {
+        const result = await createUser({ data: { name, email, globalRole, grants: grantList, withPassword: withPassword === "ya" } });
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
+        }
+        await router.invalidate();
+        if (result.tempPassword) setSecret(result.tempPassword);
+        else {
+          showToast("User dibuat.");
+          onClose();
+        }
+        return;
+      }
+      const result = await updateUser({ data: { id: user.id, name, globalRole, aktif: aktif === "ya", grants: grantList } });
+      if (!result.ok) {
+        setMessage(result.message);
+        return;
+      }
+      await router.invalidate();
+      showToast("Akses tersimpan. Berlaku di permintaan berikutnya.");
+      onClose();
+    } catch (err) {
+      setMessage(failText(err));
+    } finally {
+      setBusy(false);
+      setConfirm(null);
+    }
+  }
+
+  async function reset(via: "temp" | "email") {
+    if (!user) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await resetUserPassword({ data: { id: user.id, via } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    setConfirm(null);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    await router.invalidate();
+    if (result.tempPassword) setSecret(result.tempPassword);
+    else showToast("Tautan reset dikirim ke email user.");
+  }
+
+  async function revoke() {
+    if (!user) return;
+    setBusy(true);
+    await revokeUserSessions({ data: { id: user.id } }).catch(() => undefined);
+    setBusy(false);
+    setConfirm(null);
+    await router.invalidate();
+    showToast("Semua sesi user dicabut.");
+  }
+
+  if (secret) {
+    return (
+      <Modal open title="Kata sandi sementara" onClose={onClose}>
+        <div className="space-y-3">
+          <Alert tone="warning" title="Ditampilkan sekali saja">
+            Berikan ke {email || user?.email} lewat jalur aman. Setelah ditutup, kata sandi ini tidak bisa dilihat lagi. User wajib menggantinya saat masuk.
+          </Alert>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 py-2.5 font-mono text-base break-all" data-testid="temp-password">
+              {secret}
+            </code>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void navigator.clipboard?.writeText(secret).then(() => showToast("Disalin."));
+              }}
+            >
+              <Copy className="mr-1 h-4 w-4" aria-hidden="true" />
+              Salin
+            </Button>
+          </div>
+          <Button variant="primary" full onClick={onClose}>
+            Selesai
+          </Button>
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal open title={user ? `Ubah ${user.email}` : "Tambah user"} onClose={onClose} size="lg">
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (losing) setConfirm("save");
+          else void save();
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nama">
+            <Input required value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Email">
+            <Input required type="email" value={email} disabled={Boolean(user)} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+        </div>
+        {user ? (
+          <div>
+            <span className="mb-1.5 block text-sm text-muted">Status akun</span>
+            <SegmentedControl label="Status akun" value={aktif} onChange={setAktif} options={[{ value: "ya", label: "Aktif" }, { value: "tidak", label: "Nonaktif" }]} />
+          </div>
+        ) : null}
+        <div>
+          <span className="mb-1.5 block text-sm text-muted">Akses</span>
+          <SegmentedControl label="Jenis akses" value={access} onChange={setAccess} options={ACCESS_OPTIONS} />
+        </div>
+        {access === "site" ? (
+          <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Akses per site">
+            {data.sites.map((s) => (
+              <li key={s.kode} className="grid items-center gap-2 px-3 py-2 sm:grid-cols-[1fr_14rem]">
+                <span className="text-sm">
+                  {s.nama} {s.aktif ? null : <span className="text-xs text-muted">(nonaktif)</span>}
+                </span>
+                <SelectField
+                  label={`Akses ${s.nama}`}
+                  hideLabel
+                  value={grants[s.kode] ?? ""}
+                  onChange={(v) => setGrants({ ...grants, [s.kode]: v as SiteGrant })}
+                  options={[
+                    { value: "", label: "Tidak ada akses" },
+                    { value: "viewer", label: "Lihat saja" },
+                    { value: "admin", label: "Admin site" },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-pretty text-muted">
+            {access === "superadmin"
+              ? "Semua site, ubah data, dan Pengaturan."
+              : "Membaca semua site, termasuk site baru nanti, tanpa diberi akses satu per satu. Tidak bisa mencatat, mengimpor, mengubah, atau membuka Pengaturan."}
+          </p>
+        )}
+        {!user ? (
+          <div>
+            <span className="mb-1.5 block text-sm text-muted">Kata sandi awal</span>
+            <SegmentedControl
+              label="Kata sandi awal"
+              value={withPassword}
+              onChange={setWithPassword}
+              options={[
+                { value: "ya", label: "Buat sementara" },
+                { value: "tidak", label: "Tanpa (Google/X)" },
+              ]}
+            />
+          </div>
+        ) : null}
+        {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
+        <Button type="submit" variant="primary" fullOnMobile loading={busy}>
+          {user ? "Simpan" : "Buat user"}
+        </Button>
+
+        {user ? (
+          <div className="space-y-2 border-t border-line pt-4">
+            <h3 className="text-sm font-semibold">Keamanan</h3>
+            <p className="text-xs text-muted">
+              {user.hasPassword ? "Punya kata sandi." : "Belum punya kata sandi."} {user.sessions} sesi aktif.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={busy} onClick={() => setConfirm("reset")}>
+                Reset kata sandi (sementara)
+              </Button>
+              {data.branding.emailReset ? (
+                <Button variant="secondary" disabled={busy} onClick={() => void reset("email")}>
+                  Kirim link reset ke email
+                </Button>
+              ) : null}
+              <Button variant="dangerText" disabled={busy} onClick={() => setConfirm("revoke")}>
+                Paksa logout
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </form>
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm === "reset" ? "Reset kata sandi?" : confirm === "revoke" ? "Paksa logout?" : aktif === "tidak" && user?.aktif ? "Nonaktifkan user?" : "Cabut sebagian akses?"}
+        description={
+          confirm === "reset"
+            ? "Kata sandi lama langsung tidak berlaku dan semua sesi dicabut. Kata sandi sementara ditampilkan sekali."
+            : confirm === "revoke"
+              ? "Semua perangkat user ini keluar sekarang."
+              : "User langsung kehilangan akses yang dicabut. Perubahan dicatat di Log."
+        }
+        confirmLabel={confirm === "reset" ? "Reset" : confirm === "revoke" ? "Paksa logout" : "Simpan"}
+        loadingText="Menyimpan…"
+        busy={busy}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        onConfirm={() => {
+          if (confirm === "reset") void reset("temp");
+          else if (confirm === "revoke") void revoke();
+          else void save();
+        }}
+      />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ Sites */
+
+function SitesTab({ data }: { data: Data }) {
+  const [editing, setEditing] = useState<Data["sites"][number] | "new" | null>(null);
+  return (
+    <Section
+      title="Site"
+      note="Kode dipakai di sistem dan tidak bisa diubah setelah ada data. Site nonaktif tersembunyi dari pemilih site."
+      action={
+        <Button variant="primary" onClick={() => setEditing("new")}>
+          <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+          Tambah site
+        </Button>
+      }
+    >
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {data.sites.map((s) => (
+          <li key={s.id}>
+            <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left hover:bg-soft" onClick={() => setEditing(s)}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{s.nama}</span>
+                <span className="block font-mono text-xs text-muted">
+                  {s.kode}
+                  {s.lokasi ? ` · ${s.lokasi}` : ""}
+                </span>
+              </span>
+              <span className="text-xs text-muted tabular-nums">
+                {s.units.toLocaleString("id-ID")} unit · {s.users} user
+              </span>
+              {s.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {editing ? <SiteModal key={editing === "new" ? "new" : editing.id} data={data} site={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+    </Section>
+  );
+}
+
+function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][number] | null; onClose: () => void }) {
+  const router = useRouter();
+  const [kode, setKode] = useState(site?.kode ?? "");
+  const [nama, setNama] = useState(site?.nama ?? "");
+  const [lokasi, setLokasi] = useState(site?.lokasi ?? "");
+  const [aktif, setAktif] = useState<"ya" | "tidak">(site?.aktif === false ? "tidak" : "ya");
+  const [copyFrom, setCopyFrom] = useState(site ? "" : (data.sites[0]?.kode ?? ""));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    const result = await saveSite({ data: { id: site?.id ?? null, kode: kode.trim().toLowerCase(), nama, lokasi, aktif: aktif === "ya", copyFrom: copyFrom || null } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    setConfirm(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    await router.invalidate();
+    showToast("Site tersimpan.");
+    onClose();
+  }
+
+  return (
+    <Modal open title={site ? `Ubah ${site.nama}` : "Tambah site"} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (site?.aktif && aktif === "tidak") setConfirm(true);
+          else void save();
+        }}
+      >
+        <Field label="Kode (huruf kecil, angka, -)">
+          <Input required value={kode} pattern="[a-z0-9][a-z0-9\-]{1,19}" maxLength={20} onChange={(e) => setKode(e.target.value.toLowerCase())} className="font-mono" />
+        </Field>
+        <Field label="Nama site">
+          <Input required value={nama} maxLength={60} onChange={(e) => setNama(e.target.value)} />
+        </Field>
+        <Field label="Lokasi">
+          <Input value={lokasi} maxLength={80} onChange={(e) => setLokasi(e.target.value)} />
+        </Field>
+        {site ? (
+          <div>
+            <span className="mb-1.5 block text-sm text-muted">Status</span>
+            <SegmentedControl label="Status site" value={aktif} onChange={setAktif} options={[{ value: "ya", label: "Aktif" }, { value: "tidak", label: "Nonaktif" }]} />
+          </div>
+        ) : (
+          <SelectField
+            label="Salin master (komponen, kerusakan, kategori) dari"
+            value={copyFrom}
+            onChange={setCopyFrom}
+            options={[{ value: "", label: "Mulai kosong" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
+          />
+        )}
+        {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
+        <Button type="submit" variant="primary" fullOnMobile loading={busy}>
+          {site ? "Simpan" : "Buat site"}
+        </Button>
+      </form>
+      <ConfirmDialog
+        open={confirm}
+        title="Nonaktifkan site?"
+        description="Site hilang dari pemilih dan aksesnya ditolak (kecuali super admin). Data tetap tersimpan."
+        confirmLabel="Nonaktifkan"
+        loadingText="Menyimpan…"
+        busy={busy}
+        onOpenChange={setConfirm}
+        onConfirm={() => void save()}
+      />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ Audit */
+
+const AKSI = ["tambah", "ubah", "hapus", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi"];
+
+type AuditRow = Awaited<ReturnType<typeof listAudit>>["rows"][number];
+
+function AuditTab({ data }: { data: Data }) {
+  const [user, setUser] = useState("");
+  const [site, setSite] = useState("");
+  const [aksi, setAksi] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const filters = { user: user || undefined, site: site || undefined, aksi: aksi || undefined, from: from || undefined, to: to || undefined };
+
+  async function load(before?: number) {
+    setBusy(true);
+    const result = await listAudit({ data: { ...filters, before } }).catch(() => ({ rows: [] as AuditRow[], retentionDays: 365 }));
+    setBusy(false);
+    setRows(before ? [...rows, ...result.rows] : result.rows);
+    setMore(result.rows.length === 50);
+  }
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, site, aksi, from, to]);
+
+  return (
+    <Section title="Log aktivitas" note="Siapa mengubah apa, di site mana, kapan (WITA). Disimpan 365 hari.">
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <SelectField label="User" hideLabel value={user} onChange={setUser} options={[{ value: "", label: "Semua user" }, ...data.users.map((u) => ({ value: u.id, label: u.email }))]} />
+        <SelectField label="Site" hideLabel value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
+        <SelectField label="Aksi" hideLabel value={aksi} onChange={setAksi} options={[{ value: "", label: "Semua aksi" }, ...AKSI.map((a) => ({ value: a, label: a.replace("_", " ") }))]} />
+        <DatePicker label="Dari tanggal" value={from} onChange={setFrom} />
+        <DatePicker label="Sampai tanggal" value={to} onChange={setTo} />
+      </div>
+      <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Log aktivitas">
+        {rows.map((r) => (
+          <li key={r.id} className="px-3 py-2.5">
+            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              <span className="font-mono text-xs text-muted tabular-nums">{r.at}</span>
+              <Badge tone="neutral">{r.aksi.replace("_", " ")}</Badge>
+              <span className="font-medium">{r.ringkasan}</span>
+            </div>
+            <p className="text-xs text-muted">
+              {r.user_email ?? "-"}
+              {r.site ? ` · ${r.site}` : " · global"}
+            </p>
+            {r.before || r.after ? (
+              <details className="mt-1 text-xs">
+                <summary className="cursor-pointer text-steel">Detail</summary>
+                <pre className="mt-1 max-h-48 overflow-auto rounded bg-soft p-2 whitespace-pre-wrap">
+                  {r.before ? `Sebelum: ${r.before}\n` : ""}
+                  {r.after ? `Sesudah: ${r.after}` : ""}
+                </pre>
+              </details>
+            ) : null}
+          </li>
+        ))}
+        {!rows.length && !busy ? <li className="px-3 py-3 text-sm text-muted">Belum ada catatan.</li> : null}
+      </ul>
+      {more ? (
+        <Button variant="secondary" className="mt-3" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>
+          Muat lebih lama
+        </Button>
+      ) : null}
+    </Section>
+  );
+}

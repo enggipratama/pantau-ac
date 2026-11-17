@@ -1,4 +1,5 @@
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
+import { pageTitle } from "@/lib/page-title";
 
 // Short reference table: no scroll box, so the header does not need to stick.
 const headCell = thClass.replace("sticky top-0 z-20 ", "");
@@ -8,7 +9,7 @@ import { StatusBadge } from "@/components/ui";
 import { CardGrid } from "@/components/viz";
 
 export const Route = createFileRoute("/_app/panduan")({
-  head: () => ({ meta: [{ title: "Panduan · Pantau AC" }] }),
+  head: ({ matches }) => pageTitle(matches, "Panduan"),
   component: Panduan,
 });
 

@@ -10,22 +10,23 @@ const id = z.number().int().positive();
 const hm = z.number().int().min(0).max(10_000_000);
 const day = z.string().max(10);
 const jenis = z.enum(["GANTI KOMPONEN", "UPDATE HM"]);
-
-export const logoSchema = z.object({ logo: z.string().max(200_000) });
+/** Active site kode on every site-scoped call. Access is checked on the server (requireSite). */
+export const siteKode = z.string().regex(/^[a-z0-9][a-z0-9-]{1,19}$/);
 
 export const unitSchema = z.object({
+  site: siteKode,
   originalCn: text(40),
   cn: text(40),
   model: text(),
   eqType: text(),
   kategori: text(),
-  site: text(),
   section: text(),
   status: text(20),
   avgOverride: z.number().min(0).max(24).nullable(),
 });
 
 export const componentSchema = z.object({
+  site: siteKode,
   id: id.nullable(),
   nama: text(),
   spoHm: z.number().int().min(0).max(1_000_000),
@@ -33,18 +34,21 @@ export const componentSchema = z.object({
   status: text(20),
 });
 
-export const problemSchema = z.object({ id: id.nullable(), nama: text() });
+export const problemSchema = z.object({ site: siteKode, id: id.nullable(), nama: text() });
 
 export const categorySchema = z.object({
+  site: siteKode,
   id: id.nullable(),
   nama: text(),
   avgHmHari: z.number().min(0).max(24),
 });
 
-export const idSchema = z.object({ id });
-export const cnSchema = z.object({ cn: text(40) });
+export const siteSchema = z.object({ site: siteKode });
+export const idSchema = z.object({ site: siteKode, id });
+export const cnSchema = z.object({ site: siteKode, cn: text(40) });
 
 export const inputSchema = z.object({
+  site: siteKode,
   jenis,
   cn: text(40),
   tanggal: day,
@@ -53,6 +57,7 @@ export const inputSchema = z.object({
 });
 
 export const eventEditSchema = z.object({
+  site: siteKode,
   id,
   tanggal: day,
   hm: hm.nullable(),
@@ -72,6 +77,7 @@ export const importRowSchema = z.object({
 export const MAX_IMPORT_ROWS = 4000;
 
 export const importSchema = z.object({
+  site: siteKode,
   rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
 });
 
