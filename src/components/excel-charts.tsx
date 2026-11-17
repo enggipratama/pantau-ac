@@ -17,7 +17,7 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
         return (
           <div style={{ height: Math.max(180, rows.length * 30 + 16) }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
                   type="category"
@@ -51,7 +51,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
         return (
           <div style={{ height: Math.max(260, rows.length * 44 + 40) }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={data} margin={{ top: 4, right: 12, left: 0, bottom: 0 }} barCategoryGap={6}>
+              <BarChart layout="vertical" data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }} barCategoryGap={6}>
                 <XAxis type="number" tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
                   type="category"

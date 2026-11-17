@@ -156,7 +156,7 @@ function UnitPage() {
         ) : (
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <LineChart data={points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--color-line)" />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} minTickGap={28} />
                 <YAxis width={56} tick={{ fontSize: 12, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} tickFormatter={(value: number) => formatHm(value)} />

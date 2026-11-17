@@ -3,7 +3,8 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
-import { Picker } from "@/components/ui";
+import { Modal, Picker } from "@/components/ui";
+import { btnSecondary } from "@/lib/button-style";
 import { ChartTip, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel } from "@/lib/engine";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_app/tren")({
 function TrenPage() {
   const { events, components, today } = appRoute.useLoaderData();
   const [komponen, setKomponen] = useState("");
+  const [allOpen, setAllOpen] = useState(false);
   const todayYear = Number(today.slice(0, 4));
   const years = useMemo(() => {
     const found = new Set<number>([todayYear]);
@@ -105,7 +107,7 @@ function TrenPage() {
               {(width) => (
                 <div style={{ height: Math.max(180, monthBars.length * 36) }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 8, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
@@ -131,7 +133,7 @@ function TrenPage() {
         )}
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel
           title="Komponen mana yang paling sering diganti?"
           note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh penggantian.` : "Belum ada data."}
@@ -139,31 +141,28 @@ function TrenPage() {
           {ranking.length === 0 ? (
             <p className="text-sm text-muted">Belum ada penggantian.</p>
           ) : (
-            <ul className="space-y-2">
-              {ranking.map((row) => {
-                const active = komponen === row.name;
-                return (
-                  <li key={row.name}>
-                    <button
-                      type="button"
-                      onClick={() => setKomponen(active ? "" : row.name)}
-                      aria-pressed={active}
-                      className={`min-h-11 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
-                    >
-                      <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate">{row.name}</span>
-                        <span className="shrink-0 font-mono text-xs text-muted">
-                          {row.count} · {percent(row.count, shareTotal)}
-                        </span>
-                      </span>
-                      <span className="block h-2 rounded-full bg-soft">
-                        <span className="block h-2 rounded-full bg-steel" style={{ width: `${(row.count / maxShare) * 100}%` }} />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} />
+              {ranking.length > RANK_TOP ? (
+                <div className="mt-3">
+                  <button type="button" className={btnSecondary} aria-haspopup="dialog" onClick={() => setAllOpen(true)}>
+                    Lihat semua ({ranking.length})
+                  </button>
+                </div>
+              ) : null}
+              <Modal open={allOpen} title="Komponen paling sering diganti" description={`${ranking.length} komponen, ${shareTotal.toLocaleString("id-ID")} penggantian. Ketuk untuk menyaring.`} onClose={() => setAllOpen(false)}>
+                <RankingList
+                  rows={ranking}
+                  komponen={komponen}
+                  total={shareTotal}
+                  max={maxShare}
+                  onPick={(name) => {
+                    setKomponen(name);
+                    setAllOpen(false);
+                  }}
+                />
+              </Modal>
+            </>
           )}
         </Panel>
 
@@ -176,6 +175,50 @@ function TrenPage() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+const RANK_TOP = 8;
+
+function RankingList({
+  rows,
+  komponen,
+  total,
+  max,
+  onPick,
+}: {
+  rows: { name: string; count: number }[];
+  komponen: string;
+  total: number;
+  max: number;
+  onPick: (name: string) => void;
+}) {
+  return (
+    <ul className="space-y-2">
+      {rows.map((row) => {
+        const active = komponen === row.name;
+        return (
+          <li key={row.name}>
+            <button
+              type="button"
+              onClick={() => onPick(active ? "" : row.name)}
+              aria-pressed={active}
+              className={`min-h-11 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+            >
+              <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                <span className="truncate">{row.name}</span>
+                <span className="shrink-0 font-mono text-xs text-muted">
+                  {row.count} · {percent(row.count, total)}
+                </span>
+              </span>
+              <span className="block h-2 rounded-full bg-soft">
+                <span className="block h-2 rounded-full bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -197,7 +240,7 @@ function YearChart({
         return (
           <div className={narrow ? "h-64" : "h-72"}>
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--color-line)" />
                 <XAxis
                   dataKey="short"
@@ -209,7 +252,7 @@ function YearChart({
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis allowDecimals={false} width={narrow ? 24 : 32} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
                 <Bar dataKey="count" name={barName} fill={barColor} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 <Line dataKey="rata" name={lineName} stroke="var(--color-ink)" strokeWidth={2} dot={false} isAnimationActive={false} />

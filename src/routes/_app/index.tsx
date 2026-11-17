@@ -106,7 +106,7 @@ function Dashboard() {
       </div>
 
       {counts.OVERDUE > 0 || perluDicek > 0 ? (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid items-start gap-2 md:grid-cols-2">
           {counts.OVERDUE > 0 ? (
             <Alert
               tone="danger"
@@ -178,7 +178,7 @@ function Dashboard() {
         </p>
       </section>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <PartList
           title="Siapkan sekarang"
           empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
@@ -238,7 +238,7 @@ function Dashboard() {
         <MiniStat label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <RecentInputs events={events} checks={checks} />
         {perluDicek > 0 ? (
           <div id="catatan-dicek" className="min-w-0 scroll-mt-20">
@@ -343,7 +343,7 @@ function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <RankCard
           title="Section mana yang paling mendesak?"
           note="Diurut dari yang lewat jadwal, lalu yang segera, lalu yang perlu disiapkan."
@@ -360,7 +360,7 @@ function Dashboard() {
         />
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
         <Panel title="Unit paling sering ganti komponen" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
           <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono />
         </Panel>
@@ -414,7 +414,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
         return (
           <div className={narrow ? "h-64" : "h-56"}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={months} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <BarChart data={months} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
                 <XAxis
                   dataKey="label"
                   interval={0}
@@ -425,7 +425,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis allowDecimals={false} width={narrow ? 24 : 28} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<ChartTip />} cursor={{ fill: "var(--color-soft)" }} />
                 {StatusPatternDefs({ prefix: pid })}
                 {statusBars(pid)}
