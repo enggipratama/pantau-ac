@@ -6,7 +6,10 @@
  *
  *   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
  *
- * Fresh database expected (the first account becomes super admin). Run the dev
+ * Fresh database expected (the first account becomes super admin). The server
+ * must run with SUPER_ADMIN_EMAILS containing E2E_ADMIN_EMAIL; set
+ * E2E_SIGNUP_CLOSED=1 against a server WITHOUT SUPER_ADMIN_EMAILS to check that
+ * self-signup is fully closed (fail closed). Run the dev
  * server against a local Postgres (DATABASE_URL=postgresql://…localhost…) so the
  * login rate limit is active, or PGLite (PGLITE_DATA_DIR=/tmp/x) without it
  * (set E2E_SKIP_RATE_LIMIT=1). Needs Chrome (CHROME_PATH, default /usr/bin/google-chrome).
@@ -116,7 +119,25 @@ async function createSite(admin, kode, nama) {
 
 const HM = (site, hm) => ({ site, jenis: "UPDATE HM", cn: "CP010-0004", tanggal: "2026-11-01", hm, lines: [] });
 
-test("multi-site roles, enforced on the server", { skip: !EMAIL || !PASSWORD ? "set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD" : false }, async (t) => {
+const SIGNUP_CLOSED = process.env.E2E_SIGNUP_CLOSED === "1";
+
+test("SUPER_ADMIN_EMAILS unset: self-signup fully closed, even on a fresh database", { skip: SIGNUP_CLOSED ? false : "set E2E_SIGNUP_CLOSED=1 (server without SUPER_ADMIN_EMAILS)" }, async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  try {
+    const guest = await newPage(browser);
+    for (const email of [EMAIL ?? "haru@example.test", "someone@example.test"]) {
+      const res = await guest.request.post(BASE + "/api/auth/sign-up/email", { data: { name: "X", email, password: "abcdefgh123" }, headers: { origin: BASE } });
+      assert.equal(res.status(), 403, `${email}: expected 403, got ${res.status()}`);
+    }
+    await guest.goto(BASE + "/login");
+    await guest.waitForLoadState("networkidle");
+    assert.equal(await guest.getByLabel("Nama").count(), 0, "no first-account form when SUPER_ADMIN_EMAILS is unset");
+  } finally {
+    await browser.close();
+  }
+});
+
+test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SIGNUP_CLOSED=1" : !EMAIL || !PASSWORD ? "set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD" : false }, async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
     const guest = await newPage(browser);
@@ -135,6 +156,10 @@ test("multi-site roles, enforced on the server", { skip: !EMAIL || !PASSWORD ? "
     // First account on a fresh database = super admin.
     const sa = await newPage(browser);
     await t.test("first account becomes super admin; sign-up then closes", async () => {
+      // Locked to SUPER_ADMIN_EMAILS: another email is refused even on an empty database.
+      const other = await guest.request.post(BASE + "/api/auth/sign-up/email", { data: { name: "X", email: "not-listed@example.test", password: "abcdefgh123" }, headers: { origin: BASE } });
+      assert.equal(other.status(), 403, `non-listed email on a fresh database must be refused, got ${other.status()}`);
+      assert.ok(/SIGN_UP_CLOSED/.test(await other.text()));
       await sa.goto(BASE + "/login");
       await sa.waitForLoadState("networkidle");
       assert.equal(await sa.getByLabel("Nama").count(), 1, "fresh database shows the first-account form");

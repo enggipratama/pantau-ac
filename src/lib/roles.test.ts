@@ -12,6 +12,8 @@ import {
   canWrite,
   contrastRatio,
   effectiveRole,
+  firstAccountAllowed,
+  parseSuperAdminEmails,
   leavesNoSuperAdmin,
   sniffImage,
   tempPassword,
@@ -60,6 +62,32 @@ describe("effectiveRole", () => {
   it("a plain site user cannot compare; picker lists only granted sites", () => {
     assert.equal(canCompare(user()), false);
     assert.deepEqual(visibleSites(user(), [A, B, OFF], grants([[2, "viewer"]])).map((s) => s.kode), ["b"]);
+  });
+});
+
+describe("first account (self-signup) locked to SUPER_ADMIN_EMAILS", () => {
+  const env = " Haru@Example.test , second@x.test,, ";
+  it("parses comma list, trimmed, case-insensitive", () => {
+    assert.deepEqual([...parseSuperAdminEmails(env)], ["haru@example.test", "second@x.test"]);
+    assert.equal(parseSuperAdminEmails(undefined).size, 0);
+    assert.equal(parseSuperAdminEmails("  , ").size, 0);
+  });
+  it("allowed email may create the first account", () => {
+    assert.equal(firstAccountAllowed("haru@example.test", 0, env), true);
+    assert.equal(firstAccountAllowed("  HARU@EXAMPLE.TEST ", 0, env), true);
+  });
+  it("any other email is rejected even when no users exist", () => {
+    assert.equal(firstAccountAllowed("intruder@example.test", 0, env), false);
+    assert.equal(firstAccountAllowed("", 0, env), false);
+    assert.equal(firstAccountAllowed(null, 0, env), false);
+  });
+  it("closed once any user exists, even for an allowed email", () => {
+    assert.equal(firstAccountAllowed("haru@example.test", 1, env), false);
+  });
+  it("fails closed when SUPER_ADMIN_EMAILS is unset or empty", () => {
+    assert.equal(firstAccountAllowed("haru@example.test", 0, undefined), false);
+    assert.equal(firstAccountAllowed("haru@example.test", 0, ""), false);
+    assert.equal(firstAccountAllowed("haru@example.test", 0, " , "), false);
   });
 });
 

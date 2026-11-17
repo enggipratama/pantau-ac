@@ -44,7 +44,8 @@ deploy.
 | `BETTER_AUTH_URL` | URL publik aplikasi (diisi platform saat deploy) |
 | `GROK_AUTH_*` | hanya di platform Grok App Builder. Di Vercel biasa tidak perlu: login email + kata sandi saja, rute OAuth broker dimatikan |
 | `PGLITE_DATA_DIR` | opsional, lokasi database PGLite lokal (tes/smoke) |
-| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | hanya untuk `npm run test:e2e` lokal |
+| `SUPER_ADMIN_EMAILS` | opsional, daftar email (dipisah koma) yang boleh mendaftar sendiri sebagai akun pertama/super admin di DB kosong. Kosong/tidak di-set = pendaftaran mandiri tertutup total |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | hanya untuk `npm run test:e2e` lokal (server dijalankan dengan `SUPER_ADMIN_EMAILS` berisi email ini) |
 
 Jangan membuat file `.env` di repo.
 
@@ -66,7 +67,7 @@ npm run typecheck
 npm run lint
 npm test          # tes template + tes aplikasi (npm run test:app)
 # uji peran langsung ke server yang jalan (database sementara):
-#   PGLITE_DATA_DIR=/tmp/pantau-e2e npm run dev
+#   SUPER_ADMIN_EMAILS=<email e2e> PGLITE_DATA_DIR=/tmp/pantau-e2e npm run dev
 #   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
 npm run build
 npm run dev       # http://localhost:8080

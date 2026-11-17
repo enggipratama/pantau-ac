@@ -125,3 +125,28 @@ export function tempPassword(random: (n: number) => Uint8Array): string {
 }
 
 export const AUDIT_RETENTION_DAYS = 365;
+
+/**
+ * `SUPER_ADMIN_EMAILS` (comma-separated, case-insensitive, trimmed) → set of
+ * lower-case emails. Empty/unset → empty set.
+ */
+export function parseSuperAdminEmails(raw: string | undefined | null): Set<string> {
+  return new Set(
+    String(raw ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+/**
+ * Self-signup (the first account of a fresh install, which becomes super
+ * admin): only while no user exists AND the email is in SUPER_ADMIN_EMAILS.
+ * Fails closed: an empty/unset list means nobody can self-sign-up.
+ */
+export function firstAccountAllowed(email: string | undefined | null, userCount: number, raw: string | undefined | null): boolean {
+  if (userCount !== 0) return false;
+  const e = String(email ?? "").trim().toLowerCase();
+  if (!e) return false;
+  return parseSuperAdminEmails(raw).has(e);
+}

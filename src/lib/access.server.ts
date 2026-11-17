@@ -13,6 +13,8 @@
 import { setResponseStatus } from "@tanstack/react-start/server";
 import { getSql, type Sql } from "@/lib/db";
 import {
+  firstAccountAllowed,
+  parseSuperAdminEmails,
   canCompare,
   canRead,
   canWrite,
@@ -149,15 +151,20 @@ export async function audit(sql: Sql, e: AuditEntry): Promise<void> {
 
 /**
  * Email+password sign-up over HTTP: only the very first account of a fresh
- * install (it becomes the super admin). Everyone else is created by a super
- * admin in Pengaturan.
+ * install (it becomes the super admin), and only for an email listed in
+ * SUPER_ADMIN_EMAILS (fail closed when unset). Everyone else is created by a
+ * super admin in Pengaturan.
  */
-export async function signUpAllowed(_email: string): Promise<boolean> {
+export async function signUpAllowed(email: string): Promise<boolean> {
   const sql = await getSql();
   const rows = await sql<{ n: number }>`select count(*)::int as n from "user"`;
-  return Number(rows[0]?.n ?? 0) === 0;
+  return firstAccountAllowed(email, Number(rows[0]?.n ?? 0), process.env.SUPER_ADMIN_EMAILS);
 }
 
 export async function signUpStatus(): Promise<{ open: boolean }> {
-  return { open: await signUpAllowed("") };
+  // The form shows only on a fresh install that has at least one allowed email.
+  if (parseSuperAdminEmails(process.env.SUPER_ADMIN_EMAILS).size === 0) return { open: false };
+  const sql = await getSql();
+  const rows = await sql<{ n: number }>`select count(*)::int as n from "user"`;
+  return { open: Number(rows[0]?.n ?? 0) === 0 };
 }

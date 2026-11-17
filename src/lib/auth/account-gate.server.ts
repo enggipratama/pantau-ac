@@ -3,6 +3,7 @@
  *
  * - New users: only (a) inside `allowUserCreate()` — a super admin creating a
  *   user from Pengaturan — or (b) the very first account of a fresh install,
+ *   only for an email in SUPER_ADMIN_EMAILS (none when unset),
  *   which becomes super admin. A Google/X sign-in whose email is not already a
  *   user therefore fails here ("unregistered emails rejected"); a matching
  *   email links to the existing user through Better Auth account linking.
@@ -11,6 +12,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { APIError } from "better-auth/api";
 import { getSql } from "@/lib/db";
+import { firstAccountAllowed } from "@/lib/site-rules";
 
 const createScope = new AsyncLocalStorage<boolean>();
 
@@ -29,7 +31,8 @@ export const accountDatabaseHooks = {
     create: {
       before: async (user: Record<string, unknown>) => {
         if (createScope.getStore() === true) return { data: user };
-        if ((await userCount()) === 0) return { data: user };
+        // Fresh install: only an email in SUPER_ADMIN_EMAILS (fail closed when unset).
+        if (firstAccountAllowed(String(user.email ?? ""), await userCount(), process.env.SUPER_ADMIN_EMAILS)) return { data: user };
         throw new APIError("FORBIDDEN", {
           code: "SIGN_UP_CLOSED",
           message: "Email ini belum terdaftar. Minta super admin menambahkan akun Anda.",
