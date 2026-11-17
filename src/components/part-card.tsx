@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { StatusBadge } from "@/components/ui";
+import { Modal, StatusBadge } from "@/components/ui";
+import { useIsAdmin } from "@/lib/role";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { cardNumbers, signedDays, signedHm } from "@/lib/part-display";
 import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
@@ -17,6 +18,7 @@ const MEANING: Record<StatusName, string> = {
 
 export function PartCard({ part, today, showUnit = true }: { part: PartRow; today: string; showUnit?: boolean }) {
   const [open, setOpen] = useState(false);
+  const isAdmin = useIsAdmin();
   const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
   const nums = cardNumbers(part, today);
   const percent = nums.percent;
@@ -24,16 +26,18 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="overflow-hidden rounded-xl border border-line bg-card">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card">
       <div className="flex items-start justify-between gap-3 p-4 pb-0">
         <div className="min-w-0">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} className="font-mono text-xs font-medium text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
               {part.cn}
             </Link>
           ) : null}
-          <h3 className={`text-base font-semibold leading-snug ${open ? "" : "truncate"}`}>{part.komponen}</h3>
-          <p className={`text-sm text-muted ${open ? "text-pretty" : "truncate"}`}>
+          <h3 className="truncate text-base font-semibold leading-snug" title={part.komponen}>
+            {part.komponen}
+          </h3>
+          <p className="truncate text-sm text-muted">
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
         </div>
@@ -63,8 +67,31 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
       {part.hmGanti == null ? <p className="mx-4 mt-3 text-sm text-pretty text-amber">Angka HM belum diisi.</p> : null}
       {part.hmGanti != null && part.cek !== "OK" ? <p className="mx-4 mt-3 text-sm text-pretty text-danger">{part.cek}</p> : null}
 
-      {open ? (
-        <div className="mx-4 mt-3 space-y-3 border-t border-line pt-3">
+      <div className="min-h-3 flex-1" />
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-1">
+        {isAdmin ? (
+          <Link to="/input" search={{ edit: part.id }} className="inline-flex min-h-11 items-center text-sm font-medium text-steel">
+            {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
+          </Link>
+        ) : (
+          <span />
+        )}
+        <button type="button" className="inline-flex min-h-11 items-center text-sm font-medium text-steel" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          Semua indikator
+        </button>
+      </div>
+      <Modal
+        open={open}
+        size="lg"
+        title={`${showUnit ? `${part.cn} · ` : ""}${part.komponen}`}
+        description={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || undefined}
+        onClose={() => setOpen(false)}
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {part.aktif ? <StatusBadge status={part.status} /> : <span className="rounded-md bg-soft px-2 py-1 text-xs text-muted">Sudah diganti</span>}
+            {part.aktif && part.status ? <span className="text-xs text-muted">{MEANING[part.status]}</span> : null}
+          </div>
           <FactGroup
             title="Unit"
             rows={[
@@ -99,17 +126,13 @@ export function PartCard({ part, today, showUnit = true }: { part: PartRow; toda
               ["Hasil cek", part.cek],
             ]}
           />
+          {isAdmin ? (
+            <Link to="/input" search={{ edit: part.id }} className="inline-flex min-h-11 items-center text-sm font-medium text-steel">
+              {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
+            </Link>
+          ) : null}
         </div>
-      ) : null}
-
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line px-4 py-2">
-        <Link to="/input" search={{ edit: part.id }} className="inline-flex h-11 items-center text-sm font-medium text-steel">
-          {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
-        </Link>
-        <button type="button" className="inline-flex h-11 items-center text-sm font-medium text-muted" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          {open ? "Tutup" : "Semua indikator"}
-        </button>
-      </div>
+      </Modal>
     </article>
   );
 }
@@ -127,7 +150,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
   return (
     <section>
       <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h4>
-      <dl className="mt-1 grid grid-cols-2 gap-x-4">
+      <dl className="mt-1 grid grid-cols-2 gap-x-4 sm:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0 border-b border-line/70 py-1.5">
             <dt className="text-[11px] text-muted">{label}</dt>

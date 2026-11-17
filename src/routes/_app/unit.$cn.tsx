@@ -1,7 +1,9 @@
-import { useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { btnSecondary } from "@/components/ui";
+import { TableFrame } from "@/components/data-table";
+import { useLoadMore } from "@/lib/use-load-more";
+import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
+import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { PartCard } from "@/components/part-card";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
@@ -24,7 +26,6 @@ function UnitPage() {
     .slice()
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id);
   const newest = [...events].reverse();
-  const [history, setHistory] = useState(30);
   const measured = data.measured.find((item) => item.cn === cn)?.avg ?? null;
   const category = data.categories.find((item) => item.nama === unit?.kategori);
   const points = events
@@ -131,38 +132,63 @@ function UnitPage() {
           aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} />)
         )}
       </section>
-      <section className="rounded-xl border border-line bg-card">
-        <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Riwayat</h2>
-        {newest.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted">Belum ada catatan.</p>
-        ) : (
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold">Riwayat</h2>
+        <History events={newest} resetKey={unit.cn} />
+      </section>
+    </div>
+  );
+}
+
+function History({ events, resetKey }: { events: EventRec[]; resetKey: string }) {
+  const page = useLoadMore(events, 30, resetKey);
+  if (events.length === 0) return <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada catatan.</p>;
+  const what = (event: EventRec) => (event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen);
+  return (
+    <>
+      <div className="md:hidden">
+        <TableFrame label="Riwayat unit" total={page.total} shown={page.shown} noun="catatan" onMore={page.more} step={page.step} maxHeight="">
           <ul>
-            {newest.slice(0, history).map((event) => (
-              <li key={event.id} className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0">
-                <span>
-                  <span className="block">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
+            {page.visible.map((event) => (
+              <li key={event.id} className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 even:bg-[#faf7f1]">
+                <span className="min-w-0">
+                  <span className="block">{what(event)}</span>
                   <span className="text-xs text-muted">{event.problem || "Update angka HM"}</span>
                 </span>
-                <span className="text-right font-mono text-xs tabular-nums">
+                <span className="shrink-0 text-right font-mono text-xs tabular-nums">
                   {formatDate(event.tanggal)}
                   <span className="block">HM {formatHm(event.hm)}</span>
                 </span>
               </li>
             ))}
           </ul>
-        )}
-        {history < newest.length ? (
-          <div className="flex flex-wrap gap-2 p-3">
-            <button type="button" className={btnSecondary} onClick={() => setHistory((value) => value + 30)}>
-              Tampilkan lagi
-            </button>
-            <button type="button" className={btnSecondary} onClick={() => setHistory(newest.length)}>
-              Tampilkan semua · {newest.length}
-            </button>
-          </div>
-        ) : null}
-      </section>
-    </div>
+        </TableFrame>
+      </div>
+      <div className="hidden md:block">
+        <TableFrame label="Riwayat unit" total={page.total} shown={page.shown} noun="catatan" onMore={page.more} step={page.step}>
+          <table className={tableClass}>
+            <thead>
+              <tr>
+                <th scope="col" className={thFirstClass}>Tanggal</th>
+                <th scope="col" className={thClass}>Catatan</th>
+                <th scope="col" className={thClass}>Kerusakan</th>
+                <th scope="col" className={`${thClass} text-right`}>HM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.visible.map((event) => (
+                <tr key={event.id} className={trClass}>
+                  <th scope="row" className={`${tdFirstClass} whitespace-nowrap text-left font-normal`}>{formatDate(event.tanggal)}</th>
+                  <td className={tdClass}>{what(event)}</td>
+                  <td className={`${tdClass} text-muted`}>{event.problem || "-"}</td>
+                  <td className={tdNumClass}>{formatHm(event.hm)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableFrame>
+      </div>
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { btnDanger, btnPrimary, btnSecondary, Field, fieldClass, Picker } from "@/components/ui";
+import { btnDanger, btnPrimary, btnSecondary, Field, fieldClass, Modal, Picker } from "@/components/ui";
 import { ExcelBar } from "@/components/excel-bar";
 import { ViewOnlyNote } from "@/components/admin-only";
 import { adminErrorMessage, useIsAdmin } from "@/lib/role";
@@ -209,14 +209,17 @@ function InputForm() {
           </div>
         </div>
       </section>
-      <section className="rounded-xl border border-line bg-card">
-        <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Catatan</h2>
-        <div className="border-b border-line px-4 py-3">
-          <input className={fieldClass} placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
+      <section className="flex min-w-0 flex-col self-start overflow-hidden rounded-xl border border-line bg-card lg:sticky lg:top-20">
+        <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 className="text-sm font-semibold">Catatan</h2>
+          <span className="text-xs text-muted">{needle ? `${recent.length} cocok` : `${recent.length} terbaru dari ${data.events.length}`}</span>
         </div>
-        <ul>
+        <div className="border-b border-line px-4 py-3">
+          <input className={fieldClass} type="search" aria-label="Cari catatan" placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
+        </div>
+        <ul className="max-h-[28rem] overflow-y-auto overscroll-contain lg:max-h-[calc(100vh-14rem)]">
           {recent.map((event) => (
-            <li key={event.id} className="border-b border-line px-4 py-3 last:border-b-0">
+            <li key={event.id} className="border-b border-line px-4 py-3 last:border-b-0 even:bg-[#faf7f1]">
               <p className="font-mono text-sm">{event.cn}</p>
               <p className="text-xs text-muted">
                 {formatDate(event.tanggal)} · {event.hm == null ? "HM belum diisi" : `HM ${formatHm(event.hm)}`} · {event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}
@@ -283,10 +286,9 @@ function EditEvent({
   const [problem, setProblem] = useState(event.problem ?? "");
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6" onClick={onClose}>
+    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
       <form
-        className="w-full space-y-3 rounded-t-xl bg-card p-5 sm:max-w-md sm:rounded-xl"
-        onClick={(click) => click.stopPropagation()}
+        className="space-y-3"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
           void updateEvent({
@@ -306,7 +308,6 @@ function EditEvent({
           }, (err: unknown) => setError(adminErrorMessage(err)));
         }}
       >
-        <h2 className="text-lg font-semibold">Ubah {event.cn}</h2>
         <Field label="Tanggal">
           <input className={fieldClass} type="date" max={today} value={tanggal} onChange={(item) => setTanggal(item.target.value)} />
         </Field>
@@ -332,7 +333,7 @@ function EditEvent({
           </>
         )}
         {error && <p className="text-sm text-danger">{error}</p>}
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button type="submit" className={btnPrimary}>
             Simpan
           </button>
@@ -341,6 +342,6 @@ function EditEvent({
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

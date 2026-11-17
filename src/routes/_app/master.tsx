@@ -11,7 +11,10 @@ import {
   saveProblem,
   saveUnit,
 } from "@/lib/api";
-import { formatHm } from "@/lib/format";
+import { formatAvg, formatHm } from "@/lib/format";
+import { TableFrame } from "@/components/data-table";
+import { useLoadMore } from "@/lib/use-load-more";
+import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { ViewOnlyNote } from "@/components/admin-only";
 import { adminErrorMessage, useIsAdmin } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
@@ -74,7 +77,8 @@ function MasterPage() {
         <h1 className="text-2xl font-semibold">Data master</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
       </div>
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="sticky top-14 z-30 -mx-3 space-y-2 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+      <div className="grid grid-cols-4 gap-1 sm:flex sm:gap-2">
         {(
           [
             ["unit", "Unit"],
@@ -86,7 +90,8 @@ function MasterPage() {
           <button
             key={id}
             type="button"
-            className={`min-h-11 shrink-0 rounded-md px-3 text-sm ${tab === id ? "bg-steel text-steel-ink" : "border border-line bg-card"}`}
+            aria-pressed={tab === id}
+            className={`min-h-11 shrink-0 rounded-md px-2 text-sm sm:px-3 ${tab === id ? "bg-steel text-steel-ink" : "border border-field bg-card"}`}
             onClick={() => setTab(id)}
           >
             {label}
@@ -94,7 +99,14 @@ function MasterPage() {
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <input className={`${fieldClass} min-w-0 flex-1 sm:max-w-xs`} placeholder="Cari" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input
+          className={`${fieldClass} min-w-0 flex-1 basis-48 sm:max-w-xs`}
+          type="search"
+          aria-label={`Cari ${tab === "problem" ? "kerusakan" : tab}`}
+          placeholder={tab === "unit" ? "Cari CN, model, kategori, section" : "Cari nama"}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <button
           type="button"
           className={search.catatan === "belum" ? btnPrimary : btnSecondary}
@@ -118,44 +130,43 @@ function MasterPage() {
         </button>
         ) : null}
       </div>
+      </div>
       {isAdmin ? null : <ViewOnlyNote what="menambah atau mengubah data master" />}
       {notice && <p className="text-sm text-danger">{notice}</p>}
 
-      {tab === "unit" && (
-        <>
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-          {units.map((item) => (
-            <li key={item.cn}>
-              <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left" disabled={!isAdmin} onClick={() => setUnit(item)}>
-                <span className="min-w-0">
-                  <span className="block font-mono text-sm">{item.cn}</span>
-                  <span className="block truncate text-xs text-muted">
-                    {[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-muted">{noted.has(item.cn) ? item.status : "Belum dicatat"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted">{units.length.toLocaleString("id-ID")} unit ditampilkan.</p>
-        </>
-      )}
+      {tab === "unit" && <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} resetKey={`${q}|${search.catatan ?? ""}`} />}
 
       {tab === "komponen" && (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-          {components.map((item) => (
-            <li key={item.id}>
-              <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left" disabled={!isAdmin} onClick={() => setComponent(item)}>
-                <span>
-                  <span className="block text-sm font-medium">{item.nama}</span>
-                  <span className="text-xs text-muted">{item.brand || "Merek belum diisi"} · {item.status}</span>
-                </span>
-                <span className="font-mono text-sm tabular-nums">Target {formatHm(item.spoHm)} HM</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <TableFrame label="Daftar komponen" total={components.length} shown={components.length} noun="komponen">
+          <table className={`${tableClass} min-w-[32rem]`}>
+            <thead>
+              <tr>
+                <th scope="col" className={thFirstClass}>Komponen</th>
+                <th scope="col" className={thClass}>Merek</th>
+                <th scope="col" className={thClass}>Status</th>
+                <th scope="col" className={`${thClass} text-right`}>Target HM</th>
+                {isAdmin ? <th scope="col" className={thClass}><span className="sr-only">Ubah</span></th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {components.map((item) => (
+                <tr key={item.id} className={trClass}>
+                  <th scope="row" className={`${tdFirstClass} text-left font-medium`}>{item.nama}</th>
+                  <td className={tdClass}>{item.brand || <span className="text-muted">Belum diisi</span>}</td>
+                  <td className={tdClass}>{item.status}</td>
+                  <td className={tdNumClass}>{formatHm(item.spoHm)}</td>
+                  {isAdmin ? (
+                    <td className={`${tdClass} py-0 text-right`}>
+                      <button type="button" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-steel" onClick={() => setComponent(item)}>
+                        Ubah
+                      </button>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableFrame>
       )}
 
       {tab === "problem" && (
@@ -223,6 +234,97 @@ function MasterPage() {
         />
       )}
     </div>
+  );
+}
+
+function UnitTable({
+  units,
+  noted,
+  isAdmin,
+  onEdit,
+  resetKey,
+}: {
+  units: UnitRec[];
+  noted: Set<string>;
+  isAdmin: boolean;
+  onEdit: (unit: UnitRec) => void;
+  resetKey: string;
+}) {
+  const page = useLoadMore(units, 60, resetKey);
+  const catatan = (item: UnitRec) => (noted.has(item.cn) ? item.status : "Belum dicatat");
+  return (
+    <>
+      <div className="md:hidden">
+        <TableFrame label="Daftar unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
+          <ul>
+            {page.visible.map((item) => (
+              <li key={item.cn} className="border-b border-line last:border-b-0 even:bg-[#faf7f1]">
+                <button
+                  type="button"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left disabled:cursor-default"
+                  disabled={!isAdmin}
+                  onClick={() => onEdit(item)}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-mono text-sm">{item.cn}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">{catatan(item)}</span>
+                </button>
+              </li>
+            ))}
+            {units.length === 0 ? <li className="px-4 py-6 text-sm text-muted">Tidak ada unit yang cocok.</li> : null}
+          </ul>
+        </TableFrame>
+      </div>
+      <div className="hidden md:block">
+        <TableFrame label="Tabel unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step}>
+          <table className={`${tableClass} min-w-[60rem] [&_td]:whitespace-nowrap`}>
+            <thead>
+              <tr>
+                <th scope="col" className={thFirstClass}>CN unit</th>
+                <th scope="col" className={thClass}>Model</th>
+                <th scope="col" className={thClass}>Tipe alat</th>
+                <th scope="col" className={thClass}>Kategori</th>
+                <th scope="col" className={thClass}>Lokasi</th>
+                <th scope="col" className={thClass}>Section</th>
+                <th scope="col" className={`${thClass} text-right`}>HM/hari khusus</th>
+                <th scope="col" className={thClass}>Catatan</th>
+                {isAdmin ? <th scope="col" className={thClass}><span className="sr-only">Ubah</span></th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {page.visible.map((item) => (
+                <tr key={item.cn} className={trClass}>
+                  <th scope="row" className={`${tdFirstClass} text-left font-mono font-normal`}>{item.cn}</th>
+                  <td className={tdClass}>{item.model || "-"}</td>
+                  <td className={tdClass}>{item.eqType || "-"}</td>
+                  <td className={tdClass}>{item.kategori || <span className="text-muted">Belum ada</span>}</td>
+                  <td className={tdClass}>{item.site || "-"}</td>
+                  <td className={tdClass}>{item.section || "-"}</td>
+                  <td className={tdNumClass}>{item.avgOverride == null ? "-" : formatAvg(item.avgOverride)}</td>
+                  <td className={`${tdClass} whitespace-nowrap ${noted.has(item.cn) ? "" : "text-muted"}`}>{catatan(item)}</td>
+                  {isAdmin ? (
+                    <td className={`${tdClass} py-0 text-right`}>
+                      <button type="button" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-steel" onClick={() => onEdit(item)}>
+                        Ubah
+                      </button>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+              {units.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-3 py-6 text-sm text-muted">Tidak ada unit yang cocok.</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </TableFrame>
+      </div>
+    </>
   );
 }
 

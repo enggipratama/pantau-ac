@@ -1,3 +1,7 @@
+import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
+
+// Short reference table: no scroll box, so the header does not need to stick.
+const headCell = thClass.replace("sticky top-0 z-20 ", "");
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/ui";
@@ -130,21 +134,30 @@ function Panduan() {
       </Section>
 
       <Section n={3} title="Arti angka umur pakai dan rencana">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-left text-sm">
-            <thead className="text-xs text-muted">
+        <dl className="divide-y divide-line rounded-lg border border-line md:hidden">
+          {COLUMNS.map(([name, how, read]) => (
+            <div key={name} className="px-3 py-2.5 even:bg-[#faf7f1]">
+              <dt className="text-sm font-medium">{name}</dt>
+              <dd className="mt-0.5 text-sm">{how}</dd>
+              <dd className="mt-0.5 text-xs text-muted">{read}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="hidden overflow-hidden rounded-lg border border-line md:block">
+          <table className={tableClass}>
+            <thead>
               <tr>
-                <th className="border-b border-line px-2 py-2 font-medium">Nama</th>
-                <th className="border-b border-line px-2 py-2 font-medium">Cara hitung</th>
-                <th className="border-b border-line px-2 py-2 font-medium">Cara membaca</th>
+                <th scope="col" className={headCell}>Nama</th>
+                <th scope="col" className={headCell}>Cara hitung</th>
+                <th scope="col" className={headCell}>Cara membaca</th>
               </tr>
             </thead>
             <tbody>
               {COLUMNS.map(([name, how, read]) => (
-                <tr key={name}>
-                  <td className="border-b border-line px-2 py-2 align-top font-medium whitespace-nowrap">{name}</td>
-                  <td className="border-b border-line px-2 py-2 align-top">{how}</td>
-                  <td className="border-b border-line px-2 py-2 align-top text-muted">{read}</td>
+                <tr key={name} className={trClass}>
+                  <th scope="row" className={`${tdClass} whitespace-nowrap text-left font-medium`}>{name}</th>
+                  <td className={tdClass}>{how}</td>
+                  <td className={`${tdClass} text-muted`}>{read}</td>
                 </tr>
               ))}
             </tbody>

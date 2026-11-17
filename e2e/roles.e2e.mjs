@@ -44,16 +44,30 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await guest.waitForLoadState("networkidle");
     assert.equal(await guest.getByRole("button", { name: /^Tambah/ }).count(), 0);
 
-    // Phone width: bottom nav reaches every page (Lainnya holds the rest).
+    // Phone width: hamburger opens a drawer with every page; Esc closes it.
     const phone = await (await browser.newContext({ viewport: { width: 375, height: 760 } })).newPage();
     await phone.goto(BASE + "/");
     await phone.waitForLoadState("networkidle");
-    const bottom = phone.getByRole("navigation", { name: "Menu utama" }).last();
-    for (const name of ["Hari ini", "Daftar", "Tren", "HM"]) assert.ok(await bottom.getByRole("link", { name, exact: true }).isVisible(), `${name} visible`);
-    await bottom.getByRole("button", { name: /^Lainnya/ }).click();
-    for (const name of ["Master", "Panduan"]) await phone.getByRole("link", { name, exact: true }).last().waitFor();
-    assert.ok(await phone.getByRole("link", { name: /Masuk admin/ }).isVisible(), "phone admin link visible");
-    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
+    await phone.getByRole("button", { name: /^Buka menu/ }).click();
+    const drawer = phone.getByRole("dialog", { name: "Menu" });
+    for (const name of ["Hari ini", "Daftar", "Tren", "HM", "Master", "Panduan", "Masuk sebagai admin"]) {
+      assert.ok(await drawer.getByRole("link", { name, exact: true }).isVisible(), `${name} in drawer`);
+    }
+    assert.equal(await drawer.getByRole("link", { name: "Catat", exact: true }).count(), 0, "guest drawer has no Catat");
+    await phone.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+    for (const path of ["/", "/monitoring", "/hm", "/tren", "/master", "/panduan", "/unit/DT030-0191"]) {
+      await phone.goto(BASE + path);
+      await phone.waitForLoadState("networkidle");
+      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `no sideways scroll on ${path}`);
+    }
+    // "Semua indikator" opens a dialog instead of stretching the card.
+    await phone.goto(BASE + "/monitoring");
+    await phone.waitForLoadState("networkidle");
+    await phone.getByRole("button", { name: "Semua indikator" }).first().click();
+    assert.equal(await phone.getByRole("dialog").count(), 1, "indicator dialog open");
+    await phone.keyboard.press("Escape");
+    assert.equal(await phone.getByRole("link", { name: /Ubah catatan|Isi angka HM/ }).count(), 0, "guest sees no edit links");
 
     // Admin: sign in (first account on a fresh DB), save one HM reading.
     const admin = await (await browser.newContext()).newPage();

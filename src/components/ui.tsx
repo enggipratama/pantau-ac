@@ -58,16 +58,20 @@ export function Modal({
   open,
   title,
   onClose,
+  description,
+  size,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  description?: string;
+  size?: "md" | "lg";
   children: ReactNode;
 }) {
   return (
     <DialogRoot open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogPanel title={title}>{children}</DialogPanel>
+      <DialogPanel title={title} description={description} size={size}>{children}</DialogPanel>
     </DialogRoot>
   );
 }

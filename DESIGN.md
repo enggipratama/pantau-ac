@@ -22,7 +22,11 @@ Kontrol memakai `rounded-md`. Kartu memakai `rounded-xl`. Tidak ada bentuk pil. 
 
 ## Navigasi
 
-Di HP menu pindah ke bar bawah: empat tujuan utama dan Lainnya untuk sisanya. Tidak ada menu yang terpotong.
+Layar lebar (≥1024px): menu penuh di header. Di bawah itu: tombol menu (hamburger) di header membuka laci dari kanan berisi semua halaman plus Masuk admin/Keluar. Tidak ada menu yang terpotong.
+
+## Tabel dan detail
+
+Tabel data memakai kotak gulir berbatas: judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, baris berselang warna, jumlah baris selalu tampil, daftar panjang memakai Tampilkan lagi. Kotak cari menempel di bawah header. Di HP tabel lebar menjadi kartu ringkas. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
 
 ## Komponen
 

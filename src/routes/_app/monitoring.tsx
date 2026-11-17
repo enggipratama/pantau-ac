@@ -3,6 +3,9 @@ import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react
 import { btnPrimary, btnSecondary, fieldClass, Picker, StatusBadge } from "@/components/ui";
 import { PartCard } from "@/components/part-card";
 import { ExcelBar } from "@/components/excel-bar";
+import { TableFrame } from "@/components/data-table";
+import { useLoadMore } from "@/lib/use-load-more";
+import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { formatAvg, formatAvgSource, formatDate, formatDayCount, formatHm } from "@/lib/format";
 import { countStatus, daysFrom, relativeDay } from "@/lib/insights";
 import { monthKey, monthLabel, type PartRow, type StatusName } from "@/lib/engine";
@@ -137,14 +140,28 @@ function MonitoringPage() {
         })}
       </div>
 
-      <button type="button" className={filtersOpen ? btnPrimary : btnSecondary} onClick={() => setFiltersOpen((value) => !value)}>
-        {filtersOpen ? "Tutup saringan" : "Saring dan urutkan"}
-      </button>
+      <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className={`${fieldClass} min-w-0 flex-1 basis-56`}
+            type="search"
+            aria-label="Cari nomor unit, komponen, atau section"
+            placeholder="Cari nomor unit, komponen, atau section"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button type="button" className={filtersOpen ? btnPrimary : btnSecondary} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
+            {filtersOpen ? "Tutup saringan" : "Saring dan urutkan"}
+          </button>
+          <span className="text-xs text-muted" aria-live="polite">
+            {ordered.length.toLocaleString("id-ID")} baris
+          </span>
+        </div>
+      </div>
 
       {filtersOpen ? (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input className={fieldClass} placeholder="Cari nomor unit atau section" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Picker
               label="Komponen"
               value={search.komponen ?? ""}
@@ -175,7 +192,7 @@ function MonitoringPage() {
             <button type="button" className={view === "kartu" ? btnPrimary : btnSecondary} onClick={() => setView("kartu")}>
               Kartu
             </button>
-            <button type="button" className={`${view === "tabel" ? btnPrimary : btnSecondary} hidden lg:inline-flex`} onClick={() => setView("tabel")}>
+            <button type="button" className={`${view === "tabel" ? btnPrimary : btnSecondary} hidden md:inline-flex`} onClick={() => setView("tabel")}>
               Tabel lengkap
             </button>
             <button type="button" className={aktifOnly ? btnPrimary : btnSecondary} onClick={() => setAktifOnly((value) => !value)}>
@@ -213,7 +230,7 @@ function MonitoringPage() {
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Tidak ada komponen untuk filter ini.</p>
         ) : (
           <div className="space-y-3">
-            <div className="grid items-start gap-3 lg:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               {shown.map((part) => (
                 <PartCard key={part.id} part={part} today={today} />
               ))}
@@ -226,96 +243,23 @@ function MonitoringPage() {
           </div>
         )
       ) : (
-      <>
-      <p className="text-sm text-muted lg:hidden">Tabel lengkap hanya muat di layar lebar. Di ponsel pakai tampilan kartu.</p>
-      <div className="hidden overflow-x-auto rounded-xl border border-line bg-card lg:block">
-        <table className="w-full min-w-[92rem] border-separate border-spacing-0 text-left text-xs">
-          <thead className="text-muted">
-            <tr className="bg-soft">
-              <th className="bg-soft px-2 py-2 font-medium" colSpan={6}>
-                Unit
-              </th>
-              <th className="bg-soft px-2 py-2 font-medium" colSpan={2}>
-                Catatan HM
-              </th>
-              <th className="bg-soft px-2 py-2 font-medium" colSpan={5}>
-                Komponen yang dipasang
-              </th>
-              <th className="bg-soft px-2 py-2 font-medium" colSpan={10}>
-                Jadwal ganti
-              </th>
-              <th className="bg-soft px-2 py-2 font-medium">Hasil cek</th>
-              <th className="bg-soft px-2 py-2 font-medium" colSpan={3}>
-                Kondisi
-              </th>
-            </tr>
-            <tr className="border-b border-line">
-              {HEADS.map((label) => (
-                <th
-                  key={label}
-                  className={`whitespace-nowrap border-b border-line bg-card px-2 py-2 font-medium ${label === "Nomor unit" ? "sticky left-0 z-20" : ""}`}
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ordered.map((part) => {
-              const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
-              return (
-                <tr key={part.id} className="hover:bg-soft/60">
-                  <td className="sticky left-0 z-10 whitespace-nowrap border-b border-line bg-card px-2 py-2">
-                    <Link to="/unit/$cn" params={{ cn: part.cn }} className="font-mono">
-                      {part.cn}
-                    </Link>
-                  </td>
-                  <Td>{part.model || "-"}</Td>
-                  <Td>{part.eqType || "-"}</Td>
-                  <Td>{part.site || "-"}</Td>
-                  <Td>{part.kategori || "-"}</Td>
-                  <Td>{part.section || "-"}</Td>
-                  <Num>{formatHm(part.hmTerakhir)}</Num>
-                  <Td>{formatDate(part.tglHm)}</Td>
-                  <Td>{part.komponen}</Td>
-                  <Num>{formatHm(part.spoHm)}</Num>
-                  <Td>{formatDate(part.tglGanti)}</Td>
-                  <Num>{formatHm(part.hmGanti)}</Num>
-                  <Td>{part.problem || "-"}</Td>
-                  <Num>{formatHm(part.aktual)}</Num>
-                  <Num>{formatHm(part.estimasi)}</Num>
-                  <Num>{formatHm(part.hmPlanNext)}</Num>
-                  <Num>{formatHm(part.sisaHm)}</Num>
-                  <Num>{formatAvg(part.avg)}</Num>
-                  <Td>{formatAvgSource(part.avgSumber)}</Td>
-                  <Num>{formatDayCount(part.sisaHari)}</Num>
-                  <Td>{formatDate(part.tglDasar)}</Td>
-                  <td className="whitespace-nowrap border-b border-line px-2 py-2">
-                    {formatDate(part.tglPlan)}
-                    <span className="block text-muted">{days == null ? "" : relativeDay(days)}</span>
-                  </td>
-                  <td className="whitespace-nowrap border-b border-line px-2 py-2">
-                    {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
-                  </td>
-                  <td className={`whitespace-nowrap border-b border-line px-2 py-2 ${part.cek === "OK" ? "text-ok" : "text-danger"}`}>{part.cek}</td>
-                  <Td>{part.aktif ? "Ya" : "Sudah diganti"}</Td>
-                  <Td>{part.aktif ? "Masih terpasang" : "Sudah diganti lagi"}</Td>
-                  <Num>{formatHm(part.lifetimeRiwayat)}</Num>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {ordered.length === 0 && <p className="px-3 py-6 text-sm text-muted">Tidak ada baris untuk filter ini.</p>}
-      </div>
-      </>
+        <FullTable rows={ordered} today={today} resetKey={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} />
       )}
     </div>
   );
 }
 
+const GROUPS: [string, number][] = [
+  ["Unit dan komponen", 1],
+  ["Unit", 5],
+  ["Catatan HM", 2],
+  ["Komponen yang dipasang", 4],
+  ["Jadwal ganti", 10],
+  ["Hasil cek", 1],
+  ["Kondisi", 3],
+];
+
 const HEADS = [
-  "Nomor unit",
   "Model",
   "Tipe alat",
   "Lokasi",
@@ -323,7 +267,6 @@ const HEADS = [
   "Section",
   "HM terakhir",
   "Tanggal HM",
-  "Komponen",
   "Target HM",
   "Tanggal pasang",
   "HM saat pasang",
@@ -344,10 +287,99 @@ const HEADS = [
   "Umur sampai diganti",
 ];
 
+/** Excel-style full table: every column, header and unit column stay put while scrolling. */
+function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; resetKey: string }) {
+  const page = useLoadMore(rows, 100, resetKey);
+  return (
+    <TableFrame label="Tabel lengkap komponen" total={page.total} shown={page.shown} noun="komponen" onMore={page.more} step={page.step}>
+      <table className={`${tableClass} min-w-[96rem] text-xs`}>
+        <thead>
+          <tr>
+            {GROUPS.map(([label, span], index) => (
+              <th
+                key={label}
+                colSpan={span}
+                scope="colgroup"
+                className={`${index === 0 ? thFirstClass : thClass} h-8 py-0 text-[11px] uppercase tracking-wide`}
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+          <tr>
+            <th scope="col" className={`${thFirstClass} top-8`}>
+              Nomor unit · komponen
+            </th>
+            {HEADS.map((label) => (
+              <th key={label} scope="col" className={`${thClass} top-8`}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {page.visible.map((part) => {
+            const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
+            return (
+              <tr key={part.id} className={trClass}>
+                <th scope="row" className={`${tdFirstClass} min-w-44 text-left font-normal`}>
+                  <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-steel underline-offset-4 hover:underline">
+                    {part.cn}
+                  </Link>
+                  <span className="block max-w-44 truncate text-muted" title={part.komponen}>
+                    {part.komponen}
+                  </span>
+                </th>
+                <Td>{part.model || "-"}</Td>
+                <Td>{part.eqType || "-"}</Td>
+                <Td>{part.site || "-"}</Td>
+                <Td>{part.kategori || "-"}</Td>
+                <Td>{part.section || "-"}</Td>
+                <Num>{formatHm(part.hmTerakhir)}</Num>
+                <Td>{formatDate(part.tglHm)}</Td>
+                <Num>{formatHm(part.spoHm)}</Num>
+                <Td>{formatDate(part.tglGanti)}</Td>
+                <Num>{formatHm(part.hmGanti)}</Num>
+                <Td>{part.problem || "-"}</Td>
+                <Num>{formatHm(part.aktual)}</Num>
+                <Num>{formatHm(part.estimasi)}</Num>
+                <Num>{formatHm(part.hmPlanNext)}</Num>
+                <Num>{formatHm(part.sisaHm)}</Num>
+                <Num>{formatAvg(part.avg)}</Num>
+                <Td>{formatAvgSource(part.avgSumber)}</Td>
+                <Num>{formatDayCount(part.sisaHari)}</Num>
+                <Td>{formatDate(part.tglDasar)}</Td>
+                <td className={`${tdClass} whitespace-nowrap`}>
+                  {formatDate(part.tglPlan)}
+                  <span className="block text-muted">{days == null ? "" : relativeDay(days)}</span>
+                </td>
+                <td className={`${tdClass} whitespace-nowrap`}>
+                  {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
+                </td>
+                <td className={`${tdClass} whitespace-nowrap ${part.cek === "OK" ? "text-ok" : "text-danger"}`}>{part.cek}</td>
+                <Td>{part.aktif ? "Ya" : "Sudah diganti"}</Td>
+                <Td>{part.aktif ? "Masih terpasang" : "Sudah diganti lagi"}</Td>
+                <Num>{formatHm(part.lifetimeRiwayat)}</Num>
+              </tr>
+            );
+          })}
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={HEADS.length + 1} className="px-3 py-6 text-sm text-muted">
+                Tidak ada baris untuk filter ini.
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+    </TableFrame>
+  );
+}
+
 function Td({ children }: { children: string }) {
-  return <td className="whitespace-nowrap border-b border-line px-2 py-2">{children}</td>;
+  return <td className={`${tdClass} whitespace-nowrap`}>{children}</td>;
 }
 
 function Num({ children }: { children: string }) {
-  return <td className="whitespace-nowrap border-b border-line px-2 py-2 text-right font-mono tabular-nums">{children}</td>;
+  return <td className={tdNumClass}>{children}</td>;
 }

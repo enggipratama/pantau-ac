@@ -27,7 +27,7 @@ export function PeriodPicker({
 }) {
   return (
     <div className="space-y-2">
-      <div className="nav-scroll flex gap-1.5 overflow-x-auto">
+      <div className="flex flex-wrap gap-1.5">
         <button type="button" className={chip(span === "semua")} onClick={() => onSpan("semua")}>
           Semua tahun
         </button>
@@ -46,7 +46,7 @@ export function PeriodPicker({
         ))}
       </div>
       {span === "semua" ? null : (
-        <div className="nav-scroll flex gap-1.5 overflow-x-auto">
+        <div className="flex flex-wrap gap-1.5">
           <button type="button" className={chip(span === "tahun")} onClick={() => onSpan("tahun")}>
             Setahun
           </button>

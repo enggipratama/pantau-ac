@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { fieldClass } from "@/components/ui";
+import { TableFrame } from "@/components/data-table";
+import { useLoadMore } from "@/lib/use-load-more";
+import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
 
@@ -92,90 +95,181 @@ function HmPage() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="block w-full max-w-sm">
-          <span className="mb-1.5 block text-sm text-muted">Cari CN, kategori, atau section</span>
-          <input className={fieldClass} value={query} placeholder="Contoh: DT090 atau EXCAVATOR" onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <p className="pb-3 text-sm text-muted">{shown.length.toLocaleString("id-ID")} unit tampil</p>
+      <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className={`${fieldClass} min-w-0 flex-1 basis-56`}
+            type="search"
+            aria-label="Cari CN, kategori, atau section"
+            value={query}
+            placeholder="Cari CN, kategori, atau section"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <select
+            className={`${fieldClass} w-auto md:hidden`}
+            aria-label="Urutkan"
+            value={`${sort.key}:${sort.desc ? "desc" : "asc"}`}
+            onChange={(event) => {
+              const [key, dir] = event.target.value.split(":");
+              setSort({ key: key as SortKey, desc: dir === "desc" });
+            }}
+          >
+            <option value="cn:asc">Urut CN</option>
+            <option value="hmTerakhir:desc">HM terbesar</option>
+            <option value="tglTerakhir:desc">Catatan terbaru</option>
+            <option value="tglTerakhir:asc">Catatan terlama</option>
+            <option value="readings:desc">Update terbanyak</option>
+          </select>
+          <span className="text-xs text-muted" aria-live="polite">
+            {shown.length.toLocaleString("id-ID")} unit
+          </span>
+        </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line bg-card">
-        <table className="w-full min-w-[56rem] border-separate border-spacing-0 text-left text-sm">
-          <thead className="text-xs text-muted">
-            <tr>
-              {COLUMNS.map((column) => {
-                const active = sort.key === column.key;
-                return (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}
-                    className={`sticky top-0 border-b border-line bg-soft px-3 py-2 font-medium ${column.numeric ? "text-right" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      className={`inline-flex min-h-9 items-center gap-1 ${active ? "text-ink" : ""}`}
-                      onClick={() => setSort((current) => ({ key: column.key, desc: current.key === column.key ? !current.desc : column.numeric === true }))}
-                    >
-                      {column.label}
-                      <span aria-hidden="true">{active ? (sort.desc ? "↓" : "↑") : "↕"}</span>
-                    </button>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 ? (
-              <tr>
-                <td colSpan={COLUMNS.length} className="px-3 py-6 text-muted">
-                  Tidak ada unit yang cocok.
-                </td>
-              </tr>
-            ) : (
-              shown.map((row) => (
-                <tr key={row.cn} className="hover:bg-soft/60">
-                  <td className="border-b border-line px-3 py-2">
-                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-steel underline-offset-4 hover:underline">
+      <HmList rows={shown} sort={sort} onSort={setSort} resetKey={`${q}|${filter}|${sort.key}|${sort.desc}`} />
+    </div>
+  );
+}
+
+function HmList({
+  rows,
+  sort,
+  onSort,
+  resetKey,
+}: {
+  rows: HmRow[];
+  sort: { key: SortKey; desc: boolean };
+  onSort: (next: { key: SortKey; desc: boolean }) => void;
+  resetKey: string;
+}) {
+  const page = useLoadMore(rows, 60, resetKey);
+  return (
+    <>
+      {/* Phone: compact cards. */}
+      <div className="md:hidden">
+        {rows.length === 0 ? (
+          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Tidak ada unit yang cocok.</p>
+        ) : (
+          <TableFrame label="Daftar HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
+            <ul>
+              {page.visible.map((row) => (
+                <li key={row.cn} className="border-b border-line px-4 py-3 last:border-b-0 even:bg-[#faf7f1]">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="inline-flex min-h-11 items-center font-mono text-sm text-steel">
                       {row.cn}
                     </Link>
-                    {row.status !== "Aktif" ? <span className="ml-2 text-xs text-muted">nonaktif</span> : null}
-                    {row.section ? <span className="block text-xs text-muted">{row.section}</span> : null}
-                  </td>
-                  <td className="border-b border-line px-3 py-2">{row.kategori || <span className="text-muted">Belum ada</span>}</td>
-                  <td className="border-b border-line px-3 py-2 text-right font-mono tabular-nums">{formatHm(row.hmTerakhir)}</td>
-                  <td className="border-b border-line px-3 py-2 whitespace-nowrap">{formatDate(row.tglTerakhir)}</td>
-                  <td className="border-b border-line px-3 py-2 text-right font-mono tabular-nums">
-                    {row.readings}
-                    {row.firstDate && row.lastDate && row.firstDate !== row.lastDate ? (
-                      <span className="block font-sans text-xs text-muted">
-                        {formatDate(row.firstDate)} – {formatDate(row.lastDate)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="border-b border-line px-3 py-2 text-right">
-                    {row.qualifies ? (
-                      <>
-                        <span className="font-mono tabular-nums">{formatAvg(row.avgLog)}</span>
-                        <span className="block text-xs text-ok">Memenuhi syarat</span>
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted">{row.reason}</span>
-                    )}
-                  </td>
-                  <td className="border-b border-line px-3 py-2 text-right">
-                    <span className="font-mono tabular-nums">{formatAvg(row.avgUsed)}</span>
-                    <span className="block text-xs text-muted">
-                      {row.avgUsedSource === "unit" ? "khusus unit" : row.avgUsedSource === "kategori" ? "kategori" : "belum ada"}
+                    <span className="text-right font-mono text-sm tabular-nums">
+                      {formatHm(row.hmTerakhir)} <span className="font-sans text-xs text-muted">HM</span>
                     </span>
+                  </div>
+                  <p className="text-xs text-muted">
+                    {[row.kategori || "Kategori belum ada", row.section, row.status !== "Aktif" ? "nonaktif" : ""].filter(Boolean).join(" · ")}
+                  </p>
+                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <dt className="text-muted">Tanggal</dt>
+                      <dd>{formatDate(row.tglTerakhir)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted">Update HM</dt>
+                      <dd className="font-mono tabular-nums">{row.readings}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted">HM/hari jadwal</dt>
+                      <dd className="font-mono tabular-nums">{formatAvg(row.avgUsed)}</dd>
+                    </div>
+                  </dl>
+                  {row.qualifies ? (
+                    <p className="mt-1 text-xs text-ok">Dari catatan {formatAvg(row.avgLog)} HM/hari, memenuhi syarat</p>
+                  ) : row.reason ? (
+                    <p className="mt-1 text-xs text-muted">{row.reason}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </TableFrame>
+        )}
+      </div>
+
+      {/* Tablet and up: table with sticky header and CN column. */}
+      <div className="hidden md:block">
+        <TableFrame label="Tabel HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step}>
+          <table className={`${tableClass} min-w-[56rem]`}>
+            <thead>
+              <tr>
+                {COLUMNS.map((column, index) => {
+                  const active = sort.key === column.key;
+                  return (
+                    <th
+                      key={column.key}
+                      scope="col"
+                      aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}
+                      className={`${index === 0 ? thFirstClass : thClass} py-0 ${column.numeric ? "text-right" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className={`inline-flex min-h-11 items-center gap-1 ${active ? "text-ink" : ""}`}
+                        onClick={() => onSort({ key: column.key, desc: sort.key === column.key ? !sort.desc : column.numeric === true })}
+                      >
+                        {column.label}
+                        <span aria-hidden="true">{active ? (sort.desc ? "↓" : "↑") : "↕"}</span>
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={COLUMNS.length} className="px-3 py-6 text-muted">
+                    Tidak ada unit yang cocok.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                page.visible.map((row) => (
+                  <tr key={row.cn} className={trClass}>
+                    <th scope="row" className={`${tdFirstClass} text-left font-normal`}>
+                      <Link to="/unit/$cn" params={{ cn: row.cn }} className="-my-2.5 inline-flex min-h-11 items-center font-mono text-steel underline-offset-4 hover:underline">
+                        {row.cn}
+                      </Link>
+                      {row.status !== "Aktif" ? <span className="ml-2 text-xs text-muted">nonaktif</span> : null}
+                      {row.section ? <span className="block text-xs text-muted">{row.section}</span> : null}
+                    </th>
+                    <td className={tdClass}>{row.kategori || <span className="text-muted">Belum ada</span>}</td>
+                    <td className={tdNumClass}>{formatHm(row.hmTerakhir)}</td>
+                    <td className={`${tdClass} whitespace-nowrap`}>{formatDate(row.tglTerakhir)}</td>
+                    <td className={tdNumClass}>
+                      {row.readings}
+                      {row.firstDate && row.lastDate && row.firstDate !== row.lastDate ? (
+                        <span className="block font-sans text-xs text-muted">
+                          {formatDate(row.firstDate)} – {formatDate(row.lastDate)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={`${tdClass} text-right`}>
+                      {row.qualifies ? (
+                        <>
+                          <span className="font-mono tabular-nums">{formatAvg(row.avgLog)}</span>
+                          <span className="block text-xs text-ok">Memenuhi syarat</span>
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted">{row.reason}</span>
+                      )}
+                    </td>
+                    <td className={`${tdClass} text-right`}>
+                      <span className="font-mono tabular-nums">{formatAvg(row.avgUsed)}</span>
+                      <span className="block text-xs text-muted">
+                        {row.avgUsedSource === "unit" ? "khusus unit" : row.avgUsedSource === "kategori" ? "kategori" : "belum ada"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </TableFrame>
       </div>
-    </div>
+    </>
   );
 }

@@ -63,7 +63,7 @@ export function ExcelBar({
 
   return (
     <div className="space-y-2">
-      <div className={`flex gap-2 ${quiet ? "nav-scroll overflow-x-auto" : "flex-wrap"}`}>
+      <div className="flex flex-wrap gap-2">
         <button type="button" className={`${secondary ? btnSecondary : btnPrimary} shrink-0`} onClick={() => void download(parts, events)}>
           {all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>

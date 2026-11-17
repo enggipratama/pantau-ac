@@ -147,7 +147,8 @@ function TrenPage() {
                     <button
                       type="button"
                       onClick={() => setKomponen(active ? "" : row.name)}
-                      className={`w-full rounded-md px-1 py-1 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+                      aria-pressed={active}
+                      className={`min-h-11 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
                     >
                       <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                         <span className="truncate">{row.name}</span>
