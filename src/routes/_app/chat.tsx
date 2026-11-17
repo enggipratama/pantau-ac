@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, MessageCircle, Send, Users } from "lucide-react";
+import { Bell, MessageCircle, Send, Trash2, Users } from "lucide-react";
 import { useAppContext } from "@/lib/role";
+import { Button } from "@/components/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
+  deleteDirectChat,
   getChatMessages,
   getChatOverview,
   markChatRead,
@@ -12,7 +15,7 @@ import {
   type ChatMessage,
   type ChatPerson,
 } from "@/lib/chat-api";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, showToast } from "@/lib/toast";
 
 export const Route = createFileRoute("/_app/chat")({ component: ChatPage });
 
@@ -38,6 +41,8 @@ function ChatPage() {
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingConversation, setDeletingConversation] = useState(false);
   const [problem, setProblem] = useState("");
   const messageBox = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
@@ -60,6 +65,7 @@ function ChatPage() {
     setSelection({ kind: "general" });
     setMessages([]);
     messagesRef.current = [];
+    setDeleteDialogOpen(false);
   }, [siteCode]);
 
   useEffect(() => {
@@ -103,6 +109,26 @@ function ChatPage() {
     setMentionIds([]);
     setActiveMention(null);
     setActiveMentionIndex(0);
+    const recoverDeletedDm = async () => {
+      if (selection.kind !== "dm") return false;
+      try {
+        const latest = await getChatOverview({ data: { site: siteCode, onlineSite } });
+        if (!live) return false;
+        setOverview(latest);
+        if (latest.conversations.some((conversation) => conversation.roomId === roomId)) return false;
+        messagesRef.current = [];
+        setMessages([]);
+        setSelection({ kind: "general" });
+        setDraft("");
+        setMentionIds([]);
+        setActiveMention(null);
+        setActiveMentionIndex(0);
+        showToast("Percakapan DM ini sudah dihapus untuk kedua pihak.");
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const load = async () => {
       try {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
@@ -112,7 +138,7 @@ function ChatPage() {
         await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         await refreshOverview();
       } catch {
-        if (live) showErrorToast("Pesan tidak dapat dimuat. Periksa kembali akses site.");
+        if (live && !(await recoverDeletedDm())) showErrorToast("Pesan tidak dapat dimuat. Periksa kembali akses site.");
       } finally {
         if (live) setMessagesLoading(false);
       }
@@ -120,26 +146,25 @@ function ChatPage() {
     void load();
     const timer = window.setInterval(async () => {
       if (!live || document.visibilityState !== "visible") return;
-      const lastId = messagesRef.current.at(-1)?.id;
       try {
-        const result = await getChatMessages({ data: { site: siteCode, roomId, ...(lastId ? { afterId: lastId } : {}) } });
-        if (!live || !result.messages.length) return;
-        const merged = new Map(messagesRef.current.map((message) => [message.id, message]));
-        for (const message of result.messages) merged.set(message.id, message);
-        const next = [...merged.values()].sort((a, b) => a.id - b.id).slice(-60);
-        messagesRef.current = next;
-        setMessages(next);
+        const result = await getChatMessages({ data: { site: siteCode, roomId } });
+        if (!live) return;
+        const sameSnapshot = messagesRef.current.length === result.messages.length
+          && messagesRef.current.every((message, index) => message.id === result.messages[index]?.id);
+        if (sameSnapshot) return;
+        messagesRef.current = result.messages;
+        setMessages(result.messages);
         await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         await refreshOverview();
       } catch {
-        // A later poll retries; transient connectivity should not interrupt drafting.
+        await recoverDeletedDm();
       }
     }, 7000);
     return () => {
       live = false;
       window.clearInterval(timer);
     };
-  }, [refreshOverview, siteCode, roomId]);
+  }, [onlineSite, refreshOverview, selection.kind, siteCode, roomId]);
 
   useEffect(() => {
     const box = messageBox.current;
@@ -151,6 +176,10 @@ function ChatPage() {
   const conversations = overview?.conversations ?? [];
   const selectedConversation = selection.kind === "dm" ? conversations.find((item) => item.roomId === selection.roomId) : undefined;
   const roomTitle = selection.kind === "general" ? "Umum" : selection.kind === "site" ? (overview?.site.nama ?? "Site") : (selectedConversation?.peerName ?? selection.peerName);
+  const selectedPeerName = selection.kind === "dm" ? selection.peerName : "";
+  const retentionNote = selection.kind === "dm"
+    ? "Setiap pesan baru di DM ini terhapus otomatis 30 hari setelah dikirim."
+    : "Pesan baru di ruang ini terhapus otomatis setelah 24 jam; riwayat lama tetap ada.";
   const mentionPeople = useMemo<ChatPerson[]>(() => selection.kind === "general" ? (overview?.generalPeople ?? []) : selection.kind === "site" ? (overview?.sitePeople ?? []) : [], [overview, selection]);
   const filteredPeople = useMemo(() => {
     const query = contactFilter.trim().toLocaleLowerCase("id-ID");
@@ -189,6 +218,29 @@ function ChatPage() {
       await refreshOverview();
     } catch {
       showErrorToast("Chat langsung tidak dapat dimulai.");
+    }
+  }
+
+  async function deleteConversationForBoth() {
+    if (selection.kind !== "dm" || !siteCode || deletingConversation) return;
+    const deletedRoomId = selection.roomId;
+    setDeletingConversation(true);
+    try {
+      await deleteDirectChat({ data: { site: siteCode, roomId: deletedRoomId } });
+      setDeleteDialogOpen(false);
+      setSelection({ kind: "general" });
+      messagesRef.current = [];
+      setMessages([]);
+      setDraft("");
+      setMentionIds([]);
+      setActiveMention(null);
+      setActiveMentionIndex(0);
+      showToast(`Riwayat DM dengan ${selectedPeerName} dihapus untuk kedua pihak.`);
+      await refreshOverview();
+    } catch {
+      showErrorToast("Percakapan tidak dapat dihapus. Periksa kembali akses dan coba lagi.");
+    } finally {
+      setDeletingConversation(false);
     }
   }
 
@@ -254,13 +306,9 @@ function ChatPage() {
       setMentionIds([]);
       setActiveMention(null);
       setActiveMentionIndex(0);
-      const lastId = messagesRef.current.at(-1)?.id;
-      const result = await getChatMessages({ data: { site: siteCode, roomId, ...(lastId ? { afterId: lastId } : {}) } });
-      const merged = new Map(messagesRef.current.map((message) => [message.id, message]));
-      for (const message of result.messages) merged.set(message.id, message);
-      const next = [...merged.values()].sort((a, b) => a.id - b.id).slice(-60);
-      messagesRef.current = next;
-      setMessages(next);
+      const result = await getChatMessages({ data: { site: siteCode, roomId } });
+      messagesRef.current = result.messages;
+      setMessages(result.messages);
       await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
       await refreshOverview();
     } catch {
@@ -289,6 +337,10 @@ function ChatPage() {
         ) : null}
       </header>
 
+      <p role="note" aria-label="Kebijakan penyimpanan pesan" className="rounded-lg border border-line bg-soft px-3 py-2 text-sm text-muted">
+        {retentionNote}
+      </p>
+
       {problem ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">{problem}</p> : null}
 
       <div className="chat-content-grid grid gap-4 lg:grid-cols-3">
@@ -308,6 +360,12 @@ function ChatPage() {
                 </span>
               ) : null}
               {selection.kind === "dm" ? <span className="rounded-md bg-soft px-2.5 py-1 text-xs text-muted">Pribadi</span> : null}
+              {selection.kind === "dm" ? (
+                <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex min-h-11 items-center gap-2 px-2" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Hapus obrolan</span>
+                </Button>
+              ) : null}
             </div>
           </div>
 
@@ -503,6 +561,17 @@ function ChatPage() {
           </section>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title={`Hapus obrolan dengan ${selectedPeerName} untuk kedua pihak?`}
+        description={`Seluruh riwayat DM, mention, dan notifikasi dengan ${selectedPeerName} akan dihapus untuk Anda berdua. Tindakan ini tidak dapat dibatalkan.`}
+        confirmLabel="Hapus untuk keduanya"
+        busy={deletingConversation}
+        loadingText="Menghapus…"
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={() => { void deleteConversationForBoth(); }}
+      />
     </div>
   );
 }
