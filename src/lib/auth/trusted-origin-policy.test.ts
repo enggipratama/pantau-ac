@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { vercelProductionRequestOrigin } from "./trusted-origin-policy.ts";
+import {
+  vercelPreviewDeploymentOrigin,
+  vercelProductionRequestOrigin,
+} from "./trusted-origin-policy.ts";
 
 test("trusts only the exact HTTPS request origin in Vercel production", () => {
   const request = new Request("https://www.mektek.site/api/auth/sign-in/email");
@@ -19,6 +22,32 @@ test("does not add dynamic origins outside Vercel production", () => {
   const request = new Request("https://www.mektek.site/api/auth/sign-in/email");
   assert.equal(vercelProductionRequestOrigin(request, false), null);
   assert.equal(vercelProductionRequestOrigin(undefined, true), null);
+});
+
+test("trusts only the exact Vercel preview deployment URL", () => {
+  const deploymentUrl = "pantau-8geoiv4ih-enggipratamas-projects.vercel.app";
+  assert.equal(
+    vercelPreviewDeploymentOrigin(deploymentUrl, true, "preview"),
+    `https://${deploymentUrl}`,
+  );
+});
+
+test("does not trust preview URLs outside Vercel or in production", () => {
+  const deploymentUrl = "pantau-8geoiv4ih-enggipratamas-projects.vercel.app";
+  assert.equal(vercelPreviewDeploymentOrigin(deploymentUrl, false, "preview"), null);
+  assert.equal(vercelPreviewDeploymentOrigin(deploymentUrl, true, "production"), null);
+});
+
+test("rejects arbitrary hosts and non-origin VERCEL_URL values", () => {
+  assert.equal(vercelPreviewDeploymentOrigin("attacker.example", true, "preview"), null);
+  assert.equal(
+    vercelPreviewDeploymentOrigin("http://preview.vercel.app", true, "preview"),
+    null,
+  );
+  assert.equal(
+    vercelPreviewDeploymentOrigin("preview.vercel.app/path", true, "preview"),
+    null,
+  );
 });
 
 test("rejects insecure, local, and malformed request URLs", () => {

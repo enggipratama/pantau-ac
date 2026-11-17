@@ -48,7 +48,10 @@ import {
   PREVIEW_CLIENT_ID,
   PREVIEW_CLIENT_SECRET,
 } from "./preview";
-import { vercelProductionRequestOrigin } from "./trusted-origin-policy";
+import {
+  vercelPreviewDeploymentOrigin,
+  vercelProductionRequestOrigin,
+} from "./trusted-origin-policy";
 
 // Kick (and share) PGLite bootstrap as soon as the auth server module loads.
 void ensureDbReady();
@@ -127,13 +130,24 @@ const configuredTrustedOrigins: string[] = explicitBaseURL
       ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
       ...LOCAL_DEV_ORIGINS,
     ];
-const isVercelProduction = env("VERCEL") === "1" && env("VERCEL_ENV") === "production";
+const isVercel = env("VERCEL") === "1";
+const vercelEnvironment = env("VERCEL_ENV");
+// Preview: trust only this deployment's system-provided VERCEL_URL, never a
+// wildcard or origin supplied by the browser. Production aliases are handled
+// separately below and remain unavailable to preview deployments.
+const vercelPreviewOrigin = vercelPreviewDeploymentOrigin(
+  env("VERCEL_URL"),
+  isVercel,
+  vercelEnvironment,
+);
+const isVercelProduction = isVercel && vercelEnvironment === "production";
 // Vercel routes project domains to the deployment. Trust only the exact HTTPS
 // origin of the request received by this production deployment; do not trust a
 // client-supplied Origin/Host header or a broad domain wildcard. This lets newly
 // attached production domains work without maintaining a second domain list.
 const trustedOrigins = async (request?: Request) => [
   ...configuredTrustedOrigins,
+  vercelPreviewOrigin,
   vercelProductionRequestOrigin(request, isVercelProduction),
 ];
 
