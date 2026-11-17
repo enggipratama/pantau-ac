@@ -27,7 +27,17 @@ async function superAdmin(userId: string) {
   return requireSuperAdmin(userId);
 }
 
-async function auditLog(sql: Sql, viewer: { id: string; email: string }, aksi: string, entitas: string, entitasId: string | number | null, ringkasan: string, siteId: number | null = null, before?: unknown, after?: unknown) {
+async function auditLog(
+  sql: Sql,
+  viewer: { id: string; email: string },
+  aksi: string,
+  entitas: string,
+  entitasId: string | number | null,
+  ringkasan: string,
+  siteId: number | null = null,
+  before?: unknown,
+  after?: unknown,
+) {
   const { audit } = await import("@/lib/access.server");
   await audit(sql, { viewer, siteId, aksi, entitas, entitasId, ringkasan, before, after });
 }
@@ -57,7 +67,17 @@ export const getSettings = createServerFn({ method: "GET" })
     const { allSites } = await import("@/lib/access.server");
     const { readBranding } = await import("@/lib/session-api");
     const sites = await allSites(sql);
-    const users = await sql<{ id: string; name: string; email: string; global_role: GlobalRole; aktif: boolean; must_change_password: boolean; has_password: boolean; sessions: number; created_at: string }>`
+    const users = await sql<{
+      id: string;
+      name: string;
+      email: string;
+      global_role: GlobalRole;
+      aktif: boolean;
+      must_change_password: boolean;
+      has_password: boolean;
+      sessions: number;
+      created_at: string;
+    }>`
       select u.id, u.name, u.email, u.global_role, u.aktif, u.must_change_password,
         exists (select 1 from account a where a."userId" = u.id and a."providerId" = 'credential') as has_password,
         (select count(*)::int from session s where s."userId" = u.id and s."expiresAt" > now()) as sessions,
@@ -72,28 +92,32 @@ export const getSettings = createServerFn({ method: "GET" })
         (select count(*)::int from user_sites g where g.site_id = s.id) as users
       from sites s`;
     const byUser = new Map<string, Array<{ site: string; role: SiteRole }>>();
-    for (const g of grants) byUser.set(g.user_id, [...(byUser.get(g.user_id) ?? []), { site: g.kode, role: g.role }]);
+    for (const g of grants)
+      byUser.set(g.user_id, [...(byUser.get(g.user_id) ?? []), { site: g.kode, role: g.role }]);
     return {
       me: me.id,
       branding: await readBranding(),
       sites: sites.map((s) => {
         const c = counts.find((x) => Number(x.site_id) === s.id);
-        return { ...s, units: Number(c?.units ?? 0), events: Number(c?.events ?? 0), users: Number(c?.users ?? 0) };
+        return {
+          ...s,
+          units: Number(c?.units ?? 0),
+          events: Number(c?.events ?? 0),
+          users: Number(c?.users ?? 0),
+        };
       }),
-      users: users.map(
-        (u): SettingsUser => ({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          globalRole: u.global_role ?? null,
-          aktif: Boolean(u.aktif),
-          mustChangePassword: Boolean(u.must_change_password),
-          hasPassword: Boolean(u.has_password),
-          sessions: Number(u.sessions),
-          createdAt: String(u.created_at).slice(0, 10),
-          grants: byUser.get(u.id) ?? [],
-        }),
-      ),
+      users: users.map((u): SettingsUser => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        globalRole: u.global_role ?? null,
+        aktif: Boolean(u.aktif),
+        mustChangePassword: Boolean(u.must_change_password),
+        hasPassword: Boolean(u.has_password),
+        sessions: Number(u.sessions),
+        createdAt: String(u.created_at).slice(0, 10),
+        grants: byUser.get(u.id) ?? [],
+      })),
     };
   });
 
@@ -116,7 +140,10 @@ export const saveBranding = createServerFn({ method: "POST" })
       if (issue) return fail(issue);
     }
     await withTransaction(async (tx) => {
-      const before = await tx<{ key: string; value: string }>`select key, value from app_settings where key like 'brand.%'`;
+      const before = await tx<{
+        key: string;
+        value: string;
+      }>`select key, value from app_settings where key like 'brand.%'`;
       const pairs: Array<[string, string]> = [
         ["brand.name", data.name],
         ["brand.short_name", data.shortName],
@@ -126,7 +153,17 @@ export const saveBranding = createServerFn({ method: "POST" })
       for (const [key, value] of pairs) {
         await tx`insert into app_settings (key, value) values (${key}, ${value}) on conflict (key) do update set value = excluded.value`;
       }
-      await auditLog(tx, me, "ubah", "branding", null, "Ubah tampilan website", null, Object.fromEntries(before.map((b) => [b.key, b.value])), Object.fromEntries(pairs));
+      await auditLog(
+        tx,
+        me,
+        "ubah",
+        "branding",
+        null,
+        "Ubah tampilan website",
+        null,
+        Object.fromEntries(before.map((b) => [b.key, b.value])),
+        Object.fromEntries(pairs),
+      );
     });
     return { ok: true as const };
   });
@@ -135,7 +172,9 @@ const LIMITS = { logo: 256 * 1024, favicon: 64 * 1024 } as const;
 
 export const saveAsset = createServerFn({ method: "POST" })
   .middleware([signedIn])
-  .validator(z.object({ kind: z.enum(["logo", "favicon"]), dataUrl: z.string().max(400_000).nullable() }))
+  .validator(
+    z.object({ kind: z.enum(["logo", "favicon"]), dataUrl: z.string().max(400_000).nullable() }),
+  )
   .handler(async ({ data, context }) => {
     const me = await superAdmin(context.userId);
     if (data.dataUrl === null) {
@@ -151,14 +190,28 @@ export const saveAsset = createServerFn({ method: "POST" })
     const bytes = Buffer.from(m[1], "base64");
     const kind = sniffImage(bytes);
     const allowed = data.kind === "logo" ? ["png", "jpeg", "webp"] : ["png", "ico"];
-    if (!kind || !allowed.includes(kind)) return fail(data.kind === "logo" ? "Logo harus PNG, JPG, atau WebP." : "Favicon harus PNG atau ICO.");
-    if (bytes.length > LIMITS[data.kind]) return fail(`Ukuran maksimal ${LIMITS[data.kind] / 1024} KB.`);
+    if (!kind || !allowed.includes(kind))
+      return fail(
+        data.kind === "logo" ? "Logo harus PNG, JPG, atau WebP." : "Favicon harus PNG atau ICO.",
+      );
+    if (bytes.length > LIMITS[data.kind])
+      return fail(`Ukuran maksimal ${LIMITS[data.kind] / 1024} KB.`);
     const { createHash } = await import("node:crypto");
     const sha = createHash("sha256").update(bytes).digest("hex");
     await withTransaction(async (tx) => {
       await tx`insert into app_assets (kind, mime, bytes, sha256) values (${data.kind}, ${IMAGE_MIME[kind]}, ${bytes}, ${sha})
         on conflict (kind) do update set mime = excluded.mime, bytes = excluded.bytes, sha256 = excluded.sha256, updated_at = now()`;
-      await auditLog(tx, me, "ubah", data.kind, null, `Ganti ${data.kind} (${Math.round(bytes.length / 1024)} KB)`, null, undefined, { sha256: sha, bytes: bytes.length });
+      await auditLog(
+        tx,
+        me,
+        "ubah",
+        data.kind,
+        null,
+        `Ganti ${data.kind} (${Math.round(bytes.length / 1024)} KB)`,
+        null,
+        undefined,
+        { sha256: sha, bytes: bytes.length },
+      );
     });
     return { ok: true as const };
   });
@@ -183,11 +236,15 @@ export const saveSite = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         if (data.id == null) {
-          const created = await tx<{ id: number }>`insert into sites (kode, nama, lokasi, aktif) values (${data.kode}, ${data.nama}, ${data.lokasi}, ${data.aktif}) returning id`;
+          const created = await tx<{
+            id: number;
+          }>`insert into sites (kode, nama, lokasi, aktif) values (${data.kode}, ${data.nama}, ${data.lokasi}, ${data.aktif}) returning id`;
           const id = Number(created[0].id);
           let copied = "";
           if (data.copyFrom) {
-            const src = await tx<{ id: number }>`select id from sites where kode = ${data.copyFrom}`;
+            const src = await tx<{
+              id: number;
+            }>`select id from sites where kode = ${data.copyFrom}`;
             if (!src.length) throw new Reject("Site sumber master tidak ditemukan.");
             const from = Number(src[0].id);
             await tx`insert into components (site_id, nama, spo_hm, brand, status) select ${id}, nama, spo_hm, brand, status from components where site_id = ${from}`;
@@ -195,16 +252,41 @@ export const saveSite = createServerFn({ method: "POST" })
             await tx`insert into categories (site_id, nama, avg_hm_hari, sort_order) select ${id}, nama, avg_hm_hari, sort_order from categories where site_id = ${from}`;
             copied = `, master disalin dari ${data.copyFrom}`;
           }
-          await auditLog(tx, me, "tambah", "site", data.kode, `Tambah site ${data.nama}${copied}`, id, undefined, data);
+          await auditLog(
+            tx,
+            me,
+            "tambah",
+            "site",
+            data.kode,
+            `Tambah site ${data.nama}${copied}`,
+            id,
+            undefined,
+            data,
+          );
           return;
         }
         const { updateSiteRow } = await import("@/lib/site-admin");
-        const res = await updateSiteRow(tx, data.id, { kode: data.kode, nama: data.nama, lokasi: data.lokasi, aktif: data.aktif });
+        const res = await updateSiteRow(tx, data.id, {
+          kode: data.kode,
+          nama: data.nama,
+          lokasi: data.lokasi,
+          aktif: data.aktif,
+        });
         if (!res.ok) throw new Reject(res.message);
         const before = res.before;
         const renamed = before.kode !== data.kode ? ` (kode ${before.kode} → ${data.kode})` : "";
         const aksi = data.aktif === before.aktif ? "ubah" : data.aktif ? "aktifkan" : "nonaktifkan";
-        await auditLog(tx, me, aksi, "site", data.kode, `${aksi === "nonaktifkan" ? "Nonaktifkan" : aksi === "aktifkan" ? "Aktifkan" : "Ubah"} site ${data.nama}${renamed}`, data.id, before, data);
+        await auditLog(
+          tx,
+          me,
+          aksi,
+          "site",
+          data.kode,
+          `${aksi === "nonaktifkan" ? "Nonaktifkan" : aksi === "aktifkan" ? "Aktifkan" : "Ubah"} site ${data.nama}${renamed}`,
+          data.id,
+          before,
+          data,
+        );
         if (renamed) renamedFrom = before.kode;
       });
       if (renamedFrom) {
@@ -212,7 +294,14 @@ export const saveSite = createServerFn({ method: "POST" })
         const { getCookie, setCookie } = await import("@tanstack/react-start/server");
         const { SITE_COOKIE } = await import("@/lib/session-api");
         try {
-          if (getCookie(SITE_COOKIE) === renamedFrom) setCookie(SITE_COOKIE, data.kode, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
+          if (getCookie(SITE_COOKIE) === renamedFrom)
+            setCookie(SITE_COOKIE, data.kode, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: true,
+              path: "/",
+              maxAge: 60 * 60 * 24 * 365,
+            });
         } catch {
           // Outside a request: nothing to update.
         }
@@ -220,7 +309,8 @@ export const saveSite = createServerFn({ method: "POST" })
       return { ok: true as const };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
-      if ((err as { code?: string }).code === "23505") return fail(`Kode site "${data.kode}" sudah dipakai site lain.`);
+      if ((err as { code?: string }).code === "23505")
+        return fail(`Kode site "${data.kode}" sudah dipakai site lain.`);
       throw err;
     }
   });
@@ -239,13 +329,20 @@ export const deleteSite = createServerFn({ method: "POST" })
     try {
       const result = await withTransaction(async (tx) => {
         // Lock every site row: two concurrent deletes cannot both pass the "last site" check.
-        const all = await tx<{ id: number; kode: string; nama: string; lokasi: string; aktif: boolean }>`
+        const all = await tx<{
+          id: number;
+          kode: string;
+          nama: string;
+          lokasi: string;
+          aktif: boolean;
+        }>`
           select id, kode, nama, lokasi, aktif from sites order by id for update`;
         const site = all.find((s) => Number(s.id) === data.id) ?? null;
         const issue = deleteSiteIssue(site, data.konfirmasiKode, all.length);
         if (issue || !site) throw new Reject(issue ?? "Site tidak ditemukan.");
         const unknown = await unknownSiteTables(tx);
-        if (unknown.length) throw new Reject(`Hapus dibatalkan: tabel ${unknown.join(", ")} belum dikenali.`);
+        if (unknown.length)
+          throw new Reject(`Hapus dibatalkan: tabel ${unknown.join(", ")} belum dikenali.`);
         const counts = await purgeSite(tx, data.id);
         await auditLog(
           tx,
@@ -255,7 +352,13 @@ export const deleteSite = createServerFn({ method: "POST" })
           site.kode,
           `Hapus site ${site.nama} beserta datanya (${counts.units} unit, ${counts.events} riwayat, ${counts.components} komponen, ${counts.problems} kerusakan, ${counts.categories} kategori, ${counts.user_sites} akses user)`,
           null,
-          { id: Number(site.id), kode: site.kode, nama: site.nama, lokasi: site.lokasi, aktif: Boolean(site.aktif) },
+          {
+            id: Number(site.id),
+            kode: site.kode,
+            nama: site.nama,
+            lokasi: site.lokasi,
+            aktif: Boolean(site.aktif),
+          },
           { deleted: counts },
         );
         return { nama: site.nama, counts };
@@ -269,17 +372,26 @@ export const deleteSite = createServerFn({ method: "POST" })
 
 /* ---------------------------------------------------------------- users */
 
-const grantsSchema = z.array(z.object({ site: siteKode, role: z.enum(["admin", "viewer"]) })).max(200);
+const grantsSchema = z
+  .array(z.object({ site: siteKode, role: z.enum(["admin", "viewer"]) }))
+  .max(200);
 const globalRoleSchema = z.enum(["superadmin", "viewer_all"]).nullable();
 
 async function activeSuperAdmins(tx: Sql): Promise<string[]> {
   // Serialize every change that can demote/deactivate a super admin.
   await tx`select pg_advisory_xact_lock(4207312)`;
-  const rows = await tx<{ id: string }>`select id from "user" where global_role = 'superadmin' and aktif`;
+  const rows = await tx<{
+    id: string;
+  }>`select id from "user" where global_role = 'superadmin' and aktif`;
   return rows.map((r) => r.id);
 }
 
-async function writeGrants(tx: Sql, userId: string, grants: z.infer<typeof grantsSchema>, by: string) {
+async function writeGrants(
+  tx: Sql,
+  userId: string,
+  grants: z.infer<typeof grantsSchema>,
+  by: string,
+) {
   await tx`delete from user_sites where user_id = ${userId}`;
   for (const g of grants) {
     const site = await tx<{ id: number }>`select id from sites where kode = ${g.site}`;
@@ -300,7 +412,6 @@ export const createUser = createServerFn({ method: "POST" })
       email: z.string().trim().toLowerCase().email().max(120),
       globalRole: globalRoleSchema,
       grants: grantsSchema,
-      withPassword: z.boolean(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -312,17 +423,41 @@ export const createUser = createServerFn({ method: "POST" })
     const { allowUserCreate } = await import("@/lib/auth/account-gate.server");
     const { randomBytes } = await import("node:crypto");
     const ctx = await auth.$context;
-    const password = data.withPassword ? tempPassword((n) => randomBytes(n)) : null;
-    const user = await allowUserCreate(() => ctx.internalAdapter.createUser({ email: data.email, name: data.name, emailVerified: false }));
+    const password = tempPassword((n) => randomBytes(n));
+    const user = await allowUserCreate(() =>
+      ctx.internalAdapter.createUser(
+        { email: data.email, name: data.name, emailVerified: false },
+        { method: "admin" },
+      ),
+    );
     if (!user) return fail("Akun tidak bisa dibuat.");
-    if (password) {
-      await ctx.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: await ctx.password.hash(password) });
-    }
+    await ctx.internalAdapter.linkAccount({
+      userId: user.id,
+      providerId: "credential",
+      accountId: user.id,
+      password: await ctx.password.hash(password),
+    });
     try {
       await withTransaction(async (tx) => {
-        await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = ${Boolean(password)} where id = ${user.id}`;
+        await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
         await writeGrants(tx, user.id, data.globalRole ? [] : data.grants, me.id);
-        await auditLog(tx, me, "tambah", "user", user.id, `Tambah user ${data.email}`, null, undefined, { name: data.name, email: data.email, globalRole: data.globalRole, grants: data.grants, password: password ? "sementara" : "tidak ada" });
+        await auditLog(
+          tx,
+          me,
+          "tambah",
+          "user",
+          user.id,
+          `Tambah user ${data.email}`,
+          null,
+          undefined,
+          {
+            name: data.name,
+            email: data.email,
+            globalRole: data.globalRole,
+            grants: data.grants,
+            password: "sementara",
+          },
+        );
       });
     } catch (err) {
       await sql`delete from "user" where id = ${user.id}`;
@@ -349,20 +484,50 @@ export const updateUser = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         const supers = await activeSuperAdmins(tx);
-        const before = await tx<{ name: string; email: string; global_role: GlobalRole; aktif: boolean }>`select name, email, global_role, aktif from "user" where id = ${data.id}`;
+        const before = await tx<{
+          name: string;
+          email: string;
+          global_role: GlobalRole;
+          aktif: boolean;
+        }>`select name, email, global_role, aktif from "user" where id = ${data.id}`;
         if (!before.length) throw new Reject("User tidak ditemukan.");
-        if (leavesNoSuperAdmin(supers, data.id, { globalRole: data.globalRole, aktif: data.aktif })) {
-          throw new Reject("Harus tersisa minimal satu super admin aktif. Jadikan user lain super admin dulu.");
+        if (
+          leavesNoSuperAdmin(supers, data.id, { globalRole: data.globalRole, aktif: data.aktif })
+        ) {
+          throw new Reject(
+            "Harus tersisa minimal satu super admin aktif. Jadikan user lain super admin dulu.",
+          );
         }
-        const oldGrants = await tx<{ kode: string; role: string }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
+        const oldGrants = await tx<{
+          kode: string;
+          role: string;
+        }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
         await tx`update "user" set name = ${data.name}, global_role = ${data.globalRole}, aktif = ${data.aktif}, "updatedAt" = now() where id = ${data.id}`;
         await writeGrants(tx, data.id, data.globalRole ? [] : data.grants, me.id);
         if (!data.aktif) await revokeAllSessions(tx, data.id);
         const b = before[0];
-        const aksi = b.aktif && !data.aktif ? "nonaktifkan" : !b.aktif && data.aktif ? "aktifkan" : "ubah_akses";
-        await auditLog(tx, me, aksi, "user", data.id, `${aksi === "ubah_akses" ? "Ubah akses" : aksi === "aktifkan" ? "Aktifkan" : "Nonaktifkan"} ${b.email}`, null,
+        const aksi =
+          b.aktif && !data.aktif
+            ? "nonaktifkan"
+            : !b.aktif && data.aktif
+              ? "aktifkan"
+              : "ubah_akses";
+        await auditLog(
+          tx,
+          me,
+          aksi,
+          "user",
+          data.id,
+          `${aksi === "ubah_akses" ? "Ubah akses" : aksi === "aktifkan" ? "Aktifkan" : "Nonaktifkan"} ${b.email}`,
+          null,
           { name: b.name, globalRole: b.global_role, aktif: b.aktif, grants: oldGrants },
-          { name: data.name, globalRole: data.globalRole, aktif: data.aktif, grants: data.globalRole ? [] : data.grants });
+          {
+            name: data.name,
+            globalRole: data.globalRole,
+            aktif: data.aktif,
+            grants: data.globalRole ? [] : data.grants,
+          },
+        );
       });
       return { ok: true as const };
     } catch (err) {
@@ -371,10 +536,15 @@ export const updateUser = createServerFn({ method: "POST" })
     }
   });
 
-/** Change a user's email (the login key, also for Google/X). Signs the user out everywhere. */
+/** Change a user's email and unlink non-password identities. Signs out everywhere. */
 export const changeUserEmail = createServerFn({ method: "POST" })
   .middleware([signedIn])
-  .validator(z.object({ id: z.string().min(1).max(64), email: z.string().trim().toLowerCase().email().max(120) }))
+  .validator(
+    z.object({
+      id: z.string().min(1).max(64),
+      email: z.string().trim().toLowerCase().email().max(120),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const me = await superAdmin(context.userId);
     const { changeUserEmail: change } = await import("@/lib/user-admin");
@@ -382,14 +552,27 @@ export const changeUserEmail = createServerFn({ method: "POST" })
       const res = await withTransaction(async (tx) => {
         const r = await change(tx, data.id, data.email);
         if (!r.ok) throw new Reject(r.message);
-        const unlinked = r.oauthUnlinked.length ? `, tautan ${[...new Set(r.oauthUnlinked)].join("/")} dilepas` : "";
-        await auditLog(tx, me, "ubah_email", "user", data.id, `Ubah email ${r.before} → ${data.email} (semua sesi keluar${unlinked})`, null, { email: r.before }, { email: data.email, oauthUnlinked: r.oauthUnlinked });
+        const unlinked = r.otherAccountsUnlinked.length
+          ? `, tautan identitas eksternal dilepas (${[...new Set(r.otherAccountsUnlinked)].join("/")})`
+          : "";
+        await auditLog(
+          tx,
+          me,
+          "ubah_email",
+          "user",
+          data.id,
+          `Ubah email ${r.before} → ${data.email} (semua sesi keluar${unlinked})`,
+          null,
+          { email: r.before },
+          { email: data.email, otherAccountsUnlinked: r.otherAccountsUnlinked },
+        );
         return r;
       });
-      return { ok: true as const, email: data.email, oauthUnlinked: res.oauthUnlinked.length };
+      return { ok: true as const, email: data.email, otherAccountsUnlinked: res.otherAccountsUnlinked.length };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
-      if ((err as { code?: string }).code === "23505") return fail(`Email ${data.email} sudah dipakai user lain.`);
+      if ((err as { code?: string }).code === "23505")
+        return fail(`Email ${data.email} sudah dipakai user lain.`);
       throw err;
     }
   });
@@ -407,14 +590,43 @@ export const deleteUser = createServerFn({ method: "POST" })
     try {
       const res = await withTransaction(async (tx) => {
         const supers = await activeSuperAdmins(tx);
-        const rows = await tx<{ id: string; name: string; email: string; global_role: GlobalRole; aktif: boolean }>`select id, name, email, global_role, aktif from "user" where id = ${data.id} for update`;
+        const rows = await tx<{
+          id: string;
+          name: string;
+          email: string;
+          global_role: GlobalRole;
+          aktif: boolean;
+        }>`select id, name, email, global_role, aktif from "user" where id = ${data.id} for update`;
         const target = rows[0] ?? null;
-        const issue = deleteUserIssue({ me: me.id, target, konfirmasiEmail: data.konfirmasiEmail, activeSuperAdmins: supers });
+        const issue = deleteUserIssue({
+          me: me.id,
+          target,
+          konfirmasiEmail: data.konfirmasiEmail,
+          activeSuperAdmins: supers,
+        });
         if (issue || !target) throw new Reject(issue ?? "User tidak ditemukan.");
-        const grants = await tx<{ kode: string; role: string }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
+        const grants = await tx<{
+          kode: string;
+          role: string;
+        }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
         const counts = await purgeUser(tx, data.id);
-        await auditLog(tx, me, "hapus", "user", data.id, `Hapus user ${target.name} <${target.email}> (${counts.sessions} sesi, ${counts.accounts} akun login, ${counts.user_sites} akses site)`, null,
-          { name: target.name, email: target.email, globalRole: target.global_role, aktif: Boolean(target.aktif), grants }, { deleted: counts });
+        await auditLog(
+          tx,
+          me,
+          "hapus",
+          "user",
+          data.id,
+          `Hapus user ${target.name} <${target.email}> (${counts.sessions} sesi, ${counts.accounts} akun login, ${counts.user_sites} akses site)`,
+          null,
+          {
+            name: target.name,
+            email: target.email,
+            globalRole: target.global_role,
+            aktif: Boolean(target.aktif),
+            grants,
+          },
+          { deleted: counts },
+        );
         return { email: target.email };
       });
       return { ok: true as const, ...res };
@@ -438,8 +650,17 @@ export const resetUserPassword = createServerFn({ method: "POST" })
       if (!emailConfigured()) return fail("Email belum diatur. Pakai kata sandi sementara.");
       const { getRequest } = await import("@tanstack/react-start/server");
       const origin = new URL(getRequest().url).origin;
-      await auth.api.requestPasswordReset({ body: { email: rows[0].email, redirectTo: `${origin}/reset-password` } });
-      await auditLog(sql, me, "reset_sandi", "user", data.id, `Kirim link reset ke ${rows[0].email}`);
+      await auth.api.requestPasswordReset({
+        body: { email: rows[0].email, redirectTo: `${origin}/reset-password` },
+      });
+      await auditLog(
+        sql,
+        me,
+        "reset_sandi",
+        "user",
+        data.id,
+        `Kirim link reset ke ${rows[0].email}`,
+      );
       return { ok: true as const, tempPassword: null };
     }
     const { randomBytes } = await import("node:crypto");
@@ -447,12 +668,26 @@ export const resetUserPassword = createServerFn({ method: "POST" })
     const ctx = await auth.$context;
     const hash = await ctx.password.hash(password);
     const accounts = await ctx.internalAdapter.findAccounts(data.id);
-    if (accounts.some((a) => a.providerId === "credential")) await ctx.internalAdapter.updatePassword(data.id, hash);
-    else await ctx.internalAdapter.linkAccount({ userId: data.id, providerId: "credential", accountId: data.id, password: hash });
+    if (accounts.some((a) => a.providerId === "credential"))
+      await ctx.internalAdapter.updatePassword(data.id, hash);
+    else
+      await ctx.internalAdapter.linkAccount({
+        userId: data.id,
+        providerId: "credential",
+        accountId: data.id,
+        password: hash,
+      });
     await withTransaction(async (tx) => {
       await tx`update "user" set must_change_password = true where id = ${data.id}`;
       await revokeAllSessions(tx, data.id);
-      await auditLog(tx, me, "reset_sandi", "user", data.id, `Reset kata sandi ${rows[0].email} (sementara, wajib ganti)`);
+      await auditLog(
+        tx,
+        me,
+        "reset_sandi",
+        "user",
+        data.id,
+        `Reset kata sandi ${rows[0].email} (sementara, wajib ganti)`,
+      );
     });
     return { ok: true as const, tempPassword: password };
   });
@@ -466,7 +701,14 @@ export const revokeUserSessions = createServerFn({ method: "POST" })
       const rows = await tx<{ email: string }>`select email from "user" where id = ${data.id}`;
       if (!rows.length) throw new Reject("User tidak ditemukan.");
       const n = await tx`delete from session where "userId" = ${data.id} returning id`;
-      await auditLog(tx, me, "paksa_logout", "user", data.id, `Paksa logout ${rows[0].email} (${n.length} sesi)`);
+      await auditLog(
+        tx,
+        me,
+        "paksa_logout",
+        "user",
+        data.id,
+        `Paksa logout ${rows[0].email} (${n.length} sesi)`,
+      );
     }).catch((err) => {
       if (err instanceof Reject) return;
       throw err;
@@ -483,8 +725,14 @@ export const listAudit = createServerFn({ method: "GET" })
       user: z.string().max(64).optional(),
       site: siteKode.optional(),
       aksi: z.string().max(30).optional(),
-      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      from: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+      to: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
       before: z.number().int().positive().optional(),
     }),
   )
@@ -492,7 +740,18 @@ export const listAudit = createServerFn({ method: "GET" })
     await superAdmin(context.userId);
     const sql = await getSql();
     await sql`delete from audit_log where at < now() - make_interval(days => ${AUDIT_RETENTION_DAYS}::int)`;
-    const rows = await sql<{ id: number; at: string; user_email: string | null; site: string | null; aksi: string; entitas: string; entitas_id: string | null; ringkasan: string; before: unknown; after: unknown }>`
+    const rows = await sql<{
+      id: number;
+      at: string;
+      user_email: string | null;
+      site: string | null;
+      aksi: string;
+      entitas: string;
+      entitas_id: string | null;
+      ringkasan: string;
+      before: unknown;
+      after: unknown;
+    }>`
       select l.id, to_char(l.at at time zone 'Asia/Makassar', 'YYYY-MM-DD HH24:MI') as at, l.user_email, s.nama as site, l.aksi, l.entitas, l.entitas_id, l.ringkasan, l.before, l.after
       from audit_log l left join sites s on s.id = l.site_id
       where (${data.user ?? null}::text is null or l.user_id = ${data.user ?? null})
@@ -503,7 +762,12 @@ export const listAudit = createServerFn({ method: "GET" })
         and (${data.before ?? null}::bigint is null or l.id < ${data.before ?? null})
       order by l.id desc limit 50`;
     return {
-      rows: rows.map((r) => ({ ...r, id: Number(r.id), before: r.before == null ? null : JSON.stringify(r.before, null, 1), after: r.after == null ? null : JSON.stringify(r.after, null, 1) })),
+      rows: rows.map((r) => ({
+        ...r,
+        id: Number(r.id),
+        before: r.before == null ? null : JSON.stringify(r.before, null, 1),
+        after: r.after == null ? null : JSON.stringify(r.after, null, 1),
+      })),
       retentionDays: AUDIT_RETENTION_DAYS,
     };
   });

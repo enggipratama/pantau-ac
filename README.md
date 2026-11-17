@@ -42,7 +42,6 @@ deploy.
 | `DATABASE_URL` | Postgres (Neon). Tanpa ini dipakai PGLite lokal |
 | `BETTER_AUTH_SECRET` | rahasia sesi (diisi platform saat deploy) |
 | `BETTER_AUTH_URL` | URL publik aplikasi (diisi platform saat deploy) |
-| `GROK_AUTH_*` | hanya di platform Grok App Builder. Di Vercel biasa tidak perlu: login email + kata sandi saja, rute OAuth broker dimatikan |
 | `PGLITE_DATA_DIR` | opsional, lokasi database PGLite lokal (tes/smoke) |
 | `SUPER_ADMIN_EMAILS` | opsional, daftar email (dipisah koma) yang boleh mendaftar sendiri sebagai akun pertama/super admin di DB kosong. Kosong/tidak di-set = pendaftaran mandiri tertutup total |
 | `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | hanya untuk `npm run test:e2e` lokal (server dijalankan dengan `SUPER_ADMIN_EMAILS` berisi email ini) |

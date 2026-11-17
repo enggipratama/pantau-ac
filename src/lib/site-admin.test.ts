@@ -135,10 +135,10 @@ describe("purgeSite on PGLite", () => {
     await assert.rejects(pg.query(`update sites set kode = 'maco' where id = ${B}`), /duplicate key|unique/i);
   });
 
-  it("changing a user's email: unique (case-insensitive), sessions + Google/X links dropped, password kept", async () => {
+  it("changing a user's email: unique (case-insensitive), sessions + non-password links dropped, password kept", async () => {
     await pg.query(`insert into "user" (id, name, email, "emailVerified") values ('u-e', 'Eka', 'eka@example.test', true), ('u-f', 'Fani', 'fani@example.test', true)`);
     await pg.query(`insert into account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt") values
-      ('a1', 'u-e', 'credential', 'u-e', 'hash', now(), now()), ('a2', 'google-sub-1', 'google', 'u-e', null, now(), now())`);
+      ('a1', 'u-e', 'credential', 'u-e', 'hash', now(), now()), ('a2', 'gate-sub-1', 'grok-gate', 'u-e', null, now(), now())`);
     await pg.query(`insert into session (id, "expiresAt", token, "createdAt", "updatedAt", "userId") values ('s1', now() + interval '1 day', 'tok1', now(), now(), 'u-e')`);
     await pg.query(`insert into verification (id, identifier, value, "expiresAt") values ('v1', 'reset-password:x', 'u-e', now() + interval '1 hour')`);
     const dup = await tx((s) => changeUserEmail(s, "u-e", "FANI@example.test"));
@@ -148,7 +148,7 @@ describe("purgeSite on PGLite", () => {
     assert.equal(same.ok, false);
     const r = await tx((s) => changeUserEmail(s, "u-e", "Eka.Baru@Example.test"));
     assert.equal(r.ok, true);
-    assert.deepEqual(r.ok && r.oauthUnlinked, ["google"]);
+    assert.deepEqual(r.ok && r.otherAccountsUnlinked, ["grok-gate"]);
     const u = (await pg.query<{ email: string; emailVerified: boolean }>(`select email, "emailVerified" from "user" where id = 'u-e'`)).rows[0];
     assert.deepEqual([u.email, u.emailVerified], ["eka.baru@example.test", false]);
     assert.deepEqual((await pg.query<{ providerId: string }>(`select "providerId" from account where "userId" = 'u-e'`)).rows.map((x) => x.providerId), ["credential"]);

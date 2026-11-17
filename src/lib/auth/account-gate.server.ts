@@ -4,9 +4,9 @@
  * - New users: only (a) inside `allowUserCreate()` — a super admin creating a
  *   user from Pengaturan — or (b) the very first account of a fresh install,
  *   only for an email in SUPER_ADMIN_EMAILS (none when unset),
- *   which becomes super admin. A Google/X sign-in whose email is not already a
- *   user therefore fails here ("unregistered emails rejected"); a matching
- *   email links to the existing user through Better Auth account linking.
+ *   which becomes super admin. A platform-gate identity whose email is not
+ *   already a user therefore fails here ("unregistered emails rejected"); a
+ *   matching email links to the existing user through Better Auth account linking.
  * - Sessions: refused for deactivated users.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
