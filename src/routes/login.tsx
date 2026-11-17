@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LogoMark } from "@/components/logo-menu";
-import { Field, fieldClass } from "@/components/ui";
+import { Field } from "@/components/ui";
+import { Input } from "@/components/ui/input";
 import { btnGhost, btnSecondary } from "@/lib/button-style";
 import { Button } from "@/components/button";
 import { Alert } from "@/components/alert";
@@ -156,12 +157,11 @@ function Login() {
               ) : null}
               {mode === "daftar" ? (
                 <Field label="Nama">
-                  <input className={fieldClass} value={nama} autoComplete="name" onChange={(event) => setNama(event.target.value)} />
+                  <Input value={nama} autoComplete="name" onChange={(event) => setNama(event.target.value)} />
                 </Field>
               ) : null}
               <Field label="Email">
-                <input
-                  className={fieldClass}
+                <Input
                   type="email"
                   required
                   autoComplete="email"
@@ -170,8 +170,7 @@ function Login() {
                 />
               </Field>
               <Field label="Kata sandi">
-                <input
-                  className={fieldClass}
+                <Input
                   type="password"
                   required
                   minLength={8}

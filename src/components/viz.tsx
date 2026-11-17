@@ -3,6 +3,7 @@ import type { StatusCounts } from "@/lib/insights";
 import type { StatusName } from "@/lib/engine";
 import { StatusIcon } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
   { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat jadwal" },
@@ -28,6 +29,7 @@ export function StatusSwatch({ status, className = "h-3 w-3" }: { status: Status
   return <span className={`inline-block shrink-0 rounded-sm ${className} ${STATUS_FILL_CLASS[status]}`} aria-hidden="true" />;
 }
 
+/** Chart/list card: shadcn Card with title, optional note and action. */
 export function Panel({
   title,
   note,
@@ -40,16 +42,16 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-card p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <Card>
+      <CardHeader>
         <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {note ? <p className="mt-1 text-xs text-pretty text-muted">{note}</p> : null}
+          <CardTitle>{title}</CardTitle>
+          {note ? <CardDescription>{note}</CardDescription> : null}
         </div>
-        {action}
-      </div>
-      {children}
-    </section>
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 

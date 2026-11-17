@@ -95,9 +95,9 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await admin.goto(BASE + "/input");
     await admin.waitForLoadState("networkidle");
     await admin.getByRole("radio", { name: "Catat angka HM" }).click();
-    await admin.getByRole("button", { name: "Pilih unit" }).click();
+    await admin.getByRole("combobox", { name: /CN unit/ }).click();
     await admin.getByPlaceholder("Pilih unit").fill("CP010-0004");
-    await admin.getByRole("button", { name: /^CP010-0004/ }).first().click();
+    await admin.getByRole("option", { name: /^CP010-0004/ }).first().click();
     // HM is prefilled from the unit's last reading (editable).
     const hmBox = admin.getByLabel("Angka HM unit");
     await admin.locator("#hm-note").getByText(/HM terakhir|belum punya angka HM/).waitFor();
@@ -105,9 +105,9 @@ test("roles: guest reads, only admin writes", { skip: !EMAIL || !PASSWORD ? "set
     await hmBox.fill("17000");
     await admin.getByRole("button", { name: "Simpan", exact: true }).click();
     await admin.getByText(/Tersimpan\.|sudah dicatat/).first().waitFor({ timeout: 15000 });
-    // Success toast sits above the bottom bar area and is announced politely.
+    // Success toast (Sonner) inside the polite live region.
     if (/Tersimpan\./.test(await admin.getByText(/Tersimpan\.|sudah dicatat/).first().innerText())) {
-      assert.ok(await admin.getByRole("status").filter({ hasText: "Tersimpan." }).count() >= 1, "success toast");
+      assert.ok(await admin.locator("section[aria-live] [data-sonner-toast]").filter({ hasText: "Tersimpan." }).count() >= 1, "success toast");
     }
     const save = posts.find((r) => fnName(r.url()).startsWith("saveInput"));
     assert.ok(save, "admin saveInput request seen");

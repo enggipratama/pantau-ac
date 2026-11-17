@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { Field, fieldClass, Modal, Picker } from "@/components/ui";
+import { Field, Modal, Picker } from "@/components/ui";
+import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/date-picker";
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -161,13 +163,11 @@ function InputForm() {
             }}
           />
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <Field label="Tanggal">
-              <input className={fieldClass} type="date" value={tanggal} max={data.today} onChange={(event) => setTanggal(event.target.value)} />
-            </Field>
+            <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
             <div className="min-w-0">
               <Field label="Angka HM unit">
-                <input
-                  className={`${hmProblem ? fieldClass.replace("border-field", "border-danger") : fieldClass} font-mono tabular-nums`}
+                <Input
+                  className={hmProblem ? "border-danger" : undefined}
                   inputMode="numeric"
                   placeholder={cn ? "Belum ada HM, isi bila ada" : "Angka di hour meter"}
                   aria-invalid={hmProblem ? true : undefined}
@@ -199,7 +199,7 @@ function InputForm() {
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-3">
               {lines.map((line, index) => (
-                <div key={index} className="grid min-w-0 gap-3 rounded-md border border-line p-3 sm:grid-cols-2">
+                <div key={index} className="grid min-w-0 gap-3 rounded-lg border border-line p-3 sm:grid-cols-2">
                   <Picker
                     label={`Komponen ${index + 1}`}
                     value={line.komponen}
@@ -244,7 +244,7 @@ function InputForm() {
           <span className="text-xs text-muted">{needle ? `${recent.length} cocok` : `${recent.length} terbaru dari ${data.events.length}`}</span>
         </div>
         <div className="border-b border-line px-4 py-3">
-          <input className={fieldClass} type="search" aria-label="Cari catatan" placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
+          <Input type="search" aria-label="Cari catatan" placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
         </div>
         <ul className="max-h-[28rem] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-14rem)]">
           {recent.map((event) => (
@@ -364,11 +364,9 @@ function EditEvent({
             {failure.text}
           </Alert>
         ) : null}
-        <Field label="Tanggal">
-          <input className={fieldClass} type="date" max={today} value={tanggal} onChange={(item) => setTanggal(item.target.value)} />
-        </Field>
+        <DatePicker label="Tanggal" value={tanggal} max={today} onChange={setTanggal} />
         <Field label="Angka HM unit">
-          <input className={`${fieldClass} font-mono`} inputMode="numeric" placeholder="Isi angka HM" value={hm} onChange={(item) => setHm(item.target.value.replace(/[^\d]/g, ""))} />
+          <Input inputMode="numeric" placeholder="Isi angka HM" value={hm} onChange={(item) => setHm(item.target.value.replace(/[^\d]/g, ""))} />
         </Field>
         {event.jenis === "GANTI KOMPONEN" && (
           <>

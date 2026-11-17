@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { fieldClass } from "@/components/ui";
+import { Input } from "@/components/ui/input";
+import { SelectField } from "@/components/select-field";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
 import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
@@ -97,29 +98,31 @@ function HmPage() {
 
       <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            className={`${fieldClass} min-w-0 flex-1 basis-56`}
+          <Input
+            className="min-w-0 flex-1 basis-56"
             type="search"
             aria-label="Cari CN, kategori, atau section"
             value={query}
             placeholder="Cari CN, kategori, atau section"
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select
-            className={`${fieldClass} w-auto md:hidden`}
-            aria-label="Urutkan"
+<SelectField
+            label="Urutkan"
+            hideLabel
+            className="w-44 md:hidden"
             value={`${sort.key}:${sort.desc ? "desc" : "asc"}`}
-            onChange={(event) => {
-              const [key, dir] = event.target.value.split(":");
+            onChange={(next) => {
+              const [key, dir] = next.split(":");
               setSort({ key: key as SortKey, desc: dir === "desc" });
             }}
-          >
-            <option value="cn:asc">Urut CN</option>
-            <option value="hmTerakhir:desc">HM terbesar</option>
-            <option value="tglTerakhir:desc">Catatan terbaru</option>
-            <option value="tglTerakhir:asc">Catatan terlama</option>
-            <option value="readings:desc">Update terbanyak</option>
-          </select>
+            options={[
+              { value: "cn:asc", label: "Urut CN" },
+              { value: "hmTerakhir:desc", label: "HM terbesar" },
+              { value: "tglTerakhir:desc", label: "Catatan terbaru" },
+              { value: "tglTerakhir:asc", label: "Catatan terlama" },
+              { value: "readings:desc", label: "Update terbanyak" },
+            ]}
+          />
           <span className="text-xs text-muted" aria-live="polite">
             {shown.length.toLocaleString("id-ID")} unit
           </span>

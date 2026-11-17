@@ -1,30 +1,22 @@
-import * as Popover from "@radix-ui/react-popover";
-import type { ReactNode } from "react";
+import * as React from "react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "@/lib/cn";
 
-export function PopoverRoot({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
-  return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
-      {children}
-    </Popover.Root>
-  );
-}
+export const Popover = PopoverPrimitive.Root;
+export const PopoverTrigger = PopoverPrimitive.Trigger;
+export const PopoverAnchor = PopoverPrimitive.Anchor;
 
-export const PopoverTrigger = Popover.Trigger;
-
-export function PopoverPanel({ children, className }: { children: ReactNode; className?: string }) {
+export function PopoverContent({ className, align = "start", sideOffset = 4, ...props }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
-    <Popover.Portal>
-      <Popover.Content
-        sideOffset={4}
-        align="start"
-        className={cn(
-          "z-50 w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-xl border border-line bg-card",
-          className,
-        )}
-      >
-        {children}
-      </Popover.Content>
-    </Popover.Portal>
+    <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Content
+        data-slot="popover-content"
+        align={align}
+        sideOffset={sideOffset}
+        collisionPadding={8}
+        className={cn("z-[80] overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)}
+        {...props}
+      />
+    </PopoverPrimitive.Portal>
   );
 }

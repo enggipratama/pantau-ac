@@ -1,9 +1,9 @@
 import { useState } from "react";
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 
-/** Delete confirmation: bottom sheet on phones, centered on wider screens. Focus starts on Batal. */
+/** Delete confirmation: always a centred AlertDialog with a darker overlay (never a second sheet). Focus starts on Batal. */
 export function ConfirmDialog({
   open,
   title,
@@ -22,23 +22,20 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <AlertDialog.Root open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-[70] bg-ink/50" />
-        <AlertDialog.Content className="fixed inset-x-0 bottom-0 z-[70] max-h-[90dvh] overflow-y-auto rounded-t-2xl border border-line bg-card px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:pb-5">
-          <AlertDialog.Title className="text-base font-semibold text-pretty">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-1 text-sm text-pretty text-muted">{description}</AlertDialog.Description>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <AlertDialog.Cancel className={buttonClass("secondary")} disabled={busy}>
-              Batal
-            </AlertDialog.Cancel>
-            <Button variant="danger" loading={busy} loadingText="Menghapus…" onClick={onConfirm}>
-              {confirmLabel}
-            </Button>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+    <AlertDialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+      <AlertDialogContent>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogDescription>{description}</AlertDialogDescription>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+            Batal
+          </AlertDialogCancel>
+          <Button variant="danger" loading={busy} loadingText="Menghapus…" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

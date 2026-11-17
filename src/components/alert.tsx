@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Alert as UiAlert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/cn";
 import { CircleAlert, CircleCheck, CircleX, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 
 export type AlertTone = "info" | "success" | "warning" | "caution" | "danger";
@@ -36,16 +38,16 @@ export function Alert({
   const Icon = t.icon;
   const role = live === "off" ? undefined : (live ?? (tone === "danger" ? "alert" : tone === "success" ? "status" : undefined));
   return (
-    <div id={id} role={role} className={`flex min-w-0 gap-2.5 rounded-md border-l-4 ${t.box} ${compact ? "px-2.5 py-2" : "px-3 py-2.5"} text-ink ${className}`}>
+    <UiAlert id={id} role={role} className={cn(t.box, compact && "px-2.5 py-2", className)}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${t.title}`} aria-hidden="true" strokeWidth={2.25} />
       <div className="min-w-0 flex-1 text-sm text-pretty">
-        <p className={`font-semibold ${t.title}`}>
+        <AlertTitle className={t.title}>
           <span className="sr-only">{t.label}: </span>
           {title}
-        </p>
-        {children ? <div className="mt-0.5">{children}</div> : null}
+        </AlertTitle>
+        {children ? <AlertDescription>{children}</AlertDescription> : null}
         {action ? <div className="mt-1.5">{action}</div> : null}
       </div>
-    </div>
+    </UiAlert>
   );
 }

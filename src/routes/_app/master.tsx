@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { Field, fieldClass, Modal } from "@/components/ui";
+import { Field, Modal } from "@/components/ui";
+import { Input } from "@/components/ui/input";
+import { SelectField } from "@/components/select-field";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { DeleteButton } from "@/components/confirm-dialog";
@@ -89,7 +91,7 @@ function MasterPage() {
         <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
       </div>
       <div className="sticky top-14 z-30 -mx-3 space-y-2 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
-      <div className="grid grid-cols-4 gap-1 sm:flex sm:gap-2">
+      <div className="grid grid-cols-4 gap-1 rounded-lg border border-field bg-soft p-1 sm:inline-flex">
         {(
           [
             ["unit", "Unit"],
@@ -102,7 +104,7 @@ function MasterPage() {
             key={id}
             type="button"
             aria-pressed={tab === id}
-            className={`min-h-11 shrink-0 rounded-md px-2 text-sm sm:px-3 ${tab === id ? "bg-steel text-steel-ink" : "border border-field bg-card"}`}
+            className={`min-h-11 shrink-0 rounded-md px-2 text-sm font-medium sm:px-3 ${tab === id ? "bg-steel text-white shadow-sm" : "text-ink hover:bg-card"}`}
             onClick={() => setTab(id)}
           >
             {label}
@@ -110,11 +112,11 @@ function MasterPage() {
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <input
-          className={`${fieldClass} min-w-0 flex-1 basis-48 sm:max-w-xs`}
+        <Input
+          className="min-w-0 flex-1 basis-full sm:basis-48 sm:max-w-xs"
           type="search"
           aria-label={`Cari ${tab === "problem" ? "kerusakan" : tab}`}
-          placeholder={tab === "unit" ? "Cari CN, model, kategori, section" : "Cari nama"}
+          placeholder={tab === "unit" ? "Cari CN atau model" : "Cari nama"}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -413,14 +415,13 @@ function UnitModal({
         }}
       >
         <Field label="CN unit">
-          <input className={`${fieldClass} font-mono`} value={cn} onChange={(event) => setCn(event.target.value)} />
+          <Input value={cn} onChange={(event) => setCn(event.target.value)} />
         </Field>
         <Field label="Model">
-          <input className={fieldClass} value={model} onChange={(event) => setModel(event.target.value)} />
+          <Input value={model} onChange={(event) => setModel(event.target.value)} />
         </Field>
         <Field label="Tipe alat">
-          <input
-            className={fieldClass}
+          <Input
             value={eqType}
             onChange={(event) => {
               const next = event.target.value;
@@ -429,44 +430,42 @@ function UnitModal({
             }}
           />
         </Field>
-        <Field label="Kategori">
-          <select
-            className={fieldClass}
-            value={kategori}
-            onChange={(event) => {
-              setKategori(event.target.value);
-              setKategoriManual(true);
-            }}
-          >
-            <option value="">Belum diisi</option>
-            {kategori && !categories.some((item) => item.nama === kategori) ? <option value={kategori}>{kategori} · belum ada di daftar</option> : null}
-            {categories.map((item) => (
-              <option key={item.id} value={item.nama}>
-                {item.nama} · {item.avgHmHari} HM/hari
-              </option>
-            ))}
-          </select>
-        </Field>
+        <SelectField
+          label="Kategori"
+          value={kategori}
+          onChange={(next) => {
+            setKategori(next);
+            setKategoriManual(true);
+          }}
+          options={[
+            { value: "", label: "Belum diisi" },
+            ...(kategori && !categories.some((item) => item.nama === kategori) ? [{ value: kategori, label: `${kategori} · belum ada di daftar` }] : []),
+            ...categories.map((item) => ({ value: item.nama, label: `${item.nama} · ${item.avgHmHari} HM/hari` })),
+          ]}
+        />
         <KategoriHint eqType={eqType} kategori={kategori} manual={kategoriManual} categories={categories} onUse={(nama) => {
           setKategori(nama);
           setKategoriManual(false);
         }} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Lokasi">
-            <input className={fieldClass} value={site} onChange={(event) => setSite(event.target.value)} />
+            <Input value={site} onChange={(event) => setSite(event.target.value)} />
           </Field>
           <Field label="Section">
-            <input className={fieldClass} value={section} onChange={(event) => setSection(event.target.value)} />
+            <Input value={section} onChange={(event) => setSection(event.target.value)} />
           </Field>
         </div>
-        <Field label="Status">
-          <select className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option>Aktif</option>
-            <option>Nonaktif</option>
-          </select>
-        </Field>
+        <SelectField
+          label="Status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "Aktif", label: "Aktif" },
+            { value: "Nonaktif", label: "Nonaktif" },
+          ]}
+        />
         <Field label="HM per hari khusus unit ini">
-          <input className={fieldClass} inputMode="decimal" placeholder="Kosongkan kalau ikut rata-rata kategori" value={avg} onChange={(event) => setAvg(event.target.value)} />
+          <Input inputMode="decimal" placeholder="Kosongkan kalau ikut rata-rata kategori" value={avg} onChange={(event) => setAvg(event.target.value)} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -517,20 +516,23 @@ function ComponentModal({
         }}
       >
         <Field label="Nama">
-          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
         </Field>
         <Field label="Target HM">
-          <input className={`${fieldClass} font-mono`} inputMode="numeric" value={spo} onChange={(event) => setSpo(event.target.value.replace(/[^\d]/g, ""))} />
+          <Input inputMode="numeric" value={spo} onChange={(event) => setSpo(event.target.value.replace(/[^\d]/g, ""))} />
         </Field>
         <Field label="Merek">
-          <input className={fieldClass} value={brand} onChange={(event) => setBrand(event.target.value)} />
+          <Input value={brand} onChange={(event) => setBrand(event.target.value)} />
         </Field>
-        <Field label="Status">
-          <select className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option>Aktif</option>
-            <option>Nonaktif</option>
-          </select>
-        </Field>
+        <SelectField
+          label="Status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "Aktif", label: "Aktif" },
+            { value: "Nonaktif", label: "Nonaktif" },
+          ]}
+        />
         <p className="text-xs text-pretty text-muted">Target HM adalah angka jam yang diharapkan sampai komponen ini diganti. Mengubah nama ikut mengubah catatan lama.</p>
         <div className="flex gap-2">
           <Button type="submit" variant="primary" fullOnMobile loading={busy}>
@@ -575,7 +577,7 @@ function NameModal({
         }}
       >
         <Field label="Nama">
-          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
         </Field>
         <div className="flex gap-2">
           <Button type="submit" variant="primary" fullOnMobile loading={busy}>
@@ -619,10 +621,10 @@ function CategoryModal({
         }}
       >
         <Field label="Nama kategori">
-          <input className={fieldClass} value={nama} onChange={(event) => setNama(event.target.value)} />
+          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
         </Field>
         <Field label="Rata-rata HM/hari">
-          <input className={`${fieldClass} font-mono`} inputMode="decimal" value={avg} onChange={(event) => setAvg(event.target.value)} />
+          <Input inputMode="decimal" value={avg} onChange={(event) => setAvg(event.target.value)} />
         </Field>
         <p className="text-xs text-pretty text-muted">Dipakai untuk menghitung jadwal ganti bila unit tidak punya angka HM per hari sendiri.</p>
         <div className="flex gap-2">

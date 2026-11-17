@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { fieldClass, Picker, StatusBadge } from "@/components/ui";
+import { Picker, StatusBadge } from "@/components/ui";
+import { Input } from "@/components/ui/input";
 import { btnSecondary } from "@/lib/button-style";
 import { PartCard } from "@/components/part-card";
 import { CardGrid } from "@/components/viz";
@@ -146,8 +147,8 @@ function MonitoringPage() {
 
       <div className="sticky top-14 z-30 -mx-3 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            className={`${fieldClass} min-w-0 flex-1 basis-56`}
+          <Input
+            className="min-w-0 flex-1 basis-56"
             type="search"
             aria-label="Cari nomor unit, komponen, atau section"
             placeholder="Cari nomor unit, komponen, atau section"

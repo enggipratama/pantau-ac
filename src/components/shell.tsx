@@ -6,7 +6,7 @@ import { LogoMark, LogoMenu } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { Alert } from "@/components/alert";
-import { Toaster } from "@/components/toaster";
+import { Toaster } from "@/components/ui/sonner";
 
 type NavLink = { to: "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/panduan"; label: string; icon: LucideIcon; admin?: true };
 

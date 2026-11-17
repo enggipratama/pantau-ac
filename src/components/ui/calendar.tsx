@@ -1,0 +1,45 @@
+import * as React from "react";
+import { DayPicker } from "react-day-picker";
+import { id } from "react-day-picker/locale";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonClass } from "@/lib/button-style";
+import { cn } from "@/lib/cn";
+
+/** shadcn/ui Calendar (react-day-picker v9), Indonesian locale, Monday first, 44px day targets. */
+export function Calendar({ className, classNames, ...props }: React.ComponentProps<typeof DayPicker>) {
+  return (
+    <DayPicker
+      locale={id}
+      weekStartsOn={1}
+      className={cn("p-3", className)}
+      classNames={{
+        root: "relative",
+        months: "flex flex-col",
+        month: "space-y-2",
+        month_caption: "flex h-11 items-center justify-center px-12",
+        caption_label: "text-sm font-semibold capitalize",
+        nav: "absolute inset-x-3 top-3 flex items-center justify-between",
+        button_previous: buttonClass("ghost", { className: "min-w-11 px-0" }),
+        button_next: buttonClass("ghost", { className: "min-w-11 px-0" }),
+        month_grid: "w-full border-collapse",
+        weekdays: "flex",
+        weekday: "w-11 text-center text-xs font-medium text-muted capitalize",
+        week: "flex",
+        day: "h-11 w-11 p-0 text-center",
+        day_button:
+          "inline-flex h-11 w-11 items-center justify-center rounded-lg text-sm tabular-nums hover:bg-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel disabled:pointer-events-none",
+        selected: "[&>button]:bg-steel [&>button]:font-semibold [&>button]:text-white [&>button]:hover:bg-steel",
+        today: "[&>button]:ring-1 [&>button]:ring-steel [&>button]:ring-inset",
+        outside: "text-muted/60",
+        disabled: "text-muted/40",
+        hidden: "invisible",
+        ...classNames,
+      }}
+      components={{
+        Chevron: ({ orientation }) =>
+          orientation === "left" ? <ChevronLeft className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />,
+      }}
+      {...props}
+    />
+  );
+}

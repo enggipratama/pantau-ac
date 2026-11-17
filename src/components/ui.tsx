@@ -1,18 +1,20 @@
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_ICON } from "@/lib/status-style";
-import { DialogPanel, DialogRoot } from "@/components/ui/dialog";
-import { PopoverPanel, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
+import { buttonClass, type BadgeTone } from "@/lib/button-style";
+import { useMediaQuery } from "@/lib/use-media";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Combobox, type ComboOption } from "@/components/combobox";
 
-export const fieldClass =
-  "min-h-11 w-full rounded-md border border-field bg-card px-3 text-sm text-ink focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
 
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
-const STATUS_CLASS: Record<StatusName, string> = {
-  AMAN: "bg-ok-bg text-ok",
-  "PREPARE PART": "bg-s-prepare-bg text-s-prepare-ink",
-  "URGENT PREPARE": "bg-s-urgent text-white",
-  OVERDUE: "bg-s-overdue text-white",
+const STATUS_TONE: Record<StatusName, BadgeTone> = {
+  AMAN: "ok",
+  "PREPARE PART": "prepare",
+  "URGENT PREPARE": "urgent",
+  OVERDUE: "overdue",
 };
 
 
@@ -24,12 +26,12 @@ export const STATUS_LABEL: Record<StatusName, string> = {
 };
 
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <span className="inline-flex shrink-0 items-center rounded-md bg-soft px-2 py-1 text-xs font-medium text-muted">Belum dihitung</span>;
+  if (!status) return <Badge tone="neutral">Belum dihitung</Badge>;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${STATUS_CLASS[status]}`}>
+    <Badge tone={STATUS_TONE[status]}>
       <StatusIcon status={status} />
       {STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }
 
@@ -62,80 +64,43 @@ export function Modal({
   size?: "md" | "lg";
   children: ReactNode;
 }) {
+  const wide = useMediaQuery("(min-width: 640px)");
+  const onOpenChange = (next: boolean) => {
+    if (!next) onClose();
+  };
+  const describedBy = description ? {} : { "aria-describedby": undefined };
+  if (wide) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className={size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"} {...describedBy}>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description ? <DialogDescription>{description}</DialogDescription> : null}
+          </DialogHeader>
+          <DialogBody>{children}</DialogBody>
+        </DialogContent>
+      </Dialog>
+    );
+  }
   return (
-    <DialogRoot open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogPanel title={title} description={description} size={size}>{children}</DialogPanel>
-    </DialogRoot>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" {...describedBy}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <div className="min-w-0">
+            <SheetTitle className="text-base font-semibold text-pretty">{title}</SheetTitle>
+            {description ? <SheetDescription className="text-xs text-muted">{description}</SheetDescription> : null}
+          </div>
+          <SheetClose className={buttonClass("ghost", { className: "-mr-3" })}>Tutup</SheetClose>
+        </div>
+        <div className="overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
-export type PickOption = { value: string; label: string; hint?: string };
+export type PickOption = ComboOption;
 
-export function Picker({
-  label,
-  value,
-  options,
-  onChange,
-  placeholder = "Cari",
-}: {
-  label: string;
-  value: string;
-  options: PickOption[];
-  onChange: (value: string) => void;
-  placeholder?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const listId = useId();
-  const selected = options.find((option) => option.value === value);
-  const shown = options
-    .filter((option) => `${option.label} ${option.hint ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()))
-    .slice(0, 40);
-
-  return (
-    <PopoverRoot
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setQuery("");
-      }}
-    >
-      <div className="min-w-0">
-        <span className="mb-1.5 block text-sm text-muted">{label}</span>
-        <PopoverTrigger className={`${fieldClass} flex items-center justify-between text-left`} aria-controls={listId}>
-          <span className={`min-w-0 truncate ${selected ? "font-mono" : "text-muted"}`}>{selected ? selected.label : placeholder}</span>
-        </PopoverTrigger>
-      </div>
-      <PopoverPanel>
-        <div className="border-b border-line p-2">
-          <input
-            autoFocus
-            className={fieldClass}
-            value={query}
-            placeholder={placeholder}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <ul id={listId} className="max-h-64 overflow-y-auto p-1">
-          {shown.length === 0 && <li className="px-3 py-3 text-sm text-muted">Tidak ada yang cocok.</li>}
-          {shown.map((option) => (
-            <li key={option.value}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-baseline justify-between gap-3 rounded-md px-2 text-left hover:bg-soft"
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                  setQuery("");
-                }}
-              >
-                <span className="font-mono text-sm">{option.label}</span>
-                {option.hint && <span className="truncate text-xs text-muted">{option.hint}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </PopoverPanel>
-    </PopoverRoot>
-  );
+/** Searchable picker: shadcn Combobox (Popover + cmdk). */
+export function Picker(props: { label: string; value: string; options: PickOption[]; onChange: (value: string) => void; placeholder?: string }) {
+  return <Combobox {...props} />;
 }
