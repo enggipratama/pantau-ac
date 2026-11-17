@@ -4,6 +4,8 @@ import { Copy, Plus } from "lucide-react";
 import { Alert } from "@/components/alert";
 import { Button, SegmentedControl } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { buttonClass } from "@/lib/button-style";
 import { DatePicker } from "@/components/date-picker";
 import { ForbiddenPage } from "@/components/error-pages";
 import { LogoMark } from "@/components/logo-menu";
@@ -18,6 +20,7 @@ import { accentIssue, contrastRatio } from "@/lib/site-rules";
 import { showToast } from "@/lib/toast";
 import {
   createUser,
+  deleteSite,
   getSettings,
   listAudit,
   previewResetEmail,
@@ -654,6 +657,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   async function save() {
     setBusy(true);
@@ -707,6 +711,17 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
           {site ? "Simpan" : "Buat site"}
         </Button>
       </form>
+      {site ? (
+        <div className="mt-6 border-t border-line pt-4">
+          <p className="mb-2 text-sm text-muted">
+            {data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus. Buat site lain dulu." : "Hapus site beserta semua unit, riwayat, HM, dan master-nya. Tidak bisa dibatalkan."}
+          </p>
+          <Button variant="danger" fullOnMobile disabled={data.sites.length <= 1} onClick={() => setDeleting(true)}>
+            Hapus site
+          </Button>
+        </div>
+      ) : null}
+      {site ? <DeleteSiteDialog site={site} open={deleting} onOpenChange={setDeleting} onDeleted={onClose} /> : null}
       <ConfirmDialog
         open={confirm}
         title="Nonaktifkan site?"
@@ -718,6 +733,70 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
         onConfirm={() => void save()}
       />
     </Modal>
+  );
+}
+
+/** Hapus site: shows what goes, and stays disabled until the exact site code is typed. */
+function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data["sites"][number]; open: boolean; onOpenChange: (open: boolean) => void; onDeleted: () => void }) {
+  const router = useRouter();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const match = typed === site.kode;
+
+  useEffect(() => {
+    if (!open) {
+      setTyped("");
+      setMessage(null);
+    }
+  }, [open]);
+
+  async function run() {
+    if (!match) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await deleteSite({ data: { id: site.id, konfirmasiKode: typed } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    onOpenChange(false);
+    await router.invalidate();
+    showToast(`${result.nama} dihapus beserta datanya (${result.counts.units.toLocaleString("id-ID")} unit, ${result.counts.events.toLocaleString("id-ID")} riwayat).`);
+    onDeleted();
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Hapus site {site.nama}?</AlertDialogTitle>
+        <AlertDialogDescription>
+          Semua data site ini ikut terhapus permanen: <strong className="tabular-nums">{site.units.toLocaleString("id-ID")} unit</strong> dan{" "}
+          <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> (ganti komponen &amp; HM), beserta master komponen, kerusakan, kategori, dan akses {site.users} user. Log aktivitas tetap disimpan.
+        </AlertDialogDescription>
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run();
+          }}
+        >
+          <Field label={`Ketik kode site (${site.kode}) untuk konfirmasi`}>
+            <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
+          </Field>
+          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+              Batal
+            </AlertDialogCancel>
+            <Button type="submit" variant="danger" loading={busy} loadingText="Menghapus…" disabled={!match}>
+              Hapus site
+            </Button>
+          </div>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

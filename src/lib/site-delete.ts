@@ -1,0 +1,41 @@
+/**
+ * Purge one site's data (Hapus site). Runs INSIDE the caller's transaction.
+ * FK-safe order: events (→ units, components, problems) first, then the
+ * masters, then access rows, then the site. audit_log is kept (its site_id
+ * becomes NULL through `on delete set null`).
+ */
+import type { Sql } from "@/lib/db";
+
+/** Per-site data tables, child before parent. */
+export const SITE_DATA_TABLES = ["events", "units", "components", "problems", "categories"] as const;
+/** Tables with site_id that are handled separately (access) or kept on purpose (history). */
+const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log"]);
+
+export type SiteDeleteCounts = Record<(typeof SITE_DATA_TABLES)[number] | "user_sites", number>;
+
+/** Any table with a site_id column this code does not know about → refuse (fail closed). */
+export async function unknownSiteTables(tx: Sql): Promise<string[]> {
+  const rows = await tx<{ table_name: string }>`
+    select table_name from information_schema.columns
+    where column_name = 'site_id' and table_schema = current_schema()`;
+  const known = new Set<string>([...SITE_DATA_TABLES, ...HANDLED_ELSEWHERE]);
+  return rows.map((r) => r.table_name).filter((t) => !known.has(t));
+}
+
+export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCounts> {
+  const events = await tx<{ id: number }>`delete from events where site_id = ${siteId} returning id`;
+  const units = await tx<{ cn_unit: string }>`delete from units where site_id = ${siteId} returning cn_unit`;
+  const components = await tx<{ id: number }>`delete from components where site_id = ${siteId} returning id`;
+  const problems = await tx<{ id: number }>`delete from problems where site_id = ${siteId} returning id`;
+  const categories = await tx<{ id: number }>`delete from categories where site_id = ${siteId} returning id`;
+  const access = await tx<{ user_id: string }>`delete from user_sites where site_id = ${siteId} returning user_id`;
+  await tx`delete from sites where id = ${siteId}`;
+  return {
+    events: events.length,
+    units: units.length,
+    components: components.length,
+    problems: problems.length,
+    categories: categories.length,
+    user_sites: access.length,
+  };
+}

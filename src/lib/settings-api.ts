@@ -11,6 +11,7 @@ import {
   AUDIT_RETENTION_DAYS,
   IMAGE_MIME,
   accentIssue,
+  deleteSiteIssue,
   leavesNoSuperAdmin,
   sniffImage,
   tempPassword,
@@ -63,9 +64,10 @@ export const getSettings = createServerFn({ method: "GET" })
       from "user" u order by lower(u.name), u.email`;
     const grants = await sql<{ user_id: string; kode: string; role: SiteRole }>`
       select g.user_id, s.kode, g.role from user_sites g join sites s on s.id = g.site_id`;
-    const counts = await sql<{ site_id: number; units: number; users: number }>`
+    const counts = await sql<{ site_id: number; units: number; events: number; users: number }>`
       select s.id as site_id,
         (select count(*)::int from units u where u.site_id = s.id) as units,
+        (select count(*)::int from events e where e.site_id = s.id) as events,
         (select count(*)::int from user_sites g where g.site_id = s.id) as users
       from sites s`;
     const byUser = new Map<string, Array<{ site: string; role: SiteRole }>>();
@@ -73,7 +75,10 @@ export const getSettings = createServerFn({ method: "GET" })
     return {
       me: me.id,
       branding: await readBranding(),
-      sites: sites.map((s) => ({ ...s, units: counts.find((c) => Number(c.site_id) === s.id)?.units ?? 0, users: counts.find((c) => Number(c.site_id) === s.id)?.users ?? 0 })),
+      sites: sites.map((s) => {
+        const c = counts.find((x) => Number(x.site_id) === s.id);
+        return { ...s, units: Number(c?.units ?? 0), events: Number(c?.events ?? 0), users: Number(c?.users ?? 0) };
+      }),
       users: users.map(
         (u): SettingsUser => ({
           id: u.id,
@@ -204,6 +209,48 @@ export const saveSite = createServerFn({ method: "POST" })
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
       if ((err as { code?: string }).code === "23505") return fail("Kode site sudah dipakai.");
+      throw err;
+    }
+  });
+
+/**
+ * Hapus site INCLUDING all its data (super admin only). The caller must type the
+ * site's kode; the server re-checks it. The last remaining site cannot go.
+ * One transaction; audit_log history is kept and gets one 'hapus' entry with counts.
+ */
+export const deleteSite = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ id: z.number().int().positive(), konfirmasiKode: z.string().max(40) }))
+  .handler(async ({ data, context }) => {
+    const me = await superAdmin(context.userId);
+    const { purgeSite, unknownSiteTables } = await import("@/lib/site-delete");
+    try {
+      const result = await withTransaction(async (tx) => {
+        // Lock every site row: two concurrent deletes cannot both pass the "last site" check.
+        const all = await tx<{ id: number; kode: string; nama: string; lokasi: string; aktif: boolean }>`
+          select id, kode, nama, lokasi, aktif from sites order by id for update`;
+        const site = all.find((s) => Number(s.id) === data.id) ?? null;
+        const issue = deleteSiteIssue(site, data.konfirmasiKode, all.length);
+        if (issue || !site) throw new Reject(issue ?? "Site tidak ditemukan.");
+        const unknown = await unknownSiteTables(tx);
+        if (unknown.length) throw new Reject(`Hapus dibatalkan: tabel ${unknown.join(", ")} belum dikenali.`);
+        const counts = await purgeSite(tx, data.id);
+        await auditLog(
+          tx,
+          me,
+          "hapus",
+          "site",
+          site.kode,
+          `Hapus site ${site.nama} beserta datanya (${counts.units} unit, ${counts.events} riwayat, ${counts.components} komponen, ${counts.problems} kerusakan, ${counts.categories} kategori, ${counts.user_sites} akses user)`,
+          null,
+          { id: Number(site.id), kode: site.kode, nama: site.nama, lokasi: site.lokasi, aktif: Boolean(site.aktif) },
+          { deleted: counts },
+        );
+        return { nama: site.nama, counts };
+      });
+      return { ok: true as const, ...result };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
       throw err;
     }
   });

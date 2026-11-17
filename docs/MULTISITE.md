@@ -18,7 +18,7 @@ Branch `multisite`. Rencana awal: `PLAN_MULTISITE_PANTAU_AC.md` (di luar repo), 
 ## Uji
 
 - `npm test`: unit + PGLite (data per site, impor site B tidak mengubah SIS Maco, FK lintas site ditolak), aturan peran, guard tiap server function, `scripts/check-site-scope.mjs` (query tabel data wajib `site_id`).
-- `npm run test:e2e` (DB lokal kosong): semua halaman ke /login saat belum masuk; 403 lintas site; viewer & viewer_all tidak bisa menulis; site baru langsung terlihat oleh viewer_all; Pengaturan 403; cabut akses langsung berlaku; super admin terakhir tidak bisa diturunkan; reset sementara memaksa ganti sandi; paksa logout; 429 pada percobaan login ke-6.
+- `npm run test:e2e` (DB lokal kosong): semua halaman ke /login saat belum masuk; 403 lintas site; viewer & viewer_all tidak bisa menulis; site baru langsung terlihat oleh viewer_all; Pengaturan 403; cabut akses langsung berlaku; super admin terakhir tidak bisa diturunkan; Hapus site (hanya super admin, kode harus persis, site terakhir ditolak, data site lain utuh); reset sementara memaksa ganti sandi; paksa logout; 429 pada percobaan login ke-6.
 - `scripts/multisite-migration-check.ts`: latihan migrasi di Postgres sungguhan (bukan Neon/produksi) dengan ekspor data baca-saja.
 
 ## Sebelum deploy produksi
@@ -29,3 +29,12 @@ Branch `multisite`. Rencana awal: `PLAN_MULTISITE_PANTAU_AC.md` (di luar repo), 
 4. Deploy dengan persetujuan; cek KPI SIS Maco 214/49/47/8 dan "jatuh tempo sebulan" 55.
 5. Setelah deploy READY dan deploy lama tidak melayani lagi: pindahkan `0008` ke `migrations/` di deploy berikutnya.
 6. Rollback darurat (hanya selama satu site): `migrations/rollback/0007_down.sql` dalam satu transaksi, atau pulihkan snapshot Neon.
+
+## Hapus site
+
+Pengaturan > Site > Ubah > **Hapus site** (khusus super admin, dicek di server = 403 untuk peran lain).
+Harus mengetik kode site persis; server mengecek ulang. Satu transaksi: riwayat (events), unit, komponen,
+kerusakan, kategori, akses user, lalu site. Site terakhir tidak bisa dihapus. `audit_log` tidak ikut
+terhapus (site_id-nya jadi NULL) dan dapat satu entri `hapus` berisi jumlah baris. Tabel baru yang punya
+`site_id` tapi belum dikenal `src/lib/site-delete.ts` membuat hapus ditolak (fail closed).
+Cookie site aktif yang menunjuk site terhapus dibersihkan; user diarahkan ke site pertama yang tersisa.

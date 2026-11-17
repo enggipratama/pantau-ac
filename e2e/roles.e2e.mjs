@@ -302,6 +302,72 @@ test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SI
       for (const aksi of ["tambah", "catat", "ubah_akses", "reset_sandi", "paksa_logout", "ganti_sandi"]) assert.match(r.text, new RegExp(aksi), aksi);
     });
 
+    await t.test("Hapus site: super admin only, exact code, never the last site, only that site's data", async () => {
+      // Site ids come from getSettings (super admin).
+      const siteId = async (kode) => {
+        const r = await call(sa, "settings", "getSettings");
+        const m = new RegExp(`"s":(\\d+)\\},\\{"t":1,"s":"${kode}"`).exec(r.text);
+        assert.ok(m, `id of ${kode}`);
+        return Number(m[1]);
+      };
+      const idB = await siteId("uji-b");
+      const idMaco = await siteId("maco");
+      // Data in Uji B (admin B): a unit + an HM reading.
+      assertAllowed(await call(adminB, "api", "saveUnit", { site: "uji-b", originalCn: "", cn: "UB-0001", model: "", eqType: "", kategori: "DUMP TRUCK", section: "", status: "Aktif", avgOverride: null }), "admin B adds a unit");
+      assertAllowed(await call(adminB, "api", "saveInput", { site: "uji-b", jenis: "UPDATE HM", cn: "UB-0001", tanggal: "2026-11-01", hm: 10, lines: [] }), "admin B adds HM");
+
+      await signIn(all, "all@example.test", NEW_PASSWORD); // signed out by "Paksa logout" above
+      for (const [page, who] of [[adminA, "admin site"], [adminB, "admin site B"], [viewerA, "viewer"], [all, "viewer_all"]]) {
+        assertForbidden(await call(page, "settings", "deleteSite", { id: idB, konfirmasiKode: "uji-b" }), `${who} deleteSite`);
+      }
+      assert.ok((await call(guest, "settings", "deleteSite", { id: idB, konfirmasiKode: "uji-b" })).unauthorized, "signed out deleteSite = Unauthorized");
+      for (const wrong of ["", "UJI-B", "uji-b ", "maco"]) {
+        const r = await call(sa, "settings", "deleteSite", { id: idB, konfirmasiKode: wrong });
+        assert.match(r.text, /tidak cocok/, `wrong code ${JSON.stringify(wrong)}`);
+      }
+      assertAllowed(await call(all, "api", "getSnapshot", { site: "uji-b" }), "Uji B still there after wrong codes");
+
+      const macoBefore = (await call(sa, "api", "getSnapshot", { site: "maco" })).text;
+
+      // Uji C through the UI: the button stays disabled until the exact code is typed.
+      await sa.goto(BASE + "/pengaturan?tab=site");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /Uji C/ }).first().click();
+      await sa.getByRole("dialog", { name: "Ubah Uji C" }).getByRole("button", { name: "Hapus site" }).click();
+      const dlg = sa.getByRole("alertdialog");
+      await dlg.waitFor();
+      assert.match(await dlg.innerText(), /Hapus site Uji C\?/);
+      const go = dlg.getByRole("button", { name: "Hapus site" });
+      assert.equal(await go.isDisabled(), true, "disabled before typing");
+      await dlg.getByLabel("Ketik kode site (uji-c) untuk konfirmasi").fill("UJI-C");
+      assert.equal(await go.isDisabled(), true, "disabled on a wrong code");
+      await dlg.getByLabel("Ketik kode site (uji-c) untuk konfirmasi").fill("uji-c");
+      assert.equal(await go.isDisabled(), false, "enabled on the exact code");
+      await go.click();
+      await sa.getByText("Uji C dihapus beserta datanya", { exact: false }).first().waitFor({ timeout: 15000 });
+      assert.equal(await sa.getByRole("button", { name: /Uji C/ }).count(), 0, "list refreshed");
+      assertForbidden(await call(all, "api", "getSnapshot", { site: "uji-c" }), "Uji C gone");
+
+      // Uji B (with data) by the server function; admin B keeps no access, SIS Maco unchanged.
+      const del = await call(sa, "settings", "deleteSite", { id: idB, konfirmasiKode: "uji-b" });
+      assertAllowed(del, "super admin deletes Uji B");
+      assert.match(del.text, /"ok"/);
+      assertForbidden(await call(all, "api", "getSnapshot", { site: "uji-b" }), "Uji B gone");
+      assertForbidden(await call(adminB, "api", "getSnapshot", { site: "uji-b" }), "admin B lost Uji B");
+      assert.equal((await call(sa, "api", "getSnapshot", { site: "maco" })).text, macoBefore, "SIS Maco snapshot identical");
+      // An open page whose remembered site was deleted falls back to a remaining site.
+      const ctx = await call(adminB, "session", "getAppContext");
+      assert.ok(!/uji-b/.test(ctx.text), "deleted site not offered any more");
+
+      const last = await call(sa, "settings", "deleteSite", { id: idMaco, konfirmasiKode: "maco" });
+      assert.match(last.text, /Site terakhir tidak bisa dihapus/, "last site rejected");
+      assertAllowed(await call(sa, "api", "getSnapshot", { site: "maco" }), "SIS Maco still there");
+
+      const log = await call(sa, "settings", "listAudit", { aksi: "hapus" });
+      assert.match(log.text, /Hapus site Uji B beserta datanya \(1 unit, 1 riwayat/);
+      assert.match(log.text, /Hapus site Uji C/);
+    });
+
     await t.test("login rate limit: 6th wrong password in a minute is 429", { skip: process.env.E2E_SKIP_RATE_LIMIT ? "PGLite run" : false }, async () => {
       const page = await newPage(browser);
       await page.goto(BASE + "/login");

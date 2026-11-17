@@ -150,3 +150,14 @@ export function firstAccountAllowed(email: string | undefined | null, userCount:
   if (!e) return false;
   return parseSuperAdminEmails(raw).has(e);
 }
+
+/**
+ * Hapus site (super admin): the typed code must equal the site's kode EXACTLY
+ * (no trim, no case folding), and the last remaining site can never go.
+ */
+export function deleteSiteIssue(site: { kode: string } | null, konfirmasiKode: string, totalSites: number): string | null {
+  if (!site) return "Site tidak ditemukan.";
+  if (totalSites <= 1) return "Site terakhir tidak bisa dihapus. Buat site lain dulu.";
+  if (konfirmasiKode !== site.kode) return `Kode konfirmasi tidak cocok. Ketik persis: ${site.kode}`;
+  return null;
+}

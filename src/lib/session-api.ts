@@ -69,9 +69,18 @@ export const getAppContext = createServerFn({ method: "GET" })
     const viewer = await loadViewer(sql, context.viewerId);
     if (!viewer || !viewer.aktif) return { signedIn: false, reason: "inactive" };
     const sites = (await sitesFor(viewer)).filter((s) => s.aktif).map((s) => ({ kode: s.kode, nama: s.nama, role: s.role }));
-    const { getCookie } = await import("@tanstack/react-start/server");
+    const { getCookie, deleteCookie } = await import("@tanstack/react-start/server");
     const wanted = getCookie(SITE_COOKIE);
-    const active = sites.find((s) => s.kode === wanted) ?? sites[0] ?? null;
+    const remembered = sites.find((s) => s.kode === wanted);
+    // The remembered site was deleted (or access removed): forget it, fall back to the first one.
+    if (wanted && !remembered) {
+      try {
+        deleteCookie(SITE_COOKIE, { path: "/" });
+      } catch {
+        // Headers already sent: the fallback below still applies.
+      }
+    }
+    const active = remembered ?? sites[0] ?? null;
     return {
       signedIn: true,
       mustChangePassword: viewer.mustChangePassword,
