@@ -24,12 +24,14 @@ test("does not add dynamic origins outside Vercel production", () => {
   assert.equal(vercelProductionRequestOrigin(undefined, true), null);
 });
 
-test("trusts only the exact Vercel preview deployment URL", () => {
+test("trusts only exact Vercel preview deployment and branch URLs", () => {
   const deploymentUrl = "pantau-8geoiv4ih-enggipratamas-projects.vercel.app";
+  const branchUrl = "pantau-ac-git-chore-upgrade-bette-d9c986-enggipratamas-projects.vercel.app";
   assert.equal(
     vercelPreviewDeploymentOrigin(deploymentUrl, true, "preview"),
     `https://${deploymentUrl}`,
   );
+  assert.equal(vercelPreviewDeploymentOrigin(branchUrl, true, "preview"), `https://${branchUrl}`);
 });
 
 test("does not trust preview URLs outside Vercel or in production", () => {

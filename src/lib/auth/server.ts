@@ -132,14 +132,13 @@ const configuredTrustedOrigins: string[] = explicitBaseURL
     ];
 const isVercel = env("VERCEL") === "1";
 const vercelEnvironment = env("VERCEL_ENV");
-// Preview: trust only this deployment's system-provided VERCEL_URL, never a
-// wildcard or origin supplied by the browser. Production aliases are handled
-// separately below and remain unavailable to preview deployments.
-const vercelPreviewOrigin = vercelPreviewDeploymentOrigin(
-  env("VERCEL_URL"),
-  isVercel,
-  vercelEnvironment,
-);
+// Preview: trust only this deployment's exact system-provided URL and stable
+// branch alias, never a wildcard or origin supplied by the browser. Production
+// aliases are handled separately below and remain unavailable to previews.
+const vercelPreviewOrigins = [
+  vercelPreviewDeploymentOrigin(env("VERCEL_URL"), isVercel, vercelEnvironment),
+  vercelPreviewDeploymentOrigin(env("VERCEL_BRANCH_URL"), isVercel, vercelEnvironment),
+];
 const isVercelProduction = isVercel && vercelEnvironment === "production";
 // Vercel routes project domains to the deployment. Trust only the exact HTTPS
 // origin of the request received by this production deployment; do not trust a
@@ -147,7 +146,7 @@ const isVercelProduction = isVercel && vercelEnvironment === "production";
 // attached production domains work without maintaining a second domain list.
 const trustedOrigins = async (request?: Request) => [
   ...configuredTrustedOrigins,
-  vercelPreviewOrigin,
+  ...vercelPreviewOrigins,
   vercelProductionRequestOrigin(request, isVercelProduction),
 ];
 
