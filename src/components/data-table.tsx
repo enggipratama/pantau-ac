@@ -27,7 +27,9 @@ export function TableFrame({
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-card">
-      <div className={`${maxHeight} overflow-auto overscroll-x-contain`} role="region" aria-label={label} tabIndex={0}>
+      {/* `relative isolate`: the sticky header/first-column z-indexes stay inside this box, so they never paint
+          over the page's sticky toolbar when the table scrolls under it (iOS Safari showed one header cell on top). */}
+      <div className={`relative isolate ${maxHeight} overflow-auto overscroll-x-contain`} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">

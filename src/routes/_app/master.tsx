@@ -155,23 +155,23 @@ function MasterPage() {
 
       {tab === "komponen" && (
         <TableFrame label="Daftar komponen" total={components.length} shown={components.length} noun="komponen">
-          <table className={`${tableClass} min-w-[32rem]`}>
+          <table className={`${tableClass} min-w-[28rem]`}>
             <thead>
               <tr>
                 <th scope="col" className={thFirstClass}>Komponen</th>
-                <th scope="col" className={thClass}>Merek</th>
-                <th scope="col" className={thClass}>Status</th>
                 <th scope="col" className={`${thClass} text-right`}>Target HM</th>
+                <th scope="col" className={thClass}>Status</th>
+                <th scope="col" className={thClass}>Merek</th>
                 {isAdmin ? <th scope="col" className={thClass}><span className="sr-only">Ubah</span></th> : null}
               </tr>
             </thead>
             <tbody>
               {components.map((item) => (
                 <tr key={item.id} className={trClass}>
-                  <th scope="row" className={`${tdFirstClass} text-left font-medium`}>{item.nama}</th>
-                  <td className={tdClass}>{item.brand || <span className="text-muted">Belum diisi</span>}</td>
-                  <td className={tdClass}>{item.status}</td>
+                  <th scope="row" className={`${tdFirstClass} min-w-[8.5rem] text-left font-medium whitespace-normal`}>{item.nama}</th>
                   <td className={tdNumClass}>{formatHm(item.spoHm)}</td>
+                  <td className={tdClass}>{item.status}</td>
+                  <td className={tdClass}>{item.brand || <span className="text-muted">Belum diisi</span>}</td>
                   {isAdmin ? (
                     <td className={`${tdClass} py-0 text-right`}>
                       <button type="button" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-steel" onClick={() => setComponent(item)}>
