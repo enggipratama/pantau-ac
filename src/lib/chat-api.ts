@@ -4,10 +4,11 @@ import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
 import { requireSite, sitesFor } from "@/lib/access.server";
+import { deleteDirectChatRoom, insertRetainedChatMessage, purgeExpiredChatMessages, type ChatRetentionRoomType } from "@/lib/chat-retention";
 
 const overviewInput = z.object({ site: siteKode, onlineSite: siteKode.optional() });
 const roomInput = z.object({ site: siteKode, roomId: z.number().int().positive() });
-const messageInput = roomInput.extend({ afterId: z.number().int().positive().optional() });
+const messageInput = roomInput;
 const startDmInput = z.object({ site: siteKode, targetUserId: z.string().min(1).max(160) });
 const sendInput = roomInput.extend({
   body: z.string().min(1).max(2000),
@@ -31,7 +32,7 @@ export type ChatMessage = {
   createdAt: string;
 };
 
-type RoomType = "general" | "site" | "dm";
+type RoomType = ChatRetentionRoomType;
 type RoomRow = { id: number; room_type: RoomType; site_id: number | null };
 
 async function ensureGeneralRoom(sql: Sql): Promise<number> {
@@ -132,22 +133,14 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
   return roomId;
 }
 
-async function messageRows(sql: Sql, roomId: number, afterId?: number): Promise<ChatMessage[]> {
-  if (afterId) {
-    return sql<ChatMessage>`
-      select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
-        m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
-      from chat_messages m
-      left join "user" u on u.id = m.sender_id
-      where m.room_id = ${roomId} and m.id > ${afterId}
-      order by m.id asc limit 80`;
-  }
+async function messageRows(sql: Sql, roomId: number): Promise<ChatMessage[]> {
   return sql<ChatMessage>`
     select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
     from (
       select id, sender_id, body, created_at from chat_messages
-      where room_id = ${roomId} order by id desc limit 60
+      where room_id = ${roomId} and (expires_at is null or expires_at > now())
+      order by id desc limit 60
     ) m
     left join "user" u on u.id = m.sender_id
     order by m.id asc`;
@@ -173,9 +166,9 @@ export const getChatOverview = createServerFn({ method: "GET" })
       activePeople(sql, access.site.id, true),
       sql<{ roomId: number; peerId: string; peerName: string; lastMessage: string | null; lastAt: string | null }>`
         select r.id as "roomId", peer.id as "peerId", peer.name as "peerName",
-          (select m.body from chat_messages m where m.room_id = r.id order by m.id desc limit 1) as "lastMessage",
+          (select m.body from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastMessage",
           (select to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-             from chat_messages m where m.room_id = r.id order by m.id desc limit 1) as "lastAt"
+             from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastAt"
         from chat_rooms r
         join chat_room_members mine on mine.room_id = r.id and mine.user_id = ${context.userId}
         join chat_room_members peer_member on peer_member.room_id = r.id and peer_member.user_id <> ${context.userId}
@@ -185,7 +178,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
             peer.global_role in ('superadmin', 'viewer_all')
             or exists (select 1 from user_sites peer_site where peer_site.user_id = peer.id and peer_site.site_id = ${access.site.id})
           )
-        order by (select max(m.id) from chat_messages m where m.room_id = r.id) desc nulls last, peer.name` ,
+        order by (select max(m.id) from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now())) desc nulls last, peer.name` ,
       sql<{ id: string; name: string; lastSeenAt: string }>`
         select u.id, u.name,
           to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
@@ -199,6 +192,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
         join chat_messages m on m.id = n.message_id
         join chat_rooms r on r.id = m.room_id
         where n.recipient_id = ${context.userId} and n.read_at is null
+          and (m.expires_at is null or m.expires_at > now())
           and (
             r.room_type = 'general'
             or (r.room_type = 'site' and r.site_id = ${access.site.id})
@@ -246,7 +240,7 @@ export const getChatMessages = createServerFn({ method: "GET" })
     const sql = await getSql();
     const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
-    return { messages: await messageRows(sql, Number(room.id), data.afterId) };
+    return { messages: await messageRows(sql, Number(room.id)) };
   });
 
 export const heartbeatChatPresence = createServerFn({ method: "POST" })
@@ -255,6 +249,7 @@ export const heartbeatChatPresence = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const access = await requireSite(context.userId, data.site, "read");
     const sql = await getSql();
+    await purgeExpiredChatMessages(sql);
     await sql`
       insert into chat_presence (site_id, user_id, last_seen_at)
       values (${access.site.id}, ${context.userId}, now())
@@ -269,6 +264,7 @@ export const startDirectChat = createServerFn({ method: "POST" })
     const access = await requireSite(context.userId, data.site, "read");
     if (data.targetUserId === context.userId) throw new Error("Pilih pengguna lain untuk memulai chat.");
     const sql = await getSql();
+    await purgeExpiredChatMessages(sql);
     const peers = await sql<{ id: string }>`
       select u.id from "user" u
       where u.id = ${data.targetUserId} and u.aktif = true
@@ -281,6 +277,27 @@ export const startDirectChat = createServerFn({ method: "POST" })
     return { roomId };
   });
 
+/** Delete the entire DM room and its cascading history for both participants. */
+export const deleteDirectChat = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(roomInput)
+  .handler(async ({ data, context }) => {
+    const access = await requireSite(context.userId, data.site, "read");
+    const sql = await getSql();
+    await purgeExpiredChatMessages(sql);
+    await withTransaction(async (tx) => {
+      const room = await authorizedRoom(tx, context.userId, access.site.id, data.roomId);
+      if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
+      if (room.room_type !== "dm") throw new Error("Hanya pesan langsung yang bisa dihapus sebagai percakapan.");
+      const locked = await tx<{ id: number }>`
+        select id from chat_rooms where id = ${room.id} and room_type = 'dm' for update`;
+      if (!locked.length) throw new Error("Percakapan tidak ditemukan atau sudah dihapus.");
+      const deleted = await deleteDirectChatRoom(tx, Number(room.id));
+      if (!deleted) throw new Error("Percakapan tidak ditemukan atau sudah dihapus.");
+    });
+    return { ok: true as const };
+  });
+
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(sendInput)
@@ -289,7 +306,9 @@ export const sendChatMessage = createServerFn({ method: "POST" })
     const body = data.body.trim();
     if (!body) throw new Error("Tulis pesan terlebih dahulu.");
     const mentionUserIds = [...new Set(data.mentionUserIds)].filter((id) => id !== context.userId);
-    const room = await authorizedRoom(await getSql(), context.userId, access.site.id, data.roomId);
+    const sql = await getSql();
+    await purgeExpiredChatMessages(sql);
+    const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
     if (room.room_type === "dm" && mentionUserIds.length > 0) throw new Error("Mention hanya tersedia di ruang umum dan chat site.");
 
@@ -320,10 +339,12 @@ export const sendChatMessage = createServerFn({ method: "POST" })
         if (validMentions.length !== mentionUserIds.length) throw new Error("Ada orang yang tidak bisa di-mention di percakapan ini.");
       }
 
-      const inserted = await tx<{ id: number }>`
-        insert into chat_messages (room_id, sender_id, body)
-        values (${data.roomId}, ${context.userId}, ${body}) returning id`;
-      const messageId = Number(inserted[0].id);
+      const messageId = await insertRetainedChatMessage(tx, {
+        roomId: data.roomId,
+        senderId: context.userId,
+        body,
+        roomType: currentRoom.room_type,
+      });
       if (mentionUserIds.length) {
         const values = mentionUserIds.map((_, index) => `($1, $${index + 2})`).join(", ");
         await tx.query(
@@ -390,6 +411,7 @@ export const getChatUnreadCount = createServerFn({ method: "GET" })
       join chat_messages m on m.id = n.message_id
       join chat_rooms r on r.id = m.room_id
       where n.recipient_id = ${context.userId} and n.read_at is null
+        and (m.expires_at is null or m.expires_at > now())
         and (
           r.room_type = 'general'
           or (r.room_type = 'site' and r.site_id = ${access.site.id})
@@ -412,12 +434,14 @@ export const markChatRead = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const access = await requireSite(context.userId, data.site, "read");
     const sql = await getSql();
+    await purgeExpiredChatMessages(sql);
     const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
     await sql`
       update chat_notifications n set read_at = now()
       from chat_messages m
       where n.message_id = m.id and m.room_id = ${data.roomId}
-        and n.recipient_id = ${context.userId} and n.read_at is null`;
+        and n.recipient_id = ${context.userId} and n.read_at is null
+        and (m.expires_at is null or m.expires_at > now())`;
     return { ok: true as const };
   });
