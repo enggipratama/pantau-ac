@@ -36,5 +36,25 @@ Pengaturan > Site > Ubah > **Hapus site** (khusus super admin, dicek di server =
 Harus mengetik kode site persis; server mengecek ulang. Satu transaksi: riwayat (events), unit, komponen,
 kerusakan, kategori, akses user, lalu site. Site terakhir tidak bisa dihapus. `audit_log` tidak ikut
 terhapus (site_id-nya jadi NULL) dan dapat satu entri `hapus` berisi jumlah baris. Tabel baru yang punya
-`site_id` tapi belum dikenal `src/lib/site-delete.ts` membuat hapus ditolak (fail closed).
+`site_id` tapi belum dikenal `src/lib/site-admin.ts` membuat hapus ditolak (fail closed).
 Cookie site aktif yang menunjuk site terhapus dibersihkan; user diarahkan ke site pertama yang tersisa.
+
+## Ubah kode site
+
+Super admin boleh mengubah kode site walau sudah ada data: semua data menunjuk `sites.id`, bukan kode
+(dicek: user_sites, data, branding, cookie). Validasi tetap: huruf kecil/angka/-, unik antar site
+(pesan "Kode site "x" sudah dipakai …"). Log: "Ubah site … (kode lama → baru)". `audit_log.entitas_id`
+lama sengaja tidak diubah (riwayat). Cookie site aktif yang masih kode lama: super admin yang mengubah
+ikut dipindah; user lain jatuh ke site pertama yang bisa diakses tanpa error.
+
+## Ubah email & Hapus user (Pengaturan > User & akses, khusus super admin)
+
+- **Ubah email**: format dicek, unik (tanpa beda huruf besar/kecil). `user.email` diganti,
+  `emailVerified` = false, semua sesi dan link reset user itu dicabut. Baris `account` Google/X
+  **dilepas** (Better Auth mencocokkan akun sosial lewat id provider, bukan email, jadi tanpa ini
+  Google/X lama tetap bisa masuk). Login Google/X berikutnya dengan email baru tertaut lagi otomatis;
+  kata sandi (akun `credential`) tetap. Log: "Ubah email lama → baru".
+- **Hapus user**: ketik email user; tidak bisa hapus diri sendiri atau super admin aktif terakhir.
+  Satu transaksi: sesi, akun login, akses site, link reset, lalu user. Riwayat aman tanpa migrasi:
+  `audit_log.user_id` → NULL (FK `on delete set null`) tapi `user_email` tetap; `user_sites.granted_by`
+  → NULL; tabel data tidak punya kolom user. Log: "Hapus user Nama <email>".

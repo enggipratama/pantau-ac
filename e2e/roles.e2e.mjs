@@ -302,6 +302,30 @@ test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SI
       for (const aksi of ["tambah", "catat", "ubah_akses", "reset_sandi", "paksa_logout", "ganti_sandi"]) assert.match(r.text, new RegExp(aksi), aksi);
     });
 
+    await t.test("Ubah kode site with data: super admin only, unique, cookie falls back", async () => {
+      const r0 = await call(sa, "settings", "getSettings");
+      const idB = Number(new RegExp(`"s":(\\d+)\\},\\{"t":1,"s":"uji-b"`).exec(r0.text)[1]);
+      const site = (kode) => ({ id: idB, kode, nama: "Uji B", lokasi: "", aktif: true, copyFrom: null });
+      assertAllowed(await call(adminB, "api", "saveUnit", { site: "uji-b", originalCn: "", cn: "UB-0001", model: "", eqType: "", kategori: "DUMP TRUCK", section: "", status: "Aktif", avgOverride: null }), "admin B adds a unit");
+      assertAllowed(await call(adminB, "api", "saveInput", { site: "uji-b", jenis: "UPDATE HM", cn: "UB-0001", tanggal: "2026-11-01", hm: 10, lines: [] }), "admin B adds HM");
+      assertAllowed(await call(adminB, "session", "setActiveSite", { site: "uji-b" }), "admin B remembers Uji B");
+      const before = (await call(adminB, "api", "getSnapshot", { site: "uji-b" })).text;
+      for (const [page, who] of [[adminA, "admin site"], [adminB, "admin site B"], [viewerA, "viewer"]]) {
+        assertForbidden(await call(page, "settings", "saveSite", site("uji-bx")), `${who} renames a site`);
+      }
+      assert.match((await call(sa, "settings", "saveSite", site("maco"))).text, /Kode site \\"maco\\" sudah dipakai SIS Maco|sudah dipakai SIS Maco/, "duplicate kode rejected");
+      assertAllowed(await call(sa, "settings", "saveSite", site("uji-bx")), "super admin renames Uji B (has data)");
+      const after = (await call(adminB, "api", "getSnapshot", { site: "uji-bx" })).text;
+      assert.equal(after.replaceAll("uji-bx", "uji-b"), before, "same data under the new kode");
+      assertForbidden(await call(adminB, "api", "getSnapshot", { site: "uji-b" }), "old kode is gone");
+      const ctx = await call(adminB, "session", "getAppContext");
+      assertAllowed(ctx, "stale cookie: no error");
+      assert.match(ctx.text, /uji-bx/, "falls back to an accessible site");
+      const log = await call(sa, "settings", "listAudit", {});
+      assert.match(log.text, /kode uji-b → uji-bx/);
+      assertAllowed(await call(sa, "settings", "saveSite", site("uji-b")), "rename back");
+    });
+
     await t.test("Hapus site: super admin only, exact code, never the last site, only that site's data", async () => {
       // Site ids come from getSettings (super admin).
       const siteId = async (kode) => {
@@ -312,9 +336,7 @@ test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SI
       };
       const idB = await siteId("uji-b");
       const idMaco = await siteId("maco");
-      // Data in Uji B (admin B): a unit + an HM reading.
-      assertAllowed(await call(adminB, "api", "saveUnit", { site: "uji-b", originalCn: "", cn: "UB-0001", model: "", eqType: "", kategori: "DUMP TRUCK", section: "", status: "Aktif", avgOverride: null }), "admin B adds a unit");
-      assertAllowed(await call(adminB, "api", "saveInput", { site: "uji-b", jenis: "UPDATE HM", cn: "UB-0001", tanggal: "2026-11-01", hm: 10, lines: [] }), "admin B adds HM");
+      // Uji B already has a unit + an HM reading (rename test above).
 
       await signIn(all, "all@example.test", NEW_PASSWORD); // signed out by "Paksa logout" above
       for (const [page, who] of [[adminA, "admin site"], [adminB, "admin site B"], [viewerA, "viewer"], [all, "viewer_all"]]) {
@@ -345,7 +367,7 @@ test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SI
       assert.equal(await go.isDisabled(), false, "enabled on the exact code");
       await go.click();
       await sa.getByText("Uji C dihapus beserta datanya", { exact: false }).first().waitFor({ timeout: 15000 });
-      assert.equal(await sa.getByRole("button", { name: /Uji C/ }).count(), 0, "list refreshed");
+      await sa.getByRole("button", { name: /Uji C/ }).first().waitFor({ state: "detached", timeout: 10000 }); // list refreshed
       assertForbidden(await call(all, "api", "getSnapshot", { site: "uji-c" }), "Uji C gone");
 
       // Uji B (with data) by the server function; admin B keeps no access, SIS Maco unchanged.
@@ -366,6 +388,69 @@ test("multi-site roles, enforced on the server", { skip: SIGNUP_CLOSED ? "E2E_SI
       const log = await call(sa, "settings", "listAudit", { aksi: "hapus" });
       assert.match(log.text, /Hapus site Uji B beserta datanya \(1 unit, 1 riwayat/);
       assert.match(log.text, /Hapus site Uji C/);
+    });
+
+    const userId = async (email) => {
+      const r = await call(sa, "settings", "getSettings");
+      const m = new RegExp(`\\{"t":1,"s":"([^"]+)"\\},\\{"t":1,"s":"[^"]*"\\},\\{"t":1,"s":"${email.replace(/[.]/g, "\\.")}"\\}`).exec(r.text);
+      assert.ok(m, `id of ${email}`);
+      return m[1];
+    };
+
+    await t.test("Ubah email user: super admin only, unique, signs the user out, new email logs in", async () => {
+      const id = await userId("viewer-a@example.test");
+      for (const [page, who] of [[adminA, "admin site"], [viewerA, "viewer"], [all, "viewer_all"]]) {
+        assertForbidden(await call(page, "settings", "changeUserEmail", { id, email: "x@example.test" }), `${who} changeUserEmail`);
+      }
+      assert.match((await call(sa, "settings", "changeUserEmail", { id, email: "ALL@example.test" })).text, /sudah dipakai user lain/, "duplicate (case-insensitive)");
+      assert.match((await call(sa, "settings", "changeUserEmail", { id, email: "bukan-email" })).text, /email|invalid/i, "bad format");
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /viewer-a@example\.test/ }).first().click();
+      await sa.getByRole("dialog", { name: "Ubah viewer-a@example.test" }).getByRole("button", { name: "Ubah email" }).click();
+      const dlg = sa.getByRole("alertdialog");
+      await dlg.getByLabel("Email baru").fill("viewer-a2@example.test");
+      await dlg.getByRole("button", { name: "Ubah email" }).click();
+      await sa.getByText("Email diganti ke viewer-a2@example.test", { exact: false }).first().waitFor({ timeout: 15000 });
+      assert.ok((await call(viewerA, "api", "getSnapshot", { site: "maco" })).unauthorized, "old session signed out");
+      await signIn(viewerA, "viewer-a2@example.test", NEW_PASSWORD);
+      assertAllowed(await call(viewerA, "session", "getAppContext"), "new email signs in with the same password");
+      assert.match((await call(sa, "settings", "listAudit", {})).text, /Ubah email viewer-a@example\.test → viewer-a2@example\.test/);
+    });
+
+    await t.test("Hapus user: super admin only, not yourself, typed email, history kept", async () => {
+      const myId = await sa.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.id);
+      const idA = await userId("admin-a@example.test");
+      for (const [page, who] of [[adminA, "admin site"], [viewerA, "viewer"], [all, "viewer_all"]]) {
+        assertForbidden(await call(page, "settings", "deleteUser", { id: idA, konfirmasiEmail: "admin-a@example.test" }), `${who} deleteUser`);
+      }
+      assert.ok((await call(guest, "settings", "deleteUser", { id: idA, konfirmasiEmail: "admin-a@example.test" })).unauthorized, "signed out = Unauthorized");
+      assert.match((await call(sa, "settings", "deleteUser", { id: myId, konfirmasiEmail: EMAIL })).text, /akun sendiri/, "cannot delete yourself");
+      assert.match((await call(sa, "settings", "deleteUser", { id: idA, konfirmasiEmail: "admin-b@example.test" })).text, /tidak cocok/, "wrong email");
+      // Admin A wrote SIS Maco data earlier: the audit entry must survive.
+      assert.match((await call(sa, "settings", "listAudit", { user: idA })).text, /admin-a@example\.test/);
+      const macoBefore = (await call(sa, "api", "getSnapshot", { site: "maco" })).text;
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /admin-a@example\.test/ }).first().click();
+      await sa.getByRole("dialog", { name: "Ubah admin-a@example.test" }).getByRole("button", { name: "Hapus user" }).click();
+      const dlg = sa.getByRole("alertdialog");
+      const go = dlg.getByRole("button", { name: "Hapus user" });
+      assert.equal(await go.isDisabled(), true, "disabled before typing");
+      await dlg.getByLabel("Ketik email user (admin-a@example.test) untuk konfirmasi").fill("admin-a@example.test");
+      await go.click();
+      await sa.getByText("User admin-a@example.test dihapus", { exact: false }).first().waitFor({ timeout: 15000 });
+      assert.ok((await call(adminA, "api", "getSnapshot", { site: "maco" })).unauthorized, "deleted user is signed out");
+      assert.equal((await call(sa, "api", "getSnapshot", { site: "maco" })).text, macoBefore, "their data stays");
+      const log = await call(sa, "settings", "listAudit", {});
+      assert.match(log.text, /Hapus user Admin A .{1,8}admin-a@example\.test>/);
+      assert.match(log.text, /"s":"admin-a@example\.test"\},\{"t":1,"s":"SIS Maco"\},\{"t":1,"s":"catat"\}/, "old 'catat' entry still shows admin A's email");
+      // Own account: the button is disabled in the UI too.
+      await sa.goto(BASE + "/pengaturan?tab=user");
+      await sa.waitForLoadState("networkidle");
+      await sa.getByRole("button", { name: /\(Anda\)/ }).click();
+      assert.equal(await sa.getByRole("dialog", { name: `Ubah ${EMAIL}` }).getByRole("button", { name: "Hapus user" }).isDisabled(), true, "own account: disabled");
+      await sa.keyboard.press("Escape");
     });
 
     await t.test("login rate limit: 6th wrong password in a minute is 429", { skip: process.env.E2E_SKIP_RATE_LIMIT ? "PGLite run" : false }, async () => {

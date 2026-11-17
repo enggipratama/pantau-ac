@@ -161,3 +161,16 @@ export function deleteSiteIssue(site: { kode: string } | null, konfirmasiKode: s
   if (konfirmasiKode !== site.kode) return `Kode konfirmasi tidak cocok. Ketik persis: ${site.kode}`;
   return null;
 }
+
+/**
+ * Hapus user (super admin): type the user's email (case-insensitive, trimmed),
+ * never yourself, never the last active super admin.
+ */
+export function deleteUserIssue(input: { me: string; target: { id: string; email: string } | null; konfirmasiEmail: string; activeSuperAdmins: readonly string[] }): string | null {
+  const { me, target } = input;
+  if (!target) return "User tidak ditemukan.";
+  if (target.id === me) return "Tidak bisa menghapus akun sendiri.";
+  if (input.activeSuperAdmins.includes(target.id) && input.activeSuperAdmins.length <= 1) return "Super admin terakhir tidak bisa dihapus.";
+  if (input.konfirmasiEmail.trim().toLowerCase() !== target.email.toLowerCase()) return `Email konfirmasi tidak cocok. Ketik persis: ${target.email}`;
+  return null;
+}

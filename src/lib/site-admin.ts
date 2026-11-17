@@ -39,3 +39,23 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
     user_sites: access.length,
   };
 }
+
+export type SiteFields = { kode: string; nama: string; lokasi: string; aktif: boolean };
+
+/**
+ * Update a site, including its kode even when it has data: every data row
+ * points at sites.id, never at the kode, so a rename moves nothing. (Only
+ * audit_log.entitas_id keeps the OLD kode on purpose: it is history.)
+ * Returns the row before the change, or a rejection message.
+ */
+export async function updateSiteRow(tx: Sql, id: number, next: SiteFields): Promise<{ ok: true; before: SiteFields } | { ok: false; message: string }> {
+  const rows = await tx<SiteFields>`select kode, nama, lokasi, aktif from sites where id = ${id} for update`;
+  if (!rows.length) return { ok: false, message: "Site tidak ditemukan." };
+  const before = { kode: rows[0].kode, nama: rows[0].nama, lokasi: rows[0].lokasi, aktif: Boolean(rows[0].aktif) };
+  if (before.kode !== next.kode) {
+    const taken = await tx<{ nama: string }>`select nama from sites where kode = ${next.kode} and id <> ${id}`;
+    if (taken.length) return { ok: false, message: `Kode site "${next.kode}" sudah dipakai ${taken[0].nama}.` };
+  }
+  await tx`update sites set kode = ${next.kode}, nama = ${next.nama}, lokasi = ${next.lokasi}, aktif = ${next.aktif} where id = ${id}`;
+  return { ok: true, before };
+}

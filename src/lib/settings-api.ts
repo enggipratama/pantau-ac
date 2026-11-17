@@ -12,6 +12,7 @@ import {
   IMAGE_MIME,
   accentIssue,
   deleteSiteIssue,
+  deleteUserIssue,
   leavesNoSuperAdmin,
   sniffImage,
   tempPassword,
@@ -178,6 +179,7 @@ export const saveSite = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const me = await superAdmin(context.userId);
+    let renamedFrom: string | null = null;
     try {
       await withTransaction(async (tx) => {
         if (data.id == null) {
@@ -196,19 +198,29 @@ export const saveSite = createServerFn({ method: "POST" })
           await auditLog(tx, me, "tambah", "site", data.kode, `Tambah site ${data.nama}${copied}`, id, undefined, data);
           return;
         }
-        const before = await tx<{ kode: string; nama: string; lokasi: string; aktif: boolean }>`select kode, nama, lokasi, aktif from sites where id = ${data.id}`;
-        if (!before.length) throw new Reject("Site tidak ditemukan.");
-        if (before[0].kode !== data.kode) {
-          const used = await tx<{ n: number }>`select count(*)::int as n from units where site_id = ${data.id}`;
-          if (Number(used[0].n) > 0) throw new Reject("Kode site tidak bisa diubah setelah ada data.");
-        }
-        await tx`update sites set kode = ${data.kode}, nama = ${data.nama}, lokasi = ${data.lokasi}, aktif = ${data.aktif} where id = ${data.id}`;
-        await auditLog(tx, me, data.aktif === before[0].aktif ? "ubah" : data.aktif ? "aktifkan" : "nonaktifkan", "site", data.kode, `${data.aktif ? "Ubah" : "Nonaktifkan"} site ${data.nama}`, data.id, before[0], data);
+        const { updateSiteRow } = await import("@/lib/site-admin");
+        const res = await updateSiteRow(tx, data.id, { kode: data.kode, nama: data.nama, lokasi: data.lokasi, aktif: data.aktif });
+        if (!res.ok) throw new Reject(res.message);
+        const before = res.before;
+        const renamed = before.kode !== data.kode ? ` (kode ${before.kode} → ${data.kode})` : "";
+        const aksi = data.aktif === before.aktif ? "ubah" : data.aktif ? "aktifkan" : "nonaktifkan";
+        await auditLog(tx, me, aksi, "site", data.kode, `${aksi === "nonaktifkan" ? "Nonaktifkan" : aksi === "aktifkan" ? "Aktifkan" : "Ubah"} site ${data.nama}${renamed}`, data.id, before, data);
+        if (renamed) renamedFrom = before.kode;
       });
+      if (renamedFrom) {
+        // The caller's remembered site follows the rename (others fall back in getAppContext).
+        const { getCookie, setCookie } = await import("@tanstack/react-start/server");
+        const { SITE_COOKIE } = await import("@/lib/session-api");
+        try {
+          if (getCookie(SITE_COOKIE) === renamedFrom) setCookie(SITE_COOKIE, data.kode, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
+        } catch {
+          // Outside a request: nothing to update.
+        }
+      }
       return { ok: true as const };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
-      if ((err as { code?: string }).code === "23505") return fail("Kode site sudah dipakai.");
+      if ((err as { code?: string }).code === "23505") return fail(`Kode site "${data.kode}" sudah dipakai site lain.`);
       throw err;
     }
   });
@@ -223,7 +235,7 @@ export const deleteSite = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.number().int().positive(), konfirmasiKode: z.string().max(40) }))
   .handler(async ({ data, context }) => {
     const me = await superAdmin(context.userId);
-    const { purgeSite, unknownSiteTables } = await import("@/lib/site-delete");
+    const { purgeSite, unknownSiteTables } = await import("@/lib/site-admin");
     try {
       const result = await withTransaction(async (tx) => {
         // Lock every site row: two concurrent deletes cannot both pass the "last site" check.
@@ -353,6 +365,59 @@ export const updateUser = createServerFn({ method: "POST" })
           { name: data.name, globalRole: data.globalRole, aktif: data.aktif, grants: data.globalRole ? [] : data.grants });
       });
       return { ok: true as const };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
+      throw err;
+    }
+  });
+
+/** Change a user's email (the login key, also for Google/X). Signs the user out everywhere. */
+export const changeUserEmail = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ id: z.string().min(1).max(64), email: z.string().trim().toLowerCase().email().max(120) }))
+  .handler(async ({ data, context }) => {
+    const me = await superAdmin(context.userId);
+    const { changeUserEmail: change } = await import("@/lib/user-admin");
+    try {
+      const res = await withTransaction(async (tx) => {
+        const r = await change(tx, data.id, data.email);
+        if (!r.ok) throw new Reject(r.message);
+        const unlinked = r.oauthUnlinked.length ? `, tautan ${[...new Set(r.oauthUnlinked)].join("/")} dilepas` : "";
+        await auditLog(tx, me, "ubah_email", "user", data.id, `Ubah email ${r.before} → ${data.email} (semua sesi keluar${unlinked})`, null, { email: r.before }, { email: data.email, oauthUnlinked: r.oauthUnlinked });
+        return r;
+      });
+      return { ok: true as const, email: data.email, oauthUnlinked: res.oauthUnlinked.length };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
+      if ((err as { code?: string }).code === "23505") return fail(`Email ${data.email} sudah dipakai user lain.`);
+      throw err;
+    }
+  });
+
+/**
+ * Hapus user: type the email to confirm; never yourself, never the last active
+ * super admin. One transaction. Their history stays (audit_log keeps user_email).
+ */
+export const deleteUser = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ id: z.string().min(1).max(64), konfirmasiEmail: z.string().max(160) }))
+  .handler(async ({ data, context }) => {
+    const me = await superAdmin(context.userId);
+    const { purgeUser } = await import("@/lib/user-admin");
+    try {
+      const res = await withTransaction(async (tx) => {
+        const supers = await activeSuperAdmins(tx);
+        const rows = await tx<{ id: string; name: string; email: string; global_role: GlobalRole; aktif: boolean }>`select id, name, email, global_role, aktif from "user" where id = ${data.id} for update`;
+        const target = rows[0] ?? null;
+        const issue = deleteUserIssue({ me: me.id, target, konfirmasiEmail: data.konfirmasiEmail, activeSuperAdmins: supers });
+        if (issue || !target) throw new Reject(issue ?? "User tidak ditemukan.");
+        const grants = await tx<{ kode: string; role: string }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
+        const counts = await purgeUser(tx, data.id);
+        await auditLog(tx, me, "hapus", "user", data.id, `Hapus user ${target.name} <${target.email}> (${counts.sessions} sesi, ${counts.accounts} akun login, ${counts.user_sites} akses site)`, null,
+          { name: target.name, email: target.email, globalRole: target.global_role, aktif: Boolean(target.aktif), grants }, { deleted: counts });
+        return { email: target.email };
+      });
+      return { ok: true as const, ...res };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
       throw err;

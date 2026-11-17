@@ -12,8 +12,9 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "@/lib/db";
 import { buildReport } from "@/lib/engine";
 import { readMasters } from "@/lib/import-run";
-import { purgeSite, unknownSiteTables, SITE_DATA_TABLES } from "@/lib/site-delete";
-import { deleteSiteIssue } from "@/lib/site-rules";
+import { purgeSite, unknownSiteTables, updateSiteRow, SITE_DATA_TABLES } from "@/lib/site-admin";
+import { changeUserEmail, purgeUser } from "@/lib/user-admin";
+import { deleteSiteIssue, deleteUserIssue } from "@/lib/site-rules";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 
 /** The live baseline date (KPIs 214/49/47/8, 55 due within a month). */
@@ -26,6 +27,19 @@ describe("deleteSiteIssue", () => {
     for (const wrong of ["", "UJI-B", " uji-b", "uji-b ", "uji", "maco"]) assert.match(String(deleteSiteIssue({ kode: "uji-b" }, wrong, 2)), /tidak cocok/, JSON.stringify(wrong));
     assert.match(String(deleteSiteIssue({ kode: "maco" }, "maco", 1)), /terakhir/);
     assert.match(String(deleteSiteIssue(null, "x", 3)), /tidak ditemukan/);
+  });
+});
+
+describe("deleteUserIssue", () => {
+  const t = { id: "u2", email: "Budi@Example.test" };
+  it("never yourself, never the last super admin, email must match", () => {
+    assert.equal(deleteUserIssue({ me: "u1", target: t, konfirmasiEmail: " budi@example.TEST ", activeSuperAdmins: ["u1"] }), null);
+    assert.match(String(deleteUserIssue({ me: "u2", target: t, konfirmasiEmail: t.email, activeSuperAdmins: ["u1", "u2"] })), /akun sendiri/);
+    assert.match(String(deleteUserIssue({ me: "u1", target: { id: "u1", email: "a@x.test" }, konfirmasiEmail: "a@x.test", activeSuperAdmins: ["u1"] })), /akun sendiri/);
+    assert.match(String(deleteUserIssue({ me: "u9", target: t, konfirmasiEmail: t.email, activeSuperAdmins: ["u2"] })), /Super admin terakhir/);
+    assert.equal(deleteUserIssue({ me: "u1", target: t, konfirmasiEmail: t.email, activeSuperAdmins: ["u1", "u2"] }), null);
+    assert.match(String(deleteUserIssue({ me: "u1", target: t, konfirmasiEmail: "budi@example", activeSuperAdmins: ["u1"] })), /tidak cocok/);
+    assert.match(String(deleteUserIssue({ me: "u1", target: null, konfirmasiEmail: "", activeSuperAdmins: ["u1"] })), /tidak ditemukan/);
   });
 });
 
@@ -84,6 +98,75 @@ describe("purgeSite on PGLite", () => {
 
   it("every table with site_id is known", async () => {
     assert.deepEqual(await unknownSiteTables(sql), []);
+  });
+
+  const tx = <T,>(fn: (sql: Sql) => Promise<T>) => pg.transaction(async (t) => fn(wrap(async (text, params) => (await t.query(text, params)).rows)));
+
+  it("renaming the kode of a site WITH data keeps every row and the KPIs", async () => {
+    const count = async (site: number) => {
+      const out: number[] = [];
+      for (const t of SITE_DATA_TABLES) out.push(Number((await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where site_id = ${site}`)).rows[0].n));
+      return out;
+    };
+    const beforeKpis = JSON.stringify(await kpis());
+    const macoCounts = await count(MACO);
+    assert.ok(macoCounts[1] > 0, "SIS Maco has units");
+    const r = await tx((s) => updateSiteRow(s, MACO, { kode: "sis-maco", nama: "SIS Maco", lokasi: "", aktif: true }));
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.ok && r.before.kode, "maco");
+    assert.equal((await pg.query<{ kode: string }>(`select kode from sites where id = ${MACO}`)).rows[0].kode, "sis-maco");
+    assert.deepEqual(await count(MACO), macoCounts);
+    assert.equal(JSON.stringify(await kpis()), beforeKpis);
+    // Same for site B, then both back.
+    const bCounts = await count(B);
+    assert.equal((await tx((s) => updateSiteRow(s, B, { kode: "uji-b2", nama: "Uji B", lokasi: "", aktif: true }))).ok, true);
+    assert.deepEqual(await count(B), bCounts);
+    assert.equal((await tx((s) => updateSiteRow(s, MACO, { kode: "maco", nama: "SIS Maco", lokasi: "", aktif: true }))).ok, true);
+    assert.equal((await tx((s) => updateSiteRow(s, B, { kode: "uji-b", nama: "Uji B", lokasi: "", aktif: true }))).ok, true);
+    assert.equal(JSON.stringify(await kpis()), beforeKpis);
+  });
+
+  it("a kode already used by another site is rejected with a clear message", async () => {
+    const r = await tx((s) => updateSiteRow(s, B, { kode: "maco", nama: "Uji B", lokasi: "", aktif: true }));
+    assert.equal(r.ok, false);
+    assert.match(!r.ok ? r.message : "", /Kode site "maco" sudah dipakai SIS Maco/);
+    assert.equal((await pg.query<{ kode: string }>(`select kode from sites where id = ${B}`)).rows[0].kode, "uji-b");
+    // The unique constraint backs it up even without the check.
+    await assert.rejects(pg.query(`update sites set kode = 'maco' where id = ${B}`), /duplicate key|unique/i);
+  });
+
+  it("changing a user's email: unique (case-insensitive), sessions + Google/X links dropped, password kept", async () => {
+    await pg.query(`insert into "user" (id, name, email, "emailVerified") values ('u-e', 'Eka', 'eka@example.test', true), ('u-f', 'Fani', 'fani@example.test', true)`);
+    await pg.query(`insert into account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt") values
+      ('a1', 'u-e', 'credential', 'u-e', 'hash', now(), now()), ('a2', 'google-sub-1', 'google', 'u-e', null, now(), now())`);
+    await pg.query(`insert into session (id, "expiresAt", token, "createdAt", "updatedAt", "userId") values ('s1', now() + interval '1 day', 'tok1', now(), now(), 'u-e')`);
+    await pg.query(`insert into verification (id, identifier, value, "expiresAt") values ('v1', 'reset-password:x', 'u-e', now() + interval '1 hour')`);
+    const dup = await tx((s) => changeUserEmail(s, "u-e", "FANI@example.test"));
+    assert.equal(dup.ok, false);
+    assert.match(!dup.ok ? dup.message : "", /sudah dipakai user lain/);
+    const same = await tx((s) => changeUserEmail(s, "u-e", "EKA@example.test"));
+    assert.equal(same.ok, false);
+    const r = await tx((s) => changeUserEmail(s, "u-e", "Eka.Baru@Example.test"));
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.ok && r.oauthUnlinked, ["google"]);
+    const u = (await pg.query<{ email: string; emailVerified: boolean }>(`select email, "emailVerified" from "user" where id = 'u-e'`)).rows[0];
+    assert.deepEqual([u.email, u.emailVerified], ["eka.baru@example.test", false]);
+    assert.deepEqual((await pg.query<{ providerId: string }>(`select "providerId" from account where "userId" = 'u-e'`)).rows.map((x) => x.providerId), ["credential"]);
+    assert.equal((await pg.query(`select 1 from session where "userId" = 'u-e'`)).rows.length, 0);
+    assert.equal((await pg.query(`select 1 from verification where value = 'u-e'`)).rows.length, 0);
+  });
+
+  it("deleting a user keeps their history (audit_log.user_email, granted_by → NULL)", async () => {
+    await pg.query(`insert into user_sites (user_id, site_id, role, granted_by) values ('u-e', ${MACO}, 'admin', 'u-f'), ('u-f', ${MACO}, 'viewer', 'u-e')`);
+    await pg.query(`insert into audit_log (user_id, user_email, site_id, aksi, entitas, ringkasan) values ('u-e', 'eka.baru@example.test', ${MACO}, 'catat', 'event', 'jejak Eka')`);
+    await pg.query(`insert into session (id, "expiresAt", token, "createdAt", "updatedAt", "userId") values ('s2', now() + interval '1 day', 'tok2', now(), now(), 'u-e')`);
+    const events = Number((await pg.query<{ n: number }>("select count(*)::int as n from events")).rows[0].n);
+    const counts = await tx((s) => purgeUser(s, "u-e"));
+    assert.deepEqual(counts, { sessions: 1, accounts: 1, user_sites: 1, verifications: 0 });
+    assert.equal((await pg.query(`select 1 from "user" where id = 'u-e'`)).rows.length, 0);
+    assert.deepEqual((await pg.query("select user_id, user_email from audit_log where ringkasan = 'jejak Eka'")).rows, [{ user_id: null, user_email: "eka.baru@example.test" }]);
+    assert.deepEqual((await pg.query(`select user_id, granted_by from user_sites where user_id = 'u-f'`)).rows, [{ user_id: "u-f", granted_by: null }]);
+    assert.equal(Number((await pg.query<{ n: number }>("select count(*)::int as n from events")).rows[0].n), events);
   });
 
   it("deleting site B removes only B's data; SIS Maco and audit history stay", async () => {

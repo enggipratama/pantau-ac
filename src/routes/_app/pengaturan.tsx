@@ -19,8 +19,10 @@ import { pageTitle } from "@/lib/page-title";
 import { accentIssue, contrastRatio } from "@/lib/site-rules";
 import { showToast } from "@/lib/toast";
 import {
+  changeUserEmail,
   createUser,
   deleteSite,
+  deleteUser,
   getSettings,
   listAudit,
   previewResetEmail,
@@ -387,6 +389,9 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
   const [message, setMessage] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | "save" | "reset" | "revoke">(null);
+  const [dialog, setDialog] = useState<null | "email" | "delete">(null);
+  const lastSuperAdmin = user?.globalRole === "superadmin" && user.aktif && data.users.filter((u) => u.globalRole === "superadmin" && u.aktif).length <= 1;
+  const deleteBlock = !user ? null : user.id === data.me ? "Tidak bisa menghapus akun sendiri." : lastSuperAdmin ? "Super admin terakhir tidak bisa dihapus." : null;
 
   const grantList = Object.entries(grants)
     .filter(([, role]) => role)
@@ -580,10 +585,23 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <Button variant="dangerText" disabled={busy} onClick={() => setConfirm("revoke")}>
                 Paksa logout
               </Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setDialog("email")}>
+                Ubah email
+              </Button>
             </div>
           </div>
         ) : null}
+        {user ? (
+          <div className="space-y-2 border-t border-line pt-4">
+            <p className="text-sm text-muted">{deleteBlock ?? "Hapus akun ini beserta sesi, login, dan aksesnya. Riwayat di Log tetap tersimpan."}</p>
+            <Button variant="danger" fullOnMobile disabled={busy || deleteBlock !== null} onClick={() => setDialog("delete")}>
+              Hapus user
+            </Button>
+          </div>
+        ) : null}
       </form>
+      {user ? <ChangeEmailDialog user={user} open={dialog === "email"} onOpenChange={(o) => setDialog(o ? "email" : null)} onDone={onClose} /> : null}
+      {user ? <DeleteUserDialog user={user} open={dialog === "delete"} onOpenChange={(o) => setDialog(o ? "delete" : null)} onDone={onClose} /> : null}
       <ConfirmDialog
         open={confirm !== null}
         title={confirm === "reset" ? "Reset kata sandi?" : confirm === "revoke" ? "Paksa logout?" : aktif === "tidak" && user?.aktif ? "Nonaktifkan user?" : "Cabut sebagian akses?"}
@@ -608,6 +626,129 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
   );
 }
 
+function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: SettingsUser; open: boolean; onOpenChange: (open: boolean) => void; onDone: () => void }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) {
+      setEmail("");
+      setMessage(null);
+    }
+  }, [open]);
+  const next = email.trim().toLowerCase();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next) && next !== user.email.toLowerCase();
+
+  async function run() {
+    if (!valid) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await changeUserEmail({ data: { id: user.id, email: next } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    onOpenChange(false);
+    await router.invalidate();
+    showToast(`Email diganti ke ${result.email}. Semua sesi user ini keluar.`);
+    onDone();
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Ubah email {user.name}?</AlertDialogTitle>
+        <AlertDialogDescription>
+          Email sekarang: <strong className="font-mono">{user.email}</strong>. Email baru jadi kunci login (kata sandi dan Google/X). Semua sesi user ini keluar; login Google/X yang tertaut dilepas dan tertaut lagi saat masuk dengan email baru. Kata sandi tetap.
+        </AlertDialogDescription>
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run();
+          }}
+        >
+          <Field label="Email baru">
+            <Input type="email" value={email} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+              Batal
+            </AlertDialogCancel>
+            <Button type="submit" variant="primary" loading={busy} disabled={!valid}>
+              Ubah email
+            </Button>
+          </div>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: SettingsUser; open: boolean; onOpenChange: (open: boolean) => void; onDone: () => void }) {
+  const router = useRouter();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) {
+      setTyped("");
+      setMessage(null);
+    }
+  }, [open]);
+  const match = typed.trim().toLowerCase() === user.email.toLowerCase();
+
+  async function run() {
+    if (!match) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await deleteUser({ data: { id: user.id, konfirmasiEmail: typed } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    onOpenChange(false);
+    await router.invalidate();
+    showToast(`User ${result.email} dihapus.`);
+    onDone();
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Hapus user {user.name}?</AlertDialogTitle>
+        <AlertDialogDescription>
+          Akun <strong className="font-mono">{user.email}</strong> dihapus permanen: {user.sessions} sesi aktif, login (kata sandi/Google/X), dan akses {user.grants.length} site. Data yang pernah dicatat dan riwayat di Log tetap tersimpan.
+        </AlertDialogDescription>
+        <form
+          className="mt-4 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run();
+          }}
+        >
+          <Field label={`Ketik email user (${user.email}) untuk konfirmasi`}>
+            <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
+          </Field>
+          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+              Batal
+            </AlertDialogCancel>
+            <Button type="submit" variant="danger" loading={busy} loadingText="Menghapus…" disabled={!match}>
+              Hapus user
+            </Button>
+          </div>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 /* ------------------------------------------------------------------ Sites */
 
 function SitesTab({ data }: { data: Data }) {
@@ -615,7 +756,7 @@ function SitesTab({ data }: { data: Data }) {
   return (
     <Section
       title="Site"
-      note="Kode dipakai di sistem dan tidak bisa diubah setelah ada data. Site nonaktif tersembunyi dari pemilih site."
+      note="Kode boleh diubah kapan saja (huruf kecil, angka, -; unik). Data tetap ikut site-nya. Site nonaktif tersembunyi dari pemilih site."
       action={
         <Button variant="primary" onClick={() => setEditing("new")}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -802,7 +943,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
 
 /* ------------------------------------------------------------------ Audit */
 
-const AKSI = ["tambah", "ubah", "hapus", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi"];
+const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi"];
 
 type AuditRow = Awaited<ReturnType<typeof listAudit>>["rows"][number];
 
