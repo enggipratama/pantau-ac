@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
-import { BookOpen, Building2, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, KeyRound, LayoutGrid, List, LogOut, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ChartLine, ClipboardPen, Database, Ellipsis, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
+import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showToast } from "@/lib/toast";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/panduan";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
@@ -20,6 +21,7 @@ const LINKS: NavLink[] = [
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
   { to: "/master", label: "Master", icon: Database },
+  { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
 
@@ -84,7 +86,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 border-white/30 bg-white/10 px-2.5 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[10.5rem] md:max-w-[9.5rem] lg:max-w-[10rem]" : "max-w-[15rem]"}`}
+        className={`h-11 min-h-11 w-auto min-w-0 shrink-0 border-white/30 bg-white/10 px-2.5 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[10.5rem] md:max-w-[9.5rem] lg:max-w-[10rem]" : "max-w-[15rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -163,6 +165,45 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const brand = useBranding();
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
+  const siteCode = app?.active?.kode ?? "";
+  const [chatUnread, setChatUnread] = useState(0);
+
+  useEffect(() => {
+    if (!siteCode) {
+      setChatUnread(0);
+      return;
+    }
+    const heartbeat = () => {
+      if (document.visibilityState === "visible") {
+        void heartbeatChatPresence({ data: { site: siteCode } }).catch(() => undefined);
+      }
+    };
+    heartbeat();
+    const timer = window.setInterval(heartbeat, 20000);
+    document.addEventListener("visibilitychange", heartbeat);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", heartbeat);
+    };
+  }, [siteCode]);
+
+  useEffect(() => {
+    if (!siteCode) return;
+    let live = true;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void getChatUnreadCount({ data: { site: siteCode } })
+        .then(({ count }) => { if (live) setChatUnread(count); })
+        .catch(() => undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [siteCode, pathname]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-black/10 bg-steel text-steel-ink">
@@ -193,6 +234,7 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
                   }`}
                 >
                   {link.label}
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="ml-1 rounded-md bg-steel-ink px-1.5 py-0.5 text-xs text-steel" aria-label={`${chatUnread} pesan belum dibaca`}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
@@ -211,12 +253,12 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
         <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0" />
       )}
       <Toaster />
-      {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} /> : null}
+      {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
     </div>
   );
 }
 
-function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean }) {
+function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin: boolean; chatUnread: number }) {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   const visible = LINKS.filter((link) => isAdmin || !link.admin);
@@ -272,6 +314,7 @@ function PhoneNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean })
                         >
                           <Icon className="h-4 w-4 text-steel" aria-hidden="true" />
                           {link.label}
+                          {link.to === "/chat" && chatUnread > 0 ? <span className="ml-auto rounded-md bg-steel px-2 py-0.5 text-xs text-steel-ink" aria-label={`${chatUnread} pesan belum dibaca`}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                         </Link>
                       </li>
                     );

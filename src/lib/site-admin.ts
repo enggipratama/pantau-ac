@@ -9,7 +9,7 @@ import type { Sql } from "@/lib/db";
 /** Per-site data tables, child before parent. */
 export const SITE_DATA_TABLES = ["events", "units", "components", "problems", "categories"] as const;
 /** Tables with site_id that are handled separately (access) or kept on purpose (history). */
-const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log"]);
+const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log", "chat_rooms", "chat_presence"]);
 
 export type SiteDeleteCounts = Record<(typeof SITE_DATA_TABLES)[number] | "user_sites", number>;
 
