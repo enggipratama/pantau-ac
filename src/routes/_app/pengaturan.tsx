@@ -14,6 +14,7 @@ import { fitImage } from "@/lib/fit-image";
 import { SelectField } from "@/components/select-field";
 import { Field, Modal } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
+import { ChatCustomBadgeChip, CHAT_BADGE_TONES, type ChatCustomBadge } from "@/components/chat-custom-badge";
 import { Input } from "@/components/ui/input";
 import { authErrorKind } from "@/lib/app-auth";
 import { pageTitle } from "@/lib/page-title";
@@ -22,6 +23,8 @@ import { showToast } from "@/lib/toast";
 import {
   changeUserEmail,
   createUser,
+  createChatBadge,
+  deleteChatBadge,
   deleteSite,
   deleteUser,
   getSettings,
@@ -342,6 +345,7 @@ function UsersTab({ data }: { data: Data }) {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
+  const [badgeManagerOpen, setBadgeManagerOpen] = useState(false);
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.users.filter((u) => {
@@ -361,10 +365,10 @@ function UsersTab({ data }: { data: Data }) {
       title="User & akses"
       note="Tiga peran: Lihat saja (per site, atau semua site), Admin site (ubah data di site-nya), Super admin (semua)."
       action={
-        <Button variant="primary" onClick={() => setEditing("new")}>
+        <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setBadgeManagerOpen(true)}>Kelola badge custom</Button><Button variant="primary" onClick={() => setEditing("new")}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
           Tambah user
-        </Button>
+        </Button></div>
       }
     >
       <div className="mb-3 grid min-w-0 gap-2 rounded-xl border border-line bg-soft/30 p-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -413,6 +417,7 @@ function UsersTab({ data }: { data: Data }) {
                 </span>
                 <span className="block truncate font-mono text-xs text-muted">{u.email}</span>
                 <span className="block text-xs text-pretty text-muted">{roleSummary(u, data.sites)}</span>
+                  {u.badgeIds.length ? <span className="mt-1 flex flex-wrap gap-1">{u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}</span> : null}
               </span>
               <span className="flex flex-wrap gap-1">
                 {u.globalRole === "superadmin" ? <Badge tone="info">Super admin</Badge> : null}
@@ -425,6 +430,7 @@ function UsersTab({ data }: { data: Data }) {
         {users.length === 0 ? <li className="px-3 py-3 text-sm text-muted">Tidak ada user yang cocok.</li> : null}
       </ul>
       {editing ? <UserModal key={editing === "new" ? "new" : editing.id} data={data} user={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {badgeManagerOpen ? <BadgeManagerModal data={data} onClose={() => setBadgeManagerOpen(false)} /> : null}
     </Section>
   );
 }
@@ -436,6 +442,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
   const [aktif, setAktif] = useState<"ya" | "tidak">(user?.aktif === false ? "tidak" : "ya");
   const [access, setAccess] = useState<Access>(user?.globalRole ?? "site");
   const [grants, setGrants] = useState<Record<string, SiteGrant>>(() => Object.fromEntries((user?.grants ?? []).map((g) => [g.site, g.role])));
+  const [badgeIds, setBadgeIds] = useState<number[]>(user?.badgeIds ?? []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -459,7 +466,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
     setMessage(null);
     try {
       if (!user) {
-        const result = await createUser({ data: { name, email, globalRole, grants: grantList } });
+        const result = await createUser({ data: { name, email, globalRole, grants: grantList, badgeIds } });
         if (!result.ok) {
           setMessage(result.message);
           return;
@@ -472,7 +479,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         }
         return;
       }
-      const result = await updateUser({ data: { id: user.id, name, globalRole, aktif: aktif === "ya", grants: grantList } });
+      const result = await updateUser({ data: { id: user.id, name, globalRole, aktif: aktif === "ya", grants: grantList, badgeIds } });
       if (!result.ok) {
         setMessage(result.message);
         return;
@@ -599,6 +606,16 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               : "Membaca semua site, termasuk site baru nanti, tanpa diberi akses satu per satu. Tidak bisa mencatat, mengimpor, mengubah, atau membuka Pengaturan."}
           </p>
         )}
+        <section className="space-y-2 rounded-xl border border-line bg-soft/20 p-3">
+          <div><h3 className="text-sm font-semibold">Badge custom di Chat</h3><p className="mt-1 text-xs text-muted">Dekorasi saja, bukan role. Maksimal 2 badge custom.</p></div>
+          {data.customBadges.length ? <div className="flex flex-wrap gap-2">{data.customBadges.map((badge) => {
+            const selected = badgeIds.includes(badge.id);
+            return <button key={badge.id} type="button" aria-pressed={selected} disabled={!selected && badgeIds.length >= 2}
+              onClick={() => setBadgeIds((current) => current.includes(badge.id) ? current.filter((id) => id !== badge.id) : [...current, badge.id])}
+              className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1.5 disabled:opacity-40 ${selected ? "border-steel bg-steel/10" : "border-line bg-card"}`}>
+              <span className={`h-3 w-3 rounded-sm border ${selected ? "border-steel bg-steel" : "border-line bg-card"}`}/><ChatCustomBadgeChip badge={badge}/></button>;
+          })}</div> : <p className="text-xs text-muted">Belum ada badge. Gunakan tombol Kelola badge custom untuk membuatnya.</p>}
+        </section>
         {!user ? <p className="text-sm text-muted">Kata sandi sementara akan ditampilkan sekali setelah user dibuat.</p> : null}
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
         <Button type="submit" variant="primary" fullOnMobile loading={busy}>
