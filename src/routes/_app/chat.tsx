@@ -658,7 +658,7 @@ function RoleTag({ role }: { role: string }) {
 function HighlightedText({ body, people, ownName }: { body: string; people: ChatPerson[]; ownName: string }) {
   const names = [...new Set([...people.map((person) => person.name), ownName])].filter(Boolean).sort((a, b) => b.length - a.length);
   if (!names.length || !body.includes("@")) return <>{body}</>;
-  const escaped = names.map((name) => name.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\function ConversationButton("));
+  const escaped = names.map((name) => Array.from(name).map((ch) => "\\^$.*+?()[]{}|".includes(ch) ? "\\" + ch : ch).join(""));
   const pattern = new RegExp(`@(${escaped.join("|")})(?=$|[\\s.,!?;:])`, "gi");
   return <>{body.split(pattern).map((part, index) => {
     const matched = names.find((name) => name.toLocaleLowerCase("id-ID") === part.toLocaleLowerCase("id-ID"));
