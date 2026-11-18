@@ -281,36 +281,36 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat catatan terbaru" className="grid min-w-0 items-start gap-4 lg:grid-cols-12">
-        <div className={perluDicek > 0 ? "min-w-0 lg:col-span-7" : "min-w-0 lg:col-span-12"}>
-          <RecentInputs events={events} checks={checks} />
-        </div>
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="min-w-0 space-y-3">
         {perluDicek > 0 ? (
-          <div id="catatan-dicek" className="min-w-0 scroll-mt-20 lg:col-span-5">
+          <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
             <CheckList events={events} checks={checks} />
           </div>
         ) : null}
+        <div className="min-w-0">
+          <RecentInputs events={events} checks={checks} />
+        </div>
       </section>
 
-      <section aria-label="Grafik periode" className="min-w-0 space-y-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Analisis jadwal</h2>
-          <p className="mt-0.5 text-xs text-muted">Jadwal penggantian dan pemasangan menurut periode.</p>
+      <section aria-label="Grafik periode" className="min-w-0 space-y-3">
+        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Analisis jadwal</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Jadwal penggantian dan pemasangan berdasarkan periode yang dipilih.</p>
+          </div>
+          <PeriodPicker
+            years={years}
+            year={year}
+            span={span}
+            monthNum={monthNum}
+            onYear={setYear}
+            onSpan={setSpan}
+            onMonth={setMonthNum}
+          />
         </div>
-        <section className="space-y-3" aria-label="Analisis jadwal dan pemasangan">
-        <PeriodPicker
-          years={years}
-          year={year}
-          span={span}
-          monthNum={monthNum}
-          onYear={setYear}
-          onSpan={setSpan}
-          onMonth={setMonthNum}
-        />
-      </section>
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
         <Panel compact icon={CalendarRange}
-          title={span === "semua" ? "Kapan jadwal ganti menumpuk, semua tahun?" : span === "tahun" ? `Kapan jadwal ganti menumpuk di ${year}?` : `Komponen apa yang dijadwalkan ${monthLabel(picked)}?`}
+          title={span === "semua" ? "Jadwal penggantian · Semua tahun" : span === "tahun" ? `Jadwal penggantian · ${year}` : `Jadwal penggantian · ${monthLabel(picked)}`}
           note={
             span === "semua"
               ? "Jumlah jadwal per tahun, dibedakan berdasarkan status saat ini."
@@ -335,7 +335,7 @@ function Dashboard() {
           ) : null}
         </Panel>
         <Panel compact icon={PackageCheck}
-          title={span === "semua" ? "Tahun berapa komponen yang sekarang terpasang dipasang?" : span === "tahun" ? `Komponen mana yang dipasang pada ${year}?` : `Apa yang dipasang ${monthLabel(picked)}?`}
+          title={span === "semua" ? "Pemasangan komponen · Semua tahun" : span === "tahun" ? `Pemasangan komponen · ${year}` : `Pemasangan komponen · ${monthLabel(picked)}`}
           note={
             span === "semua"
               ? "Komponen aktif berdasarkan tahun pemasangannya."
