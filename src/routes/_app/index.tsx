@@ -264,12 +264,12 @@ function Dashboard() {
       </CardGrid>
 
 
-      <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-4 rounded-2xl border border-line bg-card px-3.5 py-3.5 text-sm shadow-sm sm:grid-cols-4 sm:gap-4 sm:px-5 sm:py-4">
+      <section aria-label="Statistik operasional" className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
         <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
-      </dl>
+      </section>
 
       <Link to="/panduan" className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-ink hover:border-steel/40">
         <BookOpen className="h-5 w-5 shrink-0 text-steel" aria-hidden="true" />
@@ -290,32 +290,35 @@ function Dashboard() {
 
       <StatusGuide />
 
-      <Panel title="Berapa bagian tiap status?" note={`${kpis.partAktif.toLocaleString("id-ID")} komponen terpasang. Ketuk status untuk membuka daftarnya.`}>
-        {slices.length === 0 ? (
-          <p className="text-sm text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p>
-        ) : (
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {slices.map((slice) => (
-              <li key={slice.key}>
-                <Link
-                  to="/monitoring"
-                  search={{ status: slice.key }}
-                  className="flex min-h-11 items-center gap-2 rounded-md px-1 hover:bg-soft"
-                >
-                  <StatusSwatch status={slice.key} className="h-3.5 w-3.5" />
-                  <StatusIcon status={slice.key} className="h-4 w-4 text-ink/70" />
-                  <span className="min-w-0">
-                    <span className="block text-sm">{slice.name}</span>
-                    <span className="font-mono text-xs text-muted">
-                      {slice.n} · {percent(slice.n, kpis.partAktif)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <section aria-labelledby="status-summary-title" className="min-w-0 space-y-3">
+        <div>
+          <h2 id="status-summary-title" className="text-sm font-bold text-ink sm:text-base">Berapa bagian tiap status?</h2>
+          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen terpasang. Ketuk status untuk membuka daftarnya.</p>
+        </div>
+        <ul className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
+          {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
+            <li key={status} className="min-w-0">
+              <Link
+                to="/monitoring"
+                search={{ status }}
+                aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} komponen, ${percent(counts[status], kpis.partAktif)}`}
+                className="flex h-full min-h-[6.5rem] min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-4"
+              >
+                <span className="flex min-w-0 items-start gap-2">
+                  <StatusSwatch status={status} className="mt-1 h-3.5 w-3.5" />
+                  <StatusIcon status={status} className="mt-0.5 h-4 w-4 shrink-0 text-ink/70" />
+                  <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{SLICE_LABEL[status]}</span>
+                </span>
+                <span className="flex items-end justify-between gap-2">
+                  <span className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{counts[status].toLocaleString("id-ID")}</span>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-muted">{percent(counts[status], kpis.partAktif)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
+      </section>
 
       <section className="space-y-3">
         <PeriodPicker
@@ -542,10 +545,10 @@ function StatusGuideCompact() {
 
 function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
-    <div className="min-w-0">
+    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
       <dt className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
-      <dd className="mt-1 text-base font-semibold tabular-nums">
-        {value} <span className="font-sans text-xs font-normal text-muted">{hint}</span>
+      <dd className="mt-auto pt-3 text-xl font-bold leading-none tabular-nums sm:text-2xl">
+        {value}<span className="mt-2 block break-words font-sans text-xs font-normal leading-snug text-muted">{hint}</span>
       </dd>
     </div>
   );
