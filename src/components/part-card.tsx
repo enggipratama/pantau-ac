@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ClipboardPenLine, Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -30,29 +31,29 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
-      <div className="flex items-start justify-between gap-3 p-5 pb-0">
-        <div className="min-w-0">
+    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
+      <div className="flex flex-wrap items-start justify-between gap-2 p-4 pb-0 sm:flex-nowrap sm:p-5 sm:pb-0">
+        <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
               {part.cn}
             </Link>
           ) : null}
-          <h3 className="truncate text-base font-semibold leading-snug" title={part.komponen}>
+          <h3 className="break-words text-[clamp(1rem,3.8vw,1.14rem)] font-semibold leading-snug" title={part.komponen}>
             {part.komponen}
           </h3>
-          <p className="truncate text-sm text-muted">
+          <p className="break-words text-xs leading-relaxed text-muted sm:text-sm">
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
         </div>
         {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
 
-      <div className="px-5 pt-4">
-        <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs text-muted">
+      <div className="min-w-0 px-4 pt-4 sm:px-5">
+        <div className="mb-2 flex min-w-0 flex-wrap items-start justify-between gap-2 text-xs text-muted">
           {fig ? (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="whitespace-nowrap text-ink tabular-nums">
+              <span className="break-words text-ink tabular-nums">
                 Umur pakai {formatHm(fig.used)}
                 {fig.spo != null ? ` / ${formatHm(fig.spo)}` : ""} HM
               </span>
@@ -60,17 +61,17 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
                 {fig.kind === "estimasi" ? "est." : "aktual"}
               </Badge>
               {fig.kind === "estimasi" ? (
-                <span className="whitespace-nowrap tabular-nums">
+                <span className="break-words tabular-nums">
                   dicatat {formatHm(fig.actualUsed)} ({formatDate(fig.actualDate)})
                 </span>
               ) : (
-                <span className="whitespace-nowrap">per {formatDate(fig.actualDate)}</span>
+                <span className="break-words">per {formatDate(fig.actualDate)}</span>
               )}
             </span>
           ) : (
             <span>Umur pakai belum bisa dihitung</span>
           )}
-          <span className="shrink-0">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
+          <span className="shrink-0 font-semibold tabular-nums">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
           <div className={`h-2 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
@@ -78,7 +79,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         {part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className="mx-5 mt-4 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60">
+      <dl className="mx-4 mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 sm:mx-5">
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
@@ -107,14 +108,15 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
       ) : null}
 
       <div className="min-h-3 flex-1" />
-      <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-3 sm:px-4">
+      <div className="grid grid-cols-1 gap-2 border-t border-line p-3 min-[420px]:grid-cols-2 sm:p-4">
         {isAdmin ? (
-          <Link to="/input" search={{ edit: part.id }} className={btnSecondary}>
+          <Link to="/input" search={{ edit: part.id }} className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`}>
+            <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
             {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
           </Link>
         ) : null}
-        <button type="button" className={`${btnSecondary} ml-auto`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          Semua indikator
+        <button type="button" className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" /> Semua indikator
         </button>
       </div>
       <Modal
@@ -176,9 +178,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
 
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="border-l border-line px-2 py-2 first:border-l-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`mt-0.5 text-sm leading-snug font-medium tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
+    <div className="min-w-0 border-l border-line px-3 py-2 first:border-l-0 [&:last-child]:border-t min-[470px]:[&:last-child]:border-t-0">
+      <dt className="text-[clamp(0.68rem,2.5vw,0.78rem)] leading-snug text-muted">{label}</dt>
+      <dd className={`mt-1 break-words text-[clamp(0.85rem,3vw,1rem)] leading-snug font-semibold tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
     </div>
   );
 }

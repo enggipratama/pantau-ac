@@ -100,11 +100,11 @@ function HmPage() {
         })}
       </div>
 
-      <div className="sticky top-[4.25rem] z-30 bg-bg/95 py-2 backdrop-blur">
-        <div className="border-b border-line pb-2">
+      <div className="relative z-10 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
+        <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            className="min-w-0 flex-1 basis-56"
+            className="min-w-0 flex-1 basis-full sm:basis-56"
             type="search"
             aria-label="Cari CN, kategori, atau section"
             value={query}
@@ -114,7 +114,7 @@ function HmPage() {
 <SelectField
             label="Urutkan"
             hideLabel
-            className="w-44 md:hidden"
+            className="min-w-0 w-full sm:w-44 md:hidden"
             value={`${sort.key}:${sort.desc ? "desc" : "asc"}`}
             onChange={(next) => {
               const [key, dir] = next.split(":");

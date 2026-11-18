@@ -3,14 +3,14 @@
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-bg: #f7f3ed;
-  --color-ink: #182838;
-  --color-muted: #657181;
-  --color-line: #dbe1e6;
+  --color-bg: #f6f3ee;
+  --color-ink: #172b3b;
+  --color-muted: #586978;
+  --color-line: #dce4e5;
   /* Form control borders: >=3:1 against card (3.9), page (3.5) and soft (3.3). */
-  --color-field: #788698;
+  --color-field: #7a8a91;
   --color-card: #ffffff;
-  --color-steel: #075460;
+  --color-steel: #07515c;
   --color-steel-ink: #f7f9fd;
   --color-amber: #8a5a00;
   --color-amber-bg: #f8e7c4;
@@ -20,7 +20,7 @@
   --color-ok-bg: #d7efe3;
   --color-prepare: #8a4b12;
   --color-prepare-bg: #f6e2cf;
-  --color-soft: #eff4f4;
+  --color-soft: #edf3f2;
   /* Status fills for bars and meters: a light-to-dark ladder so the four
      states differ by lightness, not only hue (deutan/protan safe). Text keeps
      the AA tokens above. */
@@ -294,5 +294,43 @@ body {
   }
   .app-workspace h1 {
     font-size: 1.85rem;
+  }
+}
+
+/* Shared readability and responsive layout safeguards; only presentation tokens. */
+@layer components {
+  .app-workspace {
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .app-workspace :is(section, article, [data-slot="card"]) {
+    min-width: 0;
+  }
+  .app-workspace :is(button, a, input) {
+    max-width: 100%;
+  }
+  .app-workspace :is([data-slot="card"], .app-kpi-card) {
+    background-color: var(--color-card);
+    border-color: var(--color-line);
+    box-shadow: 0 5px 22px rgb(10 47 57 / 0.055);
+  }
+  .app-workspace :is([data-slot="card-title"], h2) {
+    font-size: clamp(1rem, 1.45vw, 1.25rem);
+    line-height: 1.35;
+  }
+  .app-workspace :is(input, textarea, button) {
+    accent-color: var(--color-steel);
+  }
+}
+@media (max-width: 480px) {
+  .app-workspace {
+    padding-inline: clamp(0.75rem, 3.6vw, 1.1rem);
+  }
+  .app-workspace h1 {
+    font-size: clamp(1.45rem, 7vw, 1.85rem);
+    line-height: 1.18;
+  }
+  .app-workspace :is([data-slot="card"], .app-kpi-card) {
+    border-radius: 1.15rem;
   }
 }

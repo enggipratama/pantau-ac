@@ -1,4 +1,4 @@
-import { Database as PageIcon } from "lucide-react";
+import { Database as PageIcon, Plus, ListFilter } from "lucide-react";
 import { useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
@@ -102,9 +102,9 @@ function MasterPage() {
         <h1 className="text-2xl font-semibold">Data master</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
       </div>
-      <div className="sticky top-[4.25rem] z-30 bg-bg/95 py-2 backdrop-blur">
+      <div className="relative z-10 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
         <div className="space-y-2 border-b border-line pb-2">
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-field bg-soft p-1 sm:inline-flex">
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:inline-flex sm:flex-wrap">
         {(
           [
             ["unit", "Unit"],
@@ -117,7 +117,7 @@ function MasterPage() {
             key={id}
             type="button"
             aria-pressed={tab === id}
-            className={`min-h-11 shrink-0 rounded-md px-2 text-sm font-medium sm:px-3 ${tab === id ? "bg-steel text-white shadow-sm" : "text-ink hover:bg-card"}`}
+            className={`min-h-10 min-w-0 rounded-lg px-2 text-[clamp(0.75rem,3vw,0.9rem)] font-medium sm:px-3 ${tab === id ? "bg-steel text-white shadow-sm" : "text-ink hover:bg-card"}`}
             onClick={() => setTab(id)}
           >
             {label}
@@ -140,7 +140,7 @@ function MasterPage() {
           aria-pressed={search.catatan === "belum"}
           onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}
         >
-          Belum dicatat
+          <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat
         </button>
         ) : null}
         {isAdmin ? (
@@ -155,7 +155,7 @@ function MasterPage() {
             if (tab === "kategori") setCategory("new");
           }}
         >
-          Tambah {TAB_META[tab].noun}
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {TAB_META[tab].noun}
         </button>
         ) : null}
       </div>

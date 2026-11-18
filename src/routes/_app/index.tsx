@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight } from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -141,6 +141,7 @@ function Dashboard() {
             <Alert
               tone="danger"
               live="status"
+              className="hidden md:flex"
               title={`${unitOverdue.toLocaleString("id-ID")} unit lewat jadwal ganti`}
               action={
                 <Link to="/monitoring" search={{ status: "OVERDUE" }} className={`${bannerLink} text-danger`}>
@@ -172,21 +173,21 @@ function Dashboard() {
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
-        <p className="relative mt-2 max-w-4xl text-xl font-bold text-pretty leading-snug sm:text-2xl">
+        <p className="relative mt-2 max-w-4xl text-[clamp(1.05rem,4.5vw,1.4rem)] font-bold text-pretty leading-snug sm:text-2xl">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
             : `${aksi.toLocaleString("id-ID")} komponen di ${unitAksi.toLocaleString("id-ID")} unit jatuh tempo dalam sebulan. ${counts.OVERDUE.toLocaleString("id-ID")} sudah lewat tanggal ganti.`}
         </p>
         {worst?.tglPlan ? (
           <p className="mt-2 text-sm text-pretty text-steel-ink/80">
-            Paling dekat:{" "}
+            {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
             <Link to="/unit/$cn" params={{ cn: worst.cn }} className="font-mono underline decoration-steel-ink/40">
               {worst.cn}
             </Link>{" "}
             {worst.komponen}, {relativeDay(daysFrom(kpis.today, worst.tglPlan))}.
           </p>
         ) : null}
-        <p className="mt-2 text-sm text-pretty text-steel-ink/80">
+        <p className="mt-2 hidden text-sm text-pretty text-steel-ink/80 md:block">
           {kpis.bulanDepan.toLocaleString("id-ID")} komponen dijadwalkan ganti {kpis.bulanDepanLabel}.
           {belum > 0 ? (
             <>
@@ -232,10 +233,10 @@ function Dashboard() {
       </CardGrid></div>
 
       <section className="grid grid-cols-2 gap-3 md:hidden" aria-label="Ringkasan cepat">
-        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
+        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5.75rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm sm:gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12 bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-2xl font-bold tabular-nums">{counts.OVERDUE}</span></span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted min-[390px]:block" aria-hidden="true" />
         </Link>
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
@@ -300,7 +301,7 @@ function Dashboard() {
           <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
         </Link>
         <Link to="/panduan" className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
-          <LayoutDashboard className="h-8 w-8 shrink-0 text-steel" aria-hidden="true" />
+          <BookOpen className="h-8 w-8 shrink-0 text-steel" aria-hidden="true" />
           <span className="min-w-0 flex-1"><span className="block text-base font-bold">Panduan</span><span className="mt-1 block text-sm text-muted">Lihat cara penggunaan dan ketentuan pencatatan.</span></span>
           <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
         </Link>
