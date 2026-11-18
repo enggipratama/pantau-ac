@@ -457,7 +457,7 @@ function ChatPage() {
                   {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={message.senderImage} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
                     <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
-                      <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{mine ? "Anda" : `@${message.senderName}`}</span>
+                      <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{`@${message.senderName}`}</span>
                       <time className="shrink-0 text-[10px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                       {message.editedAt ? <span className="shrink-0 text-[10px]">· diedit</span> : null}
                     </div>
