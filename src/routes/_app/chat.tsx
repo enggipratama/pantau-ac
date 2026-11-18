@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui";
 import { SelectField } from "@/components/select-field";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { ChatCustomBadgeChip } from "@/components/chat-custom-badge";
+import { UserAvatar } from "@/components/profile-editor";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   deleteDirectChat,
@@ -453,10 +454,10 @@ function ChatPage() {
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <article className={`flex w-fit min-w-0 max-w-[calc(100%-2.5rem)] items-start gap-2 sm:max-w-[28rem] ${mine ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
-                  {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel">{initials(message.senderName)}{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
+                  {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={message.senderImage} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
                     <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
-                      <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{mine ? "Anda" : message.senderName}</span>
+                      <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{mine ? "Anda" : `@${message.senderName}`}</span>
                       <time className="shrink-0 text-[10px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                       {message.editedAt ? <span className="shrink-0 text-[10px]">· diedit</span> : null}
                     </div>
@@ -617,7 +618,7 @@ function ChatPage() {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
                 return (
                   <li key={person.id} className="flex min-h-12 items-center gap-2 rounded-lg px-2 hover:bg-soft">
-                    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(person.name)}<span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-slate-400"}`} /></span>
+                    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-slate-400"}`} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{person.name}</span>
                       <span className="block truncate text-xs text-muted">{person.role}</span>
@@ -640,9 +641,9 @@ function ChatPage() {
           <label className="relative block"><span className="sr-only">Cari pengguna online</span><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted"/><input className="h-10 w-full rounded-xl border border-field bg-card pl-9 pr-3 text-sm" placeholder="Cari pengguna..." value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></label>
           <ul className="max-h-[50dvh] space-y-1 overflow-y-auto">
             {onlineFiltered.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-3 rounded-lg border border-line p-2.5">
-              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel">{initials(person.name)}<span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/></span>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{person.id === overview?.selfId ? "Anda" : person.name}</p><RoleTag role={person.role}/></div>
-              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="rounded-lg p-2 text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, role: person.role, online: true }); }}><MessageCircle className="h-5 w-5"/></button> : null}
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/><span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/></span>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{person.id === overview?.selfId ? "Anda" : `@${person.name}`}</p><RoleTag role={person.role}/></div>
+              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="rounded-lg p-2 text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: true }); }}><MessageCircle className="h-5 w-5"/></button> : null}
             </li>)}
             {!onlineFiltered.length ? <li className="py-6 text-center text-sm text-muted">Tidak ada pengguna online yang cocok.</li> : null}
           </ul>
@@ -704,7 +705,7 @@ function formatDay(value: string) {
 function ConversationButton({ conversation, active, onClick, online }: { conversation: ChatConversation; active: boolean; onClick: () => void; online: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}>
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(conversation.peerName)}<span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${online ? "bg-ok" : "bg-slate-400"}`} /></span>
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={conversation.peerName} image={conversation.peerImage} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${online ? "bg-ok" : "bg-slate-400"}`} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{conversation.peerName}</span>
         <span className="block truncate text-xs text-muted">{conversation.lastMessage ?? "Mulai percakapan"}</span>
