@@ -79,7 +79,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         {part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className="mx-4 mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 min-[470px]:grid-cols-3 sm:mx-5">
+      <dl className="mx-4 mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 sm:mx-5">
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
@@ -178,9 +178,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
 
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="border-l border-line px-2 py-2 first:border-l-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`mt-0.5 text-sm leading-snug font-medium tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
+    <div className="min-w-0 border-l border-line px-3 py-2 first:border-l-0 [&:last-child]:border-t min-[470px]:[&:last-child]:border-t-0">
+      <dt className="text-[clamp(0.68rem,2.5vw,0.78rem)] leading-snug text-muted">{label}</dt>
+      <dd className={`mt-1 break-words text-[clamp(0.85rem,3vw,1rem)] leading-snug font-semibold tabular-nums ${danger ? "text-danger" : ""}`}>{value}</dd>
     </div>
   );
 }
