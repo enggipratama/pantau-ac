@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight } from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -169,17 +169,17 @@ function Dashboard() {
         </CardGrid>
       ) : null}
 
-      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-5 py-6 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
+      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-4 py-4 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
-        <p className="relative mt-2 max-w-4xl text-[clamp(1.05rem,4.5vw,1.4rem)] font-bold text-pretty leading-snug sm:text-2xl">
+        <p className="relative mt-2 max-w-4xl text-[clamp(1rem,3.8vw,1.25rem)] font-bold text-pretty leading-snug sm:text-2xl">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
             : `${aksi.toLocaleString("id-ID")} komponen di ${unitAksi.toLocaleString("id-ID")} unit jatuh tempo dalam sebulan. ${counts.OVERDUE.toLocaleString("id-ID")} sudah lewat tanggal ganti.`}
         </p>
         {worst?.tglPlan ? (
-          <p className="mt-2 text-sm text-pretty text-steel-ink/80">
+          <p className="mt-2 text-xs text-pretty text-steel-ink/80 sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
             <Link to="/unit/$cn" params={{ cn: worst.cn }} className="font-mono underline decoration-steel-ink/40">
               {worst.cn}
@@ -264,6 +264,7 @@ function Dashboard() {
 
       <section className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
+          icon={CalendarClock}
           label="Jatuh tempo sebulan"
           value={String(aksi)}
           hint={`${counts["URGENT PREPARE"]} segera, ${counts.OVERDUE} lewat jadwal`}
@@ -272,6 +273,7 @@ function Dashboard() {
           search={{ status: "aksi" }}
         />
         <Kpi
+          icon={ShieldAlert}
           label="Lewat jadwal"
           value={String(counts.OVERDUE)}
           hint={overdueDays == null ? "Tidak ada yang lewat" : `Paling lama ${overdueDays.toLocaleString("id-ID")} hari`}
@@ -280,12 +282,14 @@ function Dashboard() {
           search={{ status: "OVERDUE" }}
         />
         <Stat
+          icon={ClipboardCheck}
           label="Catatan perlu dicek"
           value={perluDicek.toLocaleString("id-ID")}
           hint={perluDicek === 0 ? "Semua catatan OK" : "Daftarnya ada di bawah"}
           tone={perluDicek > 0 ? "text-danger" : "text-ok"}
         />
         <Kpi
+          icon={CalendarDays}
           label={`Jadwal ${kpis.bulanDepanLabel}`}
           value={String(kpis.bulanDepan)}
           hint={`${percent(kpis.bulanDepan, kpis.partAktif)} dari yang terpasang`}
@@ -308,10 +312,10 @@ function Dashboard() {
       </div>
 
       <dl className="hidden grid-cols-2 gap-4 rounded-2xl border border-line bg-card md:grid px-5 py-4 text-sm shadow-sm sm:grid-cols-4">
-        <MiniStat label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
-        <MiniStat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
-        <MiniStat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
+        <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
+        <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
+        <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
       <CardGrid>
@@ -569,21 +573,21 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
-function Stat({ label, value, hint, tone = "text-ink" }: { label: string; value: string; hint: string; tone?: string }) {
+function Stat({ label, value, hint, tone = "text-ink", icon: Icon }: { label: string; value: string; hint: string; tone?: string; icon?: LucideIcon }) {
   return (
     <div className="app-kpi-card px-4 py-4 sm:p-5">
-      <p className="flex items-center gap-2 text-xs font-medium text-muted">{label}</p>
+      <p className="flex items-center gap-2 text-xs font-medium text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</p>
       <p className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </div>
   );
 }
 
-function MiniStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-base font-medium tabular-nums">
+      <dt className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
+      <dd className="mt-1 text-base font-semibold tabular-nums">
         {value} <span className="font-sans text-xs font-normal text-muted">{hint}</span>
       </dd>
     </div>
@@ -607,17 +611,19 @@ function Kpi({
   tone = "text-ink",
   to,
   search,
+  icon: Icon,
 }: {
   label: string;
   value: string;
   hint: string;
   tone?: string;
+  icon?: LucideIcon;
   to: "/monitoring";
   search: { status?: "aksi" | "hm" | StatusName; month?: string };
 }) {
   return (
     <Link to={to} search={search} className="app-kpi-card group block px-4 py-4 transition-all hover:-translate-y-0.5 hover:border-steel hover:shadow-lg focus-visible:ring-2 focus-visible:ring-steel sm:p-5">
-      <p className="text-xs text-muted">{label}</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</p>
       <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </Link>
