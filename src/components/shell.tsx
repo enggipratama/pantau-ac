@@ -116,6 +116,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
   const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
@@ -145,13 +146,13 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
               Semua site
             </Link>
           ) : null}
-          <button type="button" className={item} onClick={() => { setOpen(false); setProfileOpen(true); }}>
+          <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("profile"); setProfileOpen(true); }}>
             <UserRound className="h-4 w-4 text-steel" aria-hidden="true" />
             Edit profil
           </button>
-          <button type="button" className={item} onClick={() => { setOpen(false); setProfileOpen(true); }}>
+          <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("password"); setProfileOpen(true); }}>
             <KeyRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Ganti kata sandi (popup profil)
+            Ganti kata sandi
           </button>
           <button
             type="button"
@@ -167,7 +168,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
           </button>
         </Popover.Content>
       </Popover.Portal>
-      <ProfileEditor open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <ProfileEditor open={profileOpen} initialMode={profileMode} onClose={() => setProfileOpen(false)} />
     </Popover.Root>
   );
 }
