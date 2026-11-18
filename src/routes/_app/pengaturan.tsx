@@ -149,7 +149,7 @@ function WebsiteTab({ data }: { data: Data }) {
   const router = useRouter();
   const b = data.branding;
   const [name, setName] = useState(b.name);
-  const [shortName] = useState(b.shortName);
+  const [shortName, setShortName] = useState(b.shortName);
   const [subtitle, setSubtitle] = useState(b.subtitle);
   const [accent, setAccent] = useState(b.accent ?? "");
   const [footer, setFooter] = useState(b.footer);
@@ -179,7 +179,11 @@ function WebsiteTab({ data }: { data: Data }) {
           </Field>
           <Field label="Subjudul / deskripsi singkat website">
             <Input value={subtitle} maxLength={100} placeholder="Contoh: Monitoring dan perawatan komponen AC" onChange={(e) => setSubtitle(e.target.value)} />
-            <p className="mt-1 text-xs leading-relaxed text-muted">Ditampilkan di bawah nama website pada header mobile. Maksimal 100 karakter; nama ikon aplikasi tetap menggunakan nama pendek sebelumnya.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Ditampilkan di bawah nama website pada header mobile. Maksimal 100 karakter.</p>
+          </Field>
+          <Field label="Nama aplikasi di ikon HP (maks. 12 karakter)">
+            <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
+            <p className="mt-1 text-xs text-muted">Khusus nama saat website ditambahkan ke layar utama HP. Tidak mengubah subjudul.</p>
           </Field>
           <div>
             <span className="mb-1.5 block text-sm text-muted">Warna aksen (kosong = bawaan)</span>
