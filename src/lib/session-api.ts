@@ -14,6 +14,7 @@ export const SITE_COOKIE = "pac_site";
 export type Branding = {
   name: string;
   shortName: string;
+  subtitle: string;
   accent: string | null;
   footer: string;
   logo: string | null;
@@ -33,6 +34,7 @@ export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
   return {
     name: map.get("brand.name") || DEFAULT_BRAND.name,
     shortName: map.get("brand.short_name") || DEFAULT_BRAND.shortName,
+    subtitle: map.get("brand.subtitle") ?? map.get("brand.short_name") ?? DEFAULT_BRAND.shortName,
     accent: map.get("brand.accent") || null,
     footer: map.get("brand.footer") ?? DEFAULT_BRAND.footer,
     logo: v.has("logo") ? `/api/brand/logo?v=${v.get("logo")}` : null,
