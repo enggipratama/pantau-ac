@@ -18,7 +18,7 @@ export function UserAvatar({ image, name, size = "md" }: { image?: string | null
 }
 
 /** Users can update only their own public identity/photo; password is a separate verified action. */
-export function ProfileEditor({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open: boolean; onClose: () => void; initialMode?: "profile" | "password" }) {
   const router = useRouter();
   const [mode, setMode] = useState<"profile" | "password">("profile");
   const [name, setName] = useState("");
@@ -35,13 +35,13 @@ export function ProfileEditor({ open, onClose }: { open: boolean; onClose: () =>
   useEffect(() => {
     if (!open) return;
     let live = true;
-    setLoading(true); setError(""); setMode("profile");
+    setLoading(true); setError(""); setMode(initialMode);
     void getOwnProfile().then((p) => {
       if (!live) return;
       setName(p.name); setUsername(p.username || ""); setEmail(p.email); setImage(p.image);
     }).catch(() => { if (live) setError("Profil tidak bisa dimuat."); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [open]);
+  }, [open, initialMode]);
 
   async function pick(file?: File) {
     if (!file) return;
