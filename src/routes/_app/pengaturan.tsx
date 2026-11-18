@@ -1,7 +1,7 @@
 import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { Copy, Plus } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { Alert } from "@/components/alert";
 import { Button, SegmentedControl } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -345,7 +345,6 @@ function UsersTab({ data }: { data: Data }) {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
-  const [badgeManagerOpen, setBadgeManagerOpen] = useState(false);
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.users.filter((u) => {
@@ -365,10 +364,10 @@ function UsersTab({ data }: { data: Data }) {
       title="User & akses"
       note="Role pengguna: Superadmin, Admin Site, Viewer All, dan Viewer. Badge chat menampilkan role tertinggi dari seluruh site; izin tetap per site."
       action={
-        <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setBadgeManagerOpen(true)}>Kelola badge custom</Button><Button variant="primary" onClick={() => setEditing("new")}>
+        <Button variant="primary" onClick={() => setEditing("new")}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
           Tambah user
-        </Button></div>
+        </Button>
       }
     >
       <div className="mb-3 grid min-w-0 gap-2 rounded-xl border border-line bg-soft/30 p-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -430,81 +429,10 @@ function UsersTab({ data }: { data: Data }) {
         {users.length === 0 ? <li className="px-3 py-3 text-sm text-muted">Tidak ada user yang cocok.</li> : null}
       </ul>
       {editing ? <UserModal key={editing === "new" ? "new" : editing.id} data={data} user={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
-      {badgeManagerOpen ? <BadgeManagerModal data={data} onClose={() => setBadgeManagerOpen(false)} /> : null}
     </Section>
   );
 }
 
-
-function BadgeManagerModal({ data, onClose }: { data: Data; onClose: () => void }) {
-  const router = useRouter();
-  const [label, setLabel] = useState("");
-  const [tone, setTone] = useState<ChatCustomBadge["tone"]>("steel");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<ChatCustomBadge | null>(null);
-
-  async function create() {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await createChatBadge({ data: { label, tone } });
-      if (!result.ok) { setError(result.message); return; }
-      setLabel("");
-      await router.invalidate();
-      showToast("Badge custom berhasil dibuat.");
-    } catch (err) { setError(failText(err)); }
-    finally { setBusy(false); }
-  }
-
-  async function removeBadge() {
-    if (!pendingDelete) return;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await deleteChatBadge({ data: { id: pendingDelete.id } });
-      if (!result.ok) { setError(result.message); return; }
-      setPendingDelete(null);
-      await router.invalidate();
-      showToast("Badge telah dihapus dari semua pengguna.");
-    } catch (err) { setError(failText(err)); }
-    finally { setBusy(false); }
-  }
-
-  return (
-    <Modal open title="Kelola badge custom" size="lg" onClose={onClose}>
-      <div className="space-y-4">
-        <p className="text-xs leading-relaxed text-muted">Badge custom hanya untuk identitas tambahan di Chat. Role asli dan hak akses tidak berubah.</p>
-        <form className="grid gap-2 rounded-xl border border-line bg-soft/30 p-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
-          onSubmit={(event) => { event.preventDefault(); void create(); }}>
-          <Field label="Nama badge">
-            <Input required maxLength={20} value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Contoh: Mekanik AC"/>
-          </Field>
-          <SelectField label="Warna" value={tone} onChange={(value) => setTone(value as ChatCustomBadge["tone"])} options={CHAT_BADGE_TONES}/>
-          <Button type="submit" variant="primary" disabled={busy || !label.trim()}>Buat badge</Button>
-        </form>
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Badge tersedia ({data.customBadges.length})</h3>
-          <ul className="max-h-[40dvh] divide-y divide-line overflow-y-auto rounded-xl border border-line">
-            {data.customBadges.map((badge) => (
-              <li key={badge.id} className="flex min-w-0 items-center justify-between gap-2 px-3 py-2">
-                <ChatCustomBadgeChip badge={badge}/>
-                <button type="button" disabled={busy} onClick={() => setPendingDelete(badge)} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-danger hover:bg-danger-bg">Hapus</button>
-              </li>
-            ))}
-            {!data.customBadges.length ? <li className="p-3 text-xs text-muted">Belum ada badge custom.</li> : null}
-          </ul>
-        </div>
-        {error ? <Alert tone="danger" title="Belum tersimpan">{error}</Alert> : null}
-      </div>
-      <ConfirmDialog open={pendingDelete !== null} title={`Hapus badge "${pendingDelete?.label}"?`}
-        description="Badge akan dilepas dari semua pengguna. Role asli tidak berubah."
-        confirmLabel="Hapus badge" busy={busy}
-        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
-        onConfirm={() => { void removeBadge(); }}/>
-    </Modal>
-  );
-}
 
 function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | null; onClose: () => void }) {
   const router = useRouter();
@@ -514,6 +442,11 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
   const [access, setAccess] = useState<Access>(user?.globalRole ?? "site");
   const [grants, setGrants] = useState<Record<string, SiteGrant>>(() => Object.fromEntries((user?.grants ?? []).map((g) => [g.site, g.role])));
   const [badgeIds, setBadgeIds] = useState<number[]>(user?.badgeIds ?? []);
+  const [badgeCatalog, setBadgeCatalog] = useState<ChatCustomBadge[]>(data.customBadges);
+  const [newBadgeLabel, setNewBadgeLabel] = useState("");
+  const [newBadgeTone, setNewBadgeTone] = useState<ChatCustomBadge["tone"]>("steel");
+  const [badgeBusy, setBadgeBusy] = useState(false);
+  const [pendingBadgeDelete, setPendingBadgeDelete] = useState<ChatCustomBadge | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -564,6 +497,32 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       setBusy(false);
       setConfirm(null);
     }
+  }
+
+  async function createBadgeInline() {
+    if (!newBadgeLabel.trim() || badgeBusy) return;
+    setBadgeBusy(true); setMessage(null);
+    try {
+      const result = await createChatBadge({ data: { label: newBadgeLabel.trim(), tone: newBadgeTone } });
+      if (!result.ok) { setMessage(result.message); return; }
+      const latest = await getSettings();
+      setBadgeCatalog(latest.customBadges);
+      const created = latest.customBadges.find((b) => b.label.toLocaleLowerCase("id-ID") === newBadgeLabel.trim().toLocaleLowerCase("id-ID"));
+      if (created && badgeIds.length < 2) setBadgeIds((current) => current.includes(created.id) ? current : [...current, created.id]);
+      setNewBadgeLabel(""); await router.invalidate(); showToast("Badge custom berhasil dibuat.");
+    } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
+  }
+
+  async function deleteBadgeInline() {
+    if (!pendingBadgeDelete || badgeBusy) return;
+    setBadgeBusy(true); setMessage(null);
+    try {
+      const result = await deleteChatBadge({ data: { id: pendingBadgeDelete.id } });
+      if (!result.ok) { setMessage(result.message); return; }
+      setBadgeIds((current) => current.filter((id) => id !== pendingBadgeDelete.id));
+      setBadgeCatalog((current) => current.filter((b) => b.id !== pendingBadgeDelete.id));
+      setPendingBadgeDelete(null); await router.invalidate(); showToast("Badge dihapus dari semua pengguna.");
+    } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
   }
 
   async function reset(via: "temp" | "email") {
@@ -677,15 +636,26 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               : "Membaca semua site, termasuk site baru nanti, tanpa diberi akses satu per satu. Tidak bisa mencatat, mengimpor, mengubah, atau membuka Pengaturan."}
           </p>
         )}
-        <section className="space-y-2 rounded-xl border border-line bg-soft/20 p-3">
-          <div><h3 className="text-sm font-semibold">Badge custom di Chat</h3><p className="mt-1 text-xs text-muted">Dekorasi saja, bukan role. Maksimal 2 badge custom.</p></div>
-          {data.customBadges.length ? <div className="flex flex-wrap gap-2">{data.customBadges.map((badge) => {
+        <section className="space-y-3 rounded-xl border border-line bg-soft/20 p-3">
+          <div><h3 className="text-sm font-semibold">Badge custom Chat</h3><p className="mt-1 text-xs text-muted">Buat badge di sini, lalu pilih maksimal 2 untuk user ini. Role dan akses tetap terpisah.</p></div>
+          {badgeCatalog.length ? <div className="flex max-h-40 flex-wrap content-start gap-1.5 overflow-y-auto">{badgeCatalog.map((badge) => {
             const selected = badgeIds.includes(badge.id);
-            return <button key={badge.id} type="button" aria-pressed={selected} disabled={!selected && badgeIds.length >= 2}
-              onClick={() => setBadgeIds((current) => current.includes(badge.id) ? current.filter((id) => id !== badge.id) : [...current, badge.id])}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1.5 disabled:opacity-40 ${selected ? "border-steel bg-steel/10" : "border-line bg-card"}`}>
-              <span className={`h-3 w-3 rounded-sm border ${selected ? "border-steel bg-steel" : "border-line bg-card"}`}/><ChatCustomBadgeChip badge={badge}/></button>;
-          })}</div> : <p className="text-xs text-muted">Belum ada badge. Gunakan tombol Kelola badge custom untuk membuatnya.</p>}
+            return <div key={badge.id} className={`inline-flex items-center gap-1 rounded-lg border px-1 py-1 ${selected ? "border-steel bg-steel/10" : "border-line bg-card"}`}>
+              <button type="button" disabled={!selected && badgeIds.length >= 2} aria-pressed={selected}
+                onClick={() => setBadgeIds((prev) => prev.includes(badge.id) ? prev.filter((id) => id !== badge.id) : [...prev, badge.id])}
+                className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 disabled:opacity-40">
+                <span className={`h-3 w-3 rounded-sm border ${selected ? "border-steel bg-steel" : "border-line bg-card"}`}/><ChatCustomBadgeChip badge={badge}/>
+              </button>
+              <button type="button" disabled={badgeBusy} aria-label={`Hapus badge ${badge.label} dari sistem`}
+                onClick={() => setPendingBadgeDelete(badge)} className="flex h-8 w-8 items-center justify-center rounded-md text-danger hover:bg-danger-bg"><Trash2 className="h-3.5 w-3.5"/></button>
+            </div>;
+          })}</div> : <p className="text-xs text-muted">Belum ada badge custom. Buat badge pertama di bawah.</p>}
+          <div className="grid gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
+            <Field label="Nama badge baru"><Input value={newBadgeLabel} maxLength={20} onChange={(e) => setNewBadgeLabel(e.target.value)} placeholder="Contoh: Mekanik AC"/></Field>
+            <SelectField label="Warna badge" value={newBadgeTone} onChange={(v) => setNewBadgeTone(v as ChatCustomBadge["tone"])} options={CHAT_BADGE_TONES}/>
+            <Button type="button" variant="secondary" disabled={badgeBusy || !newBadgeLabel.trim()} onClick={() => void createBadgeInline()}><Plus className="mr-1 h-4 w-4"/>Buat badge</Button>
+          </div>
+          <p className="text-[11px] text-muted">{badgeIds.length}/2 badge dipilih · Badge baru tersedia untuk semua user.</p>
         </section>
         {!user ? <p className="text-sm text-muted">Kata sandi sementara akan ditampilkan sekali setelah user dibuat.</p> : null}
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
@@ -728,6 +698,14 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       </form>
       {user ? <ChangeEmailDialog user={user} open={dialog === "email"} onOpenChange={(o) => setDialog(o ? "email" : null)} onDone={onClose} /> : null}
       {user ? <DeleteUserDialog user={user} open={dialog === "delete"} onOpenChange={(o) => setDialog(o ? "delete" : null)} onDone={onClose} /> : null}
+      <ConfirmDialog
+        open={pendingBadgeDelete !== null}
+        title={`Hapus badge "${pendingBadgeDelete?.label}"?`}
+        description="Badge custom akan dihapus dari semua pengguna. Role dan izin akses tidak berubah."
+        confirmLabel="Hapus badge" busy={badgeBusy}
+        onOpenChange={(open) => { if (!open) setPendingBadgeDelete(null); }}
+        onConfirm={() => { void deleteBadgeInline(); }}
+      />
       <ConfirmDialog
         open={confirm !== null}
         title={confirm === "reset" ? "Reset kata sandi?" : confirm === "revoke" ? "Paksa logout?" : aktif === "tidak" && user?.aktif ? "Nonaktifkan user?" : "Cabut sebagian akses?"}
