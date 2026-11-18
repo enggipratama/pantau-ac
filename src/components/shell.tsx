@@ -267,7 +267,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     <div className="app-layout flex min-h-dvh flex-col md:flex-row">
       {app ? (
         <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink md:flex" aria-label="Navigasi desktop">
-          <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label="MEKTEK — Hari ini">
+          <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
           </Link>
           <nav className="min-h-0 w-full flex-1 space-y-1.5 overflow-y-auto px-2" aria-label="Menu utama">
@@ -294,8 +294,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
-                <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight">MEKTEK</span>
-                <span className="block truncate text-[10px] leading-tight text-white/75">Component Monitoring</span>
+                <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
+                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.shortName && brand.shortName !== brand.name ? brand.shortName : "Component Monitoring"}</span>
               </span>
             </Link>
             <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
