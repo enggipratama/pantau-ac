@@ -67,6 +67,19 @@ describe("parseBook", () => {
     assert.equal(out.rows.length, 2);
     assert.equal(out.rows[1].tanggal, "2026-11-10");
   });
+  it("imports mechanic names while accepting legacy workbooks without that column", () => {
+    const newer = parseBook(XLSX, book([
+      [...header, "NAMA_MEKANIK"],
+      ["GANTI KOMPONEN", "A", "10/11/2026", 110, "V-BELT", "PS 2000", "Andi Pratama"],
+      ["UPDATE HM", "A", "11/11/2026", 130, "", "", ""],
+    ]));
+    assert.equal(newer.error, undefined);
+    assert.equal(newer.rows[0].mechanicName, "Andi Pratama");
+    assert.equal(newer.rows[1].mechanicName, null);
+    const legacy = parseBook(XLSX, book([header, ["GANTI KOMPONEN", "A", "10/11/2026", 110, "V-BELT", "PS 2000"]]));
+    assert.equal(legacy.error, undefined);
+    assert.equal(legacy.rows[0].mechanicName, null);
+  });
   it("rejects the whole file when one row has a bad date", () => {
     const out = parseBook(XLSX, book([header, ["UPDATE HM", "A", "10/11/2026", 100, "", ""], ["UPDATE HM", "B", "31/02/2026", 5, "", ""]]));
     assert.ok(out.error);
@@ -148,6 +161,27 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
   after(async () => {
     await pg?.close();
     if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("migration adds mechanic field without changing legacy events", async () => {
+    const cols = await pg.query<{ column_name: string }>("select column_name from information_schema.columns where table_name = 'events' and column_name = 'mechanic_name'");
+    assert.equal(cols.rows.length, 1);
+    const old = await pg.query<{ n: number }>("select count(*)::int as n from events where mechanic_name is not null");
+    assert.equal(Number(old.rows[0].n), 0);
+  });
+
+  it("persists mechanic names for imported replacements and leaves Update HM unchanged", async () => {
+    const beforeCount = await count();
+    const rows = [
+      { jenis: "GANTI KOMPONEN" as const, cn: "DT030-0191", tanggal: "2026-11-14", hm: null, komponen: "V-BELT", problem: "PS 2000", mechanicName: "Budi Santoso" },
+    ];
+    const res = await runImportWith(withTx, MACO, rows, TODAY);
+    assert.equal(res.ok, true, res.message);
+    assert.equal(await count(), beforeCount + 1);
+    const saved = await pg.query<{ mechanic_name: string | null }>("select mechanic_name from events where site_id = $1 and cn_unit = $2 and jenis = 'GANTI KOMPONEN' and tanggal = $3", [MACO, "DT030-0191", "2026-11-14"]);
+    assert.equal(saved.rows[0].mechanic_name, "Budi Santoso");
+    const masters = await withTx((tx) => readMasters(tx, MACO));
+    assert.equal(masters.events.find((event) => event.cn === "DT030-0191" && event.tanggal === "2026-11-14")?.mechanicName, "Budi Santoso");
   });
 
   it("seed has no duplicates under the new unique index", async () => {
