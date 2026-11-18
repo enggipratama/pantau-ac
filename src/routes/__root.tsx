@@ -21,7 +21,7 @@ export const Route = createRootRoute({
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
         { title: brand.name },
-        { name: "description", content: `${brand.name}: umur pakai komponen AC alat berat` },
+        { name: "description", content: brand.subtitle || `${brand.name}: umur pakai komponen AC alat berat` },
         { name: "theme-color", content: brand.accent ?? "#07515c" },
         { name: "apple-mobile-web-app-title", content: brand.shortName },
         { name: "application-name", content: brand.name },
