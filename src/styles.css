@@ -268,7 +268,7 @@ body {
 }
 @media (min-width: 768px) {
   .app-topbar {
-    background: rgb(250 248 245 / 96%);
+    background: #faf8f5; /* Opaque sticky desktop header: content below must never show through. */
     box-shadow: 0 2px 12px rgb(45 44 40 / 0.025);
   }
   .app-topbar header,
