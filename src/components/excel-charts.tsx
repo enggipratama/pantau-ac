@@ -140,6 +140,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                     <span className="block truncate text-xs text-muted">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Update HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
+                      {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
                   <span
@@ -172,6 +173,7 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
                 {row.cn} · {formatDate(row.tanggal)}
               </span>
               <span className="text-xs text-danger">{checks.get(row.id)}</span>
+              {row.jenis === "GANTI KOMPONEN" ? <span className="text-xs text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
             </Link>
           </li>
         ))}
