@@ -58,7 +58,6 @@ function MonitoringPage() {
   const navigate = useNavigate({ from: "/monitoring" });
   const [query, setQuery] = useState("");
   const [aktifOnly, setAktifOnly] = useState(true);
-  const [unitOnly, setUnitOnly] = useState("");
   const [view, setView] = useState<"kartu" | "tabel">("tabel");
   const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
   const [limit, setLimit] = useState(24);
@@ -80,7 +79,6 @@ function MonitoringPage() {
 
   const avgChecks = useMemo(() => avgChecksByUnit(events, parts), [events, parts]);
   const scoped = parts.filter((part) => {
-    if (unitOnly && part.cn !== unitOnly) return false;
     if (!search.pasang && aktifOnly && !part.aktif) return false;
     if (search.komponen && part.komponen !== search.komponen) return false;
     if (search.section && (part.section || part.site || "Tanpa lokasi") !== search.section) return false;
@@ -95,7 +93,6 @@ function MonitoringPage() {
   const counts = countStatus(scoped);
   const aksi = counts.OVERDUE + counts["URGENT PREPARE"];
   const perawatan = counts["URGENT PREPARE"] + counts["PREPARE PART"];
-  const allUnits = useMemo(() => [...new Set(parts.map((part) => part.cn))].sort((a, b) => a.localeCompare(b, "id")), [parts]);
   const rows = scoped.filter((part) => {
     if (!search.status) return true;
     if (search.status === "aksi") return part.status === "URGENT PREPARE" || part.status === "OVERDUE";
@@ -188,30 +185,29 @@ function MonitoringPage() {
 
       <section aria-label="Pencarian dan filter monitoring" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-          <div className="grid min-w-0 gap-2 xl:grid-cols-[minmax(12rem,1.8fr)_minmax(8rem,0.8fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_auto] xl:items-end">
-            <label className="relative min-w-0 xl:pb-px">
+          <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
+            <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
               <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit, komponen, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
-            <div className="grid min-w-0 grid-cols-2 gap-2 xl:contents">
-              <Picker label="Unit" value={unitOnly} placeholder="Semua unit" options={[{ value: "", label: "Semua unit" }, ...allUnits.map((cn) => ({ value: cn, label: cn }))]} onChange={setUnitOnly} />
-              <Picker label="Komponen" value={search.komponen ?? ""} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => patch({ komponen: value || undefined })} />
-              <div className="col-span-2 sm:col-span-1 xl:contents"><Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perlu perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} /></div>
+            <div className="min-w-0 flex-[1_1_10rem] sm:max-w-60">
+              <Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perlu perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />
             </div>
-            <div className="flex min-w-0 items-center justify-end gap-2 xl:pb-px">
-              <button type="button" className={`${btnSecondary} min-w-0 px-2.5 xl:flex-none`} aria-label="Reset filter monitoring" title="Reset semua filter"
-                onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setUnitOnly(""); setSort("jadwal"); setAktifOnly(true); }}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" /><span className="hidden text-xs sm:inline xl:sr-only">Reset</span>
+            <div className="flex shrink-0 items-center gap-2 pb-px">
+              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Reset filter monitoring" title="Reset semua filter"
+                onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 xl:flex-none ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((v) => !v)}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Lainnya</span>
-                {activeFilters.length > 0 ? <span className="text-[10px]">({activeFilters.length})</span> : null}
+              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((v) => !v)}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
+                {activeFilters.filter((item) => item.key !== "status").length > 0 ? <span className="text-[10px]">({activeFilters.filter((item) => item.key !== "status").length})</span> : null}
               </button>
             </div>
           </div>
           {filtersOpen ? (
-            <div id="monitoring-filters" className="mt-2 grid min-w-0 gap-2 border-t border-line pt-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div id="monitoring-filters" className="mt-2 grid min-w-0 gap-2 border-t border-line pt-2 sm:grid-cols-2 lg:grid-cols-4">
+              <Picker label="Komponen" value={search.komponen ?? ""} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => patch({ komponen: value || undefined })} />
               <Picker label="Section" value={search.section ?? ""} placeholder="Semua section" options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]} onChange={(value) => patch({ section: value || undefined })} />
               <Picker label="Urutkan" value={sort} placeholder="Urut" options={[{ value: "jadwal", label: "Jadwal terdekat" },{ value: "sisa", label: "Sisa HM terkecil" },{ value: "unit", label: "Nomor unit" }]} onChange={(value) => setSort(value as "jadwal" | "sisa" | "unit")} />
               <div className="flex items-end"><button type="button" className={`${btnSecondary} w-full text-xs`} aria-pressed={aktifOnly} onClick={() => setAktifOnly((v) => !v)}>{aktifOnly ? "Hanya terpasang" : "Termasuk diganti"}</button></div>
@@ -266,7 +262,7 @@ function MonitoringPage() {
           </div>
         )
       ) : (
-        <FullTable key={`${query}|${unitOnly}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} />
+        <FullTable key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} />
       )}
       </section>
     </div>
