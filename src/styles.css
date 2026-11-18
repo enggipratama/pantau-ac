@@ -39,39 +39,27 @@
   --color-popover-foreground: var(--color-ink);
 }
 
+/* Chat uses the shell's available viewport height. Only lists and messages scroll. */
 @layer components {
-  .chat-conversation-panel {
-    --chat-panel-available-height: calc(100dvh - 13.5rem - env(safe-area-inset-bottom));
-    height: min(68dvh, 44rem, var(--chat-panel-available-height));
-    min-height: min(24rem, var(--chat-panel-available-height));
-  }
-}
-
-@media (max-width: 767.98px) and (max-height: 640px) {
-  .chat-short-screen-description {
-    display: none;
-  }
-}
-
-@media (max-width: 639.98px) and (max-height: 640px) {
-  .chat-conversation-panel {
-    --chat-panel-available-height: calc(100dvh - 12.5rem - env(safe-area-inset-bottom));
-  }
-}
-
-@media (min-width: 48rem) and (max-width: 63.99rem) {
   .chat-content-grid {
-    grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 1.7fr);
+    min-height: 0;
   }
-  .chat-content-grid > .chat-conversation-panel {
-    grid-column: 2;
-    grid-row: 1;
+  .chat-conversation-panel {
+    height: 100%;
+    min-height: 0;
+  }
+  .chat-conversation-panel [aria-label="Riwayat pesan"] {
+    min-height: 0;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
   .chat-content-grid > aside {
-    grid-column: 1;
-    grid-row: 1;
+    min-height: 0;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 }
+
 
 @layer base {
   html {
