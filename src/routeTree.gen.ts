@@ -25,6 +25,7 @@ import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
 import { Route as AppSemuaSiteRouteImport } from './routes/_app/semua-site'
 import { Route as AppTrenRouteImport } from './routes/_app/tren'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiBackupCronRouteImport } from './routes/api/backup-cron'
 import { Route as AppUnitCnRouteImport } from './routes/_app/unit.$cn'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBrandKindRouteImport } from './routes/api/brand/$kind'
@@ -108,6 +109,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBackupCronRoute = ApiBackupCronRouteImport.update({
+  id: '/api/backup-cron',
+  path: '/api/backup-cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppUnitCnRoute = AppUnitCnRouteImport.update({
   id: '/unit/$cn',
   path: '/unit/$cn',
@@ -140,6 +146,9 @@ export interface FileRoutesByFullPath {
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/backup-cron': typeof ApiBackupCronRoute
+  '/api/backup-cron': typeof ApiBackupCronRoute
+  '/api/backup-cron': typeof ApiBackupCronRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
@@ -204,6 +213,9 @@ export interface FileRouteTypes {
     | '/semua-site'
     | '/tren'
     | '/api/health'
+    | '/api/backup-cron'
+    | '/api/backup-cron'
+    | '/api/backup-cron'
     | '/unit/$cn'
     | '/api/auth/$'
     | '/api/brand/$kind'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   LupaPasswordRoute: typeof LupaPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiBackupCronRoute: typeof ApiBackupCronRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBrandKindRoute: typeof ApiBrandKindRoute
 }
@@ -375,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/backup-cron': {
+      id: '/api/backup-cron'
+      path: '/api/backup-cron'
+      fullPath: '/api/backup-cron'
+      preLoaderRoute: typeof ApiBackupCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/unit/$cn': {
       id: '/_app/unit/$cn'
       path: '/unit/$cn'
@@ -436,6 +456,7 @@ const rootRouteChildren: RootRouteChildren = {
   LupaPasswordRoute: LupaPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiBackupCronRoute: ApiBackupCronRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBrandKindRoute: ApiBrandKindRoute,
 }
