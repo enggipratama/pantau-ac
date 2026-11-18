@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ShieldAlert, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ShieldAlert, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -8,7 +8,7 @@ import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
-import { CardGrid, Panel, StackMeter, StatusGuide, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
+import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
@@ -114,13 +114,9 @@ function Dashboard() {
   const slices = (Object.keys(SLICE_LABEL) as StatusName[])
     .map((key) => ({ key, name: SLICE_LABEL[key], n: counts[key] }))
     .filter((slice) => slice.n > 0);
-  const oldestOverdue = urgent.find((part) => part.status === "OVERDUE");
-  const overdueDays = oldestOverdue?.tglPlan ? Math.abs(daysFrom(kpis.today, oldestOverdue.tglPlan)) : null;
-  const unitOverdue = new Set(aktif.filter((part) => part.status === "OVERDUE").map((part) => part.cn)).size;
-  const bannerLink = "inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2";
 
   return (
-    <div className="min-w-0 space-y-5 pb-2 sm:space-y-7">
+    <div className="min-w-0 space-y-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:space-y-6 md:pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
         <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
@@ -175,12 +171,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="min-w-0 xl:col-span-5">
-          <section className="grid h-full min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3" aria-label="Ringkasan cepat">
-        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 w-full"><span className="block break-words text-xs font-medium leading-snug text-muted">Lewat jadwal</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{counts.OVERDUE.toLocaleString("id-ID")}</span></span>
-          
-        </Link>
+          <section className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3 xl:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
@@ -198,7 +189,7 @@ function Dashboard() {
           <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{kpis.bulanDepan.toLocaleString("id-ID")}</span></span>
           
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className="group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
+        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 xl:col-span-2 group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
           <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{belum.toLocaleString("id-ID")}</span></span>
           
@@ -207,39 +198,16 @@ function Dashboard() {
         </div>
       </section>
 
-      {counts.OVERDUE > 0 || perluDicek > 0 ? (
-        <CardGrid gap="gap-3" cols={counts.OVERDUE > 0 && perluDicek > 0 ? "md:grid-cols-2" : "md:grid-cols-1"}>
-          {counts.OVERDUE > 0 ? (
-            <Alert
-              tone="danger"
-              live="status"
-              title={`${unitOverdue.toLocaleString("id-ID")} unit lewat jadwal ganti`}
-              action={
-                <Link to="/monitoring" search={{ status: "OVERDUE" }} className={`${bannerLink} text-danger`}>
-                  Cek sekarang →
-                </Link>
-              }
-            >
-              {counts.OVERDUE.toLocaleString("id-ID")} komponen telah melewati jadwal penggantian
-              {overdueDays != null ? `, paling lama ${overdueDays.toLocaleString("id-ID")} hari` : ""}.
-            </Alert>
-          ) : null}
-          {perluDicek > 0 ? (
-            <Alert
-              tone="warning"
-              compact
-              className="dashboard-priority-notice"
-              title={`${perluDicek.toLocaleString("id-ID")} catatan perlu dicek`}
-              action={
-                <a href="#catatan-dicek" className={`${bannerLink} text-amber`}>
-                  Lihat catatannya →
-                </a>
-              }
-            >
-              Periksa HM, tanggal, atau kelengkapan data pada catatan yang ditandai.
-            </Alert>
-          ) : null}
-        </CardGrid>
+      {perluDicek > 0 ? (
+        <Alert
+          tone="warning"
+          compact
+          className="dashboard-priority-notice"
+          title={`${perluDicek.toLocaleString("id-ID")} catatan perlu diperiksa`}
+          action={<a href="#catatan-dicek" className="inline-flex min-h-9 items-center text-sm font-semibold underline underline-offset-4">Lihat catatan bermasalah</a>}
+        >
+          Periksa HM, tanggal, atau kelengkapan catatan.
+        </Alert>
       ) : null}
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
@@ -275,19 +243,19 @@ function Dashboard() {
 
       <section aria-label="Kondisi aset dan statistik" className="grid min-w-0 items-stretch gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
-          <section aria-labelledby="status-summary-title" className="flex h-full min-w-0 flex-col gap-3">
+          <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-3 lg:h-full">
         <div>
           <h2 id="status-summary-title" className="text-sm font-bold text-ink sm:text-base">Status komponen</h2>
           <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen aktif. Pilih status untuk melihat daftar.</p>
         </div>
-        <ul className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3">
+        <ul className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:flex-1">
           {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
             <li key={status} className="min-w-0">
               <Link
                 to="/monitoring"
                 search={{ status }}
                 aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} komponen, ${percent(counts[status], kpis.partAktif)}`}
-                className="flex h-full min-h-[7rem] min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-4"
+                className="flex min-h-[8.5rem] min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-4"
               >
                 <span className="flex min-w-0 items-start gap-2">
                   <StatusSwatch status={status} className="mt-1 h-3.5 w-3.5" />
@@ -305,12 +273,12 @@ function Dashboard() {
         {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
       </section>
         </div>
-        <div className="flex h-full min-w-0 flex-col lg:col-span-5">
+        <div className="flex min-w-0 flex-col lg:col-span-5 lg:h-full">
           <div className="mb-3">
             <h2 className="text-sm font-bold text-ink sm:text-base">Statistik operasional</h2>
-            <p className="mt-0.5 text-xs text-muted">Angka kumulatif dari data site yang dipilih.</p>
+            <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
-          <dl aria-label="Statistik operasional" className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3">
+          <dl aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:flex-1">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
@@ -322,36 +290,28 @@ function Dashboard() {
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-ink sm:text-base">Aktivitas terakhir</h2>
-          <p className="mt-0.5 text-xs text-muted">Riwayat pencatatan dan pemeriksaan kualitas data.</p>
+          <p className="mt-0.5 text-xs text-muted">Catatan terbaru dan yang perlu diperbaiki.</p>
         </div>
-        <Link to="/panduan" className="inline-flex min-h-12 w-fit max-w-full items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-ink shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">
-        <BookOpen className="h-5 w-5 shrink-0 text-steel" aria-hidden="true" />
-        <span className="min-w-0"><span className="block text-sm font-semibold">Panduan penggunaan</span><span className="block text-xs text-muted">Cara mencatat dan memantau komponen</span></span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-      </Link>
+
       </div>
-      <section className="grid min-w-0 items-stretch gap-4 lg:grid-cols-12">
-  <div className="min-w-0 lg:col-span-7">
-        <RecentInputs events={events} checks={checks} />
-  </div>
-  <div className="min-w-0 lg:col-span-5">
+      <section aria-label="Riwayat catatan terbaru" className="grid min-w-0 items-start gap-4 lg:grid-cols-12">
+        <div className={perluDicek > 0 ? "min-w-0 lg:col-span-7" : "min-w-0 lg:col-span-12"}>
+          <RecentInputs events={events} checks={checks} />
+        </div>
         {perluDicek > 0 ? (
-          <div id="catatan-dicek" className="min-w-0 scroll-mt-20">
+          <div id="catatan-dicek" className="min-w-0 scroll-mt-20 lg:col-span-5">
             <CheckList events={events} checks={checks} />
           </div>
-        ) : (
-          <StatusGuideCompact />
-        )}
-        </div>
-</section>
+        ) : null}
+      </section>
 
       <section aria-label="Grafik periode" className="min-w-0 space-y-4">
         <div>
           <h2 className="text-sm font-bold text-ink sm:text-base">Analisis jadwal</h2>
-          <p className="mt-0.5 text-xs text-muted">Tren penggantian dan pemasangan komponen berdasarkan periode.</p>
+          <p className="mt-0.5 text-xs text-muted">Jadwal penggantian dan pemasangan menurut periode.</p>
         </div>
         <section className="space-y-3" aria-label="Analisis jadwal dan pemasangan">
-        <p className="text-xs leading-relaxed text-muted">Filter periode hanya berlaku untuk dua grafik jadwal dan pemasangan di bawah. Ringkasan Hari ini tetap berdasarkan data saat ini.</p>
+        <p className="text-xs leading-relaxed text-muted">Filter ini hanya berlaku untuk dua grafik berikut.</p>
         <PeriodPicker
           years={years}
           year={year}
@@ -462,10 +422,7 @@ function Dashboard() {
       </Panel>
       </section>
 
-      <details className="group rounded-2xl border border-line bg-card shadow-sm">
-        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-steel focus-visible:outline-2 focus-visible:outline-offset-2">Panduan arti status <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" /></summary>
-        <div className="border-t border-line p-3 sm:p-4"><StatusGuide /></div>
-      </details>
+
     </div>
   );
 }
@@ -585,17 +542,9 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
-function StatusGuideCompact() {
-  return (
-    <Panel title="Semua catatan OK" note="Tidak ada catatan yang angkanya bertabrakan atau belum lengkap.">
-      <Link to="/panduan" className={btnSecondary}>Baca panduan</Link>
-    </Panel>
-  );
-}
-
 function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
+    <div className="flex min-h-[8.5rem] min-w-0 flex-col rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4 lg:h-full">
       <dt className="flex min-w-0 items-start gap-1.5 break-words text-[11px] leading-snug text-muted sm:text-xs">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
       <dd className="mt-auto min-w-0 break-words pt-3 text-xl font-bold leading-tight tabular-nums sm:text-2xl">
         {value}<span className="mt-2 block break-words font-sans text-xs font-normal leading-snug text-muted">{hint}</span>
