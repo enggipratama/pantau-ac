@@ -23,7 +23,6 @@ import { formatAvg, formatHm } from "@/lib/format";
 import { TableFrame } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { useLoadMore } from "@/lib/use-load-more";
-import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
