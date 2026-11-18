@@ -291,6 +291,7 @@ const HEADS = [
   "Tanggal pasang",
   "HM saat pasang",
   "Kerusakan",
+  "Mekanik",
   "Umur pakai",
   "Perkiraan umur",
   "HM saat ganti",
@@ -312,7 +313,7 @@ function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; 
   const page = useLoadMore(rows, 100, resetKey);
   return (
     <TableFrame label="Tabel lengkap komponen" total={page.total} shown={page.shown} noun="komponen" onMore={page.more} step={page.step}>
-      <table className={`${tableClass} min-w-[96rem] text-xs`}>
+      <table className={`${tableClass} min-w-[104rem] text-xs`}>
         <thead>
           <tr>
             {GROUPS.map(([label, span], index) => (
