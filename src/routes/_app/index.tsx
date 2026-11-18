@@ -142,15 +142,15 @@ function Dashboard() {
             : `${aksi.toLocaleString("id-ID")} komponen pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} komponen sudah melewati jadwal ganti.`}
         </p>
         {worst?.tglPlan ? (
-          <p className="relative mt-3 max-w-xl text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
+          <p className="relative mt-3 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
-            <Link to="/unit/$cn" params={{ cn: worst.cn }} className="font-mono underline decoration-steel-ink/40">
+            <Link to="/unit/$cn" params={{ cn: worst.cn }} className="break-all font-mono underline decoration-steel-ink/40">
               {worst.cn}
             </Link>{" "}
             {worst.komponen}, {relativeDay(daysFrom(kpis.today, worst.tglPlan))}.
           </p>
         ) : null}
-        <p className="relative mt-auto pt-4 text-xs leading-relaxed text-steel-ink/80 sm:text-sm">
+        <p className="relative mt-auto break-words pt-4 text-xs leading-relaxed text-steel-ink/80 sm:text-sm">
           {kpis.bulanDepan.toLocaleString("id-ID")} komponen dijadwalkan ganti {kpis.bulanDepanLabel}.
           {belum > 0 ? (
             <>
@@ -689,9 +689,9 @@ function PartList({
                       {row.sisaHm != null ? ` · sisa ${formatHm(row.sisaHm)} HM` : ""}
                     </span>
                   </span>
-                  <span className="min-w-0 max-w-full shrink-0 text-right">
+                  <span className="min-w-0 max-w-full shrink-0 break-words text-right">
                     <StatusBadge status={row.status} />
-                    <span className="mt-1 block break-words text-[11px] text-muted">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span>
+                    <span className="mt-1 block break-words text-[11px] leading-snug text-muted">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span>
                   </span>
                 </Link>
               </li>
