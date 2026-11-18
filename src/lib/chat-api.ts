@@ -260,7 +260,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
     }));
     const onlineSet = new Set(onlineRows.map((person) => person.id));
     const peopleWithPresence = sitePeople.filter((person) => person.id !== context.userId)
-      .map((person) => ({ ...person, online: onlineSiteCode === data.site && onlineSet.has(person.id) }));
+      .map((person) => ({ ...person, online: Boolean(person.lastSeenAt && Date.now() - new Date(person.lastSeenAt).getTime() < 75_000) }));
     return {
       selfId: context.userId,
       site: { kode: access.site.kode, nama: access.site.nama, role: access.role },
