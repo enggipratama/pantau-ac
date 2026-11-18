@@ -5,7 +5,7 @@ export type PeriodSpan = "semua" | "tahun" | "bulan";
 
 const MONTH_LONG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
-/** A single compact period panel, identical on phone, tablet and desktop. */
+/** Independent year/month controls with a concise period summary. */
 export function PeriodPicker({
   years, year, span, monthNum, onYear, onSpan, onMonth,
 }: {
@@ -23,9 +23,9 @@ export function PeriodPicker({
         <CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />
         Periode laporan
       </div>
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,14rem)_minmax(0,14rem)_auto] lg:items-end">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:grid-cols-[repeat(2,minmax(0,13rem))_auto] sm:items-center">
         <SelectField
-          className="min-w-0 rounded-2xl border border-line bg-card p-3 shadow-sm"
+          className="min-w-0 rounded-xl border border-line bg-card p-2.5 shadow-sm"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -39,7 +39,7 @@ export function PeriodPicker({
           options={[{ value: "semua", label: "Semua tahun" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]}
         />
         <SelectField
-          className="min-w-[8.5rem] flex-1 sm:max-w-[13rem]"
+          className="min-w-0 rounded-xl border border-line bg-card p-2.5 shadow-sm"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {
@@ -53,7 +53,7 @@ export function PeriodPicker({
           options={[{ value: "0", label: "Setahun" }, ...MONTH_LONG.map((label, index) => ({ value: String(index + 1), label }))]}
           disabled={span === "semua"}
         />
-        <span className="col-span-2 inline-flex min-h-10 w-fit max-w-full items-center gap-2 rounded-xl bg-soft px-3 text-xs text-muted lg:col-span-1">
+        <span className="col-span-2 inline-flex min-h-9 w-fit max-w-full items-center gap-2 rounded-lg bg-soft px-3 text-xs leading-snug text-muted sm:col-span-1">
           <SlidersHorizontal className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
           {span === "semua" ? "Ringkasan semua tahun" : span === "tahun" ? `Ringkasan tahun ${year}` : `${MONTH_LONG[monthNum - 1]} ${year}`}
         </span>
