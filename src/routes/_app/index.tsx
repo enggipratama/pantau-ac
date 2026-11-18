@@ -175,7 +175,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="min-w-0 xl:col-span-5">
-          <section className="grid h-full min-w-0 grid-cols-2 items-stretch gap-3" aria-label="Ringkasan cepat">
+          <section className="grid h-full min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3" aria-label="Ringkasan cepat">
         <Link to="/monitoring" search={{ status: "OVERDUE" }} className="group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
           <span className="min-w-0 w-full"><span className="block break-words text-xs font-medium leading-snug text-muted">Lewat jadwal</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{counts.OVERDUE.toLocaleString("id-ID")}</span></span>
@@ -280,7 +280,7 @@ function Dashboard() {
           <h2 id="status-summary-title" className="text-sm font-bold text-ink sm:text-base">Status komponen</h2>
           <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen aktif. Pilih status untuk melihat daftar.</p>
         </div>
-        <ul className="grid min-w-0 flex-1 grid-cols-2 items-stretch gap-3">
+        <ul className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3">
           {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
             <li key={status} className="min-w-0">
               <Link
@@ -295,8 +295,8 @@ function Dashboard() {
                   <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{SLICE_LABEL[status]}</span>
                 </span>
                 <span className="flex items-end justify-between gap-2">
-                  <span className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{counts[status].toLocaleString("id-ID")}</span>
-                  <span className="shrink-0 text-xs font-medium tabular-nums text-muted">{percent(counts[status], kpis.partAktif)}</span>
+                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink sm:text-2xl">{counts[status].toLocaleString("id-ID")}</span>
+                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
                 </span>
               </Link>
             </li>
@@ -305,12 +305,12 @@ function Dashboard() {
         {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
       </section>
         </div>
-        <div className="flex min-w-0 flex-col lg:col-span-5">
+        <div className="flex h-full min-w-0 flex-col lg:col-span-5">
           <div className="mb-3">
             <h2 className="text-sm font-bold text-ink sm:text-base">Statistik operasional</h2>
             <p className="mt-0.5 text-xs text-muted">Angka kumulatif dari data site yang dipilih.</p>
           </div>
-          <dl aria-label="Statistik operasional" className="grid min-w-0 flex-1 grid-cols-2 items-stretch gap-3">
+          <dl aria-label="Statistik operasional" className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2.5 sm:gap-3">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
@@ -596,8 +596,8 @@ function StatusGuideCompact() {
 function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
     <div className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
-      <dt className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
-      <dd className="mt-auto pt-3 text-xl font-bold leading-none tabular-nums sm:text-2xl">
+      <dt className="flex min-w-0 items-start gap-1.5 break-words text-[11px] leading-snug text-muted sm:text-xs">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
+      <dd className="mt-auto min-w-0 break-words pt-3 text-xl font-bold leading-tight tabular-nums sm:text-2xl">
         {value}<span className="mt-2 block break-words font-sans text-xs font-normal leading-snug text-muted">{hint}</span>
       </dd>
     </div>
@@ -627,9 +627,9 @@ function RankCard({
           {rows.map((row) => (
             <li key={row.name}>
               <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-11 rounded-md py-1 hover:bg-soft">
-                <span className="mb-1 flex items-baseline justify-between gap-3 px-1 text-sm">
+                <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
-                  <span className="shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">
+                  <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
                     {row.attention > 0 ? `${row.attention} perlu perhatian` : `${row.total} aman`} · {row.total}
                   </span>
                 </span>
@@ -680,18 +680,18 @@ function PartList({
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             return (
               <li key={row.id} className="border-b border-line last:border-b-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 items-center justify-between gap-3 rounded-md px-4 py-2 transition-colors hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2">
-                  <span className="min-w-0">
-                    <span className="block font-mono text-sm">{row.cn}</span>
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex-nowrap sm:px-4">
+                  <span className="min-w-0 flex-1 break-words">
+                    <span className="block break-all font-mono text-xs font-semibold sm:text-sm">{row.cn}</span>
                     <span className="block break-words text-xs leading-relaxed text-muted">
                       {row.komponen}
                       {row.section ? ` · ${row.section}` : ""}
                       {row.sisaHm != null ? ` · sisa ${formatHm(row.sisaHm)} HM` : ""}
                     </span>
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="min-w-0 max-w-full shrink-0 text-right">
                     <StatusBadge status={row.status} />
-                    <span className="mt-1 block text-xs text-muted">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span>
+                    <span className="mt-1 block break-words text-[11px] text-muted">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span>
                   </span>
                 </Link>
               </li>
