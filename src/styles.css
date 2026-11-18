@@ -356,3 +356,20 @@ body {
     min-width: 0;
   }
 }
+
+@media (max-width: 767.98px) {
+  .app-workspace .dashboard-priority-notice {
+    gap: 0.5rem;
+    border-radius: 0.95rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .app-workspace .dashboard-priority-notice [data-slot="alert-title"] {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .app-workspace .dashboard-priority-notice [data-slot="alert-description"],
+  .app-workspace .dashboard-priority-notice a {
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+}
