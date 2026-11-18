@@ -44,6 +44,30 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
     if (!result.branch?.id) throw new Error("Respons Neon tidak memuat ID snapshot.");
     await sql`insert into database_backup_runs(kind, branch_id, branch_name, status)
       values (${kind}, ${result.branch.id}, ${result.branch.name || name}, 'success')`;
+    if (kind === "automatic") {
+      // Retain the latest five automatic snapshots only. Never prune manual snapshots,
+      // default/production/preview branches, or branches not created by this system.
+      const old = await sql<{ id: number; branch_id: string; branch_name: string }>`
+        select id, branch_id, branch_name from database_backup_runs
+        where kind = 'automatic' and status = 'success' and deleted_at is null
+        order by id desc offset 5`;
+      for (const entry of old) {
+        if (!entry.branch_id || !entry.branch_name?.startsWith("mektek-backup-")
+          || entry.branch_id === cfg.parentBranch) continue;
+        try {
+          const deleted = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(cfg.projectId!)}/branches/${encodeURIComponent(entry.branch_id)}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${cfg.apiKey}` },
+            signal: AbortSignal.timeout(20_000),
+          });
+          if (deleted.ok || deleted.status === 404)
+            await sql`update database_backup_runs set deleted_at = now() where id = ${entry.id}`;
+        } catch {
+          // Failed retention cleanup must not invalidate a successfully created snapshot.
+          // The next scheduled run will retry pruning the recorded stale backup.
+        }
+      }
+    }
     return { ok: true as const, branch: result.branch.name || name, id: result.branch.id };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0,350) : "Backup gagal.";
@@ -56,8 +80,8 @@ export const getBackupOverview = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await superadmin(context.userId);
     const sql = await getSql();
-    const runs = await sql<{ id: number; kind: string; branch_name: string | null; branch_id: string | null; status: string; error_message: string | null; created_at: string }>`
-      select id, kind, branch_name, branch_id, status, error_message, created_at::text
+    const runs = await sql<{ id: number; kind: string; branch_name: string | null; branch_id: string | null; status: string; error_message: string | null; deleted_at: string | null; created_at: string }>`
+      select id, kind, branch_name, branch_id, status, error_message, deleted_at::text, created_at::text
       from database_backup_runs order by id desc limit 20`;
     return { configured: configuration().ready, automaticReady: configuration().automaticReady, schedule: await readSchedule(),
       runs: runs.map((run) => ({ ...run, id: Number(run.id) })) };
