@@ -1,4 +1,4 @@
-import { ClipboardPenLine as PageIcon } from "lucide-react";
+import { ClipboardPenLine as PageIcon, Info, CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Picker } from "@/components/ui";
@@ -142,11 +142,6 @@ function InputForm() {
             {failure.text}
           </Alert>
         ) : null}
-        {hmDrop ? (
-          <Alert tone="warning" title="HM lebih kecil dari catatan terakhir" className="mt-4" live="status">
-            HM {formatHm(Number(hm))} lebih kecil dari terakhir {formatHm(hmDrop.hm)} ({formatDate(hmDrop.tanggal)}). Simpan dikunci sampai angkanya benar.
-          </Alert>
-        ) : null}
         <SegmentedControl
           label="Jenis catatan"
           value={jenis}
@@ -188,21 +183,28 @@ function InputForm() {
                   }}
                 />
               </Field>
-              {cn && hm === "" && !hmProblem ? (
-                <Alert id="hm-note" tone="warning" compact title="Angka HM kosong" className="mt-1.5">
-                  {lastHm ? "Isi angka di hour meter supaya jadwal ganti ikut terhitung." : "Unit ini belum punya angka HM. Isi sekarang supaya jadwal ganti bisa dihitung."}
-                </Alert>
-              ) : (
-                <p id="hm-note" className={`mt-1.5 text-xs text-pretty ${hmProblem ? "font-medium text-danger" : "text-muted"}`}>
+              <p
+                id="hm-note"
+                role={hmProblem || hmDrop ? "alert" : undefined}
+                className={`mt-1.5 flex min-h-4 items-start gap-1 text-[11px] leading-4 ${hmProblem || hmDrop ? "font-medium text-danger" : "text-muted"}`}
+              >
+                {hmProblem || hmDrop
+                  ? <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  : <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span>
                   {hmProblem
                     ? hmProblem
-                    : !cn
-                      ? "Terisi otomatis dari HM terakhir setelah unit dipilih."
-                      : lastHm
-                        ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Naikkan bila hour meter sudah bertambah.`
-                        : "Angka HM unit ini."}
-                </p>
-              )}
+                    : hmDrop
+                      ? `HM lebih kecil dari ${formatHm(hmDrop.hm)} (${formatDate(hmDrop.tanggal)}). Periksa angkanya.`
+                      : !cn
+                        ? "HM otomatis mengikuti catatan terakhir."
+                        : hm === ""
+                          ? "HM belum ada. Isi jika tersedia agar jadwal dapat dihitung."
+                          : lastHm
+                            ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}).`
+                            : "HM unit telah diisi."}
+                </span>
+              </p>
             </div>
           </div>
           {jenis === "GANTI KOMPONEN" && (
