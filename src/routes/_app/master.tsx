@@ -196,7 +196,7 @@ function MasterPage() {
         units.length === 0 ? (
           <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setUnit("new"); }} />
         ) : (
-          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} resetKey={`${q}|${search.catatan ?? ""}`} />
+          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}`} resetKey={`${q}|${search.catatan ?? ""}` } />
         )
       ) : null}
 
@@ -204,20 +204,16 @@ function MasterPage() {
         components.length === 0 ? (
           <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setComponent("new"); }} />
         ) : (
-        <TableFrame label="Daftar komponen" total={components.length} shown={components.length} noun="komponen" maxHeight="">
-          <ul className="divide-y divide-line">
-            {components.map((item) => (
-              <li key={item.id} className="flex min-w-0 items-center gap-3 px-3 py-3 even:bg-soft/30 sm:px-4">
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
-                  <p className="mt-0.5 text-xs text-muted">Target {formatHm(item.spoHm)} HM · {item.status}</p>
-                  {item.brand ? <p className="mt-0.5 break-words text-xs text-muted">Merek: {item.brand}</p> : null}
-                </div>
-                {isAdmin ? <button type="button" className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setComponent(item)}>Ubah</button> : null}
-              </li>
-            ))}
-          </ul>
-        </TableFrame>
+          <PagedMasterList items={components} noun="komponen" render={(item) => (
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
+                <p className="mt-1 text-xs text-muted">Target {formatHm(item.spoHm)} HM · {item.status}</p>
+                {item.brand ? <p className="mt-0.5 break-words text-xs text-muted">Merek: {item.brand}</p> : null}
+              </div>
+              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setComponent(item)}>Ubah</button> : null}
+            </div>
+          )} />
         )
       ) : null}
 
@@ -225,15 +221,12 @@ function MasterPage() {
         problems.length === 0 ? (
           <MasterEmpty tab="problem" filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
         ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-          {problems.map((item) => (
-            <li key={item.id}>
-              <button type="button" className="min-h-12 w-full px-4 text-left text-sm" disabled={!isAdmin} onClick={() => setProblem(item)}>
-                {item.nama}
-              </button>
-            </li>
-          ))}
-        </ul>
+          <PagedMasterList items={problems} noun="kerusakan" render={(item) => (
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <p className="min-w-0 break-words text-sm font-semibold text-ink">{item.nama}</p>
+              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setProblem(item)}>Ubah</button> : null}
+            </div>
+          )} />
         )
       ) : null}
 
@@ -241,16 +234,15 @@ function MasterPage() {
         categories.length === 0 ? (
           <MasterEmpty tab="kategori" filtered={Boolean(q)} rawEmpty={data.categories.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setCategory("new"); }} />
         ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-          {categories.map((item) => (
-            <li key={item.id}>
-              <button type="button" className="flex min-h-14 w-full items-center justify-between px-4 text-left" disabled={!isAdmin} onClick={() => setCategory(item)}>
-                <span className="text-sm">{item.nama}</span>
-                <span className="text-sm tabular-nums">{item.avgHmHari} HM/hari</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+          <PagedMasterList items={categories} noun="kategori" render={(item) => (
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
+                <p className="mt-1 text-xs text-muted">{item.avgHmHari} HM/hari</p>
+              </div>
+              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setCategory(item)}>Ubah</button> : null}
+            </div>
+          )} />
         )
       ) : null}
 
@@ -325,55 +317,147 @@ function MasterEmpty({
   return <EmptyState message={message} action={showAdd ? { label: `Tambah ${noun}`, onClick: onAdd } : undefined} />;
 }
 
-function UnitTable({
-  units, noted, isAdmin, onEdit, resetKey,
-}: {
-  units: UnitRec[];
-  noted: Set<string>;
-  isAdmin: boolean;
-  onEdit: (unit: UnitRec) => void;
-  resetKey: string;
+function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, onPerPage, noun }: {
+  total: number; start: number; end: number; page: number; pageCount: number; perPage: number;
+  onPage: (page: number) => void; onPerPage: (size: number) => void; noun: string;
 }) {
-  const page = useLoadMore(units, 60, resetKey);
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
+      <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="hidden sm:inline">Baris</span>
+          <select aria-label="Baris per halaman" value={perPage} onChange={(event) => onPerPage(Number(event.target.value))}
+            className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
+            <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+          </select>
+        </label>
+        <button type="button" aria-label="Halaman sebelumnya" disabled={page === 1} onClick={() => onPage(Math.max(1, page - 1))}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{page} / {pageCount}</span>
+        <button type="button" aria-label="Halaman berikutnya" disabled={page === pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string; render: (item: T) => ReactNode }) {
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const pageCount = Math.max(1, Math.ceil(items.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const start = items.length ? (currentPage - 1) * perPage + 1 : 0;
+  const end = Math.min(currentPage * perPage, items.length);
+  const visible = items.slice(start ? start - 1 : 0, end);
+  return (
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <ul className="divide-y divide-line">
+        {visible.map((item, index) => (
+          <li key={start + index} className="min-w-0 px-3 py-3 even:bg-soft/30 sm:px-4">{render(item)}</li>
+        ))}
+      </ul>
+      <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
+        noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
+    </div>
+  );
+}
+
+function UnitTable({ units, noted, isAdmin, onEdit, resetKey }: {
+  units: UnitRec[]; noted: Set<string>; isAdmin: boolean; onEdit: (unit: UnitRec) => void; resetKey: string;
+}) {
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [selected, setSelected] = useState<UnitRec | null>(null);
+  const pageCount = Math.max(1, Math.ceil(units.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const start = units.length ? (currentPage - 1) * perPage + 1 : 0;
+  const end = Math.min(currentPage * perPage, units.length);
+  const visible = units.slice(start ? start - 1 : 0, end);
   const catatan = (item: UnitRec) => noted.has(item.cn) ? item.status : "Belum dicatat";
   return (
-    <TableFrame label="Daftar unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
-      <ul className="divide-y divide-line">
-        {page.visible.map((item) => (
-          <li key={item.cn} className="min-w-0 px-3 py-3 even:bg-soft/30 sm:px-4">
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <div className="min-w-0">
+    <>
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+        <div className="divide-y divide-line xl:hidden" aria-label="Daftar unit mobile">
+          {visible.map((item) => (
+            <div key={item.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
+              <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm font-semibold text-ink">{item.cn}</p>
-                <p className="mt-1 break-words text-xs text-muted">{[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}</p>
-                <p className="mt-1 text-xs text-muted">{catatan(item)}</p>
+                <p className="mt-0.5 break-words text-xs text-muted">{[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}</p>
+                <p className="mt-1 text-[11px] text-muted">{catatan(item)}</p>
               </div>
-              {isAdmin ? <button type="button" className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => onEdit(item)}>Ubah</button> : null}
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                {isAdmin ? <button type="button" onClick={() => onEdit(item)}
+                  className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel">Ubah</button> : null}
+              </div>
             </div>
-            <details className="group mt-2 rounded-lg border border-line bg-card">
-              <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Detail unit <span className="text-muted group-open:rotate-180">⌄</span></summary>
-              <dl className="grid grid-cols-2 gap-3 border-t border-line p-3 text-xs sm:grid-cols-3">
-                {([
-                  ["Model", item.model || "-"],
-                  ["Tipe alat", item.eqType || "-"],
-                  ["Kategori", item.kategori || "-"],
-                  ["Lokasi", item.site || "-"],
-                  ["Section", item.section || "-"],
-                  ["HM/hari khusus", item.avgOverride == null ? "-" : formatAvg(item.avgOverride)],
-                  ["Status", item.status],
-                  ["Catatan", catatan(item)],
-                ] as [string, string][]).map(([label, value]) => (
-                  <div key={label} className="min-w-0">
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="mt-0.5 break-words font-medium text-ink">{value}</dd>
-                  </div>
+          ))}
+        </div>
+        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
+          <table className="w-full table-auto text-left text-xs">
+            <thead>
+              <tr className="bg-soft/70">
+                {["No", "Kode Unit", "Model / Tipe", "Kategori", "Section", "Status", "Catatan", "Aksi"].map((label) => (
+                  <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
                 ))}
-              </dl>
-            </details>
-          </li>
-        ))}
-        {!units.length ? <li className="px-4 py-6 text-sm text-muted">Tidak ada unit yang cocok.</li> : null}
-      </ul>
-    </TableFrame>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((item, index) => (
+                <tr key={item.cn} className="even:bg-soft/30 hover:bg-soft/70">
+                  <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
+                  <td className="border-b border-line px-3 py-3 font-mono font-bold text-steel">{item.cn}</td>
+                  <td className="border-b border-line px-3 py-3">{item.model || item.eqType || "-"}</td>
+                  <td className="border-b border-line px-3 py-3">{item.kategori || "-"}</td>
+                  <td className="border-b border-line px-3 py-3">{item.section || item.site || "-"}</td>
+                  <td className="border-b border-line px-3 py-3">{item.status}</td>
+                  <td className="border-b border-line px-3 py-3">{catatan(item)}</td>
+                  <td className="border-b border-line px-3 py-3">
+                    <div className="flex items-center gap-1">
+                      <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                      {isAdmin ? <button type="button" onClick={() => onEdit(item)}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar total={units.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
+          noun="unit" onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
+      </div>
+      <Modal open={selected !== null} size="lg" title={selected ? `Detail Unit · ${selected.cn}` : "Detail Unit"}
+        description={selected ? [selected.model, selected.kategori].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
+        {selected ? (
+          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+            {([
+              ["Kode unit", selected.cn],
+              ["Model", selected.model || "-"],
+              ["Tipe alat", selected.eqType || "-"],
+              ["Kategori", selected.kategori || "-"],
+              ["Lokasi", selected.site || "-"],
+              ["Section", selected.section || "-"],
+              ["HM/hari khusus", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)],
+              ["Status", selected.status],
+              ["Catatan", catatan(selected)],
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
+                <dt className="text-muted">{label}</dt>
+                <dd className="mt-1 break-words font-semibold text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </Modal>
+    </>
   );
 }
 
