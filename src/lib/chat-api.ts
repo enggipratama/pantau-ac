@@ -540,8 +540,8 @@ export const deleteChatMessage = createServerFn({ method: "POST" })
           and (expires_at is null or expires_at > now()) for update`;
       if (!rows.length) throw new Error("Pesan sudah tidak tersedia.");
       if (data.scope === "all") {
-        if (rows[0].sender_id !== context.userId) throw new Error("Hanya pengirim yang dapat menghapus pesan untuk semua.");
-        await tx`delete from chat_messages where id = ${data.messageId} and sender_id = ${context.userId}`;
+        if (rows[0].sender_id !== context.userId && access.viewer.globalRole !== "superadmin") throw new Error("Hanya pengirim atau Superadmin yang dapat menghapus pesan untuk semua.");
+        await tx`delete from chat_messages where id = ${data.messageId} and room_id = ${data.roomId}`;
       } else {
         await tx`insert into chat_message_hidden(message_id, user_id) values (${data.messageId}, ${context.userId}) on conflict do nothing`;
       }
