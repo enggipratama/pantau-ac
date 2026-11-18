@@ -341,6 +341,9 @@ body {
   html:has(.app-layout) body {
     background-color: var(--color-steel);
   }
+  .app-layout .app-topbar {
+    background: var(--color-steel);
+  }
   .app-layout .app-workspace {
     box-shadow: none;
   }
