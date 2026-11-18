@@ -1,3 +1,4 @@
+import { Building2 as PageIcon } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { TableFrame } from "@/components/data-table";
@@ -42,6 +43,7 @@ function CompareSites() {
   return (
     <div className="space-y-5">
       <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Site management / Overview</p>
         <h1 className="text-2xl font-semibold">Semua site</h1>
         <p className="text-sm text-pretty text-muted">Lihat saja. Angka tiap site sama dengan halaman Hari ini di site itu. Untuk mencatat, pilih satu site di atas.</p>
       </div>
