@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { ClipboardPenLine, Info } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { btnSecondary } from "@/lib/button-style";
-import { useIsAdmin } from "@/lib/role";
+import { useIsAdmin, useSnapshot } from "@/lib/role";
+import { EditEvent } from "@/components/edit-event";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { cardNumbers, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
 import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
@@ -22,7 +23,11 @@ const MEANING: Record<StatusName, string> = {
 
 export function PartCard({ part, today, showUnit = true, avgCheck = null }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const isAdmin = useIsAdmin();
+  const snapshot = useSnapshot();
+  const router = useRouter();
+  const editRecord = snapshot.events.find((event) => event.id === part.id);
   const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
   const nums = cardNumbers(part, today);
   const fig = hmFigure(part, today);
@@ -110,10 +115,17 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
       <div className="h-3" />
       <div className="grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 sm:p-4">
         {isAdmin ? (
-          <Link to="/input" search={{ edit: part.id }} className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`}>
+          <button
+            type="button"
+            className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`}
+            aria-haspopup="dialog"
+            onClick={() => setEditing(true)}
+            disabled={!editRecord}
+            title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined}
+          >
             <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
             {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
-          </Link>
+          </button>
         ) : null}
         <button type="button" className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <Info className="h-4 w-4 shrink-0" aria-hidden="true" /> Semua indikator
@@ -166,12 +178,33 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
             ]}
           />
           {isAdmin ? (
-            <Link to="/input" search={{ edit: part.id }} className={btnSecondary}>
+            <button
+              type="button"
+              className={btnSecondary}
+              aria-haspopup="dialog"
+              disabled={!editRecord}
+              onClick={() => { setOpen(false); setEditing(true); }}
+            >
+              <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
               {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
-            </Link>
+            </button>
           ) : null}
         </div>
       </Modal>
+      {editing && editRecord ? (
+        <EditEvent
+          key={editRecord.id}
+          event={editRecord}
+          components={snapshot.components.map((component) => component.nama)}
+          problems={snapshot.problems.map((problem) => problem.nama)}
+          today={snapshot.today}
+          onClose={() => setEditing(false)}
+          onSaved={async () => {
+            setEditing(false);
+            await router.invalidate();
+          }}
+        />
+      ) : null}
     </article>
   );
 }
