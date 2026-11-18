@@ -1,3 +1,4 @@
+import { BookOpenText as PageIcon } from "lucide-react";
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
 
@@ -76,6 +77,7 @@ function Panduan() {
   return (
     <div className="space-y-4">
       <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Dokumentasi / Panduan</p>
         <h1 className="text-2xl font-semibold">Panduan</h1>
         <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">
           Alur mencatat, arti angka umur pakai dan status, yang boleh dan jangan, serta arti pesan cek. Isinya sama dengan sheet PANDUAN di Excel v6,

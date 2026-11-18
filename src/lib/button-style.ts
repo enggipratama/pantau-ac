@@ -11,15 +11,15 @@ import { cn } from "@/lib/cn";
  * Controls share one token: 44px tall, rounded-lg, 16px text on phones and 14px from md.
  */
 export const buttonVariants = cva(
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-base font-medium leading-tight whitespace-nowrap transition-colors md:text-sm " +
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold leading-tight whitespace-nowrap transition-[background-color,box-shadow,border-color,transform] duration-150 md:text-sm " +
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-wait [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "border border-steel bg-steel text-white hover:brightness-90 active:brightness-75",
+        primary: "border border-steel bg-steel text-white shadow-sm hover:brightness-110 hover:shadow-md active:brightness-90",
         secondary:
-          "border border-steel bg-card text-steel hover:bg-[#e6eff1] active:bg-[#d3e3e7] " +
+          "border border-line bg-card text-steel shadow-sm hover:border-steel/60 hover:bg-soft active:bg-[#d3e3e7] " +
           "aria-pressed:border-steel aria-pressed:bg-[#d3e3e7] aria-pressed:font-semibold aria-pressed:text-ink",
         ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
         danger: "border border-danger bg-danger text-white hover:bg-[#8a261d] active:bg-[#6e1e17]",
@@ -51,7 +51,7 @@ export const btnDangerText = buttonClass("dangerText");
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-11 w-full min-w-0 rounded-lg border border-field bg-card px-3 py-[9px] font-sans text-base leading-6 tabular-nums text-ink md:text-sm " +
+  "block h-11 w-full min-w-0 rounded-xl border border-field bg-card px-3 py-[9px] font-sans text-base leading-6 tabular-nums text-ink md:text-sm " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

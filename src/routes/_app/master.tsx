@@ -1,3 +1,4 @@
+import { Database as PageIcon } from "lucide-react";
 import { useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
@@ -96,10 +97,11 @@ function MasterPage() {
   return (
     <div className="space-y-4">
       <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Asset registry / Master data</p>
         <h1 className="text-2xl font-semibold">Data master</h1>
         <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
       </div>
-      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
+      <div className="sticky top-[4.25rem] z-30 bg-bg/95 py-2 backdrop-blur">
         <div className="space-y-2 border-b border-line pb-2">
       <div className="grid grid-cols-4 gap-1 rounded-lg border border-field bg-soft p-1 sm:inline-flex">
         {(

@@ -1,3 +1,4 @@
+import { Filter, LayoutGrid, ListFilter, TableProperties } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -127,9 +128,10 @@ function MonitoringPage() {
   const shownUnits = new Set(ordered.map((part) => part.cn));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><ListFilter className="h-4 w-4" /> Asset monitoring</div>
           <h1 className="text-2xl font-semibold">Daftar komponen</h1>
           <p className="mt-1 text-sm text-muted">
             {ordered.length.toLocaleString("id-ID")} komponen
@@ -139,7 +141,7 @@ function MonitoringPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {chips.map((chip) => {
           const active = search.status === chip.id;
           return (
@@ -147,17 +149,17 @@ function MonitoringPage() {
               key={chip.label}
               type="button"
               onClick={() => patch({ status: active ? undefined : chip.id })}
-              className={`rounded-xl border px-3 py-2 text-left ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card"}`}
+              className={`min-h-[5.7rem] rounded-2xl border px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card hover:border-steel/40"}`}
             >
               <span className={`block text-xs ${active ? "text-steel-ink/75" : "text-muted"}`}>{chip.label}</span>
-              <span className="text-xl tabular-nums">{chip.n}</span>
+              <span className="mt-2 block text-2xl font-bold tracking-tight tabular-nums">{chip.n}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
-        <div className="border-b border-line pb-2">
+      <div className="sticky top-[4.25rem] z-30 rounded-2xl border border-line bg-card/95 px-3 py-3 shadow-sm backdrop-blur-md">
+        <div>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="min-w-0 flex-1 basis-56"
@@ -168,6 +170,7 @@ function MonitoringPage() {
             onChange={(event) => setQuery(event.target.value)}
           />
           <button type="button" className={`${btnSecondary} ${filtersOpen ? "bg-[#d3e3e7] text-ink" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
+            <Filter className="h-4 w-4" aria-hidden="true" />
             {filtersOpen ? "Tutup saringan" : "Saring dan urutkan"}
           </button>
           <span className="text-xs text-muted" aria-live="polite">
@@ -208,10 +211,10 @@ function MonitoringPage() {
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <button type="button" className={btnSecondary} aria-pressed={view === "kartu"} onClick={() => setView("kartu")}>
-              Kartu
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu
             </button>
             <button type="button" className={`${btnSecondary} hidden md:inline-flex`} aria-pressed={view === "tabel"} onClick={() => setView("tabel")}>
-              Tabel lengkap
+              <TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel lengkap
             </button>
             <button type="button" className={btnSecondary} aria-pressed={aktifOnly} onClick={() => setAktifOnly((value) => !value)}>
               {aktifOnly ? "Hanya yang terpasang" : "Termasuk yang sudah diganti"}

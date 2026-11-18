@@ -1,3 +1,4 @@
+import { TrendingUp as PageIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute } from "@tanstack/react-router";
@@ -73,7 +74,8 @@ function TrenPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Berapa kali diganti?</h1>
+          <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Analytics / Riwayat</p>
+        <h1 className="text-2xl font-semibold">Berapa kali diganti?</h1>
           <p className="mt-1 max-w-xl text-sm text-pretty text-muted">{trendSentence(stats, "penggantian", span === "semua" ? "tahun" : "bulan")}</p>
         </div>
         <div className="flex w-full flex-col gap-2">

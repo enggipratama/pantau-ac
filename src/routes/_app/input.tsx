@@ -1,3 +1,4 @@
+import { ClipboardPenLine as PageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Picker } from "@/components/ui";
@@ -42,7 +43,8 @@ function InputPage() {
 function GuestInput() {
   return (
     <div className="max-w-xl space-y-3">
-      <h1 className="text-2xl font-semibold">Catat</h1>
+      <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Data entry / Maintenance</p>
+        <h1 className="text-2xl font-semibold">Catat</h1>
       <p className="text-sm text-pretty text-muted">Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site.</p>
     </div>
   );

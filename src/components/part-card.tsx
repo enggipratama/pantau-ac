@@ -30,8 +30,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card">
-      <div className="flex items-start justify-between gap-3 p-4 pb-0">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
+      <div className="flex items-start justify-between gap-3 p-5 pb-0">
         <div className="min-w-0">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
@@ -48,7 +48,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs text-muted">
           {fig ? (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -72,13 +72,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
           )}
           <span className="shrink-0">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-          <div className={`h-1.5 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+          <div className={`h-2 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
         {part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className="mx-4 mt-3 grid grid-cols-3 overflow-hidden rounded-lg border border-line">
+      <dl className="mx-5 mt-4 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60">
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
