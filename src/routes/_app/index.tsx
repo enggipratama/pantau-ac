@@ -212,10 +212,10 @@ function Dashboard() {
         </p>
       </section>
 
-      <section className="grid grid-cols-2 items-start gap-2.5 lg:grid-cols-4" aria-label="Ringkasan cepat">
+      <section className="grid grid-cols-2 items-stretch gap-2.5 lg:grid-cols-4" aria-label="Ringkasan cepat">
         <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:gap-3 sm:p-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger sm:h-11 sm:w-11"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{counts.OVERDUE}</span></span>
+          <span className="min-w-0 flex-1 break-words"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-lg font-bold tabular-nums min-[420px]:text-xl">{counts.OVERDUE}</span></span>
           <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted min-[390px]:block" aria-hidden="true" />
         </Link>
         {perluDicek > 0 ? (
@@ -225,7 +225,7 @@ function Dashboard() {
             <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </a>
         ) : (
-          <div className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label="Semua catatan OK">
+          <div className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label="Semua catatan OK">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
             <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
           </div>
