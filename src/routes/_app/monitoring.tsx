@@ -5,7 +5,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { Modal, Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
-import { btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { PartCard, PartDetailContent } from "@/components/part-card";
 import { EditEvent } from "@/components/edit-event";
 
@@ -62,10 +62,23 @@ function MonitoringPage() {
   const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
   const [limit, setLimit] = useState(24);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState({ komponen: "", section: "", sort: "jadwal" as "jadwal" | "sisa" | "unit", aktifOnly: true });
   const sections = useMemo(
     () => [...new Set(parts.map((part) => part.section || part.site || "Tanpa lokasi"))].sort((a, b) => a.localeCompare(b, "id")),
     [parts],
   );
+
+  function openAdvancedFilters() {
+    setDraft({ komponen: search.komponen ?? "", section: search.section ?? "", sort, aktifOnly });
+    setFiltersOpen(true);
+  }
+
+  function applyAdvancedFilters() {
+    patch({ komponen: draft.komponen || undefined, section: draft.section || undefined });
+    setSort(draft.sort);
+    setAktifOnly(draft.aktifOnly);
+    setFiltersOpen(false);
+  }
 
   function patch(partial: Partial<MonitoringSearch>) {
     navigate({
@@ -199,20 +212,13 @@ function MonitoringPage() {
                 onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((v) => !v)}>
+              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-haspopup="dialog" onClick={openAdvancedFilters}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
                 {activeFilters.filter((item) => item.key !== "status").length > 0 ? <span className="text-[10px]">({activeFilters.filter((item) => item.key !== "status").length})</span> : null}
               </button>
             </div>
           </div>
-          {filtersOpen ? (
-            <div id="monitoring-filters" className="mt-2 grid min-w-0 gap-2 border-t border-line pt-2 sm:grid-cols-2 lg:grid-cols-4">
-              <Picker label="Komponen" value={search.komponen ?? ""} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => patch({ komponen: value || undefined })} />
-              <Picker label="Section" value={search.section ?? ""} placeholder="Semua section" options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]} onChange={(value) => patch({ section: value || undefined })} />
-              <Picker label="Urutkan" value={sort} placeholder="Urut" options={[{ value: "jadwal", label: "Jadwal terdekat" },{ value: "sisa", label: "Sisa HM terkecil" },{ value: "unit", label: "Nomor unit" }]} onChange={(value) => setSort(value as "jadwal" | "sisa" | "unit")} />
-              <div className="flex items-end"><button type="button" className={`${btnSecondary} w-full text-xs`} aria-pressed={aktifOnly} onClick={() => setAktifOnly((v) => !v)}>{aktifOnly ? "Hanya terpasang" : "Termasuk diganti"}</button></div>
-            </div>
-          ) : null}
+
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -224,6 +230,29 @@ function MonitoringPage() {
           </div>
         </div>
       </section>
+
+      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan hasil monitoring sesuai kebutuhan." onClose={() => setFiltersOpen(false)}>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyAdvancedFilters(); }}>
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <Picker label="Komponen" value={draft.komponen} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
+            <Picker label="Section" value={draft.section} placeholder="Semua section" options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]} onChange={(value) => setDraft((prev) => ({ ...prev, section: value }))} />
+            <div className="sm:col-span-2">
+              <Picker label="Urutkan" value={draft.sort} placeholder="Jadwal terdekat" options={[{ value: "jadwal", label: "Jadwal terdekat" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
+            </div>
+          </div>
+          <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-soft/50 px-3.5 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-ink">Hanya terpasang</span>
+              <span className="block text-xs text-muted">Sembunyikan riwayat komponen yang sudah diganti</span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.aktifOnly} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
+          </label>
+          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
+            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
+          </div>
+        </form>
+      </Modal>
 
       <section aria-label="Hasil monitoring komponen" className="min-w-0 space-y-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
