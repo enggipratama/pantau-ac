@@ -6,7 +6,7 @@ import { siteKode } from "@/lib/schemas";
 import { requireSite, sitesFor } from "@/lib/access.server";
 import { deleteDirectChatRoom, insertRetainedChatMessage, purgeExpiredChatMessages, type ChatRetentionRoomType } from "@/lib/chat-retention";
 
-const overviewInput = z.object({ site: siteKode, onlineSite: siteKode.optional() });
+const overviewInput = z.object({ site: siteKode, onlineSite: z.union([siteKode, z.literal("__all__")]).optional() });
 const roomInput = z.object({ site: siteKode, roomId: z.number().int().positive() });
 const messageInput = roomInput;
 const startDmInput = z.object({ site: siteKode, targetUserId: z.string().min(1).max(160) });
@@ -204,13 +204,33 @@ export const getChatOverview = createServerFn({ method: "GET" })
     const allSites = await sitesFor(access.viewer);
     const mayChooseOnlineSite = access.viewer.globalRole === "superadmin" || allSites.some((site) => site.role === "admin");
     const onlineSiteCode = mayChooseOnlineSite ? (data.onlineSite ?? data.site) : data.site;
-    const onlineAccess = onlineSiteCode === data.site
-      ? access
-      : await requireSite(context.userId, onlineSiteCode, "read");
+    const onlineAllSites = mayChooseOnlineSite && onlineSiteCode === "__all__";
+    const onlineAccess = onlineAllSites ? null : onlineSiteCode === data.site
+      ? access : await requireSite(context.userId, onlineSiteCode, "read");
     const sql = await getSql();
     const generalRoomId = await ensureGeneralRoom(sql);
     const siteRoomId = await ensureSiteRoom(sql, access.site.id);
 
+    // All Site presence is scoped to sites the caller can read. Deduplicate users active in multiple sites.
+    const allowedOnlineCodes = onlineAllSites ? allSites.map((site) => site.kode) : [];
+    const onlinePresence = onlineAllSites
+      ? sql.query<{ id: string; name: string; lastSeenAt: string }>(
+          `select distinct on (u.id) u.id, u.name,
+             to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
+           from chat_presence p join sites s on s.id = p.site_id
+           join "user" u on u.id = p.user_id and u.aktif = true
+           where s.aktif = true and s.kode = any($1::text[])
+             and p.last_seen_at > now() - interval '75 seconds'
+           order by u.id, p.last_seen_at desc`,
+          [allowedOnlineCodes],
+        )
+      : sql<{ id: string; name: string; lastSeenAt: string }>`
+          select u.id, u.name,
+            to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
+          from chat_presence p
+          join "user" u on u.id = p.user_id and u.aktif = true
+          where p.site_id = ${onlineAccess!.site.id} and p.last_seen_at > now() - interval '75 seconds'
+          order by p.last_seen_at desc, u.name`;
     const [sitePeople, generalPeople, conversations, onlineRows, unreadRows] = await Promise.all([
       activePeople(sql, access.site.id, false),
       activePeople(sql, access.site.id, true),
@@ -229,13 +249,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
             or exists (select 1 from user_sites peer_site where peer_site.user_id = peer.id and peer_site.site_id = ${access.site.id})
           )
         order by (select max(m.id) from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now())) desc nulls last, peer.name` ,
-      sql<{ id: string; name: string; lastSeenAt: string }>`
-        select u.id, u.name,
-          to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
-        from chat_presence p
-        join "user" u on u.id = p.user_id and u.aktif = true
-        where p.site_id = ${onlineAccess.site.id} and p.last_seen_at > now() - interval '75 seconds'
-        order by p.last_seen_at desc, u.name`,
+      onlinePresence,
       sql<{ room_id: number; unread: number }>`
         select m.room_id, count(*)::int as unread
         from chat_notifications n
@@ -268,7 +282,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
     }));
     const onlineUsers = onlineRows.map(({ id, name, lastSeenAt }) => ({
       id, name, lastSeenAt,
-      role: (onlineSiteCode === data.site ? sitePeople : generalPeople).find((person) => person.id === id)?.role ?? "Pengguna",
+      role: generalPeople.find((person) => person.id === id)?.role ?? "Viewer",
     }));
     const onlineSet = new Set(onlineRows.map((person) => person.id));
     const peopleWithPresence = sitePeople.filter((person) => person.id !== context.userId)
@@ -276,7 +290,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
     return {
       selfId: context.userId,
       site: { kode: access.site.kode, nama: access.site.nama, role: access.role },
-      onlineSite: { kode: onlineAccess.site.kode, nama: onlineAccess.site.nama },
+      onlineSite: onlineAllSites ? { kode: "__all__", nama: "All Site" } : { kode: onlineAccess!.site.kode, nama: onlineAccess!.site.nama },
       mayChooseOnlineSite,
       generalRoomId,
       siteRoomId,
