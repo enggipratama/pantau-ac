@@ -348,3 +348,16 @@ auth/db: OFF by default — sign-in, @/lib/db or migrations ONLY on an accounts 
 never:   build an app for a greeting/number/question; invent imagine_* calls;
          ask the user to run commands; delete or abandon /workspace/startup.sh
 ```
+
+
+<!-- antislop:start -->
+## Anti-Slop skills (Codex)
+For UI, visual design, copy, accessibility, responsive layout, or code-comment tasks, consult the core filter at `.codex/skills/antislop/SKILL.md`, and the relevant specialized skill:
+- UI / visual: `.codex/skills/antislop-ui/SKILL.md`
+- Copywriting: `.codex/skills/antislop-copywriting/SKILL.md`
+- Accessibility / people: `.codex/skills/antislop-human/SKILL.md`
+- Mobile and responsive layout: `.codex/skills/antislop-layoutmobile/SKILL.md`
+- Code comments: `.codex/skills/antislop-code/SKILL.md`
+
+Follow the core skill's usage-mode selection guidance before applying these rules. These are design and coding-agent instructions, not app runtime dependencies. Reopen the coding-agent session after merging to load them.
+<!-- antislop:end -->
