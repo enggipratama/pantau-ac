@@ -6,6 +6,7 @@ import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
 import { Modal } from "@/components/ui";
 import { SelectField } from "@/components/select-field";
+import { ChatCustomBadgeChip } from "@/components/chat-custom-badge";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   deleteDirectChat,
@@ -453,7 +454,15 @@ function ChatPage() {
                 <article className={`flex min-w-0 max-w-[95%] items-start gap-2 sm:max-w-[82%] ${mine ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
                   {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel">{initials(message.senderName)}{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
-                    <div className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] text-muted ${mine ? "justify-end" : ""}`}><span className="font-semibold text-ink">{mine ? "Anda" : message.senderName}</span><RoleTag role={message.senderRole}/><time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>{message.editedAt ? <span>· diedit</span> : null}</div>
+                    <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
+                      <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{mine ? "Anda" : message.senderName}</span>
+                      <time className="shrink-0 text-[10px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
+                      {message.editedAt ? <span className="shrink-0 text-[10px]">· diedit</span> : null}
+                    </div>
+                    <div className={`mb-1.5 flex min-w-0 flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
+                      <RoleTag role={message.senderRole}/>
+                      {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
+                    </div>
                     <div className={`rounded-2xl border px-3 py-2 shadow-sm ${mine ? "rounded-br-md border-steel bg-steel text-steel-ink" : "rounded-bl-md border-line bg-card text-ink"}`}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="block truncate opacity-80">{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
