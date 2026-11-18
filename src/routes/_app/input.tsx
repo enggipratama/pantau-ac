@@ -62,6 +62,7 @@ function InputForm() {
   const [hm, setHm] = useState("");
   // HM typed by hand wins; otherwise the field follows the unit's last known HM.
   const [hmTouched, setHmTouched] = useState(false);
+  const [mechanicName, setMechanicName] = useState("");
   const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,7 +95,7 @@ function InputForm() {
   const needle = find.trim().toLowerCase();
   const recent = [...data.events]
     .reverse()
-    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""}`.toLowerCase().includes(needle))
+    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicName ?? ""}`.toLowerCase().includes(needle))
     .slice(0, needle ? 40 : 12);
 
   async function submit() {
@@ -110,6 +111,7 @@ function InputForm() {
         tanggal,
         hm: hm === "" ? null : Number(hm),
         lines: jenis === "GANTI KOMPONEN" ? lines : [],
+        mechanicName: jenis === "GANTI KOMPONEN" ? mechanicName : "",
       },
     }).catch((err: unknown) => {
       thrown = failureOf(err);
@@ -122,6 +124,7 @@ function InputForm() {
     }
     setHmTouched(false);
     setLines([{ komponen: "", problem: "" }]);
+    if (jenis === "GANTI KOMPONEN") setMechanicName("");
     showToast("Tersimpan. Daftar pantau sudah ikut berubah.");
     await router.invalidate();
   }
@@ -202,6 +205,10 @@ function InputForm() {
           </div>
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-3">
+              <Field label="Nama mekanik *">
+                <Input value={mechanicName} maxLength={120} autoComplete="name" placeholder="Nama mekanik yang mengganti komponen" required onChange={(event) => setMechanicName(event.target.value)} />
+              </Field>
+              <p className="text-xs text-muted">Nama mekanik berlaku untuk seluruh komponen dalam pencatatan ini.</p>
               {lines.map((line, index) => (
                 <div key={index} className="grid min-w-0 gap-3 rounded-lg border border-line p-3 sm:grid-cols-2">
                   <Picker
@@ -233,7 +240,7 @@ function InputForm() {
           <p className="text-sm text-muted">
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
-          <Button variant="primary" fullOnMobile className="min-h-12" loading={busy} disabled={Boolean(hmProblem)} onClick={() => void submit()}>
+          <Button variant="primary" fullOnMobile className="min-h-12" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
             Simpan
           </Button>
           <p className="text-xs text-pretty text-muted">
@@ -270,6 +277,7 @@ function InputForm() {
                     <span className="whitespace-nowrap tabular-nums">HM {formatHm(event.hm)}</span>
                   )}
                   <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
+                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 truncate">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
                 </p>
               </div>
               <button
