@@ -134,56 +134,52 @@ function MonitoringPage() {
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><ListFilter className="h-4 w-4" /> Asset monitoring</div>
-          <h1 className="text-2xl font-semibold">Daftar komponen</h1>
-          <p className="mt-1 text-sm text-muted">
-            {ordered.length.toLocaleString("id-ID")} komponen
-            {search.month ? `, jadwal ${monthLabel(search.month)}` : ""}
-            {search.pasang ? `, dipasang ${monthLabel(search.pasang)}` : ""}.
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <ListFilter className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Daftar komponen</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+            {ordered.length.toLocaleString("id-ID")} komponen ditampilkan
+            {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
+            {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
           </p>
         </div>
-      </div>
+        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
+          <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}
+        </div>
+      </header>
 
-      <section aria-label="Pencarian dan filter monitoring" className="space-y-3">
-        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <section aria-label="Pencarian, status, dan filter monitoring" className="min-w-0 space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-col gap-2.5 lg:flex-row lg:items-center">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input
-                className="w-full pl-10 pr-10"
-                type="search"
-                placeholder="Cari unit, komponen, mekanik..."
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input className="w-full pl-9" type="search" placeholder="Cari unit, komponen, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
-            <div className="flex items-center gap-2">
-              <button type="button" className={`${btnSecondary} min-w-0 flex-1 justify-center gap-2 sm:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <button type="button" className={`${btnSecondary} min-w-0 flex-1 gap-1.5 px-3 lg:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Filter
                 {activeFilters.length > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{activeFilters.length}</span> : null}
                 <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
-              <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted" aria-live="polite">{ordered.length.toLocaleString("id-ID")} hasil</span>
-            </div>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 sm:mt-0 sm:border-t-0 sm:pt-0">
-            <span className="text-xs font-medium text-muted">Tampilan</span>
-              <div className="flex min-w-0 items-center gap-1 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-                <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
-                <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+              <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
+                <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+                <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
               </div>
+            </div>
           </div>
-          </div>
+
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Status cepat">
             {([
-              { id: "aksi", label: "Perlu tindakan", icon: AlertTriangle, value: aksi },
-              { id: "OVERDUE", label: "Lewat jadwal", icon: Clock3, value: counts.OVERDUE },
-              { id: "URGENT PREPARE", label: "Segera siapkan", icon: Filter, value: counts["URGENT PREPARE"] },
-              { id: "AMAN", label: "Aman", icon: ShieldCheck, value: counts.AMAN },
+              { id: "aksi", label: "Perlu tindakan", icon: AlertTriangle, value: aksi, tone: "bg-amber-bg text-amber" },
+              { id: "OVERDUE", label: "Lewat jadwal", icon: Clock3, value: counts.OVERDUE, tone: "bg-danger-bg text-danger" },
+              { id: "URGENT PREPARE", label: "Segera siapkan", icon: Filter, value: counts["URGENT PREPARE"], tone: "bg-s-urgent-bg text-s-urgent-ink" },
+              { id: "AMAN", label: "Aman", icon: ShieldCheck, value: counts.AMAN, tone: "bg-ok-bg text-ok" },
             ] as const).map((chip) => {
               const Icon = chip.icon;
               const active = search.status === chip.id;
@@ -192,17 +188,18 @@ function MonitoringPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => patch({ status: active ? undefined : chip.id })}
-                className={`flex min-h-[3.5rem] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors sm:px-3 ${active ? "border-steel bg-steel text-white" : "border-line bg-soft/60 text-ink hover:border-steel/40 hover:bg-soft"}`}
+                className={`group flex min-h-[5.25rem] min-w-0 flex-col justify-between gap-1.5 rounded-xl border p-2.5 text-left transition-colors sm:min-h-[5.5rem] sm:p-3 ${active ? "border-steel bg-soft ring-1 ring-steel/30" : "border-line bg-soft/25 hover:border-steel/50 hover:bg-soft/60"}`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-steel"}`} aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-[clamp(0.68rem,2.5vw,0.8rem)] font-medium leading-tight">{chip.label}</span>
-                <span className="shrink-0 text-sm font-bold tabular-nums">{chip.value}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${chip.tone}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                  <span className="min-w-0 break-words text-[11px] font-medium leading-tight text-muted sm:text-xs">{chip.label}</span>
+                </span>
+                <span className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{chip.value.toLocaleString("id-ID")}</span>
               </button>;
             })}
           </div>
-        </div>
-        {filtersOpen ? (
-          <div id="monitoring-filters" className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+          {filtersOpen ? (
+          <div id="monitoring-filters" className="rounded-xl border border-line bg-soft/35 p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-bold text-ink"><Filter className="h-4 w-4 text-steel" aria-hidden="true" /> Filter lanjutan</p>
               <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-steel hover:bg-soft" onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
@@ -221,6 +218,7 @@ function MonitoringPage() {
             </div>
           </div>
         ) : null}
+        </div>
         {activeFilters.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Filter aktif">
             <span className="text-xs font-semibold text-muted">Aktif:</span>
@@ -241,15 +239,26 @@ function MonitoringPage() {
         ) : null}
       </section>
 
-      <ExcelBar
-        quiet
-        parts={ordered}
-        events={events.filter((event) => shownUnits.has(event.cn))}
-        all={{ parts, events }}
-        today={today}
-      />
-
-      {view === "kartu" ? (
+      <section aria-label="Hasil monitoring komponen" className="min-w-0 space-y-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base">
+              {view === "kartu" ? <LayoutGrid className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : <TableProperties className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />}
+              Hasil monitoring
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">{ordered.length.toLocaleString("id-ID")} hasil · {view === "kartu" ? "Tampilan kartu" : "Tabel ringkas, detail bisa dibuka"}</p>
+          </div>
+          <div className="min-w-0 max-w-full">
+            <ExcelBar
+              quiet
+              parts={ordered}
+              events={events.filter((event) => shownUnits.has(event.cn))}
+              all={{ parts, events }}
+              today={today}
+            />
+          </div>
+        </div>
+        {view === "kartu" ? (
         ordered.length === 0 ? (
           <EmptyState message="Tidak ada komponen untuk filter ini." />
         ) : (
@@ -269,6 +278,7 @@ function MonitoringPage() {
       ) : (
         <FullTable rows={ordered} today={today} resetKey={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} />
       )}
+      </section>
     </div>
   );
 }
