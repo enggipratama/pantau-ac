@@ -147,8 +147,6 @@ export interface FileRoutesByFullPath {
   '/tren': typeof AppTrenRoute
   '/api/health': typeof ApiHealthRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
-  '/api/backup-cron': typeof ApiBackupCronRoute
-  '/api/backup-cron': typeof ApiBackupCronRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
@@ -168,6 +166,7 @@ export interface FileRoutesByTo {
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/backup-cron': typeof ApiBackupCronRoute
   '/': typeof AppIndexRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -190,6 +189,7 @@ export interface FileRoutesById {
   '/_app/semua-site': typeof AppSemuaSiteRoute
   '/_app/tren': typeof AppTrenRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/backup-cron': typeof ApiBackupCronRoute
   '/_app/': typeof AppIndexRoute
   '/_app/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -214,8 +214,6 @@ export interface FileRouteTypes {
     | '/tren'
     | '/api/health'
     | '/api/backup-cron'
-    | '/api/backup-cron'
-    | '/api/backup-cron'
     | '/unit/$cn'
     | '/api/auth/$'
     | '/api/brand/$kind'
@@ -235,6 +233,7 @@ export interface FileRouteTypes {
     | '/semua-site'
     | '/tren'
     | '/api/health'
+    | '/api/backup-cron'
     | '/'
     | '/unit/$cn'
     | '/api/auth/$'
@@ -256,6 +255,7 @@ export interface FileRouteTypes {
     | '/_app/semua-site'
     | '/_app/tren'
     | '/api/health'
+    | '/api/backup-cron'
     | '/_app/'
     | '/_app/unit/$cn'
     | '/api/auth/$'
