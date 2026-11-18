@@ -184,7 +184,7 @@ function BackupTab() {
       {!state?.configured ? <Alert tone="warning" title="Butuh konfigurasi">
         Tambahkan NEON_API_KEY, NEON_PROJECT_ID, NEON_BACKUP_SOURCE_BRANCH_ID, dan CRON_SECRET ke environment Vercel yang digunakan. Tanpa kredensial tersebut, backup manual/otomatis tidak dijalankan.
       </Alert> : null}
-      <p className="mt-3 text-xs leading-relaxed text-muted">Snapshot disimpan dalam project Neon yang sama, bukan file unduhan atau backup off-site. Batas jumlah branch dan masa retensi mengikuti paket Neon. Restore harus diuji di branch terpisah sebelum dipakai.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">Snapshot berada dalam project Neon yang sama, bukan file unduhan atau backup off-site. Sistem menjaga maksimal 5 backup otomatis terakhir; backup manual tidak dihapus otomatis. Restore sebaiknya diuji di branch terpisah.</p>
       {error ? <Alert tone="danger" title="Backup belum berhasil">{error}</Alert> : null}
     </Section>
     <Section title="Riwayat Backup" note="Menampilkan 20 percobaan backup terakhir beserta status dan nama snapshot.">
@@ -193,7 +193,7 @@ function BackupTab() {
           <div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{run.branch_name || "Snapshot gagal"}</p>
             <p className="mt-1 text-[11px] text-muted">{run.kind === "manual" ? "Manual" : "Otomatis"} · {new Date(run.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB</p>
             {run.error_message ? <p className="mt-1 text-xs text-danger">{run.error_message}</p> : null}
-          </div><span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold ${run.status === "success" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`}>{run.status === "success" ? "Berhasil" : "Gagal"}</span>
+          </div><span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold ${run.deleted_at ? "bg-soft text-muted" : run.status === "success" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`}>{run.deleted_at ? "Lewat retensi" : run.status === "success" ? "Berhasil" : "Gagal"}</span>
         </div>)}
         {state && !state.runs.length ? <p className="py-4 text-center text-sm text-muted">Belum ada riwayat backup.</p> : null}
         {!state ? <p className="py-4 text-center text-sm text-muted">Memuat status backup…</p> : null}
