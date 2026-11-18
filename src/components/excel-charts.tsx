@@ -165,13 +165,13 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Catatan yang perlu dicek" className="min-w-0 rounded-2xl border border-amber/20 bg-card px-3 py-3 shadow-sm sm:px-4">
+    <section aria-label="Catatan yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-amber/20 bg-card px-3 py-3 shadow-sm sm:px-4">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
         <h3 className="text-sm font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
         <span className="text-xs text-muted">Pilih unit untuk melihat dan memperbaiki catatan.</span>
       </div>
-      <ul className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid min-w-0 content-start gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
         {rows.map((row) => (
           <li key={row.id} className="min-w-0 rounded-xl border border-line bg-soft/40">
             <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 flex-col justify-center gap-0.5 rounded-xl px-3 py-2 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2">
