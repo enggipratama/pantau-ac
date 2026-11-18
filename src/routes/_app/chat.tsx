@@ -1,3 +1,4 @@
+import { MessagesSquare as PageIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bell, MessageCircle, Send, Trash2, Users } from "lucide-react";
@@ -326,7 +327,8 @@ function ChatPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="hidden text-xs font-semibold uppercase tracking-wide text-steel sm:block">Koordinasi tim</p>
-          <h1 className="mt-0 text-2xl font-semibold sm:mt-1">Chat</h1>
+          <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Kolaborasi / Chat</p>
+        <h1 className="mt-0 text-2xl font-semibold sm:mt-1">Chat</h1>
           <p className="chat-short-screen-description mt-1 text-sm text-muted">Umum, per site, atau pesan langsung.</p>
         </div>
         {totalUnread > 0 ? (
