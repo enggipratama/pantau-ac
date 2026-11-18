@@ -266,7 +266,7 @@ function Dashboard() {
         <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
-      <Link to="/panduan" className="inline-flex min-h-12 w-fit max-w-full items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-ink shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/40 sm:px-4">
+      <Link to="/panduan" className="inline-flex min-h-12 w-fit max-w-full items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-ink shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4">
         <BookOpen className="h-5 w-5 shrink-0 text-steel" aria-hidden="true" />
         <span className="min-w-0"><span className="block text-sm font-semibold">Panduan penggunaan</span><span className="block text-xs text-muted">Cara mencatat dan memantau komponen</span></span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
@@ -318,7 +318,8 @@ function Dashboard() {
         {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-3" aria-label="Analisis jadwal dan pemasangan">
+        <p className="text-xs leading-relaxed text-muted">Filter periode hanya berlaku untuk dua grafik jadwal dan pemasangan di bawah. Ringkasan Hari ini tetap berdasarkan data saat ini.</p>
         <PeriodPicker
           years={years}
           year={year}
@@ -330,7 +331,7 @@ function Dashboard() {
         />
       </section>
 
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
         <Panel
           title={span === "semua" ? "Kapan jadwal ganti menumpuk, semua tahun?" : span === "tahun" ? `Kapan jadwal ganti menumpuk di ${year}?` : `Komponen apa yang dijadwalkan ${monthLabel(picked)}?`}
           note={
@@ -385,15 +386,15 @@ function Dashboard() {
 
       <CardGrid>
         <RankCard
-          title="Section mana yang paling mendesak?"
-          note="Diurut dari yang lewat jadwal, lalu yang segera, lalu yang perlu disiapkan."
+          title="Section yang memerlukan perhatian"
+          note="Urutan mengikuti tingkat risiko penggantian komponen aktif."
           rows={sectionRows}
           empty="Belum ada komponen terpasang."
           searchOf={(name) => ({ section: name })}
         />
         <RankCard
-          title="Komponen mana yang paling mendesak?"
-          note="Yang paling sering mendekati atau melewati target HM."
+          title="Komponen yang memerlukan perhatian"
+          note="Berdasarkan status komponen terpasang; pilih untuk melihat seluruh status komponen tersebut."
           rows={componentRows}
           empty="Belum ada komponen terpasang."
           searchOf={(name) => ({ komponen: name })}
@@ -466,6 +467,9 @@ function statusBars(pid: string, totalAt: "top" | "right") {
 
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
   const pid = usePatternId();
+  if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
+    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-soft/50 px-4 text-center text-sm text-muted">Belum ada komponen untuk periode ini.</div>;
+  }
   return (
     <FitBox>
       {(width) => {
@@ -612,7 +616,7 @@ function PartList({
 }) {
   return (
     <section className="min-w-0 rounded-xl border border-line bg-card">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
         <h2 className="text-sm font-semibold">{title}</h2>
         {more > 0 ? (
           <Link to={href} search={search} className="-my-2 inline-flex min-h-11 items-center text-sm text-steel">
@@ -628,7 +632,7 @@ function PartList({
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             return (
               <li key={row.id} className="border-b border-line last:border-b-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 items-center justify-between gap-3 rounded-md px-4 py-2 transition-colors hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2">
                   <span className="min-w-0">
                     <span className="block font-mono text-sm">{row.cn}</span>
                     <span className="block break-words text-xs leading-relaxed text-muted">
