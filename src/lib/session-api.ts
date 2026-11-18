@@ -22,7 +22,7 @@ export type Branding = {
   emailReset: boolean;
 };
 
-export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", footer: "" };
+export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", subtitle: "Monitoring komponen AC", footer: "" };
 
 export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
   const sql = await getSql();
