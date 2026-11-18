@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ClipboardCheck, History } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
@@ -125,7 +126,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
+    <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
       {rows.length === 0 ? (
         <p className="text-sm text-muted">Belum ada catatan.</p>
       ) : (
@@ -134,10 +135,10 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="border-b border-line last:border-b-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 items-center justify-between gap-3 rounded-md px-1 py-2 hover:bg-soft">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-md px-1 py-1.5 hover:bg-soft">
                   <span className="min-w-0">
                     <span className="block font-mono text-sm">{row.cn}</span>
-                    <span className="block truncate text-xs text-muted">
+                    <span className="block truncate text-[11px] text-muted sm:text-xs">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Update HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
@@ -164,11 +165,11 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <Panel title="Catatan yang perlu dicek" note="Perbaiki lewat Catat, tombol Ubah di riwayat unit.">
+    <Panel compact icon={ClipboardCheck} title="Catatan yang perlu dicek" note="Perbaiki melalui menu Catat atau riwayat unit.">
       <ul className="-mx-1">
         {rows.map((row) => (
           <li key={row.id} className="border-b border-line last:border-b-0">
-            <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 flex-col justify-center rounded-md px-1 py-2 hover:bg-soft">
+            <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-10 flex-col justify-center rounded-md px-1 py-1.5 hover:bg-soft">
               <span className="font-mono text-sm">
                 {row.cn} · {formatDate(row.tanggal)}
               </span>
