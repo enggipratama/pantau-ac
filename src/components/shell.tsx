@@ -284,7 +284,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </nav>
           <div className="mt-3 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-4">
             <AccountMenu app={app} rail />
-            {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
+            {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
           </div>
         </aside>
       ) : null}
@@ -323,23 +323,23 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = visible.filter((link) => primaryKeys.includes(link.to));
   const rest = visible.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "flex min-h-[3.7rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.2rem] px-0.5 text-[clamp(0.6rem,2.7vw,0.72rem)] font-medium min-[420px]:min-h-[4rem]";
+  const item = "flex min-h-[3.3rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.1rem] px-0.5 text-[clamp(0.64rem,2.5vw,0.72rem)] font-medium min-[420px]:min-h-[3.65rem]";
   return (
     <nav aria-label="Menu utama mobile" className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-1.5 min-[420px]:inset-x-3 min-[420px]:gap-2 md:hidden">
-      <div className="min-w-0 flex-1 rounded-[1.8rem] border border-line bg-card/95 p-1.5 shadow-[0_12px_42px_rgba(10,45,52,0.19)] backdrop-blur-xl">
+      <div className="min-w-0 flex-1 rounded-[1.55rem] border border-line bg-card p-1 shadow-none">
         <ul className="flex items-stretch gap-0.5">
           {primary.map((link) => {
             const active = isActive(pathname, link.to);
             const Icon = link.icon;
             return <li key={link.to} className="flex min-w-0 flex-1"><Link to={link.to} aria-current={active ? "page" : undefined} className={item + " " + (active ? "bg-[#d4ebeb] font-semibold text-steel" : "text-ink hover:bg-soft")}>
-              <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+              <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
               <span className="truncate">{link.label}</span>
             </Link></li>;
           })}
           <li className="flex min-w-0 flex-1">
             <Popover.Root open={open} onOpenChange={setOpen}>
               <Popover.Trigger className={item + " " + (restActive ? "bg-[#d4ebeb] text-steel" : "text-ink")} aria-label="Menu lainnya" aria-expanded={open}>
-                <LayoutGrid className="h-[21px] w-[21px]" aria-hidden="true" /><span>Lainnya</span>
+                <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" /><span>Lainnya</span>
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Content side="top" align="end" sideOffset={12} collisionPadding={12} className="z-50 w-60 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
@@ -358,7 +358,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
           </li>
         </ul>
       </div>
-      {isAdmin ? <Link to="/input" aria-label="Catat komponen" title="Catat komponen" className="flex h-[3.85rem] w-[3.85rem] shrink-0 items-center justify-center rounded-full border-[3px] border-bg bg-steel text-white shadow-[0_12px_30px_rgba(0,69,74,0.3)] min-[420px]:h-[4.4rem] min-[420px]:w-[4.4rem]"><Plus className="h-7 w-7 min-[420px]:h-9 min-[420px]:w-9" strokeWidth={2.1} aria-hidden="true" /></Link> : null}
+      {isAdmin ? <Link to="/input" aria-label="Catat komponen" title="Catat komponen" className="flex h-[3.55rem] w-[3.55rem] shrink-0 items-center justify-center rounded-full border-[3px] border-card bg-steel text-white shadow-none min-[420px]:h-[3.9rem] min-[420px]:w-[3.9rem]"><Plus className="h-7 w-7 min-[420px]:h-8 min-[420px]:w-8" strokeWidth={2.1} aria-hidden="true" /></Link> : null}
     </nav>
   );
 }

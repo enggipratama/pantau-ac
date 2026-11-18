@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight } from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -156,6 +156,8 @@ function Dashboard() {
           {perluDicek > 0 ? (
             <Alert
               tone="warning"
+              compact
+              className="dashboard-priority-notice"
               title={`${perluDicek.toLocaleString("id-ID")} catatan perlu dicek`}
               action={
                 <a href="#catatan-dicek" className={`${bannerLink} text-amber`}>
@@ -169,17 +171,17 @@ function Dashboard() {
         </CardGrid>
       ) : null}
 
-      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-5 py-6 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
+      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-4 py-4 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
-        <p className="relative mt-2 max-w-4xl text-[clamp(1.05rem,4.5vw,1.4rem)] font-bold text-pretty leading-snug sm:text-2xl">
+        <p className="relative mt-2 max-w-4xl text-[clamp(1rem,3.8vw,1.25rem)] font-bold text-pretty leading-snug sm:text-2xl">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
             : `${aksi.toLocaleString("id-ID")} komponen di ${unitAksi.toLocaleString("id-ID")} unit jatuh tempo dalam sebulan. ${counts.OVERDUE.toLocaleString("id-ID")} sudah lewat tanggal ganti.`}
         </p>
         {worst?.tglPlan ? (
-          <p className="mt-2 text-sm text-pretty text-steel-ink/80">
+          <p className="mt-2 text-xs text-pretty text-steel-ink/80 sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
             <Link to="/unit/$cn" params={{ cn: worst.cn }} className="font-mono underline decoration-steel-ink/40">
               {worst.cn}
@@ -232,38 +234,39 @@ function Dashboard() {
         />
       </CardGrid></div>
 
-      <section className="grid grid-cols-2 gap-3 md:hidden" aria-label="Ringkasan cepat">
+      <section className="grid grid-cols-2 gap-2.5 md:hidden" aria-label="Ringkasan cepat">
         <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5.75rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm sm:gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12 bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-2xl font-bold tabular-nums">{counts.OVERDUE}</span></span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12 bg-red-50 text-danger"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{counts.OVERDUE}</span></span>
           <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted min-[390px]:block" aria-hidden="true" />
         </Link>
         {perluDicek > 0 ? (
-          <a href="#catatan-dicek" className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">{perluDicek}</span></span>
+          <a href="#catatan-dicek" className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{perluDicek}</span></span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </a>
         ) : (
-          <div className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm" aria-label="Semua catatan OK">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
+          <div className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label="Semua catatan OK">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
           </div>
         )}
-        <Link to="/monitoring" search={{ month: nextKey }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-2xl font-bold tabular-nums">{kpis.bulanDepan}</span></span>
+        <Link to="/monitoring" search={{ month: nextKey }} className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{kpis.bulanDepan}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit belum dicatat</span><span className="mt-1 block text-2xl font-bold tabular-nums">{belum}</span></span>
+        <Link to="/master" search={{ catatan: "belum" }} className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit belum dicatat</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{belum}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </Link>
       </section>
 
       <section className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
+          icon={CalendarClock}
           label="Jatuh tempo sebulan"
           value={String(aksi)}
           hint={`${counts["URGENT PREPARE"]} segera, ${counts.OVERDUE} lewat jadwal`}
@@ -272,6 +275,7 @@ function Dashboard() {
           search={{ status: "aksi" }}
         />
         <Kpi
+          icon={ShieldAlert}
           label="Lewat jadwal"
           value={String(counts.OVERDUE)}
           hint={overdueDays == null ? "Tidak ada yang lewat" : `Paling lama ${overdueDays.toLocaleString("id-ID")} hari`}
@@ -280,12 +284,14 @@ function Dashboard() {
           search={{ status: "OVERDUE" }}
         />
         <Stat
+          icon={ClipboardCheck}
           label="Catatan perlu dicek"
           value={perluDicek.toLocaleString("id-ID")}
           hint={perluDicek === 0 ? "Semua catatan OK" : "Daftarnya ada di bawah"}
           tone={perluDicek > 0 ? "text-danger" : "text-ok"}
         />
         <Kpi
+          icon={CalendarDays}
           label={`Jadwal ${kpis.bulanDepanLabel}`}
           value={String(kpis.bulanDepan)}
           hint={`${percent(kpis.bulanDepan, kpis.partAktif)} dari yang terpasang`}
@@ -308,10 +314,10 @@ function Dashboard() {
       </div>
 
       <dl className="hidden grid-cols-2 gap-4 rounded-2xl border border-line bg-card md:grid px-5 py-4 text-sm shadow-sm sm:grid-cols-4">
-        <MiniStat label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
-        <MiniStat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
-        <MiniStat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
+        <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
+        <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
+        <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
       <CardGrid>
@@ -569,21 +575,21 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
-function Stat({ label, value, hint, tone = "text-ink" }: { label: string; value: string; hint: string; tone?: string }) {
+function Stat({ label, value, hint, tone = "text-ink", icon: Icon }: { label: string; value: string; hint: string; tone?: string; icon?: LucideIcon }) {
   return (
     <div className="app-kpi-card px-4 py-4 sm:p-5">
-      <p className="flex items-center gap-2 text-xs font-medium text-muted">{label}</p>
+      <p className="flex items-center gap-2 text-xs font-medium text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</p>
       <p className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </div>
   );
 }
 
-function MiniStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-base font-medium tabular-nums">
+      <dt className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
+      <dd className="mt-1 text-base font-semibold tabular-nums">
         {value} <span className="font-sans text-xs font-normal text-muted">{hint}</span>
       </dd>
     </div>
@@ -607,17 +613,19 @@ function Kpi({
   tone = "text-ink",
   to,
   search,
+  icon: Icon,
 }: {
   label: string;
   value: string;
   hint: string;
   tone?: string;
+  icon?: LucideIcon;
   to: "/monitoring";
   search: { status?: "aksi" | "hm" | StatusName; month?: string };
 }) {
   return (
     <Link to={to} search={search} className="app-kpi-card group block px-4 py-4 transition-all hover:-translate-y-0.5 hover:border-steel hover:shadow-lg focus-visible:ring-2 focus-visible:ring-steel sm:p-5">
-      <p className="text-xs text-muted">{label}</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</p>
       <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </Link>
