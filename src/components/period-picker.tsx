@@ -18,14 +18,14 @@ export function PeriodPicker({
   onMonth: (month: number) => void;
 }) {
   return (
-    <section aria-label="Filter periode laporan" className="min-w-0 rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
-      <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-ink">
-        <CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />
+    <section aria-label="Filter periode laporan" className="w-full min-w-0 max-w-[31rem] rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-ink">
+        <CalendarRange className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
         Periode laporan
       </div>
-      <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:max-w-[29rem] sm:gap-3">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 sm:gap-3">
         <SelectField
-          className="min-w-0"
+          className="min-w-0 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:rounded-lg [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-trigger]]:font-medium [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:px-2.5 [&_[id]]:text-xs"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -39,7 +39,7 @@ export function PeriodPicker({
           options={[{ value: "semua", label: "Semua tahun" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]}
         />
         <SelectField
-          className="min-w-0 rounded-xl border border-line bg-card p-2.5 shadow-sm"
+          className="min-w-0 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:rounded-lg [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-trigger]]:font-medium [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:px-2.5 [&_[id]]:text-xs"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {
