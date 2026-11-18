@@ -31,8 +31,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
-      <div className="flex flex-wrap items-start justify-between gap-2 p-4 pb-0 sm:flex-nowrap sm:p-5 sm:pb-0">
+    <article className="group flex h-fit min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
+      <div className="flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap sm:p-5 sm:pb-0">
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
@@ -79,7 +79,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         {part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className="mx-4 mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 sm:mx-5">
+      <dl className="mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 sm:mx-5">
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
@@ -107,8 +107,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         </Alert>
       ) : null}
 
-      <div className="min-h-3 flex-1" />
-      <div className="grid grid-cols-1 gap-2 border-t border-line p-3 min-[420px]:grid-cols-2 sm:p-4">
+      <div className="h-3" />
+      <div className="grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 sm:p-4">
         {isAdmin ? (
           <Link to="/input" search={{ edit: part.id }} className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`}>
             <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
