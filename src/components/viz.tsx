@@ -42,10 +42,10 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="rounded-2xl p-5 shadow-sm">
+    <Card className="h-fit min-w-0 rounded-2xl p-3.5 shadow-sm sm:p-5">
       <CardHeader>
-        <div>
-          <CardTitle className="text-base font-bold tracking-tight">{title}</CardTitle>
+        <div className="min-w-0 flex-1">
+          <CardTitle className="break-words text-sm font-bold leading-snug tracking-tight sm:text-base">{title}</CardTitle>
           {note ? <CardDescription>{note}</CardDescription> : null}
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
@@ -101,8 +101,8 @@ export function StatusGuide() {
     <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="rounded-2xl border border-line bg-card px-4 py-4 shadow-sm">
-            <p className="flex items-center gap-2 text-sm font-medium">
+          <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4 sm:py-4">
+            <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold sm:text-sm">
               <StatusSwatch status={item.key} />
               <StatusIcon status={item.key} className="h-4 w-4 text-ink/70" />
               {item.title}
