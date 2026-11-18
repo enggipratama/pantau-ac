@@ -30,11 +30,11 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <AlertDialogCancel className={`${buttonClass("secondary")} !h-auto min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug`} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm}>
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="!h-auto min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug">
             {confirmLabel}
           </Button>
         </div>
