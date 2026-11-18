@@ -87,7 +87,8 @@ function MasterPage() {
   const units = data.units.filter((item) => {
     const matches = `${item.cn} ${item.model} ${item.eqType} ${item.kategori} ${item.site} ${item.section}`.toLowerCase().includes(q);
     if (!matches) return false;
-    if (search.catatan === "belum" && noted.has(item.cn)) return false;
+    // Match the dashboard: only active units without any input record are "belum dicatat".
+    if (search.catatan === "belum" && (item.status !== "Aktif" || noted.has(item.cn))) return false;
     return true;
   });
   const components = data.components.filter((item) => item.nama.toLowerCase().includes(q));
