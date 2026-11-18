@@ -255,7 +255,7 @@ function MonitoringPage() {
       </Modal>
 
       <section aria-label="Hasil monitoring komponen" className="min-w-0 space-y-3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-2.5">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base">
               {view === "kartu" ? <LayoutGrid className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : <TableProperties className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />}
@@ -263,9 +263,10 @@ function MonitoringPage() {
             </h2>
             <p className="mt-0.5 text-xs text-muted">{ordered.length.toLocaleString("id-ID")} hasil · {view === "kartu" ? "Tampilan kartu" : "Tabel ringkas, detail bisa dibuka"}</p>
           </div>
-          <div className="min-w-0 max-w-full">
+          <div className="min-w-0 w-full">
             <ExcelBar
               quiet
+              compactRow
               parts={ordered}
               events={events.filter((event) => shownUnits.has(event.cn))}
               all={{ parts, events }}
