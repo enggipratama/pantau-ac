@@ -1,3 +1,4 @@
+import { SlidersHorizontal as PageIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus } from "lucide-react";
@@ -80,6 +81,7 @@ function Settings() {
   return (
     <div className="space-y-5">
       <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> System / Pengaturan</p>
         <h1 className="text-2xl font-semibold">Pengaturan</h1>
         <p className="text-sm text-pretty text-muted">Khusus super admin. Semua perubahan tercatat di Log.</p>
       </div>
