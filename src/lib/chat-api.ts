@@ -30,7 +30,6 @@ export type ChatMessage = {
   id: number;
   senderId: string;
   senderName: string;
-  senderImage: string | null;
   body: string;
   createdAt: string;
   senderRole: string;
@@ -150,7 +149,7 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
 
 async function messageRows(sql: Sql, roomId: number, viewerId: string): Promise<ChatMessage[]> {
   const rows = await sql<Omit<ChatMessage, "reactions" | "customBadges">>`
-    select m.id, m.sender_id as "senderId", coalesce(u.username, u.name, 'Pengguna') as "senderName", u.image as "senderImage",
+    select m.id, m.sender_id as "senderId", coalesce(u.username, u.name, 'Pengguna') as "senderName",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
       case when u.global_role = 'superadmin' then 'Superadmin'
             when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
