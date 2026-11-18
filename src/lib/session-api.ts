@@ -2,7 +2,7 @@
  * The signed-in caller's context: account, sites they may open, active site,
  * branding, own password change, and the cross-site comparison.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { optionalUser, signedIn } from "@/lib/app-auth";
 import { getSql } from "@/lib/db";
@@ -23,7 +23,7 @@ export type Branding = {
 
 export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", footer: "" };
 
-export async function readBranding(): Promise<Branding> {
+export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
   const sql = await getSql();
   const rows = await sql<{ key: string; value: string }>`select key, value from app_settings where key like 'brand.%'`;
   const map = new Map(rows.map((r) => [r.key, r.value]));
@@ -39,7 +39,7 @@ export async function readBranding(): Promise<Branding> {
     favicon: v.has("favicon") ? `/api/brand/favicon?v=${v.get("favicon")}` : null,
     emailReset: emailConfigured(),
   };
-}
+});
 
 /** Public: name, colors, logo URLs (the login page needs them too). */
 export const getBranding = createServerFn({ method: "GET" }).handler(async () => readBranding());
