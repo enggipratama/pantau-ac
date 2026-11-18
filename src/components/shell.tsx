@@ -110,7 +110,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   );
 }
 
-function AccountMenu({ app }: { app: SignedIn }) {
+function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -119,7 +119,7 @@ function AccountMenu({ app }: { app: SignedIn }) {
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft" aria-label={`Akun ${app.user.email}`}>
+      <Popover.Trigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserRound className="h-5 w-5" aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
@@ -282,8 +282,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               );
             })}
           </nav>
-          <div className="mt-3 w-full space-y-1 border-t border-white/20 px-2 pt-4">
-            <Link to="/ganti-password" title="Ganti kata sandi" aria-label="Ganti kata sandi" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><UserRound className="h-6 w-6" aria-hidden="true" /></Link>
+          <div className="mt-3 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-4">
+            <AccountMenu app={app} rail />
             {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
           </div>
         </aside>
@@ -323,9 +323,9 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = visible.filter((link) => primaryKeys.includes(link.to));
   const rest = visible.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "flex min-h-[4rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.2rem] px-1 text-[11px] font-medium";
+  const item = "flex min-h-[3.7rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.2rem] px-0.5 text-[clamp(0.6rem,2.7vw,0.72rem)] font-medium min-[420px]:min-h-[4rem]";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-2 md:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-1.5 min-[420px]:inset-x-3 min-[420px]:gap-2 md:hidden">
       <div className="min-w-0 flex-1 rounded-[1.8rem] border border-line bg-card/95 p-1.5 shadow-[0_12px_42px_rgba(10,45,52,0.19)] backdrop-blur-xl">
         <ul className="flex items-stretch gap-0.5">
           {primary.map((link) => {
@@ -358,7 +358,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
           </li>
         </ul>
       </div>
-      {isAdmin ? <Link to="/input" aria-label="Catat komponen" title="Catat komponen" className="flex h-[4.4rem] w-[4.4rem] shrink-0 items-center justify-center rounded-full border-4 border-bg bg-steel text-white shadow-[0_12px_30px_rgba(0,69,74,0.3)]"><Plus className="h-9 w-9" strokeWidth={2.1} aria-hidden="true" /></Link> : null}
+      {isAdmin ? <Link to="/input" aria-label="Catat komponen" title="Catat komponen" className="flex h-[3.85rem] w-[3.85rem] shrink-0 items-center justify-center rounded-full border-[3px] border-bg bg-steel text-white shadow-[0_12px_30px_rgba(0,69,74,0.3)] min-[420px]:h-[4.4rem] min-[420px]:w-[4.4rem]"><Plus className="h-7 w-7 min-[420px]:h-9 min-[420px]:w-9" strokeWidth={2.1} aria-hidden="true" /></Link> : null}
     </nav>
   );
 }
