@@ -16,11 +16,12 @@ const sendInput = roomInput.extend({
   replyToId: z.number().int().positive().nullable().optional(),
 });
 
-export type ChatPerson = { id: string; name: string; role: string; online?: boolean; lastSeenAt?: string | null };
+export type ChatPerson = { id: string; name: string; image: string | null; role: string; online?: boolean; lastSeenAt?: string | null };
 export type ChatConversation = {
   roomId: number;
   peerId: string;
   peerName: string;
+  peerImage: string | null;
   lastMessage: string | null;
   lastAt: string | null;
   unread: number;
@@ -29,6 +30,7 @@ export type ChatMessage = {
   id: number;
   senderId: string;
   senderName: string;
+  senderImage: string | null;
   body: string;
   createdAt: string;
   senderRole: string;
@@ -68,8 +70,8 @@ async function ensureSiteRoom(sql: Sql, siteId: number): Promise<number> {
 
 async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<ChatPerson[]> {
   if (global) {
-    const rows = await sql<{ id: string; name: string; role: string }>`
-      select distinct u.id, u.name,
+    const rows = await sql<ChatPerson>`
+      select distinct u.id, coalesce(u.username, u.name) as name, u.image,
         case when u.global_role = 'superadmin' then 'Superadmin'
             when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
             when u.global_role = 'viewer_all' then 'Viewer All'
@@ -83,8 +85,8 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
       order by u.name, u.id`;
     return rows;
   }
-  const rows = await sql<{ id: string; name: string; role: string }>`
-    select distinct u.id, u.name,
+  const rows = await sql<ChatPerson>`
+    select distinct u.id, coalesce(u.username, u.name) as name, u.image,
       case when u.global_role = 'superadmin' then 'Superadmin'
             when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
             when u.global_role = 'viewer_all' then 'Viewer All'
@@ -148,7 +150,7 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
 
 async function messageRows(sql: Sql, roomId: number, viewerId: string): Promise<ChatMessage[]> {
   const rows = await sql<Omit<ChatMessage, "reactions" | "customBadges">>`
-    select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
+    select m.id, m.sender_id as "senderId", coalesce(u.username, u.name, 'Pengguna') as "senderName", u.image as "senderImage",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
       case when u.global_role = 'superadmin' then 'Superadmin'
             when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
@@ -160,7 +162,7 @@ async function messageRows(sql: Sql, roomId: number, viewerId: string): Promise<
       ) as "isUnread",
       to_char(m.edited_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "editedAt",
       m.reply_to_id as "replyToId",
-      coalesce(ru.name, 'Pengguna') as "replyToName", rm.body as "replyToBody"
+      coalesce(ru.username, ru.name, 'Pengguna') as "replyToName", rm.body as "replyToBody"
     from (
       select id, sender_id, body, created_at, edited_at, reply_to_id from chat_messages
       where room_id = ${roomId} and (expires_at is null or expires_at > now())
@@ -214,8 +216,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
     // All Site presence is scoped to sites the caller can read. Deduplicate users active in multiple sites.
     const allowedOnlineCodes = onlineAllSites ? allSites.map((site) => site.kode) : [];
     const onlinePresence = onlineAllSites
-      ? sql.query<{ id: string; name: string; lastSeenAt: string }>(
-          `select distinct on (u.id) u.id, u.name,
+      ? sql.query<{ id: string; name: string; image: string | null; lastSeenAt: string }>(
+          `select distinct on (u.id) u.id, coalesce(u.username,u.name) as name, u.image,
              to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
            from chat_presence p join sites s on s.id = p.site_id
            join "user" u on u.id = p.user_id and u.aktif = true
@@ -224,8 +226,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
            order by u.id, p.last_seen_at desc`,
           [allowedOnlineCodes],
         )
-      : sql<{ id: string; name: string; lastSeenAt: string }>`
-          select u.id, u.name,
+      : sql<{ id: string; name: string; image: string | null; lastSeenAt: string }>`
+          select u.id, coalesce(u.username,u.name) as name, u.image,
             to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
           from chat_presence p
           join "user" u on u.id = p.user_id and u.aktif = true
@@ -234,8 +236,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
     const [sitePeople, generalPeople, conversations, onlineRows, unreadRows] = await Promise.all([
       activePeople(sql, access.site.id, false),
       activePeople(sql, access.site.id, true),
-      sql<{ roomId: number; peerId: string; peerName: string; lastMessage: string | null; lastAt: string | null }>`
-        select r.id as "roomId", peer.id as "peerId", peer.name as "peerName",
+      sql<{ roomId: number; peerId: string; peerName: string; peerImage: string | null; lastMessage: string | null; lastAt: string | null }>`
+        select r.id as "roomId", peer.id as "peerId", coalesce(peer.username, peer.name) as "peerName", peer.image as "peerImage",
           (select m.body from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastMessage",
           (select to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
              from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastAt"
@@ -280,8 +282,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
       roomId: Number(item.roomId),
       unread: unreadByRoom[String(item.roomId)] ?? 0,
     }));
-    const onlineUsers = onlineRows.map(({ id, name, lastSeenAt }) => ({
-      id, name, lastSeenAt,
+    const onlineUsers = onlineRows.map(({ id, name, image, lastSeenAt }) => ({
+      id, name, image, lastSeenAt,
       role: generalPeople.find((person) => person.id === id)?.role ?? "Viewer",
     }));
     const onlineSet = new Set(onlineRows.map((person) => person.id));
