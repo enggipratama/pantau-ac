@@ -130,10 +130,13 @@ function InputForm() {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)] xl:grid-cols-[minmax(0,1fr)_minmax(25rem,30rem)]">
-      <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4">
-        <h1 className="text-2xl font-semibold">Catat</h1>
-        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat pergantian komponen atau HM unit. HM otomatis mengikuti catatan terakhir.</p>
+    <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
+      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4 lg:min-h-0 lg:overflow-hidden">
+        <div className="shrink-0 border-b border-line pb-3">
+          <h1 className="text-xl font-bold tracking-tight">Catat</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Catat pergantian komponen atau HM unit. HM mengikuti catatan terakhir.</p>
+        </div>
+        <div className="min-w-0 flex-1 space-y-3 pt-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}
@@ -146,7 +149,6 @@ function InputForm() {
         ) : null}
         <SegmentedControl
           label="Jenis catatan"
-          className="mt-4"
           value={jenis}
           options={[
             { value: "GANTI KOMPONEN", label: "Ganti komponen" },
@@ -154,7 +156,7 @@ function InputForm() {
           ]}
           onChange={setJenis}
         />
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           <Picker
             label="CN unit"
             value={cn}
@@ -243,16 +245,17 @@ function InputForm() {
           <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
             Simpan
           </Button>
-          <p className="text-xs leading-relaxed text-muted">
-            HM terisi dari catatan terakhir. Ubah jika pembacaan unit berbeda; update HM harus memiliki angka.
+          <p className="text-[11px] leading-relaxed text-muted">
+            Pastikan HM sesuai angka unit. Catatan HM wajib berisi angka.
           </p>
           <details className="group rounded-xl border border-line bg-soft/30">
             <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor & ekspor Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
             <div className="border-t border-line p-3"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
+        </div>
       </section>
-      <section className="flex min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:sticky lg:top-[5.5rem] lg:h-[min(44rem,calc(100dvh-6.5rem))] lg:min-h-0">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:h-full lg:min-h-0">
         <div className="flex shrink-0 items-baseline justify-between gap-3 border-b border-line px-3.5 py-3 sm:px-4">
           <h2 className="text-sm font-bold">Daftar catatan</h2>
           <span className="text-xs text-muted">{needle ? `${recent.length} cocok` : `${recent.length} terbaru dari ${data.events.length}`}</span>
