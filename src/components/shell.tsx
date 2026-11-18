@@ -59,8 +59,8 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-11 w-auto min-w-0 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-current/15 bg-white/10 px-3 text-sm font-medium lg:max-w-[16rem]" title={label}>
-        <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl md:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
+        <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
     );
@@ -88,7 +88,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-11 min-h-11 w-auto min-w-0 shrink-0 rounded-xl border-white/30 bg-white/10 px-3 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:h-11 md:min-h-11 md:rounded-xl md:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -289,22 +289,22 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         </aside>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="app-topbar relative z-40 bg-steel text-steel-ink md:sticky md:top-0 md:border-b md:border-line md:bg-card md:text-ink">
-          <div className="flex min-h-[4.5rem] items-center gap-3 px-5 py-3 md:px-6 lg:px-8">
-            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-3 md:hidden">
-              <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !rounded-xl !border-white/20 !p-1" />
+        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink md:border-b md:border-line md:bg-card md:text-ink">
+          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 md:min-h-[4.5rem] md:gap-3 md:px-6 md:py-3 lg:px-8">
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
+              <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
-                <span className="block truncate text-lg font-bold tracking-tight">MEKTEK</span>
-                <span className="block truncate text-[11px] text-white/80">Component Monitoring</span>
+                <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight">MEKTEK</span>
+                <span className="block truncate text-[10px] leading-tight text-white/75">Component Monitoring</span>
               </span>
             </Link>
             <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-0.5 md:gap-2">
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <AccountMenu app={app} /> : null}
             </div>
           </div>
-          {app ? <div className="px-5 pb-5 md:hidden"><SitePicker app={app} compact /></div> : null}
+          {app ? <div className="px-4 pb-2 md:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
         <main className="app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-8 pt-6 sm:px-6 md:rounded-none md:px-7 lg:px-8">{children}</main>
         <footer className="app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(8.25rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7">
