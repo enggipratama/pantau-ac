@@ -340,8 +340,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   // The Catat workspace uses the viewport on desktop: each panel owns its scrolling.
   // Other pages and narrow screens keep the normal document scrolling behaviour.
   const inputWorkspace = pathname.startsWith("/input");
+  const chatWorkspace = pathname.startsWith("/chat");
   return (
-    <div className={`app-layout flex min-h-dvh flex-col md:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""}`}>
+    <div className={`app-layout flex min-h-dvh flex-col md:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
         <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink md:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label={`${brand.name} — Hari ini`}>
@@ -365,7 +366,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </aside>
       ) : null}
-      <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink md:border-b md:border-line md:bg-card md:text-ink">
           <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 md:min-h-[4.5rem] md:gap-3 md:px-6 md:py-3 lg:px-8">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
@@ -384,8 +385,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="px-4 pb-2 md:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-8 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""}`}>{children}</main>
-        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-8 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 md:!pb-3 md:!pt-3" : ""}`}>{children}</main>
+        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
       </div>
