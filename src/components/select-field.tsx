@@ -14,6 +14,8 @@ export function SelectField({
   onChange,
   options,
   className,
+  triggerClassName,
+  labelClassName,
   disabled = false,
 }: {
   label: string;
@@ -22,16 +24,18 @@ export function SelectField({
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   className?: string;
+  triggerClassName?: string;
+  labelClassName?: string;
   disabled?: boolean;
 }) {
   const labelId = useId();
   return (
     <div className={className ? `min-w-0 ${className}` : "min-w-0"}>
-      <span id={labelId} className={hideLabel ? "sr-only" : "mb-1.5 block text-sm text-muted"}>
+      <span id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5 block text-sm text-muted"} ${labelClassName ?? ""}`}>
         {label}
       </span>
       <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
-        <SelectTrigger aria-labelledby={labelId}>
+        <SelectTrigger aria-labelledby={labelId} className={triggerClassName}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
