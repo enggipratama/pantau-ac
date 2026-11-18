@@ -13,6 +13,7 @@ const startDmInput = z.object({ site: siteKode, targetUserId: z.string().min(1).
 const sendInput = roomInput.extend({
   body: z.string().min(1).max(2000),
   mentionUserIds: z.array(z.string().min(1).max(160)).max(12),
+  replyToId: z.number().int().positive().nullable().optional(),
 });
 
 export type ChatPerson = { id: string; name: string; role: string; online?: boolean };
@@ -30,6 +31,12 @@ export type ChatMessage = {
   senderName: string;
   body: string;
   createdAt: string;
+  senderRole: string;
+  editedAt: string | null;
+  replyToId: number | null;
+  replyToName: string | null;
+  replyToBody: string | null;
+  reactions: Array<{ emoji: string; count: number; mine: boolean }>;
 };
 
 type RoomType = ChatRetentionRoomType;
@@ -133,17 +140,41 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
   return roomId;
 }
 
-async function messageRows(sql: Sql, roomId: number): Promise<ChatMessage[]> {
-  return sql<ChatMessage>`
+async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: number): Promise<ChatMessage[]> {
+  const rows = await sql<Omit<ChatMessage, "reactions">>`
     select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
-      m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"
+      m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
+      case when u.global_role = 'superadmin' then 'Super admin'
+           when u.global_role = 'viewer_all' then 'Lihat semua site'
+           else coalesce(us.role, 'Pengguna') end as "senderRole",
+      to_char(m.edited_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "editedAt",
+      m.reply_to_id as "replyToId",
+      coalesce(ru.name, 'Pengguna') as "replyToName", rm.body as "replyToBody"
     from (
-      select id, sender_id, body, created_at from chat_messages
+      select id, sender_id, body, created_at, edited_at, reply_to_id from chat_messages
       where room_id = ${roomId} and (expires_at is null or expires_at > now())
+        and not exists (select 1 from chat_message_hidden h where h.message_id = chat_messages.id and h.user_id = ${viewerId})
       order by id desc limit 60
     ) m
     left join "user" u on u.id = m.sender_id
+    left join user_sites us on us.user_id = m.sender_id and us.site_id = ${siteId}
+    left join chat_messages rm on rm.id = m.reply_to_id and rm.room_id = ${roomId}
+    left join "user" ru on ru.id = rm.sender_id
     order by m.id asc`;
+  if (!rows.length) return [];
+  const ids = rows.map((r) => Number(r.id));
+  const reactionRows = await sql.query<{ message_id: number; emoji: string; total: number; mine: boolean }>(
+    `select message_id, emoji, count(*)::int as total, bool_or(user_id = $2) as mine
+     from chat_message_reactions where message_id = any($1::bigint[]) group by message_id, emoji`,
+    [ids, viewerId],
+  );
+  return rows.map((row) => ({
+    ...row,
+    id: Number(row.id),
+    replyToId: row.replyToId == null ? null : Number(row.replyToId),
+    reactions: reactionRows.filter((rx) => Number(rx.message_id) === Number(row.id))
+      .map((rx) => ({ emoji: rx.emoji, count: Number(rx.total), mine: rx.mine })),
+  }));
 }
 
 export const getChatOverview = createServerFn({ method: "GET" })
@@ -216,7 +247,13 @@ export const getChatOverview = createServerFn({ method: "GET" })
       roomId: Number(item.roomId),
       unread: unreadByRoom[String(item.roomId)] ?? 0,
     }));
-    const onlineUsers = onlineRows.map(({ id, name, lastSeenAt }) => ({ id, name, lastSeenAt }));
+    const onlineUsers = onlineRows.map(({ id, name, lastSeenAt }) => ({
+      id, name, lastSeenAt,
+      role: (onlineSiteCode === data.site ? sitePeople : generalPeople).find((person) => person.id === id)?.role ?? "Pengguna",
+    }));
+    const onlineSet = new Set(onlineRows.map((person) => person.id));
+    const peopleWithPresence = sitePeople.filter((person) => person.id !== context.userId)
+      .map((person) => ({ ...person, online: onlineSiteCode === data.site && onlineSet.has(person.id) }));
     return {
       selfId: context.userId,
       site: { kode: access.site.kode, nama: access.site.nama, role: access.role },
@@ -224,8 +261,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
       mayChooseOnlineSite,
       generalRoomId,
       siteRoomId,
-      sitePeople: sitePeople.filter((person) => person.id !== context.userId),
-      generalPeople: generalPeople.filter((person) => person.id !== context.userId),
+      sitePeople: peopleWithPresence,
+      generalPeople: generalPeople.filter((person) => person.id !== context.userId).map((person) => ({ ...person, online: onlineSiteCode === data.site && onlineSet.has(person.id) })),
       conversations: dmConversations,
       onlineUsers,
       unreadByRoom,
@@ -240,7 +277,7 @@ export const getChatMessages = createServerFn({ method: "GET" })
     const sql = await getSql();
     const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
-    return { messages: await messageRows(sql, Number(room.id)) };
+    return { messages: await messageRows(sql, Number(room.id), context.userId, access.site.id) };
   });
 
 export const heartbeatChatPresence = createServerFn({ method: "POST" })
@@ -339,12 +376,17 @@ export const sendChatMessage = createServerFn({ method: "POST" })
         if (validMentions.length !== mentionUserIds.length) throw new Error("Ada orang yang tidak bisa di-mention di percakapan ini.");
       }
 
+      if (data.replyToId != null) {
+        const replied = await tx<{ id: number }>`select id from chat_messages where id = ${data.replyToId} and room_id = ${data.roomId} and (expires_at is null or expires_at > now()) limit 1`;
+        if (!replied.length) throw new Error("Pesan yang dibalas tidak tersedia di ruang ini.");
+      }
       const messageId = await insertRetainedChatMessage(tx, {
         roomId: data.roomId,
         senderId: context.userId,
         body,
         roomType: currentRoom.room_type,
       });
+      if (data.replyToId != null) await tx`update chat_messages set reply_to_id = ${data.replyToId} where id = ${messageId}`;
       if (mentionUserIds.length) {
         const values = mentionUserIds.map((_, index) => `($1, $${index + 2})`).join(", ");
         await tx.query(
@@ -443,5 +485,72 @@ export const markChatRead = createServerFn({ method: "POST" })
       where n.message_id = m.id and m.room_id = ${data.roomId}
         and n.recipient_id = ${context.userId} and n.read_at is null
         and (m.expires_at is null or m.expires_at > now())`;
+    return { ok: true as const };
+  });
+
+const messageActionInput = roomInput.extend({ messageId: z.number().int().positive() });
+const deleteMessageInput = messageActionInput.extend({ scope: z.enum(["mine", "all"]) });
+const editMessageInput = messageActionInput.extend({ body: z.string().trim().min(1).max(2000) });
+const reactionInput = messageActionInput.extend({ emoji: z.enum(["👍", "❤️", "👏", "✅", "😂"]) });
+
+/** Individual message actions enforce access, ownership and room membership on the server. */
+export const deleteChatMessage = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(deleteMessageInput)
+  .handler(async ({ data, context }) => {
+    const access = await requireSite(context.userId, data.site, "read");
+    await withTransaction(async (tx) => {
+      const room = await authorizedRoom(tx, context.userId, access.site.id, data.roomId);
+      if (!room) throw new Error("Percakapan tidak ditemukan.");
+      const rows = await tx<{ sender_id: string }>`
+        select sender_id from chat_messages where id = ${data.messageId} and room_id = ${data.roomId}
+          and (expires_at is null or expires_at > now()) for update`;
+      if (!rows.length) throw new Error("Pesan sudah tidak tersedia.");
+      if (data.scope === "all") {
+        if (rows[0].sender_id !== context.userId) throw new Error("Hanya pengirim yang dapat menghapus pesan untuk semua.");
+        await tx`delete from chat_messages where id = ${data.messageId} and sender_id = ${context.userId}`;
+      } else {
+        await tx`insert into chat_message_hidden(message_id, user_id) values (${data.messageId}, ${context.userId}) on conflict do nothing`;
+      }
+    });
+    return { ok: true as const };
+  });
+
+export const editChatMessage = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(editMessageInput)
+  .handler(async ({ data, context }) => {
+    const access = await requireSite(context.userId, data.site, "read");
+    const sql = await getSql();
+    const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
+    if (!room) throw new Error("Percakapan tidak ditemukan.");
+    const updated = await sql<{ id: number }>`
+      update chat_messages set body = ${data.body}, edited_at = now()
+      where id = ${data.messageId} and room_id = ${data.roomId}
+        and sender_id = ${context.userId} and (expires_at is null or expires_at > now())
+      returning id`;
+    if (!updated.length) throw new Error("Hanya pesan sendiri yang dapat diedit.");
+    return { ok: true as const };
+  });
+
+export const toggleChatReaction = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(reactionInput)
+  .handler(async ({ data, context }) => {
+    const access = await requireSite(context.userId, data.site, "read");
+    await withTransaction(async (tx) => {
+      const room = await authorizedRoom(tx, context.userId, access.site.id, data.roomId);
+      if (!room) throw new Error("Percakapan tidak ditemukan.");
+      const message = await tx<{ id: number }>`
+        select id from chat_messages where id = ${data.messageId} and room_id = ${data.roomId}
+          and (expires_at is null or expires_at > now()) limit 1`;
+      if (!message.length) throw new Error("Pesan sudah tidak tersedia.");
+      const deleted = await tx<{ user_id: string }>`
+        delete from chat_message_reactions where message_id = ${data.messageId}
+          and user_id = ${context.userId} and emoji = ${data.emoji} returning user_id`;
+      if (!deleted.length) await tx`
+        insert into chat_message_reactions (message_id, user_id, emoji)
+        values (${data.messageId}, ${context.userId}, ${data.emoji}) on conflict do nothing`;
+    });
     return { ok: true as const };
   });
