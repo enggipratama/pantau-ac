@@ -196,7 +196,7 @@ function MasterPage() {
         units.length === 0 ? (
           <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setUnit("new"); }} />
         ) : (
-          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}`} resetKey={`${q}|${search.catatan ?? ""}` } />
+          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}`} />
         )
       ) : null}
 
@@ -204,7 +204,7 @@ function MasterPage() {
         components.length === 0 ? (
           <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setComponent("new"); }} />
         ) : (
-          <PagedMasterList items={components} noun="komponen" render={(item) => (
+          <PagedMasterList key="komponen" items={components} noun="komponen" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
@@ -221,7 +221,7 @@ function MasterPage() {
         problems.length === 0 ? (
           <MasterEmpty tab="problem" filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
         ) : (
-          <PagedMasterList items={problems} noun="kerusakan" render={(item) => (
+          <PagedMasterList key="problem" items={problems} noun="kerusakan" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <p className="min-w-0 break-words text-sm font-semibold text-ink">{item.nama}</p>
               {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setProblem(item)}>Ubah</button> : null}
@@ -234,7 +234,7 @@ function MasterPage() {
         categories.length === 0 ? (
           <MasterEmpty tab="kategori" filtered={Boolean(q)} rawEmpty={data.categories.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setCategory("new"); }} />
         ) : (
-          <PagedMasterList items={categories} noun="kategori" render={(item) => (
+          <PagedMasterList key="kategori" items={categories} noun="kategori" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
@@ -367,8 +367,8 @@ function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string;
   );
 }
 
-function UnitTable({ units, noted, isAdmin, onEdit, resetKey }: {
-  units: UnitRec[]; noted: Set<string>; isAdmin: boolean; onEdit: (unit: UnitRec) => void; resetKey: string;
+function UnitTable({ units, noted, isAdmin, onEdit }: {
+  units: UnitRec[]; noted: Set<string>; isAdmin: boolean; onEdit: (unit: UnitRec) => void;
 }) {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
