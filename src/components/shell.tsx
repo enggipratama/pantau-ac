@@ -30,7 +30,7 @@ const LINKS: NavLink[] = [
 /** Mobile floating dock: two destinations left, prominent centre action, HM and More right. */
 const PHONE_ADMIN_LEFT: NavTo[] = ["/", "/monitoring"];
 const PHONE_VIEW_LEFT: NavTo[] = ["/", "/tren"];
-const PHONE_RIGHT: NavTo[] = ["/hm"];
+const PHONE_RIGHT: NavTo[] = ["/chat"];
 
 const ROLE_LABEL: Record<AppSite["role"], string> = {
   superadmin: "Super admin",
@@ -255,10 +255,14 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         .catch(() => undefined);
     };
     refresh();
-    const timer = window.setInterval(refresh, 15000);
+    const timer = window.setInterval(refresh, 7000);
+    document.addEventListener("mektek:chat-read", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       live = false;
       window.clearInterval(timer);
+      document.removeEventListener("mektek:chat-read", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, [siteCode, pathname]);
 
@@ -281,7 +285,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               return (
                 <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex h-[3.3rem] w-full items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
                   <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-amber-400" aria-label={chatUnread + " pesan belum dibaca"} /> : null}
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
@@ -345,7 +349,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
           className={dockItem + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
           <span className="relative flex h-5 items-center justify-center">
             <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
-            {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-amber-500" aria-label={chatUnread + " pesan belum dibaca"} /> : null}
+            {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-3 -top-2 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
           </span>
           <span className="w-full truncate text-center">{link.label}</span>
         </Link>
@@ -368,9 +372,6 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                 className={dockItem + " w-full " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
                 <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
                 <span className="w-full truncate text-center">Lainnya</span>
-                {rest.some((link) => link.to === "/chat") && chatUnread > 0 ? (
-                  <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-amber-500" aria-label={chatUnread + " pesan belum dibaca"} />
-                ) : null}
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Content side="top" align="end" sideOffset={15} collisionPadding={12}
