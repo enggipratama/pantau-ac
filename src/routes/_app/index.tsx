@@ -170,7 +170,7 @@ function Dashboard() {
         </CardGrid>
       ) : null}
 
-      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-4 py-4 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
+      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-4 py-4 text-steel-ink sm:px-7 sm:py-6">
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
@@ -212,15 +212,15 @@ function Dashboard() {
         </p>
       </section>
 
-      <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Ringkasan cepat">
-        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5.75rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm sm:gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12 bg-red-50 text-danger"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
+      <section className="grid grid-cols-2 items-start gap-2.5 lg:grid-cols-4" aria-label="Ringkasan cepat">
+        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:gap-3 sm:p-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger sm:h-11 sm:w-11"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{counts.OVERDUE}</span></span>
           <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted min-[390px]:block" aria-hidden="true" />
         </Link>
         {perluDicek > 0 ? (
-          <a href="#catatan-dicek" className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+          <a href="#catatan-dicek" className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
             <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{perluDicek}</span></span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </a>
@@ -246,25 +246,25 @@ function Dashboard() {
         <PartList
           title="Siapkan sekarang"
           empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
-          rows={urgent.slice(0, 8)}
+          rows={urgent.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
           search={{ status: "aksi" }}
-          more={Math.max(0, urgent.length - 8)}
+          more={Math.max(0, urgent.length - 4)}
         />
         <PartList
           title={`Jadwal ${kpis.bulanDepanLabel}`}
           empty="Tidak ada jadwal ganti di bulan depan."
-          rows={next.slice(0, 8)}
+          rows={next.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
           search={{ month: nextKey }}
-          more={Math.max(0, next.length - 8)}
+          more={Math.max(0, next.length - 4)}
         />
       </CardGrid>
 
 
-      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-card px-4 py-4 text-sm shadow-sm sm:grid-cols-4 sm:gap-4 sm:px-5">
+      <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-4 rounded-2xl border border-line bg-card px-3.5 py-3.5 text-sm shadow-sm sm:grid-cols-4 sm:gap-4 sm:px-5 sm:py-4">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
