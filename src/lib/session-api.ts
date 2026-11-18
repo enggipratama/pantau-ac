@@ -53,7 +53,7 @@ export type AppContext =
   | {
       signedIn: true;
       mustChangePassword: boolean;
-      user: { name: string; email: string; globalRole: GlobalRole };
+      user: { name: string; username: string | null; image: string | null; email: string; globalRole: GlobalRole };
       sites: AppSite[];
       active: AppSite | null;
       canCompare: boolean;
@@ -83,10 +83,11 @@ export const getAppContext = createServerFn({ method: "GET" })
       }
     }
     const active = remembered ?? sites[0] ?? null;
+    const profile = await sql<{ username: string | null; image: string | null }>`select username, image from "user" where id = ${viewer.id}`;
     return {
       signedIn: true,
       mustChangePassword: viewer.mustChangePassword,
-      user: { name: viewer.name, email: viewer.email, globalRole: viewer.globalRole },
+      user: { name: viewer.name, username: profile[0]?.username ?? null, image: profile[0]?.image ?? null, email: viewer.email, globalRole: viewer.globalRole },
       sites,
       active,
       canCompare: canCompare(viewer),
