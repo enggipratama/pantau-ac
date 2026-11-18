@@ -3,15 +3,15 @@
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-bg: #f3efe6;
-  --color-ink: #1c1915;
-  --color-muted: #6f675e;
-  --color-line: #e3d9cc;
+  --color-bg: #f4f2ed;
+  --color-ink: #17283c;
+  --color-muted: #657181;
+  --color-line: #dbe1e6;
   /* Form control borders: >=3:1 against card (3.9), page (3.5) and soft (3.3). */
-  --color-field: #8a7d6c;
-  --color-card: #fffcf7;
-  --color-steel: #1b4f5c;
-  --color-steel-ink: #f3f7f8;
+  --color-field: #788698;
+  --color-card: #ffffff;
+  --color-steel: #17324f;
+  --color-steel-ink: #f7f9fd;
   --color-amber: #8a5a00;
   --color-amber-bg: #f8e7c4;
   --color-danger: #9f2d22;
@@ -20,7 +20,7 @@
   --color-ok-bg: #d7efe3;
   --color-prepare: #8a4b12;
   --color-prepare-bg: #f6e2cf;
-  --color-soft: #efe8dc;
+  --color-soft: #edf1f4;
   /* Status fills for bars and meters: a light-to-dark ladder so the four
      states differ by lightness, not only hue (deutan/protan safe). Text keeps
      the AA tokens above. */
@@ -165,4 +165,86 @@ input::-webkit-datetime-edit-fields-wrapper {
 body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* MEKTEK hybrid workspace system: presentation only, business logic unchanged. */
+@layer components {
+  .app-layout {
+    background:
+      radial-gradient(ellipse 55rem 30rem at 88% -8%, rgb(221 230 235 / 0.50), transparent 70%),
+      var(--color-bg);
+  }
+  .app-topbar {
+    background-image: linear-gradient(112deg, #12283f 0%, var(--color-steel) 67%, #264b65 100%);
+    box-shadow: 0 6px 24px rgb(10 29 45 / 0.08);
+  }
+  .app-sidebar {
+    box-shadow: 8px 0 28px rgb(16 39 59 / 0.025);
+  }
+  .app-workspace > div > div:first-child h1,
+  .app-workspace > div > section:first-child h1 {
+    letter-spacing: -0.045em;
+  }
+  .app-workspace h1 {
+    color: var(--color-ink);
+    font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+  }
+  .app-workspace h2 {
+    letter-spacing: -0.025em;
+  }
+  .app-workspace .rounded-xl.border.border-line.bg-card,
+  .app-workspace .rounded-xl.bg-card,
+  .app-workspace [data-slot="card"] {
+    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
+  }
+  .app-workspace a,
+  .app-workspace button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app-workspace [data-slot="card"],
+  .app-workspace .rounded-xl.border.border-line.bg-card {
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .app-workspace [data-slot="card"]:hover,
+  .app-workspace .rounded-xl.border.border-line.bg-card:hover {
+    border-color: #c7d2dd;
+    box-shadow: 0 8px 26px rgb(19 43 64 / 0.07);
+  }
+  .app-workspace table {
+    font-variant-numeric: tabular-nums;
+  }
+  .app-workspace table tbody tr:hover {
+    background: rgb(231 238 244 / 0.65);
+  }
+  .app-workspace input:not([type="checkbox"]):not([type="radio"]),
+  .app-workspace textarea {
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .app-workspace input:focus-visible,
+  .app-workspace textarea:focus-visible {
+    box-shadow: 0 0 0 3px rgb(30 73 106 / 0.1);
+  }
+  .app-kpi-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-card);
+    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
+  }
+  .app-kpi-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--color-steel);
+    opacity: 0.62;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-workspace * { scroll-behavior: auto; }
 }
