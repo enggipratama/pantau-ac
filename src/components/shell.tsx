@@ -314,8 +314,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="px-4 pb-2 md:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-8 pt-6 sm:px-6 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""}`}>{children}</main>
-        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(8.25rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-8 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""}`}>{children}</main>
+        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
       </div>
@@ -331,80 +331,63 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
 
   const leftKeys = isAdmin ? PHONE_ADMIN_LEFT : PHONE_VIEW_LEFT;
   const centerKey: NavTo = isAdmin ? "/input" : "/monitoring";
-  const dockKeys = [...leftKeys, centerKey, ...PHONE_RIGHT];
-  const dockLinks = dockKeys.map((key) => LINKS.find((link) => link.to === key)).filter((link): link is NavLink => Boolean(link));
-  const leftLinks = dockLinks.filter((link) => leftKeys.includes(link.to));
-  const rightLinks = dockLinks.filter((link) => PHONE_RIGHT.includes(link.to));
-  const centerLink = LINKS.find((link) => link.to === centerKey)!;
-  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !dockKeys.includes(link.to));
+  const primaryKeys: NavTo[] = [...leftKeys, centerKey, ...PHONE_RIGHT];
+  const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
+  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const activeCenter = isActive(pathname, centerKey);
-  const dockItem = "relative flex h-[3.7rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[10px] font-medium leading-none transition-colors min-[390px]:text-[11px]";
-  const renderDockLink = (link: NavLink) => {
-    const Icon = link.icon;
-    const active = isActive(pathname, link.to);
-    return (
-      <li key={link.to} className="min-w-0">
-        <Link to={link.to} aria-label={link.label} aria-current={active ? "page" : undefined}
-          className={dockItem + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-          <span className="relative flex h-5 items-center justify-center">
-            <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
-            {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-3 -top-2 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
-          </span>
-          <span className="w-full truncate text-center">{link.label}</span>
-        </Link>
-      </li>
-    );
-  };
-  const CenterIcon = centerLink.icon;
-
+  const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile"
-      className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[29rem] md:hidden">
-      <div className="relative rounded-[1.85rem] border border-line/80 bg-card px-2 py-1.5 shadow-[0_12px_36px_rgba(14,45,55,0.15)]">
-        <ul className="grid grid-cols-5 items-end gap-0.5">
-          {leftLinks.map(renderDockLink)}
-          <li className="min-w-0" aria-hidden="true" />
-          {rightLinks.map(renderDockLink)}
-          <li className="min-w-0">
-            <Popover.Root open={open} onOpenChange={setOpen}>
-              <Popover.Trigger aria-label="Menu lainnya" aria-expanded={open}
-                className={dockItem + " w-full " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-                <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
-                <span className="w-full truncate text-center">Lainnya</span>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content side="top" align="end" sideOffset={15} collisionPadding={12}
-                  className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
-                  <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
-                  {rest.map((link) => {
-                    const Icon = link.icon;
-                    const active = isActive(pathname, link.to);
-                    return (
-                      <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
-                        onClick={() => setOpen(false)}
-                        className={"flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                        <span className="flex-1">{link.label}</span>
-                        {link.to === "/chat" && chatUnread > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-white">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
-                        <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
-                      </Link>
-                    );
-                  })}
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
-          </li>
-        </ul>
-        <Link to={centerLink.to} aria-label={centerLink.label} title={centerLink.label}
-          aria-current={activeCenter ? "page" : undefined}
-          className="absolute left-1/2 top-[-1.65rem] flex h-[4.55rem] w-[4.55rem] -translate-x-1/2 items-center justify-center rounded-full border border-white/15 bg-steel text-white shadow-[0_8px_22px_rgba(14,45,55,0.3)] ring-[7px] ring-bg transition-transform active:scale-95">
-          <CenterIcon className="h-7 w-7" strokeWidth={activeCenter ? 2.5 : 2.15} aria-hidden="true" />
-        </Link>
-        <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-bold text-steel">
-          {centerLink.label}
-        </span>
-      </div>
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] md:hidden">
+      <ul className="grid grid-cols-5 items-stretch gap-0.5 px-2 pt-1">
+        {primary.map((link) => {
+          const Icon = link.icon;
+          const active = isActive(pathname, link.to);
+          return (
+            <li key={link.to} className="min-w-0">
+              <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
+                className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
+                <span className="relative flex h-5 items-center justify-center">
+                  <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
+                  {link.to === "/chat" && chatUnread > 0 ? (
+                    <span className="absolute -right-3 -top-2 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
+                      {chatUnread > 99 ? "99+" : chatUnread}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="w-full truncate text-center">{link.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li className="min-w-0">
+          <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger aria-label="Menu lainnya" aria-expanded={open}
+              className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
+              <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
+              <span className="w-full truncate text-center">Lainnya</span>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={12}
+                className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
+                <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
+                {rest.map((link) => {
+                  const Icon = link.icon;
+                  const active = isActive(pathname, link.to);
+                  return (
+                    <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={"flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      <span className="flex-1">{link.label}</span>
+                      <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        </li>
+      </ul>
     </nav>
   );
 }
