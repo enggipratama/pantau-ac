@@ -273,7 +273,7 @@ export const deleteUnit = createServerFn({ method: "POST" })
 class Reject extends Error {}
 
 async function unitEventsTx(tx: Sql, siteId: number, cn: string): Promise<EventRec[]> {
-  const rows = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} and cn_unit = ${cn} order by id`;
+  const rows = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name from events where site_id = ${siteId} and cn_unit = ${cn} order by id`;
   return rows.map(mapEvent);
 }
 
@@ -289,6 +289,8 @@ export const saveInput = createServerFn({ method: "POST" })
     const hm = data.hm;
     if (data.jenis === "UPDATE HM" && hm == null) return fail("Catatan angka HM wajib diisi.");
     const cn = clean(data.cn);
+    const mechanicName = data.jenis === "GANTI KOMPONEN" ? clean(data.mechanicName ?? "") : "";
+    if (data.jenis === "GANTI KOMPONEN" && !mechanicName) return fail("Nama mekanik wajib diisi untuk pergantian komponen.");
     try {
       await withTransaction(async (tx) => {
         await lockEvents(tx, siteId);
@@ -327,10 +329,10 @@ export const saveInput = createServerFn({ method: "POST" })
           }
         }
         for (const line of lines) {
-          await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem)
-            values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem})`;
+          await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name)
+            values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem}, ${mechanicName})`;
         }
-        await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines });
+        await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines, mechanicName });
       });
       return { ok: true as const };
     } catch (err) {
@@ -352,7 +354,7 @@ export const updateEvent = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         await lockEvents(tx, siteId);
-        const found = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} and id = ${data.id}`;
+        const found = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name from events where site_id = ${siteId} and id = ${data.id}`;
         if (!found.length) throw new Reject("Baris tidak ditemukan.");
         const current = mapEvent(found[0]);
         if (current.jenis === "UPDATE HM" && hm == null) throw new Reject("Catatan angka HM wajib diisi.");
@@ -371,6 +373,7 @@ export const updateEvent = createServerFn({ method: "POST" })
         }
         const komponen = clean(data.komponen ?? "");
         const problem = clean(data.problem ?? "");
+        const mechanicName = clean(data.mechanicName ?? "");
         const comp = await tx`select 1 from components where site_id = ${siteId} and nama = ${komponen}`;
         if (!comp.length) throw new Reject("Komponen belum ada di data master.");
         const prob = await tx`select 1 from problems where site_id = ${siteId} and nama = ${problem}`;
@@ -378,8 +381,8 @@ export const updateEvent = createServerFn({ method: "POST" })
         if (unitEvents.some((e) => e.id !== data.id && e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === komponen)) {
           throw new Reject("Komponen itu sudah dicatat di tanggal yang sama.");
         }
-        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem} where site_id = ${siteId} and id = ${data.id}`;
-        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem });
+        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem}, mechanic_name = ${mechanicName || null} where site_id = ${siteId} and id = ${data.id}`;
+        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicName || null });
       });
       return { ok: true as const };
     } catch (err) {
@@ -395,7 +398,7 @@ export const deleteEvent = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     try {
       await withTransaction(async (tx) => {
-        const removed = await tx<EventRow>`delete from events where site_id = ${a.site.id} and id = ${data.id} returning id, jenis, cn_unit, tanggal, hm, komponen, problem`;
+        const removed = await tx<EventRow>`delete from events where site_id = ${a.site.id} and id = ${data.id} returning id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name`;
         if (!removed.length) throw new Reject("Baris tidak ditemukan.");
         const ev = mapEvent(removed[0]);
         await writeAudit(tx, a, "hapus", "event", data.id, `Hapus catatan ${ev.cn} ${ev.tanggal}`, ev);

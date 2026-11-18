@@ -84,7 +84,7 @@ function MonitoringPage() {
     if (search.month && (!part.tglPlan || monthKey(part.tglPlan) !== search.month)) return false;
     if (search.pasang && monthKey(part.tglGanti) !== search.pasang) return false;
     if (query.trim()) {
-      const hay = `${part.cn} ${part.komponen} ${part.section} ${part.site}`.toLowerCase();
+      const hay = `${part.cn} ${part.komponen} ${part.section} ${part.site} ${part.mechanicName ?? ""}`.toLowerCase();
       if (!hay.includes(query.trim().toLowerCase())) return false;
     }
     return true;
@@ -151,12 +151,12 @@ function MonitoringPage() {
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Cari nomor unit, komponen, atau section</span>
+              <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input
                 className="w-full pl-10 pr-10"
                 type="search"
-                placeholder="Cari unit, komponen, section..."
+                placeholder="Cari unit, komponen, mekanik..."
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -273,7 +273,7 @@ const GROUPS: [string, number][] = [
   ["Unit dan komponen", 1],
   ["Unit", 5],
   ["Catatan HM", 2],
-  ["Komponen yang dipasang", 4],
+  ["Komponen yang dipasang", 5],
   ["Jadwal ganti", 10],
   ["Hasil cek", 1],
   ["Kondisi", 3],
@@ -291,6 +291,7 @@ const HEADS = [
   "Tanggal pasang",
   "HM saat pasang",
   "Kerusakan",
+  "Mekanik",
   "Umur pakai",
   "Perkiraan umur",
   "HM saat ganti",
@@ -312,7 +313,7 @@ function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; 
   const page = useLoadMore(rows, 100, resetKey);
   return (
     <TableFrame label="Tabel lengkap komponen" total={page.total} shown={page.shown} noun="komponen" onMore={page.more} step={page.step}>
-      <table className={`${tableClass} min-w-[96rem] text-xs`}>
+      <table className={`${tableClass} min-w-[104rem] text-xs`}>
         <thead>
           <tr>
             {GROUPS.map(([label, span], index) => (
@@ -361,6 +362,7 @@ function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; 
                 <Td>{formatDate(part.tglGanti)}</Td>
                 <Num>{formatHm(part.hmGanti)}</Num>
                 <Td>{part.problem || "-"}</Td>
+                <Td>{part.mechanicName || "Belum dicatat"}</Td>
                 <Num>{formatHm(part.aktual)}</Num>
                 <Num>{formatHm(part.estimasi)}</Num>
                 <Num>{formatHm(part.hmPlanNext)}</Num>

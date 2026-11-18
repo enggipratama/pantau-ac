@@ -221,6 +221,7 @@ function History({ events, resetKey }: { events: EventRec[]; resetKey: string })
                 <span className="min-w-0">
                   <span className="block">{what(event)}</span>
                   <span className="text-xs text-muted">{event.problem || "Update angka HM"}</span>
+                  {event.jenis === "GANTI KOMPONEN" ? <span className="block text-xs text-muted">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
                 </span>
                 <span className="shrink-0 text-right text-xs tabular-nums">
                   {formatDate(event.tanggal)}
@@ -239,6 +240,7 @@ function History({ events, resetKey }: { events: EventRec[]; resetKey: string })
                 <th scope="col" className={thFirstClass}>Tanggal</th>
                 <th scope="col" className={thClass}>Catatan</th>
                 <th scope="col" className={thClass}>Kerusakan</th>
+                <th scope="col" className={thClass}>Mekanik</th>
                 <th scope="col" className={`${thClass} text-right`}>HM</th>
               </tr>
             </thead>
@@ -248,6 +250,7 @@ function History({ events, resetKey }: { events: EventRec[]; resetKey: string })
                   <th scope="row" className={`${tdFirstClass} whitespace-nowrap text-left font-normal`}>{formatDate(event.tanggal)}</th>
                   <td className={tdClass}>{what(event)}</td>
                   <td className={`${tdClass} text-muted`}>{event.problem || "-"}</td>
+                  <td className={tdClass}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</td>
                   <td className={tdNumClass}>{formatHm(event.hm)}</td>
                 </tr>
               ))}

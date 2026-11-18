@@ -12,9 +12,10 @@ export type ImportRow = {
   hm: number | null;
   komponen: string | null;
   problem: string | null;
+  mechanicName?: string | null;
 };
 
-const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM"] as const;
+const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM", "NAMA_MEKANIK"] as const;
 
 function blank(value: number | string | null | undefined): string | number {
   if (value == null || value === "") return "";
@@ -48,6 +49,7 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     TGL_GANTI: part.tglGanti,
     HM_GANTI: part.hmGanti,
     PROBLEM: part.problem,
+    NAMA_MEKANIK: part.mechanicName ?? "",
     LIFETIME_AKTUAL: part.aktual,
     LIFETIME_ESTIMASI: part.estimasi,
     HM_PLAN_NEXT: blank(part.hmPlanNext),
@@ -72,12 +74,13 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     HM: blank(event.hm),
       KOMPONEN: event.komponen ?? "",
       PROBLEM: event.problem ?? "",
+      NAMA_MEKANIK: event.mechanicName ?? "",
     }));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(monitoring), "MONITORING");
-  const inputSheet = XLSX.utils.json_to_sheet(input.length ? input : [{ JENIS: "", CN_UNIT: "", TANGGAL: "", HM: "", KOMPONEN: "", PROBLEM: "" }]);
+  const inputSheet = XLSX.utils.json_to_sheet(input.length ? input : [{ JENIS: "", CN_UNIT: "", TANGGAL: "", HM: "", KOMPONEN: "", PROBLEM: "", NAMA_MEKANIK: "" }]);
   if (!input.length) {
-    inputSheet["!ref"] = "A1:F1";
+    inputSheet["!ref"] = "A1:G1";
     INPUT_HEADERS.forEach((header, index) => {
       const cell = XLSX.utils.encode_cell({ r: 0, c: index });
       inputSheet[cell] = { t: "s", v: header };
@@ -165,6 +168,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   const hmCol = pick(names, ["HM", "HM_GANTI", "HM_UNIT"]);
   const partCol = pick(names, ["KOMPONEN", "COMPONENT", "KOMPONEN_ID"]);
   const problemCol = pick(names, ["PROBLEM"]);
+  const mechanicCol = pick(names, ["NAMA_MEKANIK", "MEKANIK", "MECHANIC", "MECHANIC_NAME"]);
   if (dateCol < 0 || hmCol < 0) return { rows: [], error: "Kolom TANGGAL atau HM tidak ada." };
 
   const rows: ImportRow[] = [];
@@ -178,6 +182,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     const tanggal = excelDate(dateRaw);
     const komponen = partCol >= 0 ? String(line[partCol] ?? "").trim() : "";
     const problem = problemCol >= 0 ? String(line[problemCol] ?? "").trim() : "";
+    const mechanicName = mechanicCol >= 0 ? String(line[mechanicCol] ?? "").trim() : "";
     const jenisText = String(line[jenisCol] ?? "").trim().toUpperCase();
     const dateGiven = String(dateRaw ?? "").trim() !== "";
     if (!cn && !dateGiven && !komponen && (hmRaw === "" || hmRaw == null)) return;
@@ -207,6 +212,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
       hm,
       komponen: jenis === "GANTI KOMPONEN" ? komponen || null : null,
       problem: jenis === "GANTI KOMPONEN" ? problem || null : null,
+      mechanicName: jenis === "GANTI KOMPONEN" ? mechanicName || null : null,
     });
   });
   if (problems.length) {

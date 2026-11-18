@@ -38,6 +38,7 @@ export function EditEvent({
   const [tanggal, setTanggal] = useState(event.tanggal);
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
+  const [mechanicName, setMechanicName] = useState(event.mechanicName ?? "");
   const [problem, setProblem] = useState(event.problem ?? "");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [saving, setSaving] = useState(false);
@@ -60,6 +61,7 @@ export function EditEvent({
               hm: hm === "" ? null : Number(hm),
               komponen: event.jenis === "GANTI KOMPONEN" ? komponen : null,
               problem: event.jenis === "GANTI KOMPONEN" ? problem : null,
+              mechanicName: event.jenis === "GANTI KOMPONEN" ? mechanicName : null,
             },
           }).then(
             async (result) => {
@@ -89,6 +91,9 @@ export function EditEvent({
         </Field>
         {event.jenis === "GANTI KOMPONEN" && (
           <>
+            <Field label="Nama mekanik">
+              <Input maxLength={120} value={mechanicName} placeholder="Nama mekanik yang mengganti komponen" onChange={(e) => setMechanicName(e.target.value)} />
+            </Field>
             <Picker
               label="Komponen"
               value={komponen}
