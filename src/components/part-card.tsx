@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardPenLine, Info } from "lucide-react";
+import { ClipboardPenLine, Info, UserRound } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +50,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
           <p className="break-words text-xs leading-relaxed text-muted sm:text-sm">
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
+          <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p>
         </div>
         {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
@@ -150,6 +151,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
               ["Tipe alat", part.eqType || "-"],
               ["Lokasi", part.site || "-"],
               ["Section", part.section || "-"],
+              ["Mekanik penggantian", part.mechanicName || "Belum dicatat"],
               ["Kategori", part.kategori || "-"],
             ]}
           />
