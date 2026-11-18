@@ -44,7 +44,7 @@ function GuestInput() {
   return (
     <div className="max-w-xl space-y-3">
       <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Data entry / Maintenance</p>
-        <h1 className="text-2xl font-semibold">Catat</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-[1.35rem]">Catat</h1>
       <p className="text-sm text-pretty text-muted">Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site.</p>
     </div>
   );
@@ -130,12 +130,12 @@ function InputForm() {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="min-w-0 rounded-xl border border-line bg-card p-4 sm:p-5">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)] xl:grid-cols-[minmax(0,1fr)_minmax(25rem,30rem)]">
+      <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4">
         <h1 className="text-2xl font-semibold">Catat</h1>
-        <p className="mt-1 text-sm text-pretty text-muted">Catat ganti komponen atau angka HM. HM terisi otomatis dari catatan terakhir.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat pergantian komponen atau HM unit. HM otomatis mengikuti catatan terakhir.</p>
         {failure ? (
-          <Alert tone="danger" title={failure.title} className="mt-4">
+          <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}
           </Alert>
         ) : null}
@@ -154,7 +154,7 @@ function InputForm() {
           ]}
           onChange={setJenis}
         />
-        <div className="mt-4 space-y-4">
+        <div className="mt-3 space-y-3">
           <Picker
             label="CN unit"
             value={cn}
@@ -169,7 +169,7 @@ function InputForm() {
               setHmTouched(false);
             }}
           />
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
             <div className="min-w-0">
               <Field label="Angka HM unit">
@@ -204,13 +204,13 @@ function InputForm() {
             </div>
           </div>
           {jenis === "GANTI KOMPONEN" && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <Field label="Nama mekanik *">
                 <Input value={mechanicName} maxLength={120} autoComplete="name" placeholder="Nama mekanik yang mengganti komponen" required onChange={(event) => setMechanicName(event.target.value)} />
               </Field>
               <p className="text-xs text-muted">Nama mekanik berlaku untuk seluruh komponen dalam pencatatan ini.</p>
               {lines.map((line, index) => (
-                <div key={index} className="grid min-w-0 gap-3 rounded-lg border border-line p-3 sm:grid-cols-2">
+                <div key={index} className="grid min-w-0 gap-2.5 rounded-xl border border-line bg-soft/25 p-2.5 sm:grid-cols-2">
                   <Picker
                     label={`Komponen ${index + 1}`}
                     value={line.komponen}
@@ -237,34 +237,34 @@ function InputForm() {
               </Button>
             </div>
           )}
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
-          <Button variant="primary" fullOnMobile className="min-h-12" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
+          <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
             Simpan
           </Button>
-          <p className="text-xs text-pretty text-muted">
-            HM terisi otomatis dari catatan terakhir; ubah bila angka di unit berbeda. Catatan angka HM wajib ada angkanya.
+          <p className="text-xs leading-relaxed text-muted">
+            HM terisi dari catatan terakhir. Ubah jika pembacaan unit berbeda; update HM harus memiliki angka.
           </p>
-          <div className="border-t border-line pt-4">
-            <h2 className="mb-2 text-sm font-semibold">Excel</h2>
-            <ExcelBar parts={data.parts} events={data.events} today={data.today} secondary />
-          </div>
+          <details className="group rounded-xl border border-line bg-soft/30">
+            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor & ekspor Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
+            <div className="border-t border-line p-3"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
+          </details>
         </div>
       </section>
-      <section className="flex min-w-0 flex-col self-start overflow-hidden rounded-xl border border-line bg-card lg:sticky lg:top-20">
-        <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-sm font-semibold">Catatan</h2>
+      <section className="flex min-w-0 flex-col self-start overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:sticky lg:top-[5.5rem] lg:h-[min(44rem,calc(100dvh-6.5rem))] lg:min-h-0">
+        <div className="flex shrink-0 items-baseline justify-between gap-3 border-b border-line px-3.5 py-3 sm:px-4">
+          <h2 className="text-sm font-bold">Daftar catatan</h2>
           <span className="text-xs text-muted">{needle ? `${recent.length} cocok` : `${recent.length} terbaru dari ${data.events.length}`}</span>
         </div>
-        <div className="border-b border-line px-4 py-3">
-          <Input type="search" aria-label="Cari catatan" placeholder="Cari unit atau komponen" value={find} onChange={(event) => setFind(event.target.value)} />
+        <div className="shrink-0 border-b border-line px-3.5 py-2.5 sm:px-4">
+          <Input type="search" aria-label="Cari catatan" placeholder="Cari unit, komponen, atau mekanik" value={find} onChange={(event) => setFind(event.target.value)} />
         </div>
-        <ul className="max-h-[28rem] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-14rem)]">
+        <ul className="min-h-0 divide-y divide-line lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
             <li
               key={event.id}
-              className="flex cursor-pointer items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0 even:bg-[#faf7f1] hover:bg-soft"
+              className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 even:bg-soft/45 hover:bg-soft sm:px-4"
               onClick={() => setEditing(event)}
             >
               <div className="min-w-0 flex-1">
