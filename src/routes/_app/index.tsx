@@ -298,7 +298,6 @@ function Dashboard() {
           <p className="mt-0.5 text-xs text-muted">Jadwal penggantian dan pemasangan menurut periode.</p>
         </div>
         <section className="space-y-3" aria-label="Analisis jadwal dan pemasangan">
-        <p className="text-xs leading-relaxed text-muted">Filter ini hanya berlaku untuk dua grafik berikut.</p>
         <PeriodPicker
           years={years}
           year={year}
