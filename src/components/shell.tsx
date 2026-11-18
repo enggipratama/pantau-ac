@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
-import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/sonner";
@@ -218,6 +218,75 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
   );
 }
 
+/** Searches only the active-site snapshot, respecting existing site access. */
+function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
+  const router = useRouter();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const term = query.trim().toLocaleLowerCase("id-ID");
+  const results = useMemo(() => {
+    if (!snapshot || term.length < 2) return [];
+    const units = snapshot.units
+      .filter((unit) => [unit.cn, unit.model, unit.eqType, unit.kategori, unit.section, unit.site].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
+      .slice(0, 5)
+      .map((unit) => ({ key: `u-${unit.cn}`, cn: unit.cn, title: unit.cn, detail: [unit.model, unit.section || unit.site].filter(Boolean).join(" · "), type: "Unit" }));
+    const parts = snapshot.parts
+      .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
+      .slice(0, 5)
+      .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Komponen" }));
+    return [...units, ...parts].slice(0, 8);
+  }, [snapshot, term]);
+  useEffect(() => { setFocused(false); setQuery(""); }, [pathname]);
+  function openUnit(cn: string) {
+    setFocused(false);
+    setQuery("");
+    void router.navigate({ to: "/unit/$cn", params: { cn } });
+  }
+  return (
+    <div className="relative w-full max-w-[28rem]">
+      <label className="relative block">
+        <span className="sr-only">Cari unit atau komponen pada site aktif</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={(event) => { if (!event.currentTarget.parentElement?.parentElement?.contains(event.relatedTarget)) setFocused(false); }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
+            if (event.key === "Enter" && results[0]) { event.preventDefault(); openUnit(results[0].cn); }
+          }}
+          placeholder="Cari unit atau komponen..."
+          autoComplete="off"
+          className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
+        />
+        {query ? (
+          <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
+            className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
+        ) : null}
+      </label>
+      {focused && term.length >= 2 ? (
+        <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl" role="region" aria-label="Hasil pencarian global">
+          <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Hasil dari site aktif</p>
+          {results.length ? results.map((item) => (
+            <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
+              className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-soft focus-visible:bg-soft">
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{item.title}</span>
+                <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
+              </span>
+              <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[10px] text-muted">{item.type}</span>
+            </button>
+          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau komponen yang cocok.</p>}
+          {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function Shell({ children, app = null, snapshot = null }: { children: ReactNode; app?: SignedIn | null; snapshot?: Snapshot | null }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const brand = useBranding();
@@ -303,10 +372,11 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
-                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.shortName && brand.shortName !== brand.name ? brand.shortName : "Component Monitoring"}</span>
+                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring komponen AC"}</span>
               </span>
             </Link>
             <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex items-center gap-0.5 md:gap-2">
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <AccountMenu app={app} /> : null}
