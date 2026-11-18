@@ -3,14 +3,14 @@
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-bg: #f4f2ed;
-  --color-ink: #17283c;
+  --color-bg: #f7f3ed;
+  --color-ink: #182838;
   --color-muted: #657181;
   --color-line: #dbe1e6;
   /* Form control borders: >=3:1 against card (3.9), page (3.5) and soft (3.3). */
   --color-field: #788698;
   --color-card: #ffffff;
-  --color-steel: #17324f;
+  --color-steel: #075460;
   --color-steel-ink: #f7f9fd;
   --color-amber: #8a5a00;
   --color-amber-bg: #f8e7c4;
@@ -20,7 +20,7 @@
   --color-ok-bg: #d7efe3;
   --color-prepare: #8a4b12;
   --color-prepare-bg: #f6e2cf;
-  --color-soft: #edf1f4;
+  --color-soft: #eff4f4;
   /* Status fills for bars and meters: a light-to-dark ladder so the four
      states differ by lightness, not only hue (deutan/protan safe). Text keeps
      the AA tokens above. */
@@ -247,4 +247,52 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
   .app-workspace * { scroll-behavior: auto; }
+}
+
+/* Mockup-aligned navigation shell. No application state or business logic changes. */
+@layer components {
+  .app-icon-rail {
+    background: linear-gradient(180deg, #073d49, #075460 55%, #063b46);
+    box-shadow: 5px 0 25px rgb(4 51 62 / 0.12);
+  }
+  .app-topbar {
+    background: linear-gradient(115deg, #063d49, #075d69 72%, #064651);
+    box-shadow: none;
+  }
+  .app-workspace {
+    background: var(--color-bg);
+  }
+  .app-workspace .app-kpi-card {
+    border-radius: 1rem;
+  }
+}
+@media (min-width: 768px) {
+  .app-topbar {
+    background: rgb(250 248 245 / 96%);
+    box-shadow: 0 2px 12px rgb(45 44 40 / 0.025);
+  }
+  .app-topbar header,
+  .app-topbar a,
+  .app-topbar button {
+    color: var(--color-ink);
+  }
+  .app-topbar [role="combobox"] {
+    color: var(--color-ink);
+    background: #fff;
+    border-color: var(--color-line);
+  }
+  .app-topbar [role="combobox"] svg {
+    color: var(--color-ink);
+  }
+}
+@media (max-width: 767.98px) {
+  .app-layout {
+    background: var(--color-steel);
+  }
+  .app-workspace {
+    box-shadow: 0 -4px 14px rgb(4 45 55 / 0.035);
+  }
+  .app-workspace h1 {
+    font-size: 1.85rem;
+  }
 }
