@@ -80,8 +80,9 @@ function Dashboard() {
   const unitAksi = new Set(aktif.filter((part) => part.status === "OVERDUE" || part.status === "URGENT PREPARE").map((part) => part.cn)).size;
   const tanpaHm = aktif.filter((part) => part.hmGanti == null).length;
   const tanpaAngka = aktif.filter((part) => part.hmGanti != null && !part.tglPlan).length;
-  const dipantau = new Set(aktif.map((part) => part.cn));
-  const belum = units.filter((unit) => unit.status === "Aktif" && !dipantau.has(unit.cn)).length;
+  // Align "belum pernah dicatat" with the actual Data Master filter: any recorded event counts.
+  const pernahDicatat = new Set(events.map((event) => event.cn));
+  const belum = units.filter((unit) => unit.status === "Aktif" && !pernahDicatat.has(unit.cn)).length;
   const urgent = aktif
     .filter((part) => part.status === "URGENT PREPARE" || part.status === "OVERDUE")
     .sort((a, b) => (a.tglPlan ?? "").localeCompare(b.tglPlan ?? ""));
@@ -236,11 +237,18 @@ function Dashboard() {
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-2xl font-bold tabular-nums">{counts.OVERDUE}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </Link>
-        <a href="#catatan-dicek" className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">{perluDicek}</span></span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-        </a>
+        {perluDicek > 0 ? (
+          <a href="#catatan-dicek" className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">{perluDicek}</span></span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          </a>
+        ) : (
+          <div className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm" aria-label="Semua catatan OK">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
+          </div>
+        )}
         <Link to="/monitoring" search={{ month: nextKey }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-2xl font-bold tabular-nums">{kpis.bulanDepan}</span></span>
