@@ -1,4 +1,4 @@
-import { Filter, LayoutGrid, ListFilter, TableProperties } from "lucide-react";
+import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -141,7 +141,7 @@ function MonitoringPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="flex snap-x gap-2 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4" aria-label="Ringkasan dan filter status">
         {chips.map((chip) => {
           const active = search.status === chip.id;
           return (
@@ -149,20 +149,20 @@ function MonitoringPage() {
               key={chip.label}
               type="button"
               onClick={() => patch({ status: active ? undefined : chip.id })}
-              className={`min-h-[5.7rem] rounded-2xl border px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card hover:border-steel/40"}`}
+              className={`min-h-[4.6rem] min-w-[8.5rem] shrink-0 snap-start rounded-2xl border px-3 py-2 text-left shadow-sm transition-all hover:shadow-md sm:min-h-[5rem] sm:min-w-0 sm:px-4 sm:py-3 ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card hover:border-steel/40"}`}
             >
               <span className={`block text-xs ${active ? "text-steel-ink/75" : "text-muted"}`}>{chip.label}</span>
-              <span className="mt-2 block text-2xl font-bold tracking-tight tabular-nums">{chip.n}</span>
+              <span className="mt-1 block text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{chip.n}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="sticky top-[4.25rem] z-30 rounded-2xl border border-line bg-card/95 px-3 py-3 shadow-sm backdrop-blur-md">
+      <div className="relative z-10 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
         <div>
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            className="min-w-0 flex-1 basis-56"
+            className="min-w-0 flex-1 basis-full sm:basis-56"
             type="search"
             aria-label="Cari nomor unit, komponen, atau section"
             placeholder="Cari nomor unit, komponen, atau section"
@@ -171,7 +171,7 @@ function MonitoringPage() {
           />
           <button type="button" className={`${btnSecondary} ${filtersOpen ? "bg-[#d3e3e7] text-ink" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
             <Filter className="h-4 w-4" aria-hidden="true" />
-            {filtersOpen ? "Tutup saringan" : "Saring dan urutkan"}
+            {filtersOpen ? "Tutup filter" : "Filter & tampilan"}
           </button>
           <span className="text-xs text-muted" aria-live="polite">
             {ordered.length.toLocaleString("id-ID")} baris
@@ -181,7 +181,8 @@ function MonitoringPage() {
       </div>
 
       {filtersOpen ? (
-        <div className="space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
+          <div className="mb-3 flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold text-ink"><SlidersHorizontal className="h-4 w-4 text-steel" /> Filter lanjutan</p><button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-steel hover:bg-soft" onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}><RotateCcw className="h-3.5 w-3.5" /> Reset</button></div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Picker
               label="Komponen"
