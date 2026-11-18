@@ -152,29 +152,8 @@ function MonitoringPage() {
         </div>
       </header>
 
-      <section aria-label="Pencarian, status, dan filter monitoring" className="min-w-0 space-y-3">
-        <div className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
-          <div className="flex min-w-0 flex-col gap-2.5 lg:flex-row lg:items-center">
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="w-full pl-9" type="search" placeholder="Cari unit, komponen, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <div className="flex min-w-0 items-center justify-between gap-2">
-              <button type="button" className={`${btnSecondary} min-w-0 flex-1 gap-1.5 px-3 lg:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Filter
-                {activeFilters.length > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{activeFilters.length}</span> : null}
-                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-              <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-                <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
-                <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Status cepat">
+      <section aria-label="Ringkasan status komponen" className="min-w-0">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Status cepat">
             {([
               { id: "aksi", label: "Perlu tindakan", icon: AlertTriangle, value: aksi, tone: "bg-amber-bg text-amber" },
               { id: "OVERDUE", label: "Lewat jadwal", icon: Clock3, value: counts.OVERDUE, tone: "bg-danger-bg text-danger" },
@@ -198,8 +177,33 @@ function MonitoringPage() {
               </button>;
             })}
           </div>
+
+      </section>
+
+      <section aria-label="Pencarian dan filter monitoring" className="min-w-0 space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-col gap-2.5 lg:flex-row lg:items-center">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input className="w-full pl-9" type="search" placeholder="Cari unit, komponen, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <button type="button" className={`${btnSecondary} min-w-0 flex-1 gap-1.5 px-3 lg:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Filter
+                {activeFilters.length > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{activeFilters.length}</span> : null}
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+              <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
+                <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+                <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+              </div>
+            </div>
+          </div>
+
           {filtersOpen ? (
-          <div id="monitoring-filters" className="rounded-xl border border-line bg-soft/35 p-3 sm:p-4">
+          <div id="monitoring-filters" className="border-t border-line pt-3">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-bold text-ink"><Filter className="h-4 w-4 text-steel" aria-hidden="true" /> Filter lanjutan</p>
               <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-steel hover:bg-soft" onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
