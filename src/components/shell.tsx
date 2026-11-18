@@ -3,6 +3,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
+import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -114,6 +115,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
 function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
   const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
@@ -121,12 +123,13 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
-        <UserRound className="h-5 w-5" aria-hidden="true" />
+        <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-semibold">{app.user.name}</p>
+            {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
             <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
             {role ? <p className="mt-1 text-xs text-muted">{role}</p> : null}
           </div>
@@ -142,10 +145,14 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
               Semua site
             </Link>
           ) : null}
-          <Link to="/ganti-password" className={item}>
+          <button type="button" className={item} onClick={() => { setOpen(false); setProfileOpen(true); }}>
+            <UserRound className="h-4 w-4 text-steel" aria-hidden="true" />
+            Edit profil
+          </button>
+          <button type="button" className={item} onClick={() => { setOpen(false); setProfileOpen(true); }}>
             <KeyRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Ganti kata sandi
-          </Link>
+            Ganti kata sandi (popup profil)
+          </button>
           <button
             type="button"
             className={`${item} border-t border-line`}
@@ -160,6 +167,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
           </button>
         </Popover.Content>
       </Popover.Portal>
+      <ProfileEditor open={profileOpen} onClose={() => setProfileOpen(false)} />
     </Popover.Root>
   );
 }
