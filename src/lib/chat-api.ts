@@ -70,9 +70,10 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
   if (global) {
     const rows = await sql<{ id: string; name: string; role: string }>`
       select distinct u.id, u.name,
-        case when u.global_role = 'superadmin' then 'Super admin'
-             when u.global_role = 'viewer_all' then 'Lihat semua site'
-             else 'Pengguna' end as role
+        case when u.global_role = 'superadmin' then 'Superadmin'
+            when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
+            when u.global_role = 'viewer_all' then 'Viewer All'
+            else 'Viewer' end as role
       from "user" u
       where u.aktif = true
         and (u.global_role is not null or exists (
@@ -84,9 +85,10 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
   }
   const rows = await sql<{ id: string; name: string; role: string }>`
     select distinct u.id, u.name,
-      case when u.global_role = 'superadmin' then 'Super admin'
-           when u.global_role = 'viewer_all' then 'Lihat semua site'
-           else coalesce(us.role, 'viewer') end as role,
+      case when u.global_role = 'superadmin' then 'Superadmin'
+            when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
+            when u.global_role = 'viewer_all' then 'Viewer All'
+            else 'Viewer' end as role,
       (select to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
        from chat_presence p where p.user_id = u.id and p.site_id = ${siteId} limit 1) as "lastSeenAt"
     from "user" u
@@ -148,9 +150,10 @@ async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: n
   const rows = await sql<Omit<ChatMessage, "reactions" | "customBadges">>`
     select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
-      case when u.global_role = 'superadmin' then 'Super admin'
-           when u.global_role = 'viewer_all' then 'Lihat semua site'
-           else coalesce(us.role, 'Pengguna') end as "senderRole",
+      case when u.global_role = 'superadmin' then 'Superadmin'
+            when exists (select 1 from user_sites rank_site where rank_site.user_id = u.id and rank_site.role = 'admin') then 'Admin Site'
+            when u.global_role = 'viewer_all' then 'Viewer All'
+            else 'Viewer' end as "senderRole",
       exists (
         select 1 from chat_notifications n
         where n.message_id = m.id and n.recipient_id = ${viewerId} and n.read_at is null
@@ -165,7 +168,6 @@ async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: n
       order by id desc limit 60
     ) m
     left join "user" u on u.id = m.sender_id
-    left join user_sites us on us.user_id = m.sender_id and us.site_id = ${siteId}
     left join chat_messages rm on rm.id = m.reply_to_id and rm.room_id = ${roomId}
     left join "user" ru on ru.id = rm.sender_id
     order by m.id asc`;
