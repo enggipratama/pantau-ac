@@ -1,4 +1,4 @@
-import { TrendingUp as PageIcon } from "lucide-react";
+import { Activity, CalendarRange, Layers3, RotateCcw, SlidersHorizontal, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute } from "@tanstack/react-router";
@@ -7,9 +7,9 @@ import { ChartContainer, ChartLegend, ChartTooltip, ChartTooltipContent, type Ch
 import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
-import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
+import type { PeriodSpan } from "@/components/period-picker";
 import { Modal, Picker } from "@/components/ui";
-import { btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel } from "@/lib/engine";
@@ -23,6 +23,9 @@ function TrenPage() {
   const { events, components, today } = useSnapshot();
   const [komponen, setKomponen] = useState("");
   const [allOpen, setAllOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draftComponent, setDraftComponent] = useState("");
+  const [draftMonth, setDraftMonth] = useState(1);
   const todayYear = Number(today.slice(0, 4));
   const years = useMemo(() => {
     const found = new Set<number>([todayYear]);
@@ -33,6 +36,23 @@ function TrenPage() {
   const [span, setSpan] = useState<PeriodSpan>("tahun");
   const [monthNum, setMonthNum] = useState(Number(today.slice(5, 7)) || 1);
   const picked = `${year}-${String(monthNum).padStart(2, "0")}`;
+  const activeAdvancedCount = Number(Boolean(komponen)) + Number(span === "bulan");
+  function openFilters() {
+    setDraftComponent(komponen);
+    setDraftMonth(monthNum);
+    setFiltersOpen(true);
+  }
+  function applyFilters() {
+    setKomponen(draftComponent);
+    setMonthNum(draftMonth);
+    setFiltersOpen(false);
+  }
+  function resetFilters() {
+    setSpan("tahun");
+    setYear(todayYear);
+    setMonthNum(Number(today.slice(5, 7)) || 1);
+    setKomponen("");
+  }
 
   const gantiDates = events
     .filter((event) => event.jenis === "GANTI KOMPONEN" && (!komponen || event.komponen === komponen))
@@ -71,34 +91,77 @@ function TrenPage() {
   const top = ranking[0];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Analytics / Riwayat</p>
-        <h1 className="text-2xl font-semibold">Berapa kali diganti?</h1>
-          <p className="mt-1 max-w-xl text-sm text-pretty text-muted">{trendSentence(stats, "penggantian", span === "semua" ? "tahun" : "bulan")}</p>
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Analisis komponen
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Tren penggantian</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+            {trendSentence(stats, "penggantian", span === "semua" ? "tahun" : "bulan")}
+          </p>
         </div>
-        <div className="flex w-full flex-col gap-2">
-          <PeriodPicker years={years} year={year} span={span} monthNum={monthNum} onYear={setYear} onSpan={setSpan} onMonth={setMonthNum} />
-          <Picker
-            label="Komponen"
-            value={komponen}
-            placeholder="Semua komponen"
-            options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
-            onChange={setKomponen}
-          />
+        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
+          <span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> penggantian · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}
         </div>
-      </div>
+      </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Dalam grafik" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua komponen"} />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} />
-        <Stat
-          label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"}
-          value={stats.last3.toLocaleString("id-ID")}
-          hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"}
-        />
+      <section aria-label="Filter tren" className="min-w-0 space-y-2">
+        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+          <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <Picker label="Periode" value={span} placeholder="Periode" options={[
+                { value: "semua", label: "Semua tahun" },
+                { value: "tahun", label: "Per tahun" },
+                { value: "bulan", label: "Per bulan" },
+              ]} onChange={(value) => setSpan(value as PeriodSpan)} />
+            </div>
+            <div className="min-w-0 flex-[1_1_8rem]">
+              <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
+                onChange={(value) => setYear(Number(value))} />
+            </div>
+            <div className="flex shrink-0 items-center gap-2 pb-px">
+              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Reset filter tren" title="Reset filter tren" onClick={resetFilters}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" onClick={openFilters}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
+                {activeAdvancedCount > 0 ? <span className="text-[10px]">({activeAdvancedCount})</span> : null}
+              </button>
+            </div>
+          </div>
+          {komponen || span === "bulan" ? (
+            <p className="mt-2 border-t border-line pt-2 text-xs text-muted">
+              {span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}
+              {komponen ? ` · Komponen: ${komponen}` : ""}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan tren." onClose={() => setFiltersOpen(false)}>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
+          <Picker label="Komponen" value={draftComponent} placeholder="Semua komponen"
+            options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
+            onChange={setDraftComponent} />
+          {span === "bulan" ? (
+            <Picker label="Bulan" value={String(draftMonth)} placeholder="Pilih bulan"
+              options={["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map((label, index) => ({ value: String(index + 1), label }))}
+              onChange={(value) => setDraftMonth(Number(value))} />
+          ) : null}
+          <div className="flex gap-2 border-t border-line pt-3">
+            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Reset</button>
+            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
+          </div>
+        </form>
+      </Modal>
+
+      <section aria-label="Ringkasan tren komponen" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <Stat label="Total penggantian" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua komponen"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" />
+        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" />
+        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" />
+        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" />
       </section>
 
       <Panel
@@ -326,12 +389,17 @@ function formatAvg(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function Stat({ label, value, hint, icon: Icon, iconClass }: { label: string; value: string; hint: string; icon: typeof Layers3; iconClass: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card px-4 py-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-medium tabular-nums">{value}</p>
-      <p className="mt-1 truncate text-xs text-muted">{hint}</p>
+    <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
+        <p className="mt-1 text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</p>
+        <p className="mt-1 truncate text-[10px] text-muted sm:text-xs" title={hint}>{hint}</p>
+      </div>
     </div>
   );
 }
