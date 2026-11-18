@@ -1,5 +1,5 @@
-import { Database as PageIcon, Plus, ListFilter } from "lucide-react";
-import { useState } from "react";
+import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
 import { Input } from "@/components/ui/input";
@@ -20,9 +20,7 @@ import {
   saveUnit,
 } from "@/lib/api";
 import { formatAvg, formatHm } from "@/lib/format";
-import { TableFrame } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { useLoadMore } from "@/lib/use-load-more";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
@@ -94,72 +92,100 @@ function MasterPage() {
   const problems = data.problems.filter((item) => item.nama.toLowerCase().includes(q));
   const categories = data.categories.filter((item) => item.nama.toLowerCase().includes(q));
 
+  const cards = [
+    { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
+    { id: "komponen" as const, label: "Komponen", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
+    { id: "problem" as const, label: "Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "bg-amber-bg text-amber" },
+    { id: "kategori" as const, label: "Kategori", count: data.categories.length, icon: Tags, tone: "bg-[#eae8f7] text-[#6252a0]" },
+  ];
+  const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
+
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Asset registry / Master data</p>
-        <h1 className="text-2xl font-semibold">Data master</h1>
-        <p className="mt-1 text-sm text-pretty text-muted">Unit, komponen, kerusakan, dan kategori. Ubah angka di sini, jadwal ikut berubah.</p>
-      </div>
-      <div className="relative z-10 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
-        <div className="space-y-2 border-b border-line pb-2">
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:inline-flex sm:flex-wrap">
-        {(
-          [
-            ["unit", "Unit"],
-            ["komponen", "Komponen"],
-            ["problem", "Kerusakan"],
-            ["kategori", "Kategori"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={tab === id}
-            className={`min-h-10 min-w-0 rounded-lg px-2 text-[clamp(0.75rem,3vw,0.9rem)] font-medium sm:px-3 ${tab === id ? "bg-steel text-white shadow-sm" : "text-ink hover:bg-card"}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Input
-          className="min-w-0 flex-1 basis-full sm:basis-48 sm:max-w-xs"
-          type="search"
-          aria-label={`Cari ${TAB_META[tab].noun}`}
-          placeholder={tab === "unit" ? "Cari CN atau model" : "Cari nama"}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {tab === "unit" ? (
-        <button
-          type="button"
-          className={btnSecondary}
-          aria-pressed={search.catatan === "belum"}
-          onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}
-        >
-          <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat
-        </button>
-        ) : null}
-        {isAdmin ? (
-        <button
-          type="button"
-          className={btnPrimary}
-          onClick={() => {
-            setNotice(null);
-            if (tab === "unit") setUnit("new");
-            if (tab === "komponen") setComponent("new");
-            if (tab === "problem") setProblem("new");
-            if (tab === "kategori") setCategory("new");
-          }}
-        >
-          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {TAB_META[tab].noun}
-        </button>
-        ) : null}
-      </div>
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Asset registry / Master data
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Data master</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+            Kelola data unit, komponen, kerusakan, dan kategori dalam satu tempat.
+          </p>
         </div>
+        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
+          <span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit terdaftar
+        </div>
+      </header>
+
+      <section aria-label="Ringkasan data master" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button key={card.id} type="button" aria-pressed={tab === card.id}
+              onClick={() => { setTab(card.id); setQuery(""); }}
+              className={`flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors sm:min-h-[7.25rem] sm:gap-3 sm:p-4 ${tab === card.id ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold leading-tight text-muted sm:text-xs">{card.label}</span>
+                <span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{card.count.toLocaleString("id-ID")}</span>
+                <span className="mt-1 block truncate text-[10px] text-muted sm:text-xs">Data {TAB_META[card.id].noun}</span>
+              </span>
+            </button>
+          );
+        })}
+      </section>
+
+      <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
+        <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+          <div className="grid min-w-0 grid-cols-4 gap-1 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Jenis data master">
+            {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
+              <button key={id} type="button" aria-pressed={tab === id}
+                onClick={() => { setTab(id); setQuery(""); }}
+                className={`min-h-10 min-w-0 rounded-lg px-1 text-[11px] font-semibold sm:px-3 sm:text-sm ${tab === id ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}>
+                {TAB_META[id].label}
+              </button>
+            ))}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_18rem]">
+              <span className="sr-only">Cari {TAB_META[tab].noun}</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit, model, section..." : `Cari ${TAB_META[tab].noun}...`} value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            {tab === "unit" ? (
+              <button type="button" aria-pressed={search.catatan === "belum"}
+                className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 text-xs`}
+                onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
+                <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat
+              </button>
+            ) : null}
+            {(q || (tab === "unit" && search.catatan === "belum")) ? (
+              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Reset filter" title="Reset filter"
+                onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+            {isAdmin ? (
+              <button type="button" className={`${btnPrimary} min-w-0 gap-1.5 px-3 text-xs sm:text-sm`} onClick={() => {
+                setNotice(null);
+                if (tab === "unit") setUnit("new");
+                if (tab === "komponen") setComponent("new");
+                if (tab === "problem") setProblem("new");
+                if (tab === "kategori") setCategory("new");
+              }}>
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {TAB_META[tab].noun}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
+        <span className="text-xs text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
       </div>
+
       {notice && !unit && !component && !problem && !category ? (
         <Alert tone="danger" title="Tidak tersimpan">
           {notice}
