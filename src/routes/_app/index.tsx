@@ -1,6 +1,6 @@
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { useSnapshot } from "@/lib/role";
+import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -58,9 +58,13 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function Dashboard() {
+  const app = useAppContext();
   const data = useSnapshot();
   const { kpis, parts, units, events, problems, categories } = data;
   const masterComponents = data.components;
+  const displayName = app.user.name.trim() || "Pengguna";
+  const siteName = app.active?.nama || data.site.nama;
+  const roleName = app.isSuperAdmin ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : ({ superadmin: "Super admin", admin: "Admin site", viewer: "Lihat saja", viewer_all: "Lihat semua site" } as const)[app.active?.role ?? "viewer"];
   const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);
   const perluDicek = useMemo(() => [...checks.values()].filter((value) => value !== "OK").length, [checks]);
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
@@ -169,7 +173,18 @@ function Dashboard() {
         </p>
       </section>
         </div>
-        <div className="min-w-0 xl:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
+          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-3 shadow-sm sm:px-4">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><LayoutDashboard className="h-4.5 w-4.5" aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words text-sm font-bold leading-snug text-ink sm:text-base">Selamat datang, {displayName}</h2>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-snug text-muted">
+                  <span>{roleName}</span><span aria-hidden="true">·</span><span>{siteName}</span>
+                </p>
+              </div>
+            </div>
+          </section>
           <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
@@ -281,13 +296,13 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="min-w-0 space-y-3">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
         {perluDicek > 0 ? (
-          <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
+          <div id="catatan-dicek" className="min-w-0 scroll-mt-24 lg:h-full">
             <CheckList events={events} checks={checks} />
           </div>
         ) : null}
-        <div className="min-w-0">
+        <div className={perluDicek > 0 ? "min-w-0 lg:h-full" : "min-w-0 lg:col-span-2"}>
           <RecentInputs events={events} checks={checks} />
         </div>
       </section>
