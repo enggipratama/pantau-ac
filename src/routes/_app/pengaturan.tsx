@@ -1,4 +1,4 @@
-import { SlidersHorizontal as PageIcon } from "lucide-react";
+import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus } from "lucide-react";
@@ -78,14 +78,46 @@ function Settings() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/pengaturan" });
   const tab = search.tab ?? "website";
+  const tabs = [
+    { id: "website" as const, title: "Website", desc: "Tampilan & identitas", icon: Globe2 },
+    { id: "user" as const, title: "User & akses", desc: `${data.users.length} pengguna`, icon: UsersRound },
+    { id: "site" as const, title: "Site", desc: `${data.sites.length} lokasi`, icon: Building2 },
+    { id: "log" as const, title: "Log", desc: "Aktivitas sistem", icon: ScrollText },
+  ];
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> System / Pengaturan</p>
-        <h1 className="text-2xl font-semibold">Pengaturan</h1>
-        <p className="text-sm text-pretty text-muted">Khusus super admin. Semua perubahan tercatat di Log.</p>
-      </div>
-      <SegmentedControl label="Bagian pengaturan" value={tab} options={TABS} onChange={(next) => void navigate({ search: { tab: next } })} />
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> System / Pengaturan
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Pengaturan</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+            Kelola tampilan website, akun, akses site, dan log aktivitas sistem.
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
+          <span className="font-semibold text-ink">Super admin</span> · Akses terbatas
+        </div>
+      </header>
+      <nav aria-label="Bagian pengaturan" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+        {tabs.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} type="button" aria-pressed={tab === item.id}
+              onClick={() => void navigate({ search: { tab: item.id } })}
+              className={`flex min-h-[5.5rem] min-w-0 items-center gap-2.5 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-4 ${tab === item.id ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft text-steel">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold leading-snug text-ink sm:text-sm">{item.title}</span>
+                <span className="mt-1 block text-[10px] leading-tight text-muted sm:text-xs">{item.desc}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
       {tab === "website" ? <WebsiteTab data={data} /> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
@@ -96,11 +128,11 @@ function Settings() {
 
 function Section({ title, note, children, action }: { title: string; note?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base font-semibold">{title}</h2>
-          {note ? <p className="text-sm text-pretty text-muted">{note}</p> : null}
+    <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
+      <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold leading-snug text-ink sm:text-base">{title}</h2>
+          {note ? <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{note}</p> : null}
         </div>
         {action}
       </div>
@@ -138,7 +170,7 @@ function WebsiteTab({ data }: { data: Data }) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="grid min-w-0 gap-3.5 xl:grid-cols-2 xl:items-start">
       <Section title="Nama, warna, footer" note="Berlaku langsung di semua halaman, tab browser, email reset, dan aplikasi terpasang. Tanpa deploy.">
         <div className="space-y-3">
           <Field label="Nama web">
@@ -329,8 +361,12 @@ function UsersTab({ data }: { data: Data }) {
         </Button>
       }
     >
-      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Input placeholder="Cari nama atau email" aria-label="Cari user" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="mb-3 grid min-w-0 gap-2 rounded-xl border border-line bg-soft/30 p-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="relative min-w-0">
+          <span className="sr-only">Cari user</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <Input className="w-full pl-9" placeholder="Cari nama atau email" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
         <SelectField label="Site" hideLabel value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
         <SelectField
           label="Peran"
@@ -357,10 +393,14 @@ function UsersTab({ data }: { data: Data }) {
           ]}
         />
       </div>
-      <ul className="divide-y divide-line rounded-lg border border-line">
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted">
+        <span>{users.length.toLocaleString("id-ID")} user ditampilkan</span>
+        {query || site || role || status ? <button type="button" className="inline-flex items-center gap-1 font-semibold text-steel" onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); }}><RotateCcw className="h-3.5 w-3.5" /> Reset filter</button> : null}
+      </div>
+      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {users.map((u) => (
           <li key={u.id}>
-            <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left hover:bg-soft" onClick={() => setEditing(u)}>
+            <button type="button" className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-soft even:bg-soft/20" onClick={() => setEditing(u)}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">
                   {u.name} {u.id === data.me ? <span className="text-xs text-muted">(Anda)</span> : null}
