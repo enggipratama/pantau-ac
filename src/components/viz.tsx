@@ -42,7 +42,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-fit min-w-0 rounded-2xl p-3.5 shadow-sm sm:p-5">
+    <Card className="h-full min-w-0 rounded-2xl p-3.5 shadow-sm sm:p-5">
       <CardHeader>
         <div className="min-w-0 flex-1">
           <CardTitle className="break-words text-sm font-bold leading-snug tracking-tight sm:text-base">{title}</CardTitle>
@@ -118,9 +118,8 @@ export function StatusGuide() {
 
 
 /**
- * Shared grid for side-by-side cards. Always `items-start`: every card keeps the height of its own
- * content, so a short card never stretches to match a taller neighbour.
+ * Side-by-side dashboard panels share the same row height; children may opt out with self-start.
  */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-4", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-stretch ${gap} ${cols} ${className}`}>{children}</div>;
 }

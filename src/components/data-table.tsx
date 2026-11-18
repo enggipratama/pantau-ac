@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { btnSecondary } from "@/lib/button-style";
 
 /**
- * Shared table chrome: a bounded scroll box (so the header row can stick
- * inside it), sticky first column, zebra + hover rows, a row count, and
- * "Tampilkan lagi" for long lists. Classes live in `@/lib/table-style`.
+ * Shared table/list chrome: rows expand with the page by default (no nested vertical
+ * scrollbar), with pagination through "Tampilkan lagi". Legacy wide tables can
+ * still scroll horizontally if necessary.
  */
 export function TableFrame({
   label,
@@ -14,7 +14,7 @@ export function TableFrame({
   onMore,
   step,
   children,
-  maxHeight = "max-h-[min(70dvh,44rem)]",
+  maxHeight = "",
 }: {
   label: string;
   total: number;

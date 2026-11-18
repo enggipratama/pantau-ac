@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/empty-state";
 import { SelectField } from "@/components/select-field";
 import { TableFrame } from "@/components/data-table";
 import { useLoadMore } from "@/lib/use-load-more";
-import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
 
@@ -21,15 +20,6 @@ export const Route = createFileRoute("/_app/hm")({
 type SortKey = "cn" | "kategori" | "hmTerakhir" | "tglTerakhir" | "readings" | "avgLog" | "avgUsed";
 type Filter = "semua" | "ada" | "belum" | "syarat";
 
-const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
-  { key: "cn", label: "CN unit" },
-  { key: "kategori", label: "Kategori" },
-  { key: "hmTerakhir", label: "HM terakhir", numeric: true },
-  { key: "tglTerakhir", label: "Tanggal" },
-  { key: "readings", label: "Update HM", numeric: true },
-  { key: "avgLog", label: "HM/hari dari catatan", numeric: true },
-  { key: "avgUsed", label: "HM/hari dipakai jadwal", numeric: true },
-];
 
 function compare(a: HmRow, b: HmRow, key: SortKey): number {
   const x = a[key];
@@ -114,7 +104,7 @@ function HmPage() {
 <SelectField
             label="Urutkan"
             hideLabel
-            className="min-w-0 w-full sm:w-44 md:hidden"
+            className="min-w-0 w-full sm:w-44"
             value={`${sort.key}:${sort.desc ? "desc" : "asc"}`}
             onChange={(next) => {
               const [key, dir] = next.split(":");
@@ -135,150 +125,45 @@ function HmPage() {
         </div>
       </div>
 
-      <HmList rows={shown} sort={sort} onSort={setSort} resetKey={`${q}|${filter}|${sort.key}|${sort.desc}`} />
+      <HmList rows={shown} resetKey={`${q}|${filter}|${sort.key}|${sort.desc}`} />
     </div>
   );
 }
 
-function HmList({
-  rows,
-  sort,
-  onSort,
-  resetKey,
-}: {
-  rows: HmRow[];
-  sort: { key: SortKey; desc: boolean };
-  onSort: (next: { key: SortKey; desc: boolean }) => void;
-  resetKey: string;
-}) {
+function HmList({ rows, resetKey }: { rows: HmRow[]; resetKey: string }) {
   const page = useLoadMore(rows, 60, resetKey);
+  if (rows.length === 0) return <EmptyState message="Tidak ada unit yang cocok." />;
   return (
-    <>
-      {/* Phone: compact cards. */}
-      <div className="md:hidden">
-        {rows.length === 0 ? (
-          <EmptyState message="Tidak ada unit yang cocok." />
-        ) : (
-          <TableFrame label="Daftar HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
-            <ul>
-              {page.visible.map((row) => (
-                <li key={row.cn} className="border-b border-line px-4 py-3 last:border-b-0 even:bg-[#faf7f1]">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="inline-flex min-h-11 items-center font-mono text-sm text-steel">
-                      {row.cn}
-                    </Link>
-                    <span className="text-right text-sm tabular-nums">
-                      {formatHm(row.hmTerakhir)} <span className="font-sans text-xs text-muted">HM</span>
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted">
-                    {[row.kategori || "Kategori belum ada", row.section, row.status !== "Aktif" ? "nonaktif" : ""].filter(Boolean).join(" · ")}
-                  </p>
-                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <dt className="text-muted">Tanggal</dt>
-                      <dd>{formatDate(row.tglTerakhir)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted">Update HM</dt>
-                      <dd className="tabular-nums">{row.readings}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted">HM/hari jadwal</dt>
-                      <dd className="tabular-nums">{formatAvg(row.avgUsed)}</dd>
-                    </div>
-                  </dl>
-                  {row.qualifies ? (
-                    <p className="mt-1 text-xs text-ok">Dari catatan {formatAvg(row.avgLog)} HM/hari, memenuhi syarat</p>
-                  ) : row.reason ? (
-                    <p className="mt-1 text-xs text-muted">{row.reason}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </TableFrame>
-        )}
-      </div>
-
-      {/* Tablet and up: table with sticky header and CN column. */}
-      <div className="hidden md:block">
-        <TableFrame label="Tabel HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step}>
-          <table className={`${tableClass} min-w-[56rem]`}>
-            <thead>
-              <tr>
-                {COLUMNS.map((column, index) => {
-                  const active = sort.key === column.key;
-                  return (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}
-                      className={`${index === 0 ? thFirstClass : thClass} py-0 ${column.numeric ? "text-right" : ""}`}
-                    >
-                      <button
-                        type="button"
-                        className={`inline-flex min-h-11 items-center gap-1 ${active ? "text-ink" : ""}`}
-                        onClick={() => onSort({ key: column.key, desc: sort.key === column.key ? !sort.desc : column.numeric === true })}
-                      >
-                        {column.label}
-                        <span aria-hidden="true">{active ? (sort.desc ? "↓" : "↑") : "↕"}</span>
-                      </button>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={COLUMNS.length} className="px-3 py-6 text-muted">
-                    Tidak ada unit yang cocok.
-                  </td>
-                </tr>
-              ) : (
-                page.visible.map((row) => (
-                  <tr key={row.cn} className={trClass}>
-                    <th scope="row" className={`${tdFirstClass} text-left font-normal`}>
-                      <Link to="/unit/$cn" params={{ cn: row.cn }} className="-my-2.5 inline-flex min-h-11 items-center font-mono text-steel underline-offset-4 hover:underline">
-                        {row.cn}
-                      </Link>
-                      {row.status !== "Aktif" ? <span className="ml-2 text-xs text-muted">nonaktif</span> : null}
-                      {row.section ? <span className="block text-xs text-muted">{row.section}</span> : null}
-                    </th>
-                    <td className={tdClass}>{row.kategori || <span className="text-muted">Belum ada</span>}</td>
-                    <td className={tdNumClass}>{formatHm(row.hmTerakhir)}</td>
-                    <td className={`${tdClass} whitespace-nowrap`}>{formatDate(row.tglTerakhir)}</td>
-                    <td className={tdNumClass}>
-                      {row.readings}
-                      {row.firstDate && row.lastDate && row.firstDate !== row.lastDate ? (
-                        <span className="block font-sans text-xs text-muted">
-                          {formatDate(row.firstDate)} – {formatDate(row.lastDate)}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className={`${tdClass} text-right`}>
-                      {row.qualifies ? (
-                        <>
-                          <span className="tabular-nums">{formatAvg(row.avgLog)}</span>
-                          <span className="block text-xs text-ok">Memenuhi syarat</span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted">{row.reason}</span>
-                      )}
-                    </td>
-                    <td className={`${tdClass} text-right`}>
-                      <span className="tabular-nums">{formatAvg(row.avgUsed)}</span>
-                      <span className="block text-xs text-muted">
-                        {row.avgUsedSource === "unit" ? "khusus unit" : row.avgUsedSource === "kategori" ? "kategori" : "belum ada"}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </TableFrame>
-      </div>
-    </>
+    <TableFrame label="Ringkasan HM per unit" total={page.total} shown={page.shown} noun="unit" onMore={page.more} step={page.step} maxHeight="">
+      <ul className="divide-y divide-line">
+        {page.visible.map((row) => (
+          <li key={row.cn} className="min-w-0 px-3 py-3 even:bg-soft/30 sm:px-4">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+              <div className="min-w-0">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-sm font-semibold text-steel hover:underline">{row.cn}</Link>
+                <p className="mt-0.5 break-words text-xs text-muted">{[row.kategori || "Kategori belum ada", row.section, row.status !== "Aktif" ? "nonaktif" : ""].filter(Boolean).join(" · ")}</p>
+              </div>
+              <span className="text-right text-base font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="font-sans text-xs font-normal text-muted">HM</span></span>
+            </div>
+            <dl className="mt-2 grid min-w-0 grid-cols-3 gap-2 text-xs sm:grid-cols-4">
+              <div className="min-w-0"><dt className="text-muted">Tanggal</dt><dd className="break-words">{formatDate(row.tglTerakhir)}</dd></div>
+              <div className="min-w-0"><dt className="text-muted">Update HM</dt><dd className="tabular-nums">{row.readings}</dd></div>
+              <div className="min-w-0"><dt className="text-muted">HM/hari jadwal</dt><dd className="tabular-nums">{formatAvg(row.avgUsed)}</dd></div>
+              <div className="hidden min-w-0 sm:block"><dt className="text-muted">HM/hari catatan</dt><dd className="tabular-nums">{formatAvg(row.avgLog)}</dd></div>
+            </dl>
+            <details className="group mt-2 rounded-lg border border-line bg-card">
+              <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Informasi HM lengkap <span className="text-muted group-open:rotate-180">⌄</span></summary>
+              <dl className="grid grid-cols-2 gap-3 border-t border-line p-3 text-xs sm:grid-cols-3">
+                <div><dt className="text-muted">Rentang catatan</dt><dd>{row.firstDate ? formatDate(row.firstDate) : "-"} – {row.lastDate ? formatDate(row.lastDate) : "-"}</dd></div>
+                <div><dt className="text-muted">HM/hari dari catatan</dt><dd>{formatAvg(row.avgLog)}</dd></div>
+                <div><dt className="text-muted">Kelayakan catatan</dt><dd>{row.qualifies ? "Memenuhi syarat" : row.reason || "Belum memenuhi syarat"}</dd></div>
+                <div><dt className="text-muted">Sumber HM/hari jadwal</dt><dd>{row.avgUsedSource === "unit" ? "Khusus unit" : row.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
+                <div><dt className="text-muted">Status unit</dt><dd>{row.status}</dd></div>
+              </dl>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </TableFrame>
   );
 }
