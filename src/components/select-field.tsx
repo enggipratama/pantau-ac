@@ -14,6 +14,7 @@ export function SelectField({
   onChange,
   options,
   className,
+  disabled = false,
 }: {
   label: string;
   hideLabel?: boolean;
@@ -21,6 +22,7 @@ export function SelectField({
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   className?: string;
+  disabled?: boolean;
 }) {
   const labelId = useId();
   return (
@@ -28,7 +30,7 @@ export function SelectField({
       <span id={labelId} className={hideLabel ? "sr-only" : "mb-1.5 block text-sm text-muted"}>
         {label}
       </span>
-      <Select value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
+      <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
         <SelectTrigger aria-labelledby={labelId}>
           <SelectValue />
         </SelectTrigger>
