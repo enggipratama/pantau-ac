@@ -154,7 +154,7 @@ export async function runImportWith(withTx: WithTx, siteId: number, rows: Import
         const tuples = chunk.map((row, index) => {
           const base = index * 8;
           values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null);
-          return `(${base + 1},${base + 2},${base + 3},${base + 4},${base + 5},${base + 6},${base + 7},${base + 8})`;
+          return "(" + Array.from({ length: 8 }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
         });
         await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name) values ${tuples.join(",")}`, values);
       }
