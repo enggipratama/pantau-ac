@@ -306,8 +306,10 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="px-5 pb-5 md:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className="app-workspace relative z-10 mx-auto w-full max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-6 pt-6 -mt-1 sm:px-6 md:mt-0 md:rounded-none md:px-7 lg:px-8">{children}</main>
-        {brand.footer ? <footer className="mx-auto w-full max-w-[1600px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 text-xs text-muted md:px-8 md:pb-6">{brand.footer}</footer> : <div className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-0" />}
+        <main className="app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-8 pt-6 sm:px-6 md:rounded-none md:px-7 lg:px-8">{children}</main>
+        <footer className="app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(8.25rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7">
+          <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
+        </footer>
       </div>
       <Toaster />
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
@@ -325,7 +327,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const restActive = rest.some((link) => isActive(pathname, link.to));
   const item = "flex min-h-[3.3rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.1rem] px-0.5 text-[clamp(0.64rem,2.5vw,0.72rem)] font-medium min-[420px]:min-h-[3.65rem]";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-1.5 min-[420px]:inset-x-3 min-[420px]:gap-2 md:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-2 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-1.5 min-[420px]:inset-x-3 min-[420px]:gap-2 md:hidden">
       <div className="min-w-0 flex-1 rounded-[1.55rem] border border-line bg-card p-1 shadow-none">
         <ul className="flex items-stretch gap-0.5">
           {primary.map((link) => {
