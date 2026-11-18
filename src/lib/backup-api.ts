@@ -9,7 +9,7 @@ function configuration() {
   const apiKey = process.env.NEON_API_KEY;
   const projectId = process.env.NEON_PROJECT_ID;
   const parentBranch = process.env.NEON_BACKUP_SOURCE_BRANCH_ID;
-  return { ready: !!(apiKey && projectId && parentBranch), apiKey, projectId, parentBranch };
+  return { ready: !!(apiKey && projectId && parentBranch), automaticReady: !!process.env.CRON_SECRET && process.env.VERCEL_ENV === "production", apiKey, projectId, parentBranch };
 }
 async function readSchedule(): Promise<Schedule> {
   const sql = await getSql();
@@ -59,7 +59,7 @@ export const getBackupOverview = createServerFn({ method: "GET" })
     const runs = await sql<{ id: number; kind: string; branch_name: string | null; branch_id: string | null; status: string; error_message: string | null; created_at: string }>`
       select id, kind, branch_name, branch_id, status, error_message, created_at::text
       from database_backup_runs order by id desc limit 20`;
-    return { configured: configuration().ready, schedule: await readSchedule(),
+    return { configured: configuration().ready, automaticReady: configuration().automaticReady, schedule: await readSchedule(),
       runs: runs.map((run) => ({ ...run, id: Number(run.id) })) };
   });
 export const saveBackupSchedule = createServerFn({ method: "POST" })
@@ -69,6 +69,8 @@ export const saveBackupSchedule = createServerFn({ method: "POST" })
     await superadmin(context.userId);
     if (data.schedule !== "off" && !configuration().ready)
       return { ok: false as const, message: "Hubungkan API Neon dan branch sumber dulu sebelum mengaktifkan backup otomatis." };
+    if (data.schedule !== "off" && !configuration().automaticReady)
+      return { ok: false as const, message: "Backup terjadwal hanya berjalan di deployment Production dengan CRON_SECRET yang terpasang." };
     const sql = await getSql();
     await sql`insert into app_settings(key, value) values ('backup.schedule', ${data.schedule})
       on conflict (key) do update set value = excluded.value`;
