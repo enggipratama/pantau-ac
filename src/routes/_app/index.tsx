@@ -234,7 +234,7 @@ function Dashboard() {
 
       <section className="grid grid-cols-2 gap-3 md:hidden" aria-label="Ringkasan cepat">
         <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[5.75rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm sm:gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12" bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12 bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-2xl font-bold tabular-nums">{counts.OVERDUE}</span></span>
           <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted min-[390px]:block" aria-hidden="true" />
         </Link>
