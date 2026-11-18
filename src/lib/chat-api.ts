@@ -16,7 +16,7 @@ const sendInput = roomInput.extend({
   replyToId: z.number().int().positive().nullable().optional(),
 });
 
-export type ChatPerson = { id: string; name: string; role: string; online?: boolean };
+export type ChatPerson = { id: string; name: string; role: string; online?: boolean; lastSeenAt?: string | null };
 export type ChatConversation = {
   roomId: number;
   peerId: string;
@@ -32,6 +32,7 @@ export type ChatMessage = {
   body: string;
   createdAt: string;
   senderRole: string;
+  isUnread: boolean;
   editedAt: string | null;
   replyToId: number | null;
   replyToName: string | null;
@@ -84,7 +85,9 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
     select distinct u.id, u.name,
       case when u.global_role = 'superadmin' then 'Super admin'
            when u.global_role = 'viewer_all' then 'Lihat semua site'
-           else coalesce(us.role, 'viewer') end as role
+           else coalesce(us.role, 'viewer') end as role,
+      (select to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+       from chat_presence p where p.user_id = u.id and p.site_id = ${siteId} limit 1) as "lastSeenAt"
     from "user" u
     left join user_sites us on us.user_id = u.id and us.site_id = ${siteId}
     where u.aktif = true
@@ -147,6 +150,10 @@ async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: n
       case when u.global_role = 'superadmin' then 'Super admin'
            when u.global_role = 'viewer_all' then 'Lihat semua site'
            else coalesce(us.role, 'Pengguna') end as "senderRole",
+      exists (
+        select 1 from chat_notifications n
+        where n.message_id = m.id and n.recipient_id = ${viewerId} and n.read_at is null
+      ) as "isUnread",
       to_char(m.edited_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "editedAt",
       m.reply_to_id as "replyToId",
       coalesce(ru.name, 'Pengguna') as "replyToName", rm.body as "replyToBody"
