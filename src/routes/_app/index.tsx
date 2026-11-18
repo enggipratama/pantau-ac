@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ShieldAlert, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -12,7 +12,6 @@ import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs, StatusSwatch
 import { statusSvgFill } from "@/lib/status-style";
 import { StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
-import { Alert } from "@/components/alert";
 import { formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
@@ -116,7 +115,7 @@ function Dashboard() {
     .filter((slice) => slice.n > 0);
 
   return (
-    <div className="min-w-0 space-y-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:space-y-6 md:pb-4">
+    <div className="min-w-0 space-y-5 pb-4 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
         <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
@@ -189,26 +188,14 @@ function Dashboard() {
           <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{kpis.bulanDepan.toLocaleString("id-ID")}</span></span>
           
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 xl:col-span-2 group flex min-h-[7.8rem] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
+        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 group flex min-h-[5rem] min-w-0 flex-row items-center justify-between gap-3 rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[8.3rem] sm:p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{belum.toLocaleString("id-ID")}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1.5 block text-2xl font-bold leading-none tabular-nums text-ink sm:text-3xl">{belum.toLocaleString("id-ID")}</span></span>
           
         </Link>
       </section>
         </div>
       </section>
-
-      {perluDicek > 0 ? (
-        <Alert
-          tone="warning"
-          compact
-          className="dashboard-priority-notice"
-          title={`${perluDicek.toLocaleString("id-ID")} catatan perlu diperiksa`}
-          action={<a href="#catatan-dicek" className="inline-flex min-h-9 items-center text-sm font-semibold underline underline-offset-4">Lihat catatan bermasalah</a>}
-        >
-          Periksa HM, tanggal, atau kelengkapan catatan.
-        </Alert>
-      ) : null}
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
