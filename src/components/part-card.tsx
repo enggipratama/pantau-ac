@@ -21,7 +21,7 @@ const MEANING: Record<StatusName, string> = {
   OVERDUE: "Jadwal ganti sudah lewat.",
 };
 
-export function PartCard({ part, today, showUnit = true, avgCheck = null }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null }) {
+export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const isAdmin = useIsAdmin();
@@ -37,25 +37,25 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
-      <div className="flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap sm:p-5 sm:pb-0">
+      <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"}`}>
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
               {part.cn}
             </Link>
           ) : null}
-          <h3 className="break-words text-[clamp(1rem,3.8vw,1.14rem)] font-semibold leading-snug" title={part.komponen}>
+          <h3 className={`break-words font-semibold leading-snug ${compact ? "text-sm sm:text-[0.94rem]" : "text-[clamp(1rem,3.8vw,1.14rem)]"}`} title={part.komponen}>
             {part.komponen}
           </h3>
           <p className="break-words text-xs leading-relaxed text-muted sm:text-sm">
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
-          <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p>
+          {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
         </div>
         {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
 
-      <div className="min-w-0 px-4 pt-4 sm:px-5">
+      <div className={`min-w-0 px-4 pt-3 ${compact ? "sm:px-3.5" : "sm:px-5 sm:pt-4"}`}>
         <div className="mb-2 flex min-w-0 flex-wrap items-start justify-between gap-2 text-xs text-muted">
           {fig ? (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -82,16 +82,16 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
         <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
           <div className={`h-2 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
-        {part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
+        {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className="mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 sm:mx-5">
+      <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""}`}>
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
 
-      <DueAlert part={part} days={days} />
+      <DueAlert part={part} days={days} className={compact ? "mx-3.5 mt-2" : undefined} />
       {avgCheck?.suspect ? (
         <p className="mx-4 mt-2">
           <Badge
@@ -114,7 +114,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null }: { pa
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className="grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 sm:p-4">
+      <div className={`grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 ${compact ? "sm:p-3 xl:grid-cols-1 2xl:grid-cols-2" : "sm:p-4"}`}>
         {isAdmin ? (
           <button
             type="button"
