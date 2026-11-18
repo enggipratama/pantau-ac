@@ -25,7 +25,9 @@ export function PeriodPicker({
       </div>
       <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 sm:gap-3">
         <SelectField
-          className="min-w-0 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:rounded-lg [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-trigger]]:font-medium [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:px-2.5 [&_[id]]:text-xs"
+          className="min-w-0"
+          labelClassName="!mb-1 text-xs font-medium leading-4"
+          triggerClassName="h-11 rounded-lg px-2.5 text-sm font-medium shadow-none"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -39,7 +41,9 @@ export function PeriodPicker({
           options={[{ value: "semua", label: "Semua tahun" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]}
         />
         <SelectField
-          className="min-w-0 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:rounded-lg [&_[data-slot=select-trigger]]:text-sm [&_[data-slot=select-trigger]]:font-medium [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:px-2.5 [&_[id]]:text-xs"
+          className="min-w-0"
+          labelClassName="!mb-1 text-xs font-medium leading-4"
+          triggerClassName="h-11 rounded-lg px-2.5 text-sm font-medium shadow-none"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {
