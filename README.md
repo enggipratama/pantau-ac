@@ -1,73 +1,67 @@
-# Pantau AC
+# Pantau AC / MEKTEK — Monitoring Komponen AC
 
-Web pengganti workbook `MONITORING_AC_v6.xlsx`: umur pakai komponen AC alat berat,
-jadwal ganti, HM terakhir per unit, dan dashboard. Rumus status/plan/sisa HM sama
-dengan Excel v6 (dicek oleh `src/lib/engine.test.ts`).
+Aplikasi monitoring umur pakai komponen AC alat berat, riwayat penggantian, HM, pengingat jadwal, Master, Tren, dan Chat. Nama, logo, warna aksen, serta footer yang tampil berasal dari **Pengaturan > Website**, bukan judul repository. Perhitungan status dan jadwal merujuk workbook `MONITORING_AC_v6.xlsx`, dengan tes paritas pada `src/lib/engine.test.ts`.
 
-## Peran (role)
+## Akses pengguna yang berlaku sekarang
 
-| Peran | Siapa | Boleh |
-| --- | --- | --- |
-| **Tamu** | siapa saja, tanpa login | lihat Hari ini, Daftar, HM, Tren, halaman unit, Master (lihat saja), Panduan; unduh Excel |
-| **Admin** | login + diizinkan (lihat di bawah) | semua yang di atas + Catat, ubah/hapus catatan, impor Excel, ubah data master, ganti logo |
+**Seluruh halaman aplikasi memerlukan akun aktif yang sudah login**. `/_app` mengarahkan pengunjung tanpa sesi ke `/login`. Login memakai Better Auth (email/password); akses data di server selalu diperiksa untuk site yang diminta, bukan sekadar disembunyikan di UI.
 
-- Server function baca (`getSnapshot`, `getRole`, `getSignUpStatus`) publik.
-- Semua server function yang mengubah data memakai middleware `adminAuth`
-  (`src/lib/app-auth.ts`): belum login → "Unauthorized", login tapi bukan admin →
-  "Forbidden". Penjagaan ada di server; tombol di UI hanya disembunyikan.
-- Tamu melihat tautan **Masuk sebagai admin** di menu; admin melihat **Keluar**.
-- Akun yang login tapi bukan admin diarahkan ke pesan "Akun ini bukan admin".
-
-## Siapa admin
-
-Masuk hanya dengan email + kata sandi (Better Auth). Tidak ada pendaftaran publik
-(`src/lib/access.server.ts`, aturan murni di `src/lib/access-rules.ts`):
-
-1. **`ALLOWED_EMAILS` diisi** (disarankan saat deploy): daftar email dipisah koma
-   atau spasi. Hanya email itu yang bisa mendaftar dan menjadi admin. Tambah admin
-   = tambah email lalu redeploy; hapus email = hak admin langsung hilang.
-2. **`ALLOWED_EMAILS` kosong**: akun email+kata sandi **pertama** yang dibuat menjadi
-   pemilik dan satu-satunya admin. Setelah itu pendaftaran tertutup
-   (`POST /api/auth/sign-up/email` dijawab 403 `SIGN_UP_CLOSED`).
-
-Catatan: di mode 1, siapa pun yang tahu email yang diizinkan bisa mendaftar lebih
-dulu dengan email itu. Segera buat akun untuk setiap email yang diizinkan setelah
-deploy.
-
-## Environment variable (nama saja)
-
-| Nama | Keterangan |
+| Peran | Akses |
 | --- | --- |
-| `ALLOWED_EMAILS` | opsional, daftar email yang boleh masuk |
-| `DATABASE_URL` | Postgres (Neon). Tanpa ini dipakai PGLite lokal |
-| `BETTER_AUTH_SECRET` | rahasia sesi (diisi platform saat deploy) |
-| `BETTER_AUTH_URL` | URL publik aplikasi (diisi platform saat deploy) |
-| `PGLITE_DATA_DIR` | opsional, lokasi database PGLite lokal (tes/smoke) |
-| `SUPER_ADMIN_EMAILS` | opsional, daftar email (dipisah koma) yang boleh mendaftar sendiri sebagai akun pertama/super admin di DB kosong. Kosong/tidak di-set = pendaftaran mandiri tertutup total |
-| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | hanya untuk `npm run test:e2e` lokal (server dijalankan dengan `SUPER_ADMIN_EMAILS` berisi email ini) |
+| **Super admin** | Pengaturan, akun, seluruh site, serta baca/tulis data site sesuai kebijakan `site-rules.ts` |
+| **Admin site** | Baca/tulis data untuk site yang diizinkan |
+| **Viewer** | Baca saja pada site yang diizinkan |
+| **Viewer semua site** | Baca saja pada semua site dan tampilan lintas site |
 
-Jangan membuat file `.env` di repo.
+Role sebenarnya diverifikasi lewat `requireSite`, `requireSuperAdmin`, `requireCompare`, atau `requireViewer` di server. Jangan memakai dokumentasi lama mengenai tamu publik, `adminAuth`, atau `ALLOWED_EMAILS`: aturan itu tidak digunakan lagi.
 
-## Data
+## Pembuatan akun
 
-- Migrasi di `migrations/*.sql` dijalankan otomatis (PGLite saat dev, `npm run build`
-  saat deploy). `0001_auth.sql` adalah salinan persis `migrations/auth/0001_auth.sql`.
-- `0006_events_unique.sql` membuang duplikat lalu memasang indeks unik
-  `(cn_unit, tanggal, jenis, komponen)`.
-- Simpan catatan, ubah catatan, dan impor Excel berjalan dalam satu transaksi.
-  Impor bersifat semua-atau-tidak-sama-sekali: satu baris salah = tidak ada yang masuk.
-- Excel (SheetJS 0.20.3 dari cdn.sheetjs.com) hanya dimuat saat unduh/impor.
+- Akun selanjutnya dibuat oleh **super admin** melalui Pengaturan.
+- Pendaftaran mandiri hanya tersedia ketika database belum memiliki pengguna **dan** email terdaftar di `SUPER_ADMIN_EMAILS`; jika tidak, tertutup.
+- Akun nonaktif dan akun yang wajib mengganti sandi diblokir oleh pemeriksaan server.
+- Pengaturan dan reset sandi sementara dijelaskan lebih lanjut dalam `docs/MULTISITE.md`.
 
-## Perintah
+## Environment (jangan menaruh nilainya di Git)
 
-```sh
+| Variabel | Kegunaan |
+| --- | --- |
+| `DATABASE_URL` | Postgres untuk aplikasi terdeploy. Tanpa ini, pengembangan lokal memakai PGLite |
+| `BETTER_AUTH_SECRET` | Rahasia penandatanganan sesi, harus aman dan stabil per lingkungan |
+| `BETTER_AUTH_URL` | Origin autentikasi yang tepat untuk tiap domain/lingkungan |
+| `SUPER_ADMIN_EMAILS` | Daftar email yang boleh mendaftar sebagai akun pertama saat DB kosong |
+| `PGLITE_DATA_DIR` | Lokasi PGLite lokal saat pengujian |
+| `RESEND_API_KEY` dan `EMAIL_FROM` | Opsional: pengiriman email reset kata sandi |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | Kredensial pengujian E2E lokal, bukan data production |
+
+**Penting:** `npm run build` menjalankan `npm run db:migrate` setelah build. Jangan menautkan Preview ke database production tanpa tinjauan karena build preview dapat mengeksekusi migrasi. Gunakan database development/preview tersendiri dan backup sebelum operasi migrasi data.
+
+## Multi-site dan data
+
+- Site aktif disimpan sebagai preferensi cookie `pac_site`, tetapi hak akses selalu divalidasi ulang di server.
+- Server menggunakan `sites.id` yang terverifikasi untuk membatasi query.
+- Simpan/ubah/hapus dan impor Excel memiliki validasi serta transaksi.
+- Informasi Chat mempunyai ruang umum, ruang per site, dan pesan langsung; chat dan peringatan operasional adalah dua fitur yang berbeda.
+- Aturan status HM/plan/sisa HM ditentukan di `src/lib/engine.ts` dan `src/lib/part-display.ts`.
+
+## Jalankan pemeriksaan kualitas
+
+```bash
 npm ci
 npm run typecheck
 npm run lint
-npm test          # tes template + tes aplikasi (npm run test:app)
-# uji peran langsung ke server yang jalan (database sementara):
-#   SUPER_ADMIN_EMAILS=<email e2e> PGLITE_DATA_DIR=/tmp/pantau-e2e npm run dev
-#   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
-npm run build
-npm run dev       # http://localhost:8080
+node scripts/check-site-scope.mjs
+npm test
+npm run build:dev
 ```
+
+`npm run build:dev` membuat bundle tanpa migrasi database. `npm run test:e2e` memerlukan server berjalan dan database tes terisolasi; bukan bagian dari CI standar saat ini. `npm run build` berbeda karena **menjalankan migrasi database**.
+
+## Branch dan deployment
+
+- `main`: versi production.
+- `development`: integrasi dan pengujian, domain `https://dev.mektek.site`.
+- Branch fitur/audit: dibuat dari `development`, diuji melalui PR sebelum di-merge kembali.
+- `.github/workflows/quality-audit.yml`: TypeScript, ESLint, tes autentikasi, tes aplikasi, bundle Vite, serta pemeriksaan pembatasan query per site.
+
+Catatan audit terperinci: `docs/AUDIT-2026-11-18.md`.

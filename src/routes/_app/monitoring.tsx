@@ -41,8 +41,8 @@ function validateSearch(search: Record<string, unknown>): MonitoringSearch {
   }
   if (typeof search.section === "string" && search.section.trim() && search.section.length < 80) out.section = search.section;
   if (typeof search.komponen === "string" && search.komponen.trim() && search.komponen.length < 120) out.komponen = search.komponen;
-  if (typeof search.month === "string" && /^\d{4}-\d{2}$/.test(search.month)) out.month = search.month;
-  if (typeof search.pasang === "string" && /^\d{4}-\d{2}$/.test(search.pasang)) out.pasang = search.pasang;
+  if (typeof search.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month)) out.month = search.month;
+  if (typeof search.pasang === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.pasang)) out.pasang = search.pasang;
   return out;
 }
 
@@ -60,7 +60,7 @@ function MonitoringPage() {
   const [view, setView] = useState<"kartu" | "tabel">("kartu");
   const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
   const [limit, setLimit] = useState(24);
-  const [filtersOpen, setFiltersOpen] = useState(Boolean(search.komponen || search.section || search.month || search.pasang));
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(search.status || search.komponen || search.section || search.month || search.pasang));
   const sections = useMemo(
     () => [...new Set(parts.map((part) => part.section || part.site || "Tanpa lokasi"))].sort((a, b) => a.localeCompare(b, "id")),
     [parts],
@@ -117,6 +117,21 @@ function MonitoringPage() {
   }
 
   const shownUnits = new Set(ordered.map((part) => part.cn));
+  const activeFilters = [
+    search.status ? { key: "status" as const, label: ({
+      aksi: "Perlu tindakan",
+      hm: "HM belum diisi",
+      belum: "Belum ada jadwal",
+      OVERDUE: "Lewat jadwal",
+      "URGENT PREPARE": "Segera siapkan",
+      "PREPARE PART": "Siapkan part",
+      AMAN: "Aman",
+    } satisfies Record<NonNullable<MonitoringSearch["status"]>, string>)[search.status] } : null,
+    search.komponen ? { key: "komponen" as const, label: `Komponen: ${search.komponen}` } : null,
+    search.section ? { key: "section" as const, label: `Section: ${search.section}` } : null,
+    search.month ? { key: "month" as const, label: `Jadwal: ${monthLabel(search.month)}` } : null,
+    search.pasang ? { key: "pasang" as const, label: `Dipasang: ${monthLabel(search.pasang)}` } : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
     <div className="space-y-5">
@@ -150,7 +165,7 @@ function MonitoringPage() {
               <button type="button" className={`${btnSecondary} min-w-0 flex-1 justify-center gap-2 sm:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Filter
-                {search.komponen || search.section || search.month || search.pasang || search.status ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{[search.komponen, search.section, search.month, search.pasang, search.status].filter(Boolean).length}</span> : null}
+                {activeFilters.length > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{activeFilters.length}</span> : null}
                 <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
               <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted" aria-live="polite">{ordered.length.toLocaleString("id-ID")} hasil</span>
@@ -202,10 +217,24 @@ function MonitoringPage() {
             </div>
           </div>
         ) : null}
-        {(search.month || search.pasang) ? <div className="flex flex-wrap gap-2">
-          {search.month ? <button type="button" className={`${btnSecondary} gap-2 text-xs`} onClick={() => patch({ month: undefined })}>Jadwal {monthLabel(search.month)} <X className="h-3.5 w-3.5" aria-hidden="true" /></button> : null}
-          {search.pasang ? <button type="button" className={`${btnSecondary} gap-2 text-xs`} onClick={() => patch({ pasang: undefined })}>Dipasang {monthLabel(search.pasang)} <X className="h-3.5 w-3.5" aria-hidden="true" /></button> : null}
-        </div> : null}
+        {activeFilters.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Filter aktif">
+            <span className="text-xs font-semibold text-muted">Aktif:</span>
+            {activeFilters.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-xs font-medium text-steel hover:border-steel"
+                title={`Hapus filter ${item.label}`}
+                aria-label={`Hapus filter ${item.label}`}
+                onClick={() => patch({ [item.key]: undefined })}
+              >
+                <span className="min-w-0 break-words">{item.label}</span>
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       <ExcelBar
