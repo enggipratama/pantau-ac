@@ -32,6 +32,7 @@ export type ChatMessage = {
   body: string;
   createdAt: string;
   senderRole: string;
+  customBadges: Array<{ id: number; label: string; tone: "steel" | "blue" | "green" | "amber" | "purple" }>;
   isUnread: boolean;
   editedAt: string | null;
   replyToId: number | null;
@@ -144,7 +145,7 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
 }
 
 async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: number): Promise<ChatMessage[]> {
-  const rows = await sql<Omit<ChatMessage, "reactions">>`
+  const rows = await sql<Omit<ChatMessage, "reactions" | "customBadges">>`
     select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
       case when u.global_role = 'superadmin' then 'Super admin'
@@ -175,8 +176,17 @@ async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: n
      from chat_message_reactions where message_id = any($1::bigint[]) group by message_id, emoji`,
     [ids, viewerId],
   );
+  const senderIds = [...new Set(rows.map((row) => row.senderId))];
+  const badges = await sql.query<{ user_id: string; id: number; label: string; tone: ChatMessage["customBadges"][number]["tone"] }>(
+    `select ub.user_id, b.id, b.label, b.tone from chat_user_badges ub
+     join chat_custom_badges b on b.id = ub.badge_id
+     where ub.user_id = any($1::text[]) order by lower(b.label)`,
+    [senderIds],
+  );
   return rows.map((row) => ({
     ...row,
+    customBadges: badges.filter((badge) => badge.user_id === row.senderId).slice(0, 2)
+      .map(({ id, label, tone }) => ({ id: Number(id), label, tone })),
     id: Number(row.id),
     replyToId: row.replyToId == null ? null : Number(row.replyToId),
     reactions: reactionRows.filter((rx) => Number(rx.message_id) === Number(row.id))
