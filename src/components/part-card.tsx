@@ -139,6 +139,28 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         description={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || undefined}
         onClose={() => setOpen(false)}
       >
+        <PartDetailContent part={part} today={today} isAdmin={isAdmin} canEdit={Boolean(editRecord)} onEdit={() => { setOpen(false); setEditing(true); }} />
+      </Modal>
+      {editing && editRecord ? (
+        <EditEvent
+          key={editRecord.id}
+          event={editRecord}
+          components={snapshot.components.map((component) => component.nama)}
+          problems={snapshot.problems.map((problem) => problem.nama)}
+          today={snapshot.today}
+          onClose={() => setEditing(false)}
+          onSaved={async () => {
+            setEditing(false);
+            await router.invalidate();
+          }}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+  return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {part.aktif ? <StatusBadge status={part.status} /> : <span className="rounded-md bg-soft px-2 py-1 text-xs text-muted">Sudah diganti</span>}
@@ -184,30 +206,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
               type="button"
               className={btnSecondary}
               aria-haspopup="dialog"
-              disabled={!editRecord}
-              onClick={() => { setOpen(false); setEditing(true); }}
+              disabled={!canEdit}
+              onClick={onEdit}
             >
               <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
               {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
             </button>
           ) : null}
         </div>
-      </Modal>
-      {editing && editRecord ? (
-        <EditEvent
-          key={editRecord.id}
-          event={editRecord}
-          components={snapshot.components.map((component) => component.nama)}
-          problems={snapshot.problems.map((problem) => problem.nama)}
-          today={snapshot.today}
-          onClose={() => setEditing(false)}
-          onSaved={async () => {
-            setEditing(false);
-            await router.invalidate();
-          }}
-        />
-      ) : null}
-    </article>
   );
 }
 
