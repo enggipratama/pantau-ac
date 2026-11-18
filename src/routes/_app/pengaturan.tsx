@@ -15,6 +15,7 @@ import { SelectField } from "@/components/select-field";
 import { Field, Modal } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { ChatCustomBadgeChip, CHAT_BADGE_TONES, type ChatCustomBadge } from "@/components/chat-custom-badge";
+import { UserAvatar } from "@/components/profile-editor";
 import { Input } from "@/components/ui/input";
 import { authErrorKind } from "@/lib/app-auth";
 import { createManualBackup, getBackupOverview, saveBackupSchedule } from "@/lib/backup-api";
@@ -479,6 +480,7 @@ function UsersTab({ data }: { data: Data }) {
         {users.map((u) => (
           <li key={u.id}>
             <button type="button" className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-soft even:bg-soft/20" onClick={() => setEditing(u)}>
+              <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">
                   {u.name} {u.id === data.me ? <span className="text-xs text-muted">(Anda)</span> : null}
