@@ -84,7 +84,7 @@ export async function scheduledBackupIfDue() {
   const schedule = await readSchedule();
   if (schedule === "off") return { skipped: "disabled" };
   // Vercel invokes this route at 02:00 WIB daily (19:00 UTC).
-  if (schedule === "weekly" && new Date().getUTCDay() !== 0) return { skipped: "weekly" };
+  if (schedule === "weekly" && new Date().getUTCDay() !== 6) return { skipped: "weekly" };
   const result = await snapshotDatabase("automatic");
   return result;
 }
