@@ -1,4 +1,4 @@
-import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, ChevronDown, X, AlertTriangle, Clock3, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -116,15 +116,6 @@ function MonitoringPage() {
     }
   }
 
-  const chips: { id: MonitoringSearch["status"]; label: string; n: number }[] = [
-    { id: "aksi", label: "Perlu tindakan", n: aksi },
-    { id: "OVERDUE", label: "Lewat jadwal", n: counts.OVERDUE },
-    { id: "URGENT PREPARE", label: "Segera siapkan", n: counts["URGENT PREPARE"] },
-    { id: "PREPARE PART", label: "Siapkan part", n: counts["PREPARE PART"] },
-    { id: "AMAN", label: "Aman", n: counts.AMAN },
-    { id: "hm", label: "HM belum diisi", n: scoped.filter((part) => part.hmGanti == null).length },
-    { id: "belum", label: "Belum ada jadwal", n: scoped.filter((part) => part.hmGanti != null && !part.tglPlan).length },
-  ];
   const shownUnits = new Set(ordered.map((part) => part.cn));
 
   return (
@@ -141,103 +132,81 @@ function MonitoringPage() {
         </div>
       </div>
 
-      <div className="flex snap-x gap-2 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4" aria-label="Ringkasan dan filter status">
-        {chips.map((chip) => {
-          const active = search.status === chip.id;
-          return (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={() => patch({ status: active ? undefined : chip.id })}
-              className={`min-h-[4.6rem] min-w-[8.5rem] shrink-0 snap-start rounded-2xl border px-3 py-2 text-left shadow-sm transition-all hover:shadow-md sm:min-h-[5rem] sm:min-w-0 sm:px-4 sm:py-3 ${active ? "border-steel bg-steel text-steel-ink" : "border-line bg-card hover:border-steel/40"}`}
-            >
-              <span className={`block text-xs ${active ? "text-steel-ink/75" : "text-muted"}`}>{chip.label}</span>
-              <span className="mt-1 block text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{chip.n}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="relative z-10 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
-        <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            className="min-w-0 flex-1 basis-full sm:basis-56"
-            type="search"
-            aria-label="Cari nomor unit, komponen, atau section"
-            placeholder="Cari nomor unit, komponen, atau section"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <button type="button" className={`${btnSecondary} ${filtersOpen ? "bg-[#d3e3e7] text-ink" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
-            <Filter className="h-4 w-4" aria-hidden="true" />
-            {filtersOpen ? "Tutup filter" : "Filter & tampilan"}
-          </button>
-          <span className="text-xs text-muted" aria-live="polite">
-            {ordered.length.toLocaleString("id-ID")} baris
-          </span>
-        </div>
-        </div>
-      </div>
-
-      {filtersOpen ? (
-        <div className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold text-ink"><SlidersHorizontal className="h-4 w-4 text-steel" /> Filter lanjutan</p><button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-steel hover:bg-soft" onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}><RotateCcw className="h-3.5 w-3.5" /> Reset</button></div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Picker
-              label="Komponen"
-              value={search.komponen ?? ""}
-              placeholder="Semua komponen"
-              options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
-              onChange={(value) => patch({ komponen: value || undefined })}
-            />
-            <Picker
-              label="Section"
-              value={search.section ?? ""}
-              placeholder="Semua section"
-              options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]}
-              onChange={(value) => patch({ section: value || undefined })}
-            />
-            <Picker
-              label="Urutan"
-              value={sort}
-              placeholder="Urut"
-              options={[
-                { value: "jadwal", label: "Urut jadwal terdekat" },
-                { value: "sisa", label: "Urut sisa HM terkecil" },
-                { value: "unit", label: "Urut nomor unit" },
-              ]}
-              onChange={(value) => setSort(value as "jadwal" | "sisa" | "unit")}
-            />
+      <section aria-label="Pencarian dan filter monitoring" className="space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Cari nomor unit, komponen, atau section</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input
+                className="w-full pl-10 pr-10"
+                type="search"
+                placeholder="Cari unit, komponen, section..."
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <div className="flex items-center gap-2">
+              <button type="button" className={`${btnSecondary} min-w-0 flex-1 justify-center gap-2 sm:flex-none ${filtersOpen ? "border-steel bg-soft text-steel" : ""}`} aria-expanded={filtersOpen} aria-controls="monitoring-filters" onClick={() => setFiltersOpen((value) => !value)}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Filter
+                {search.komponen || search.section || search.month || search.pasang || search.status ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-steel px-1 text-[11px] font-semibold text-white">{[search.komponen, search.section, search.month, search.pasang, search.status].filter(Boolean).length}</span> : null}
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+              <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted" aria-live="polite">{ordered.length.toLocaleString("id-ID")} hasil</span>
+            </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <button type="button" className={btnSecondary} aria-pressed={view === "kartu"} onClick={() => setView("kartu")}>
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu
-            </button>
-            <button type="button" className={`${btnSecondary} hidden md:inline-flex`} aria-pressed={view === "tabel"} onClick={() => setView("tabel")}>
-              <TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel lengkap
-            </button>
-            <button type="button" className={btnSecondary} aria-pressed={aktifOnly} onClick={() => setAktifOnly((value) => !value)}>
-              {aktifOnly ? "Hanya yang terpasang" : "Termasuk yang sudah diganti"}
-            </button>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Status cepat">
+            {([
+              { id: "aksi", label: "Perlu tindakan", icon: AlertTriangle, value: aksi },
+              { id: "OVERDUE", label: "Lewat jadwal", icon: Clock3, value: counts.OVERDUE },
+              { id: "URGENT PREPARE", label: "Segera siapkan", icon: Filter, value: counts["URGENT PREPARE"] },
+              { id: "AMAN", label: "Aman", icon: ShieldCheck, value: counts.AMAN },
+            ] as const).map((chip) => {
+              const Icon = chip.icon;
+              const active = search.status === chip.id;
+              return <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => patch({ status: active ? undefined : chip.id })}
+                className={`flex min-h-[3.5rem] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors sm:px-3 ${active ? "border-steel bg-steel text-white" : "border-line bg-soft/60 text-ink hover:border-steel/40 hover:bg-soft"}`}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-steel"}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-[clamp(0.68rem,2.5vw,0.8rem)] font-medium leading-tight">{chip.label}</span>
+                <span className="shrink-0 text-sm font-bold tabular-nums">{chip.value}</span>
+              </button>;
+            })}
           </div>
         </div>
-      ) : null}
-
-      {(search.month || search.pasang) && (
-        <div className="flex flex-wrap gap-2">
-          {search.month ? (
-            <button type="button" className={btnSecondary} onClick={() => patch({ month: undefined })}>
-              Jadwal {monthLabel(search.month)} · hapus filter
-            </button>
-          ) : null}
-          {search.pasang ? (
-            <button type="button" className={btnSecondary} onClick={() => patch({ pasang: undefined })}>
-              Dipasang {monthLabel(search.pasang)} · hapus filter
-            </button>
-          ) : null}
-        </div>
-      )}
+        {filtersOpen ? (
+          <div id="monitoring-filters" className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-sm font-bold text-ink"><Filter className="h-4 w-4 text-steel" aria-hidden="true" /> Filter lanjutan</p>
+              <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-steel hover:bg-soft" onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset semua
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Picker label="Komponen" value={search.komponen ?? ""} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => patch({ komponen: value || undefined })} />
+              <Picker label="Section" value={search.section ?? ""} placeholder="Semua section" options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]} onChange={(value) => patch({ section: value || undefined })} />
+              <Picker label="Status lainnya" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"}, {value:"PREPARE PART",label:"Siapkan part"}, {value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}, {value:"aksi",label:"Perlu tindakan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"AMAN",label:"Aman"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />
+              <Picker label="Urutkan" value={sort} placeholder="Urut" options={[{ value: "jadwal", label: "Jadwal terdekat" },{ value: "sisa", label: "Sisa HM terkecil" },{ value: "unit", label: "Nomor unit" }]} onChange={(value) => setSort(value as "jadwal" | "sisa" | "unit")} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              <button type="button" className={`${btnSecondary} min-w-0 text-xs`} aria-pressed={aktifOnly} onClick={() => setAktifOnly((value) => !value)}>{aktifOnly ? "Hanya terpasang" : "Termasuk diganti"}</button>
+              <div className="ml-auto hidden items-center gap-1 rounded-xl border border-line bg-soft p-1 md:flex" role="group" aria-label="Tampilan data">
+                <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+                <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {(search.month || search.pasang) ? <div className="flex flex-wrap gap-2">
+          {search.month ? <button type="button" className={`${btnSecondary} gap-2 text-xs`} onClick={() => patch({ month: undefined })}>Jadwal {monthLabel(search.month)} <X className="h-3.5 w-3.5" aria-hidden="true" /></button> : null}
+          {search.pasang ? <button type="button" className={`${btnSecondary} gap-2 text-xs`} onClick={() => patch({ pasang: undefined })}>Dipasang {monthLabel(search.pasang)} <X className="h-3.5 w-3.5" aria-hidden="true" /></button> : null}
+        </div> : null}
+      </section>
 
       <ExcelBar
         quiet
