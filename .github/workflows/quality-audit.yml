@@ -24,7 +24,7 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Auth invariants
-        run: npm run check:auth
+      - name: Auth invariant unit tests
+        run: node --test scripts/check-auth-invariant.test.mjs
       - name: Unit and integration tests
         run: npm test
