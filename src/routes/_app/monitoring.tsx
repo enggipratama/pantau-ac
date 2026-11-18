@@ -60,7 +60,6 @@ function MonitoringPage() {
   const [aktifOnly, setAktifOnly] = useState(true);
   const [view, setView] = useState<"kartu" | "tabel">("tabel");
   const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
-  const [limit, setLimit] = useState(24);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draft, setDraft] = useState({ komponen: "", section: "", sort: "jadwal" as "jadwal" | "sisa" | "unit", aktifOnly: true });
   const sections = useMemo(
@@ -120,18 +119,6 @@ function MonitoringPage() {
     const rank = (part: PartRow) => (part.status ? STATUS_RANK[part.status] : 4);
     return rank(a) - rank(b) || (a.tglPlan ?? "9999").localeCompare(b.tglPlan ?? "9999") || a.cn.localeCompare(b.cn, "id");
   });
-  const shown = view === "kartu" ? ordered.slice(0, limit) : ordered;
-  // "Rata-rata HM/hari perlu dicek" is a unit-level note: show it on the first card of each unit only.
-  const firstOfUnit = new Set<number>();
-  {
-    const seen = new Set<string>();
-    for (const part of shown) {
-      if (seen.has(part.cn)) continue;
-      seen.add(part.cn);
-      firstOfUnit.add(part.id);
-    }
-  }
-
   const shownUnits = new Set(ordered.map((part) => part.cn));
   const activeFilters = [
     search.status ? { key: "status" as const, label: ({
@@ -275,26 +262,61 @@ function MonitoringPage() {
           </div>
         </div>
         {view === "kartu" ? (
-        ordered.length === 0 ? (
-          <EmptyState message="Tidak ada komponen untuk filter ini." />
+          <CardPages key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} avgChecks={avgChecks} />
         ) : (
-          <div className="space-y-3">
-            <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {shown.map((part) => (
-                <PartCard key={part.id} part={part} today={today} compact avgCheck={firstOfUnit.has(part.id) ? (avgChecks.get(part.cn) ?? null) : null} />
-              ))}
-            </div>
-            {shown.length < ordered.length ? (
-              <button type="button" className={`${btnSecondary} w-full`} onClick={() => setLimit((value) => value + 24)}>
-                Tampilkan lagi · {shown.length} dari {ordered.length}
-              </button>
-            ) : null}
-          </div>
-        )
-      ) : (
-        <FullTable key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} />
-      )}
+          <FullTable key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} />
+        )}
       </section>
+    </div>
+  );
+}
+
+/** Paginated card layout. Matches table pagination while preserving compact cards. */
+function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string; avgChecks: ReturnType<typeof avgChecksByUnit> }) {
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(12);
+  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
+  const end = Math.min(currentPage * perPage, rows.length);
+  const seen = new Set<string>();
+
+  if (!rows.length) return <EmptyState message="Tidak ada komponen untuk filter ini." />;
+
+  return (
+    <div className="min-w-0 space-y-3">
+      <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {visible.map((part) => {
+          const firstOfUnit = !seen.has(part.cn);
+          seen.add(part.cn);
+          return (
+            <PartCard key={part.id} part={part} today={today} compact avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
+        <p className="text-xs tabular-nums text-muted" aria-live="polite">
+          {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} komponen
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="hidden sm:inline">Kartu</span>
+            <select aria-label="Kartu per halaman" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }} className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
+              <option value={8}>8</option><option value={12}>12</option><option value={24}>24</option><option value={48}>48</option>
+            </select>
+          </label>
+          <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{currentPage} / {pageCount}</span>
+          <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
