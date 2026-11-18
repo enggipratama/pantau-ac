@@ -1,3 +1,4 @@
+import { Gauge as PageIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
@@ -73,6 +74,7 @@ function HmPage() {
   return (
     <div className="space-y-4">
       <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Hour meter / Fleet</p>
         <h1 className="text-2xl font-semibold">HM terakhir</h1>
         <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">
           Satu baris per unit. HM terakhir diambil dari catatan paling baru (update HM atau ganti komponen); kalau ada beberapa di tanggal yang
@@ -98,7 +100,7 @@ function HmPage() {
         })}
       </div>
 
-      <div className="sticky top-14 z-30 bg-bg/95 py-2 backdrop-blur">
+      <div className="sticky top-[4.25rem] z-30 bg-bg/95 py-2 backdrop-blur">
         <div className="border-b border-line pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input
