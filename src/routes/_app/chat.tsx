@@ -1,12 +1,17 @@
 import { MessagesSquare as PageIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Bell, MessageCircle, Search, Send, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
+import { Modal } from "@/components/ui";
+import { SelectField } from "@/components/select-field";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   deleteDirectChat,
+  deleteChatMessage,
+  editChatMessage,
+  toggleChatReaction,
   getChatMessages,
   getChatOverview,
   markChatRead,
@@ -45,6 +50,16 @@ function ChatPage() {
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [onlineOpen, setOnlineOpen] = useState(false);
+  const [onlineFilter, setOnlineFilter] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [messageSearch, setMessageSearch] = useState("");
+  const [messageMenu, setMessageMenu] = useState<number | null>(null);
+  const [reactionMenu, setReactionMenu] = useState<number | null>(null);
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [confirmMessageDelete, setConfirmMessageDelete] = useState<{ id: number; scope: "mine" | "all" } | null>(null);
+  const [messageBusy, setMessageBusy] = useState(false);
   const [deletingConversation, setDeletingConversation] = useState(false);
   const [problem, setProblem] = useState("");
   const messageBox = useRef<HTMLDivElement>(null);
@@ -71,6 +86,12 @@ function ChatPage() {
     setMessages([]);
     messagesRef.current = [];
     setDeleteDialogOpen(false);
+    setOnlineOpen(false);
+    setReplyingTo(null);
+    setEditing(null);
+    setMessageMenu(null);
+    setMessageSearch("");
+    setSearchOpen(false);
   }, [siteCode]);
 
   useEffect(() => {
@@ -114,6 +135,9 @@ function ChatPage() {
     setMentionIds([]);
     setActiveMention(null);
     setActiveMentionIndex(0);
+    setReplyingTo(null);
+    setEditing(null);
+    setMessageMenu(null);
     const recoverDeletedDm = async () => {
       if (selection.kind !== "dm") return false;
       try {
@@ -156,7 +180,7 @@ function ChatPage() {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
         if (!live) return;
         const sameSnapshot = messagesRef.current.length === result.messages.length
-          && messagesRef.current.every((message, index) => message.id === result.messages[index]?.id);
+          && messagesRef.current.every((message, index) => JSON.stringify(message) === JSON.stringify(result.messages[index]));
         if (sameSnapshot) return;
         messagesRef.current = result.messages;
         setMessages(result.messages);
@@ -210,6 +234,10 @@ function ChatPage() {
     setMentionIds([]);
     setActiveMention(null);
     setActiveMentionIndex(0);
+    setReplyingTo(null);
+    setEditing(null);
+    setMessageMenu(null);
+    setMessageSearch("");
     setSelection(next);
     setProblem("");
   }
@@ -306,21 +334,48 @@ function ChatPage() {
     }
   }
 
+  async function refreshMessages() {
+    if (!roomId || !siteCode) return;
+    const result = await getChatMessages({ data: { site: siteCode, roomId } });
+    messagesRef.current = result.messages;
+    setMessages(result.messages);
+    await refreshOverview();
+  }
+  async function messageAction(action: () => Promise<unknown>, message: string, clearDraft = false) {
+    if (messageBusy) return;
+    setMessageBusy(true);
+    try {
+      await action();
+      await refreshMessages();
+      setMessageMenu(null);
+      setReactionMenu(null);
+      setConfirmMessageDelete(null);
+      if (clearDraft) { setDraft(""); setEditing(null); setReplyingTo(null); }
+      showToast(message);
+    } catch { showErrorToast("Aksi pesan gagal. Silakan coba lagi."); }
+    finally { setMessageBusy(false); }
+  }
+
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!roomId || !draft.trim() || sending) return;
     const body = draft.trim();
+    if (editing) {
+      await messageAction(() => editChatMessage({ data: { site: siteCode, roomId, messageId: editing.id, body } }), "Pesan berhasil diedit.", true);
+      return;
+    }
     const roomMentions = mentionIds.filter((id) => {
       const person = mentionPeople.find((entry) => entry.id === id);
       return person && body.includes(`@${person.name}`);
     });
     setSending(true);
     try {
-      await sendChatMessage({ data: { site: siteCode, roomId, body, mentionUserIds: roomMentions } });
+      await sendChatMessage({ data: { site: siteCode, roomId, body, mentionUserIds: roomMentions, replyToId: replyingTo?.id ?? null } });
       setDraft("");
       setMentionIds([]);
       setActiveMention(null);
       setActiveMentionIndex(0);
+      setReplyingTo(null);
       const result = await getChatMessages({ data: { site: siteCode, roomId } });
       messagesRef.current = result.messages;
       setMessages(result.messages);
@@ -336,6 +391,9 @@ function ChatPage() {
 
   if (!siteCode) return <p className="text-sm text-muted">Pilih site untuk membuka chat.</p>;
   const totalUnread = overview ? Object.values(overview.unreadByRoom).reduce((sum, count) => sum + count, 0) : 0;
+  const onlineIds = new Set(overview?.onlineUsers.map((p) => p.id) ?? []);
+  const filteredMessages = messages.filter((m) => !messageSearch.trim() || `${m.body} ${m.senderName}`.toLocaleLowerCase("id-ID").includes(messageSearch.trim().toLocaleLowerCase("id-ID")));
+  const onlineFiltered = (overview?.onlineUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden sm:gap-3">
@@ -364,13 +422,8 @@ function ChatPage() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {overview ? (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-ok-bg px-2 py-1 text-[11px] font-medium text-ok" aria-label={`${overview.onlineUsers.length} pengguna online di ${overview.onlineSite.nama}`}>
-                  <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
-                  {overview.onlineUsers.length} online
-                </span>
-              ) : null}
-              {selection.kind === "dm" ? <span className="rounded-md bg-soft px-2.5 py-1 text-xs text-muted">Pribadi</span> : null}
+              {overview ? <button type="button" onClick={() => setOnlineOpen(true)} aria-label={`Lihat ${overview.onlineUsers.length} pengguna online`} className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-ok-bg px-2 text-[11px] font-semibold text-ok"><span className="h-2 w-2 rounded-full bg-ok"/>{overview.onlineUsers.length} online <ChevronDown className="h-3.5 w-3.5"/></button> : null}
+              <button type="button" aria-label="Cari pesan" title="Cari pesan" className="rounded-lg p-2 text-steel hover:bg-soft" onClick={() => setSearchOpen((v) => !v)}><Search className="h-4 w-4" /></button>
               {selection.kind === "dm" ? (
                 <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-9 items-center gap-1 !px-1.5" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -445,7 +498,7 @@ function ChatPage() {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{person.name}</span>
-                          <span className="block truncate text-xs text-muted">{person.role}</span>
+                          <span className="flex items-center gap-1 text-xs text-muted"><RoleTag role={person.role}/><span>{person.online ? "Online" : "Offline"}</span></span>
                         </span>
                       </button>
                     )) : (
@@ -492,27 +545,7 @@ function ChatPage() {
             </div>
           </section>
 
-          <section className="hidden rounded-2xl border border-line bg-card p-3 shadow-sm lg:block" aria-label="Sedang online">
-            <div className="flex min-w-0 items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true" />
-                <h2 className="truncate text-xs font-semibold text-ink">Online · {overview?.onlineSite.nama ?? overview?.site.nama ?? "Site"}</h2>
-              </div>
-              <span className="shrink-0 rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ok">{overview?.onlineUsers.length ?? 0}</span>
-            </div>
-            {overview?.mayChooseOnlineSite ? (
-              <select aria-label="Pilih site pengguna online" value={onlineSite} onChange={(event) => setOnlineSite(event.target.value)}
-                className="mt-2 h-9 w-full rounded-lg border border-field bg-card px-2 text-xs">
-                {app.sites.map((site) => <option key={site.kode} value={site.kode}>{site.nama}</option>)}
-              </select>
-            ) : null}
-            <p className="mt-1.5 truncate text-[11px] text-muted" title={overview?.onlineUsers.map((person) => person.id === overview.selfId ? "Anda" : person.name).join(", ") || ""}>
-              {overview?.onlineUsers.length
-                ? `${overview.onlineUsers.slice(0, 3).map((person) => person.id === overview.selfId ? "Anda" : person.name).join(", ")}${overview.onlineUsers.length > 3 ? ` +${overview.onlineUsers.length - 3} lainnya` : ""}`
-                : "Tidak ada pengguna online"}
-            </p>
-          </section>
-
+          <button type="button" onClick={() => setOnlineOpen(true)} className="hidden w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3 py-3 text-left shadow-sm hover:bg-soft lg:flex"><span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full bg-ok"/><span className="truncate text-xs font-semibold text-ink">Online · {overview?.onlineSite.nama ?? "Site"}</span></span><span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold text-ok">{overview?.onlineUsers.length ?? 0} <ChevronDown className="h-3 w-3"/></span></button>
           <section className={`rounded-2xl border border-line bg-card p-3 shadow-sm ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
             <div className="flex items-center justify-between gap-2 px-1 pb-2">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Pesan langsung</h2>
@@ -524,6 +557,7 @@ function ChatPage() {
                   <li key={conversation.roomId}>
                     <ConversationButton
                       conversation={conversation}
+                       online={onlineIds.has(conversation.peerId)}
                       active={isSelectedRoom("dm", conversation.roomId)}
                       onClick={() => selectRoom({ kind: "dm", roomId: conversation.roomId, peerId: conversation.peerId, peerName: conversation.peerName })}
                     />
@@ -545,7 +579,7 @@ function ChatPage() {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
                 return (
                   <li key={person.id} className="flex min-h-12 items-center gap-2 rounded-lg px-2 hover:bg-soft">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(person.name)}</span>
+                    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(person.name)}<span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-slate-400"}`} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{person.name}</span>
                       <span className="block truncate text-xs text-muted">{person.role}</span>
@@ -576,10 +610,10 @@ function ChatPage() {
   );
 }
 
-function ConversationButton({ conversation, active, onClick }: { conversation: ChatConversation; active: boolean; onClick: () => void }) {
+function ConversationButton({ conversation, active, onClick, online }: { conversation: ChatConversation; active: boolean; onClick: () => void; online: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(conversation.peerName)}</span>
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true">{initials(conversation.peerName)}<span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${online ? "bg-ok" : "bg-slate-400"}`} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{conversation.peerName}</span>
         <span className="block truncate text-xs text-muted">{conversation.lastMessage ?? "Mulai percakapan"}</span>
