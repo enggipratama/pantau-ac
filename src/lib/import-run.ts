@@ -45,6 +45,7 @@ export type EventRow = {
   hm: number;
   komponen: string | null;
   problem: string | null;
+  mechanic_name?: string | null;
 };
 
 export function mapUnit(r: UnitRow): UnitRec {
@@ -79,6 +80,7 @@ export function mapEvent(r: EventRow): EventRec {
     hm: r.hm == null ? null : Number(r.hm),
     komponen: r.komponen,
     problem: r.problem,
+    mechanicName: r.mechanic_name ?? null,
   };
 }
 
@@ -90,7 +92,7 @@ export async function readMasters(sql: Sql, siteId: number) {
     sql<ComponentRow>`select id, nama, spo_hm, brand, status from components where site_id = ${siteId} order by nama`,
     sql<ProblemRow>`select id, nama from problems where site_id = ${siteId} order by nama`,
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
-    sql<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem from events where site_id = ${siteId} order by id`,
+    sql<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name from events where site_id = ${siteId} order by id`,
   ]);
   return {
     units: units.map(mapUnit),
@@ -150,11 +152,11 @@ export async function runImportWith(withTx: WithTx, siteId: number, rows: Import
         const chunk = plan.pending.slice(offset, offset + 80);
         const values: unknown[] = [];
         const tuples = chunk.map((row, index) => {
-          const base = index * 7;
-          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem);
-          return `($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6},$${base + 7})`;
+          const base = index * 8;
+          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null);
+          return `($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6},${base + 7},${base + 8})`;
         });
-        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem) values ${tuples.join(",")}`, values);
+        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name) values ${tuples.join(",")}`, values);
       }
       if (after) await after(tx, plan.pending.length);
       return {
