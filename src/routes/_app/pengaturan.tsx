@@ -149,7 +149,8 @@ function WebsiteTab({ data }: { data: Data }) {
   const router = useRouter();
   const b = data.branding;
   const [name, setName] = useState(b.name);
-  const [shortName, setShortName] = useState(b.shortName);
+  const [shortName] = useState(b.shortName);
+  const [subtitle, setSubtitle] = useState(b.subtitle);
   const [accent, setAccent] = useState(b.accent ?? "");
   const [footer, setFooter] = useState(b.footer);
   const [busy, setBusy] = useState(false);
@@ -159,7 +160,7 @@ function WebsiteTab({ data }: { data: Data }) {
   async function save() {
     setBusy(true);
     setMessage(null);
-    const result = await saveBranding({ data: { name, shortName, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    const result = await saveBranding({ data: { name, shortName, subtitle, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
     setBusy(false);
     if (!result.ok) {
       setMessage(result.message);
@@ -176,8 +177,9 @@ function WebsiteTab({ data }: { data: Data }) {
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Nama singkat (ikon HP, maks. 12)">
-            <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
+          <Field label="Subjudul / deskripsi singkat website">
+            <Input value={subtitle} maxLength={100} placeholder="Contoh: Monitoring dan perawatan komponen AC" onChange={(e) => setSubtitle(e.target.value)} />
+            <p className="mt-1 text-xs leading-relaxed text-muted">Ditampilkan di bawah nama website pada header mobile. Maksimal 100 karakter; nama ikon aplikasi tetap menggunakan nama pendek sebelumnya.</p>
           </Field>
           <div>
             <span className="mb-1.5 block text-sm text-muted">Warna aksen (kosong = bawaan)</span>
@@ -203,14 +205,14 @@ function WebsiteTab({ data }: { data: Data }) {
             ) : null}
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
               <BrandLogo logo={b.logo} name={name || "Nama web"} size="sm" />
-              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{name || "Nama web"}</span>
+              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]"><span className="block">{name || "Nama web"}</span><span className="mt-0.5 block text-xs font-normal text-white/80">{subtitle || "Subjudul website"}</span></span>
             </div>
           </div>
           <Field label="Teks footer / perusahaan (maks. 200)">
             <Input value={footer} maxLength={200} onChange={(e) => setFooter(e.target.value)} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <Button variant="primary" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim()} onClick={() => void save()}>
+          <Button variant="primary" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim() || !subtitle.trim()} onClick={() => void save()}>
             Simpan tampilan
           </Button>
         </div>
