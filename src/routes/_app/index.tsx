@@ -532,6 +532,14 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
+function StatusGuideCompact() {
+  return (
+    <Panel title="Semua catatan OK" note="Tidak ada catatan yang angkanya bertabrakan atau belum lengkap.">
+      <Link to="/panduan" className={btnSecondary}>Baca panduan</Link>
+    </Panel>
+  );
+}
+
 function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
   return (
     <div className="min-w-0">
