@@ -33,6 +33,6 @@ export const Route = createFileRoute("/_app")({
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     // Pengaturan and the cross-site view do not need an active site.
     const siteFree = pathname.startsWith("/pengaturan") || pathname.startsWith("/semua-site");
-    return <Shell app={app}>{snapshot || siteFree ? <Outlet /> : <NoAccess />}</Shell>;
+    return <Shell app={app} snapshot={snapshot}>{snapshot || siteFree ? <Outlet /> : <NoAccess />}</Shell>;
   },
 });
