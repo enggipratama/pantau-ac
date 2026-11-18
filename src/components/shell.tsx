@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
-import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Ellipsis, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Plus, Bell, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/sonner";
@@ -26,8 +26,8 @@ const LINKS: NavLink[] = [
 ];
 
 /** Phone bottom bar: four primary destinations, the rest behind "Lainnya". */
-const PHONE_PRIMARY_ADMIN = ["/", "/input", "/monitoring", "/hm"];
-const PHONE_PRIMARY_VIEW = ["/", "/monitoring", "/tren", "/hm"];
+const PHONE_PRIMARY_ADMIN = ["/", "/monitoring", "/hm"];
+const PHONE_PRIMARY_VIEW = ["/", "/monitoring", "/hm"];
 
 const ROLE_LABEL: Record<AppSite["role"], string> = {
   superadmin: "Super admin",
@@ -57,7 +57,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[10.5rem] shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-sm font-medium lg:max-w-[10rem]" title={label}>
+      <span className="inline-flex min-h-11 w-auto min-w-0 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-current/15 bg-white/10 px-3 text-sm font-medium lg:max-w-[16rem]" title={label}>
         <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -86,7 +86,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-11 min-h-11 w-auto min-w-0 shrink-0 border-white/30 bg-white/10 px-2.5 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[10.5rem] md:max-w-[9.5rem] lg:max-w-[10rem]" : "max-w-[15rem]"}`}
+        className={`h-11 min-h-11 w-auto min-w-0 shrink-0 rounded-xl border-white/30 bg-white/10 px-3 text-sm text-steel-ink hover:bg-white/15 [&_svg]:text-steel-ink ${compact ? "max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -167,7 +167,7 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
   const siteCode = app?.active?.kode ?? "";
   const [chatUnread, setChatUnread] = useState(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
 
   useEffect(() => {
     if (!siteCode) {
@@ -208,70 +208,56 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
 
   const visibleLinks = LINKS.filter((link) => canWrite || !link.admin);
   return (
-    <div className="app-layout flex min-h-dvh flex-col">
-      <header className="app-topbar sticky top-0 z-40 border-b border-white/10 bg-steel text-steel-ink">
-        <div className="flex h-[4.25rem] items-center gap-3 px-4 sm:px-6">
-          <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="Kembali ke dashboard">
-            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!rounded-xl !border-white/15" />
-            <div className="hidden min-w-0 flex-col sm:flex">
-              <span className="max-w-48 truncate text-sm font-bold tracking-tight">{brand.name}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-steel-ink/55">Maintenance intelligence</span>
-            </div>
+    <div className="app-layout flex min-h-dvh flex-col md:flex-row">
+      {app ? (
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink md:flex" aria-label="Navigasi desktop">
+          <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label="MEKTEK — Hari ini">
+            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
           </Link>
-          <span className="mx-1 hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
-          {app ? <SitePicker app={app} compact /> : null}
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-steel-ink/75 lg:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              Workspace
-            </span>
-            {app ? <AccountMenu app={app} /> : null}
+          <nav className="min-h-0 w-full flex-1 space-y-1.5 overflow-y-auto px-2" aria-label="Menu utama">
+            {visibleLinks.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(pathname, link.to);
+              return (
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex h-[3.3rem] w-full items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                  <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-amber-400" aria-label={chatUnread + " pesan belum dibaca"} /> : null}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-3 w-full space-y-1 border-t border-white/20 px-2 pt-4">
+            <Link to="/ganti-password" title="Akun" aria-label="Akun" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><UserRound className="h-6 w-6" aria-hidden="true" /></Link>
+            {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
           </div>
-        </div>
-      </header>
-      <div className="flex w-full flex-1">
-        {app ? (
-          <aside className={"app-sidebar sticky top-[4.25rem] hidden h-[calc(100dvh-4.25rem)] shrink-0 flex-col border-r border-line bg-card/90 py-4 transition-[width] duration-200 md:flex " + (sidebarCollapsed ? "w-[5.25rem]" : "w-[15.5rem]")} aria-label="Navigasi desktop">
-            <div className={"mb-3 flex items-center px-3 " + (sidebarCollapsed ? "justify-center" : "justify-between")}>
-              {!sidebarCollapsed ? <span className="px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Menu utama</span> : null}
-              <button type="button" onClick={() => setSidebarCollapsed((prev) => !prev)} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-soft hover:text-steel" aria-label={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"} title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}>
-                {sidebarCollapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
-              </button>
+        </aside>
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="app-topbar relative z-40 bg-steel text-steel-ink md:sticky md:top-0 md:border-b md:border-line md:bg-card md:text-ink">
+          <div className="flex min-h-[4.5rem] items-center gap-3 px-5 py-3 md:px-6 lg:px-8">
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-3 md:hidden">
+              <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !rounded-xl !border-white/20 !p-1" />
+              <span className="min-w-0">
+                <span className="block truncate text-lg font-bold tracking-tight">MEKTEK</span>
+                <span className="block truncate text-[11px] text-white/80">Component Monitoring</span>
+              </span>
+            </Link>
+            <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            <div className="ml-auto flex items-center gap-2">
+              {app ? <Link to="/chat" title="Pesan dan aktivitas" aria-label={chatUnread ? chatUnread + " pesan belum dibaca" : "Buka chat"} className="relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-white/10 md:hover:bg-soft"><Bell className="h-5 w-5" aria-hidden="true" />{chatUnread > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" /> : null}</Link> : null}
+              {app ? <AccountMenu app={app} /> : null}
             </div>
-            <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu utama">
-              {visibleLinks.map((link) => {
-                const Icon = link.icon;
-                const active = isActive(pathname, link.to);
-                return (
-                  <Link key={link.to} to={link.to} title={sidebarCollapsed ? link.label : undefined} aria-current={active ? "page" : undefined} className={"group relative flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors " + (active ? "bg-steel text-steel-ink shadow-sm" : "text-muted hover:bg-soft hover:text-ink") + (sidebarCollapsed ? " justify-center" : "")}>
-                    <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                    {!sidebarCollapsed ? <span className="min-w-0 flex-1 truncate">{link.label}</span> : null}
-                    {link.to === "/chat" && chatUnread > 0 ? <span aria-label={chatUnread + " pesan belum dibaca"} className={"rounded-full px-1.5 py-0.5 text-[10px] font-semibold " + (active ? "bg-white/20 text-white" : "bg-danger text-white")}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="mx-3 mt-4 border-t border-line pt-4">
-              <div className={"flex items-center gap-3 rounded-xl bg-soft p-3 " + (sidebarCollapsed ? "justify-center" : "")} title={app.user.email}>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-steel text-sm font-bold text-steel-ink">{app.user.name?.charAt(0)?.toUpperCase() || "U"}</div>
-                {!sidebarCollapsed ? <div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{app.user.name}</p><p className="truncate text-[11px] text-muted">{app.user.email}</p></div> : null}
-              </div>
-            </div>
-          </aside>
-        ) : null}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main className="app-workspace mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            {children}
-          </main>
-          {brand.footer ? <footer className="mx-auto w-full max-w-[1500px] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] text-xs text-muted sm:px-6 md:pb-6 lg:px-8">{brand.footer}</footer> : <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0" />}
-        </div>
+          </div>
+          {app ? <div className="px-5 pb-5 md:hidden"><SitePicker app={app} compact /></div> : null}
+        </header>
+        <main className="app-workspace relative z-10 mx-auto w-full max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-6 pt-6 -mt-1 sm:px-6 md:mt-0 md:rounded-none md:px-7 lg:px-8">{children}</main>
+        {brand.footer ? <footer className="mx-auto w-full max-w-[1600px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 text-xs text-muted md:px-8 md:pb-6">{brand.footer}</footer> : <div className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-0" />}
       </div>
       <Toaster />
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
     </div>
   );
 }
-
 
 function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin: boolean; chatUnread: number }) {
   const [open, setOpen] = useState(false);
@@ -281,42 +267,42 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = visible.filter((link) => primaryKeys.includes(link.to));
   const rest = visible.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold";
+  const item = "flex min-h-[4rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.2rem] px-1 text-[11px] font-medium";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 rounded-[1.4rem] border border-line bg-card/95 p-1.5 shadow-[0_15px_55px_rgba(13,34,54,0.20)] backdrop-blur-xl sm:inset-x-6 md:hidden">
-      <ul className="flex items-stretch gap-1">
-        {primary.map((link) => {
-          const active = isActive(pathname, link.to);
-          const Icon = link.icon;
-          return <li key={link.to} className="flex min-w-0 flex-1"><Link to={link.to} aria-current={active ? "page" : undefined} className={item + " " + (active ? "bg-steel text-steel-ink" : "text-muted hover:bg-soft")}>
-            <span className="relative"><Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.8} aria-hidden="true" /></span>
-            <span className="truncate">{link.label}</span>
-          </Link></li>;
-        })}
-        <li className="flex min-w-0 flex-1">
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger className={item + " " + (restActive ? "bg-steel text-steel-ink" : "text-muted hover:bg-soft")} aria-label="Menu lainnya" aria-expanded={open}>
-              <Ellipsis className="h-5 w-5" aria-hidden="true" />
-              <span>Lainnya</span>
-              {chatUnread > 0 && !primary.some((link) => link.to === "/chat") ? <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-danger" aria-label={chatUnread + " pesan baru"} /> : null}
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content side="top" align="end" sideOffset={12} collisionPadding={12} className="z-50 w-60 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
-                <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Navigasi lainnya</p>
-                {rest.map((link) => {
-                  const Icon = link.icon;
-                  const active = isActive(pathname, link.to);
-                  return <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined} className={"flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
-                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" /><span className="flex-1">{link.label}</span>
-                    {link.to === "/chat" && chatUnread > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-white">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
-                    <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
-                  </Link>;
-                })}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
-        </li>
-      </ul>
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 flex items-end gap-2 md:hidden">
+      <div className="min-w-0 flex-1 rounded-[1.8rem] border border-line bg-card/95 p-1.5 shadow-[0_12px_42px_rgba(10,45,52,0.19)] backdrop-blur-xl">
+        <ul className="flex items-stretch gap-0.5">
+          {primary.map((link) => {
+            const active = isActive(pathname, link.to);
+            const Icon = link.icon;
+            return <li key={link.to} className="flex min-w-0 flex-1"><Link to={link.to} aria-current={active ? "page" : undefined} className={item + " " + (active ? "bg-[#d4ebeb] font-semibold text-steel" : "text-ink hover:bg-soft")}>
+              <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+              <span className="truncate">{link.label}</span>
+            </Link></li>;
+          })}
+          <li className="flex min-w-0 flex-1">
+            <Popover.Root open={open} onOpenChange={setOpen}>
+              <Popover.Trigger className={item + " " + (restActive ? "bg-[#d4ebeb] text-steel" : "text-ink")} aria-label="Menu lainnya" aria-expanded={open}>
+                <LayoutGrid className="h-[21px] w-[21px]" aria-hidden="true" /><span>Lainnya</span>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content side="top" align="end" sideOffset={12} collisionPadding={12} className="z-50 w-60 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
+                  <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
+                  {rest.map((link) => {
+                    const Icon = link.icon; const active = isActive(pathname, link.to);
+                    return <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined} className={"flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" /><span className="flex-1">{link.label}</span>
+                      {link.to === "/chat" && chatUnread > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-white">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                      <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
+                    </Link>;
+                  })}
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          </li>
+        </ul>
+      </div>
+      {isAdmin ? <Link to="/input" aria-label="Catat komponen" title="Catat komponen" className="flex h-[4.4rem] w-[4.4rem] shrink-0 items-center justify-center rounded-full border-4 border-bg bg-steel text-white shadow-[0_12px_30px_rgba(0,69,74,0.3)]"><Plus className="h-9 w-9" strokeWidth={2.1} aria-hidden="true" /></Link> : null}
     </nav>
   );
 }

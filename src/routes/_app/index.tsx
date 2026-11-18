@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, LayoutDashboard } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Clock3, Layers3, LayoutDashboard, ShieldAlert, ChevronRight } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -127,11 +127,11 @@ function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
-        <h1 className="text-2xl font-semibold">Hari ini</h1>
+        <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
+        <h1 className="flex items-center gap-3 text-2xl font-semibold"><CalendarDays className="h-8 w-8 shrink-0 text-steel md:hidden" aria-hidden="true" />Hari ini</h1>
         <p className="mt-1 text-sm text-muted">Per {formatDate(kpis.today)}. Yang dihitung hanya komponen yang masih terpasang.</p>
         </div>
-        <Link to="/monitoring" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
+        <Link to="/monitoring" className="hidden min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel md:inline-flex">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
 
       {counts.OVERDUE > 0 || perluDicek > 0 ? (
@@ -167,10 +167,11 @@ function Dashboard() {
         </CardGrid>
       ) : null}
 
-      <section className="relative overflow-hidden rounded-2xl bg-steel px-5 py-5 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-6">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full border-[35px] border-white/5" aria-hidden="true" />
+      <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-5 py-6 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-7">
+        <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
+        <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
-        <p className="mt-1 text-lg font-medium text-pretty leading-snug">
+        <p className="relative mt-2 max-w-4xl text-xl font-bold text-pretty leading-snug sm:text-2xl">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
             : `${aksi.toLocaleString("id-ID")} komponen di ${unitAksi.toLocaleString("id-ID")} unit jatuh tempo dalam sebulan. ${counts.OVERDUE.toLocaleString("id-ID")} sudah lewat tanggal ganti.`}
@@ -208,7 +209,7 @@ function Dashboard() {
         </p>
       </section>
 
-      <CardGrid>
+      <div className="hidden md:block"><CardGrid>
         <PartList
           title="Siapkan sekarang"
           empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
@@ -227,9 +228,32 @@ function Dashboard() {
           search={{ month: nextKey }}
           more={Math.max(0, next.length - 8)}
         />
-      </CardGrid>
+      </CardGrid></div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Angka utama">
+      <section className="grid grid-cols-2 gap-3 md:hidden" aria-label="Ringkasan cepat">
+        <Link to="/monitoring" search={{ status: "OVERDUE" }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-danger"><ShieldAlert className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Lewat jadwal</span><span className="mt-1 block text-2xl font-bold tabular-nums">{counts.OVERDUE}</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
+        <a href="#catatan-dicek" className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-2xl font-bold tabular-nums">{perluDicek}</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        </a>
+        <Link to="/monitoring" search={{ month: nextKey }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-2xl font-bold tabular-nums">{kpis.bulanDepan}</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
+        <Link to="/master" search={{ catatan: "belum" }} className="flex min-h-[7rem] items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit belum dicatat</span><span className="mt-1 block text-2xl font-bold tabular-nums">{belum}</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
+      </section>
+
+      <section className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
           label="Jatuh tempo sebulan"
           value={String(aksi)}
@@ -261,7 +285,20 @@ function Dashboard() {
         />
       </section>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-line bg-card px-5 py-4 text-sm shadow-sm sm:grid-cols-4">
+      <div className="space-y-3 md:hidden">
+        <Link to="/monitoring" search={{ status: "aksi" }} className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
+          <Clock3 className="h-8 w-8 shrink-0 text-steel" aria-hidden="true" />
+          <span className="min-w-0 flex-1"><span className="block text-base font-bold">Siapkan sekarang</span><span className="mt-1 block text-sm text-muted">{aksi === 0 ? "Tidak ada komponen yang segera atau sudah lewat jadwal." : aksi + " komponen perlu ditindaklanjuti."}</span></span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
+        <Link to="/panduan" className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
+          <LayoutDashboard className="h-8 w-8 shrink-0 text-steel" aria-hidden="true" />
+          <span className="min-w-0 flex-1"><span className="block text-base font-bold">Panduan</span><span className="mt-1 block text-sm text-muted">Lihat cara penggunaan dan ketentuan pencatatan.</span></span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
+      </div>
+
+      <dl className="hidden grid-cols-2 gap-4 rounded-2xl border border-line bg-card md:grid px-5 py-4 text-sm shadow-sm sm:grid-cols-4">
         <MiniStat label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
