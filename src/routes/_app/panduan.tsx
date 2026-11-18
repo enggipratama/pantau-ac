@@ -1,4 +1,4 @@
-import { BookOpenText as PageIcon } from "lucide-react";
+import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
 
@@ -63,9 +63,9 @@ const CHECKS = [
 
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-card p-4 sm:p-5">
-      <h2 className="mb-3 text-base font-semibold">
-        <span className="mr-2 font-mono text-muted">{n}.</span>
+    <section id={`panduan-${n}`} className="min-w-0 scroll-mt-24 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-bold leading-snug text-ink sm:text-base">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
         {title}
       </h2>
       {children}
@@ -75,25 +75,50 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 
 function Panduan() {
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Dokumentasi / Panduan</p>
-        <h1 className="text-2xl font-semibold">Panduan</h1>
-        <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">
-          Alur mencatat, arti angka umur pakai dan status, yang boleh dan jangan, serta arti pesan cek. Isinya sama dengan sheet PANDUAN di Excel v6,
-          disesuaikan untuk website.
-        </p>
-      </div>
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Dokumentasi / Panduan
+          </p>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Panduan penggunaan</h1>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted sm:text-sm">
+            Alur pencatatan, perhitungan umur pakai, status komponen, dan cara menangani pesan pemeriksaan data.
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
+          <span className="font-semibold text-ink">6 bagian</span> · Panduan MEKTEK
+        </div>
+      </header>
+
+      <nav aria-label="Navigasi panduan" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        {([
+          { n: 1, label: "Alur mencatat", icon: Workflow },
+          { n: 2, label: "Jenis catatan", icon: ClipboardList },
+          { n: 3, label: "Perhitungan", icon: Calculator },
+          { n: 4, label: "Status part", icon: ShieldCheck },
+          { n: 5, label: "Boleh & jangan", icon: ListChecks },
+          { n: 6, label: "Pesan cek", icon: AlertTriangle },
+        ]).map((item) => {
+          const Icon = item.icon;
+          return (
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-16 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 text-left shadow-sm transition-colors hover:border-steel/50 hover:bg-soft sm:p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 text-[11px] font-semibold leading-snug text-ink sm:text-xs">{item.label}</span>
+            </a>
+          );
+        })}
+      </nav>
 
       <Section n={1} title="Alur mencatat">
         <ol className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex flex-col rounded-lg border border-line bg-bg p-3">
+            <li key={step.title} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 p-3.5">
               <span className="font-mono text-xs text-muted">Langkah {index + 1}</span>
               <span className="mt-1 text-sm font-semibold">{step.title}</span>
               <span className="mt-1 flex-1 text-xs text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} className="mt-2 inline-flex min-h-11 items-center text-sm text-steel underline-offset-4 hover:underline">
-                {step.link}
+              <Link to={step.to} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-steel underline-offset-4 hover:underline">
+                {step.link} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -102,9 +127,9 @@ function Panduan() {
 
       <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)">
         <CardGrid gap="gap-3" cols="md:grid-cols-2">
-          <div className="rounded-lg border border-line p-3">
+          <div className="min-w-0 rounded-xl border border-line bg-soft/30 p-3.5">
             <h3 className="text-sm font-semibold">Ganti komponen: setiap part yang diganti</h3>
-            <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
+            <dl className="mt-2 grid min-w-0 grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-2 gap-y-2 text-xs sm:text-sm">
               <dt className="text-muted">CN unit</dt>
               <dd>pilih dari daftar (harus ada di Master)</dd>
               <dt className="text-muted">Tanggal</dt>
@@ -122,7 +147,7 @@ function Panduan() {
           </div>
           <div className="rounded-lg border border-line p-3">
             <h3 className="text-sm font-semibold">Update HM: bacaan HM meter unit</h3>
-            <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
+            <dl className="mt-2 grid min-w-0 grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-2 gap-y-2 text-xs sm:text-sm">
               <dt className="text-muted">CN unit</dt>
               <dd>pilih dari daftar</dd>
               <dt className="text-muted">Tanggal</dt>
@@ -140,16 +165,16 @@ function Panduan() {
       </Section>
 
       <Section n={3} title="Arti angka umur pakai dan rencana">
-        <dl className="divide-y divide-line rounded-lg border border-line md:hidden">
+        <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line md:hidden">
           {COLUMNS.map(([name, how, read]) => (
-            <div key={name} className="px-3 py-2.5 even:bg-[#faf7f1]">
+            <div key={name} className="px-3 py-3 even:bg-soft/30">
               <dt className="text-sm font-medium">{name}</dt>
               <dd className="mt-0.5 text-sm">{how}</dd>
               <dd className="mt-0.5 text-xs text-muted">{read}</dd>
             </div>
           ))}
         </dl>
-        <div className="hidden overflow-hidden rounded-lg border border-line md:block">
+        <div className="hidden overflow-hidden rounded-xl border border-line md:block">
           <table className={tableClass}>
             <thead>
               <tr>
