@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import * as Popover from "@radix-ui/react-popover";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Plus, Bell, Settings, UserRound, type LucideIcon } from "lucide-react";
@@ -10,6 +10,8 @@ import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api"
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showToast } from "@/lib/toast";
+import type { Snapshot } from "@/lib/api";
+import { operationalNotices } from "@/lib/ui-notifications";
 
 type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
@@ -117,7 +119,7 @@ function AccountMenu({ app }: { app: SignedIn }) {
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-steel-ink/90 hover:bg-white/10" aria-label={`Akun ${app.user.email}`}>
+      <Popover.Trigger className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft" aria-label={`Akun ${app.user.email}`}>
         <UserRound className="h-5 w-5" aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
@@ -161,7 +163,61 @@ function AccountMenu({ app }: { app: SignedIn }) {
   );
 }
 
-export function Shell({ children, app = null }: { children: ReactNode; app?: SignedIn | null }) {
+
+function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
+  const [open, setOpen] = useState(false);
+  const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
+        title="Notifikasi operasional"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 md:text-ink md:hover:bg-soft"
+      >
+        <Bell className="h-5 w-5" aria-hidden="true" />
+        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
+          <div className="px-3 pb-3 pt-2">
+            <h2 className="text-base font-bold">Notifikasi operasional</h2>
+            <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
+          </div>
+          {notices.length ? (
+            <ul className="max-h-[min(65dvh,26rem)] space-y-1 overflow-y-auto">
+              {notices.map((notice) => (
+                <li key={notice.id}>
+                  {notice.hash ? (
+                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
+                      <span className="mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg bg-amber-bg text-amber"><Bell className="h-4 w-4" aria-hidden="true" /></span>
+                      <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
+                      <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
+                      <span className="mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg bg-amber-bg text-amber"><Bell className="h-4 w-4" aria-hidden="true" /></span>
+                      <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
+                      <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status" className="rounded-xl bg-soft px-4 py-5 text-sm text-muted">
+              {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
+            </p>
+          )}
+          <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">
+            {snapshot ? `Data per ${snapshot.today}` : "Belum ada data site"}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+export function Shell({ children, app = null, snapshot = null }: { children: ReactNode; app?: SignedIn | null; snapshot?: Snapshot | null }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const brand = useBranding();
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
@@ -227,7 +283,7 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
             })}
           </nav>
           <div className="mt-3 w-full space-y-1 border-t border-white/20 px-2 pt-4">
-            <Link to="/ganti-password" title="Akun" aria-label="Akun" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><UserRound className="h-6 w-6" aria-hidden="true" /></Link>
+            <Link to="/ganti-password" title="Ganti kata sandi" aria-label="Ganti kata sandi" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><UserRound className="h-6 w-6" aria-hidden="true" /></Link>
             {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
           </div>
         </aside>
@@ -244,7 +300,7 @@ export function Shell({ children, app = null }: { children: ReactNode; app?: Sig
             </Link>
             <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             <div className="ml-auto flex items-center gap-2">
-              {app ? <Link to="/chat" title="Pesan dan aktivitas" aria-label={chatUnread ? chatUnread + " pesan belum dibaca" : "Buka chat"} className="relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-white/10 md:hover:bg-soft"><Bell className="h-5 w-5" aria-hidden="true" />{chatUnread > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" /> : null}</Link> : null}
+              {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <AccountMenu app={app} /> : null}
             </div>
           </div>
