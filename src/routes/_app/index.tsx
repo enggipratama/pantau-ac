@@ -1,3 +1,4 @@
+import { Activity, ArrowUpRight, LayoutDashboard } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -123,10 +124,14 @@ function Dashboard() {
   const bannerLink = "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
         <h1 className="text-2xl font-semibold">Hari ini</h1>
         <p className="mt-1 text-sm text-muted">Per {formatDate(kpis.today)}. Yang dihitung hanya komponen yang masih terpasang.</p>
+        </div>
+        <Link to="/monitoring" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
 
       {counts.OVERDUE > 0 || perluDicek > 0 ? (
@@ -162,8 +167,9 @@ function Dashboard() {
         </CardGrid>
       ) : null}
 
-      <section className="rounded-xl bg-steel px-4 py-4 text-steel-ink">
-        <p className="text-xs text-steel-ink/75">Yang harus disiapkan</p>
+      <section className="relative overflow-hidden rounded-2xl bg-steel px-5 py-5 text-steel-ink shadow-[0_15px_45px_rgba(18,44,68,0.15)] sm:px-7 sm:py-6">
+        <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full border-[35px] border-white/5" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
         <p className="mt-1 text-lg font-medium text-pretty leading-snug">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
@@ -223,7 +229,7 @@ function Dashboard() {
         />
       </CardGrid>
 
-      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Angka utama">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Angka utama">
         <Kpi
           label="Jatuh tempo sebulan"
           value={String(aksi)}
@@ -255,7 +261,7 @@ function Dashboard() {
         />
       </section>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-line bg-card px-4 py-3 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-line bg-card px-5 py-4 text-sm shadow-sm sm:grid-cols-4">
         <MiniStat label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
@@ -519,9 +525,9 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
 
 function Stat({ label, value, hint, tone = "text-ink" }: { label: string; value: string; hint: string; tone?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card px-3 py-2.5">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
+    <div className="app-kpi-card px-4 py-4 sm:p-5">
+      <p className="flex items-center gap-2 text-xs font-medium text-muted">{label}</p>
+      <p className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
     </div>
   );
@@ -564,7 +570,7 @@ function Kpi({
   search: { status?: "aksi" | "hm" | StatusName; month?: string };
 }) {
   return (
-    <Link to={to} search={search} className="block rounded-xl border border-line bg-card px-3 py-2.5 hover:border-steel focus-visible:ring-2 focus-visible:ring-steel">
+    <Link to={to} search={search} className="app-kpi-card group block px-4 py-4 transition-all hover:-translate-y-0.5 hover:border-steel hover:shadow-lg focus-visible:ring-2 focus-visible:ring-steel sm:p-5">
       <p className="text-xs text-muted">{label}</p>
       <p className={`text-xl font-medium tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-pretty text-muted">{hint}</p>
