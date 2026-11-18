@@ -665,8 +665,15 @@ function ChatPage() {
 }
 
 function RoleTag({ role }: { role: string }) {
-  const label = role === "superadmin" || role === "Super admin" ? "Super Admin" : role === "admin" ? "Admin Site" : role === "viewer" ? "Viewer" : role === "viewer_all" ? "Viewer All" : role || "Pengguna";
-  const tone = label === "Super Admin" ? "bg-danger-bg text-danger" : label === "Admin Site" ? "bg-amber-bg text-amber" : "bg-soft text-steel";
+  const normalized = role.toLowerCase().replace(/[ _-]+/g, "");
+  const label = normalized === "superadmin" ? "Superadmin"
+    : normalized === "admin" || normalized === "adminsite" ? "Admin Site"
+    : normalized === "viewerall" || normalized === "lihatsemuasite" ? "Viewer All"
+    : "Viewer";
+  const tone = label === "Superadmin" ? "bg-danger-bg text-danger"
+    : label === "Admin Site" ? "bg-amber-bg text-amber"
+    : label === "Viewer All" ? "bg-sky-50 text-sky-700"
+    : "bg-soft text-steel";
   return <span className={`inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${tone}`}>{label}</span>;
 }
 
