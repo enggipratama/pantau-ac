@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
-import { TableFrame } from "@/components/data-table";
-import { useLoadMore } from "@/lib/use-load-more";
-import { tableClass, tdClass, tdFirstClass, tdNumClass, thClass, thFirstClass, trClass } from "@/lib/table-style";
+import { Modal } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { PartCard } from "@/components/part-card";
@@ -79,19 +79,28 @@ function UnitPage() {
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-xs text-muted">{unit.site || "Lokasi belum diisi"} · {unit.section || "Section belum diisi"}</p>
-        <h1 className="font-mono text-2xl font-semibold">{unit.cn}</h1>
-        <p className="text-sm text-muted">{[unit.model, unit.eqType].filter(Boolean).join(" · ") || "Tipe belum diisi"}</p>
-        <p className="mt-2 text-sm text-pretty text-muted">
-          {aktif.length === 0
-            ? "Belum ada komponen yang tercatat pada unit ini."
-            : attention > 0
-              ? `${attention} dari ${aktif.length} komponen yang masih terpasang perlu disiapkan.`
-              : `${aktif.length} komponen masih terpasang, belum ada yang jatuh tempo dalam sebulan.`}
-        </p>
-      </div>
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
+            <Gauge className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring / Detail unit
+          </p>
+          <h1 className="break-all font-mono text-xl font-bold tracking-tight text-ink sm:text-2xl">{unit.cn}</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+            {[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}
+          </p>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
+            {aktif.length === 0
+              ? "Belum ada komponen yang tercatat pada unit ini."
+              : attention > 0
+                ? `${attention} dari ${aktif.length} komponen terpasang membutuhkan perhatian.`
+                : `${aktif.length} komponen terpasang. Tidak ada jadwal kritis dalam sebulan.`}
+          </p>
+        </div>
+        <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar komponen
+        </Link>
+      </header>
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} komponen lewat jadwal ganti`}>
           {overdue.map((part) => part.komponen).join(", ")}. Paling lama lewat {maxLate.toLocaleString("id-ID")} hari.
@@ -102,21 +111,21 @@ function UnitPage() {
           {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
         </Alert>
       ) : null}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Info label="HM terakhir" value={last ? formatHm(last.hm) : "-"} />
-        <Info label="Tanggal dicatat" value={formatDate(last?.tanggal)} />
-        <Info label="HM per hari dipakai" value={formatAvg(unit.avgOverride ?? category?.avgHmHari ?? null)} />
-        <Info label="HM per hari dari catatan" value={measured == null ? "Catatan belum cukup" : formatAvg(measured)} />
+      <section aria-label="Ringkasan unit" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <Info icon={Gauge} iconClass="bg-[#e7f0fa] text-[#165d8a]" label="HM terakhir" value={last ? formatHm(last.hm) : "-"} hint="Angka HM tercatat" />
+        <Info icon={CalendarDays} iconClass="bg-ok-bg text-ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
+        <Info icon={TrendingUp} iconClass="bg-amber-bg text-amber" label="HM/hari jadwal" value={formatAvg(avgUsed)} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
+        <Info icon={Layers3} iconClass="bg-[#eae8f7] text-[#6252a0]" label="HM/hari catatan" value={measured == null ? "-" : formatAvg(measured)} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
       </section>
       {last?.hm != null ? (
-        <section className="rounded-xl border border-line bg-card p-4" aria-labelledby="hm-now">
+        <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="hm-now" className="text-sm font-semibold">
+            <h2 id="hm-now" className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />
               HM unit hari ini
             </h2>
             {check?.suspect ? <Badge tone="warning">Rata-rata HM/hari unit ini perlu dicek</Badge> : null}
           </div>
-          <p className="mt-1 text-2xl">
+          <p className="mt-2 text-2xl font-bold text-ink">
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
             <Badge tone={stale ? "neutral" : "ok"} className="align-middle">{stale ? "estimasi" : "aktual"}</Badge>
           </p>
@@ -164,7 +173,7 @@ function UnitPage() {
         {points.length < 2 ? (
           <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
         ) : (
-          <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-56">
+          <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
               <LineChart data={points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
@@ -191,82 +200,147 @@ function UnitPage() {
         )}
       </Panel>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Komponen yang masih terpasang</h2>
+      <section className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Komponen terpasang</h2>
+          <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} komponen</span>
+        </div>
         {aktif.length === 0 ? (
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
         ) : (
-          aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} />)
+          <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
+          </div>
         )}
       </section>
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Riwayat</h2>
-        <History events={newest} resetKey={unit.cn} />
+      <section className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>
+          <span className="text-xs text-muted">{newest.length.toLocaleString("id-ID")} catatan</span>
+        </div>
+        <History key={unit.cn} events={newest} />
       </section>
     </div>
   );
 }
 
-function History({ events, resetKey }: { events: EventRec[]; resetKey: string }) {
-  const page = useLoadMore(events, 30, resetKey);
-  if (events.length === 0) return <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada catatan.</p>;
-  const what = (event: EventRec) => (event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen);
+function History({ events }: { events: EventRec[] }) {
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [selected, setSelected] = useState<EventRec | null>(null);
+  const pageCount = Math.max(1, Math.ceil(events.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const start = events.length ? (currentPage - 1) * perPage + 1 : 0;
+  const end = Math.min(currentPage * perPage, events.length);
+  const visible = events.slice(start ? start - 1 : 0, end);
+  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti komponen";
+
+  if (!events.length) return <p className="rounded-2xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada catatan.</p>;
   return (
     <>
-      <div className="md:hidden">
-        <TableFrame label="Riwayat unit" total={page.total} shown={page.shown} noun="catatan" onMore={page.more} step={page.step} maxHeight="">
-          <ul>
-            {page.visible.map((event) => (
-              <li key={event.id} className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 even:bg-[#faf7f1]">
-                <span className="min-w-0">
-                  <span className="block">{what(event)}</span>
-                  <span className="text-xs text-muted">{event.problem || "Update angka HM"}</span>
-                  {event.jenis === "GANTI KOMPONEN" ? <span className="block text-xs text-muted">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
-                </span>
-                <span className="shrink-0 text-right text-xs tabular-nums">
-                  {formatDate(event.tanggal)}
-                  <span className="block">HM {formatHm(event.hm)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </TableFrame>
-      </div>
-      <div className="hidden md:block">
-        <TableFrame label="Riwayat unit" total={page.total} shown={page.shown} noun="catatan" onMore={page.more} step={page.step}>
-          <table className={tableClass}>
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+        <div className="divide-y divide-line xl:hidden" aria-label="Riwayat unit mobile">
+          {visible.map((event) => (
+            <div key={event.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold text-ink">{what(event)}</p>
+                <p className="mt-1 text-xs text-muted">{formatDate(event.tanggal)} · HM {formatHm(event.hm)}</p>
+                <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan hour meter" : "Tanpa keterangan")}</p>
+              </div>
+              <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
+          <table className="w-full table-auto text-left text-xs">
             <thead>
-              <tr>
-                <th scope="col" className={thFirstClass}>Tanggal</th>
-                <th scope="col" className={thClass}>Catatan</th>
-                <th scope="col" className={thClass}>Kerusakan</th>
-                <th scope="col" className={thClass}>Mekanik</th>
-                <th scope="col" className={`${thClass} text-right`}>HM</th>
+              <tr className="bg-soft/70">
+                {["No", "Tanggal", "Jenis catatan", "Komponen", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
+                  <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {page.visible.map((event) => (
-                <tr key={event.id} className={trClass}>
-                  <th scope="row" className={`${tdFirstClass} whitespace-nowrap text-left font-normal`}>{formatDate(event.tanggal)}</th>
-                  <td className={tdClass}>{what(event)}</td>
-                  <td className={`${tdClass} text-muted`}>{event.problem || "-"}</td>
-                  <td className={tdClass}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</td>
-                  <td className={tdNumClass}>{formatHm(event.hm)}</td>
+              {visible.map((event, index) => (
+                <tr key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
+                  <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
+                  <td className="border-b border-line px-3 py-3 whitespace-nowrap">{formatDate(event.tanggal)}</td>
+                  <td className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti komponen"}</td>
+                  <td className="border-b border-line px-3 py-3">{event.komponen || "-"}</td>
+                  <td className="border-b border-line px-3 py-3">{event.problem || "-"}</td>
+                  <td className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</td>
+                  <td className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</td>
+                  <td className="border-b border-line px-3 py-3">
+                    <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                      <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </TableFrame>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
+          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="hidden sm:inline">Baris</span>
+              <select aria-label="Baris per halaman" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}
+                className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
+                <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+              </select>
+            </label>
+            <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{currentPage} / {pageCount}</span>
+            <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
+      <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
+        description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
+        {selected ? (
+          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+            {([
+              ["Jenis catatan", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti komponen"],
+              ["Tanggal", formatDate(selected.tanggal)],
+              ["HM unit", formatHm(selected.hm)],
+              ["Komponen", selected.komponen || "-"],
+              ["Kerusakan", selected.problem || "-"],
+              ["Mekanik", selected.mechanicName || "-"],
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
+                <dt className="text-muted">{label}</dt>
+                <dd className="mt-1 break-words font-semibold text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </Modal>
     </>
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+function Info({ label, value, hint, icon: Icon, iconClass }: { label: string; value: string; hint: string; icon: typeof Gauge; iconClass: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card px-4 py-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 text-lg tabular-nums">{value}</p>
+    <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
+        <p className="mt-1 break-words text-lg font-bold leading-tight tabular-nums text-ink sm:text-xl">{value}</p>
+        <p className="mt-1 truncate text-[10px] text-muted sm:text-xs" title={hint}>{hint}</p>
+      </div>
     </div>
   );
 }
