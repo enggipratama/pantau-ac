@@ -264,12 +264,12 @@ function Dashboard() {
       </CardGrid>
 
 
-      <section aria-label="Statistik operasional" className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl aria-label="Statistik operasional" className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
         <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
-      </section>
+      </dl>
 
       <Link to="/panduan" className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-ink hover:border-steel/40">
         <BookOpen className="h-5 w-5 shrink-0 text-steel" aria-hidden="true" />
