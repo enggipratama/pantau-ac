@@ -1,4 +1,4 @@
-import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Clock3 } from "lucide-react";
+import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -178,6 +178,9 @@ function BackupTab() {
         <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database pada cabang baru di Neon.</p></div>
         <Button variant="secondary" disabled={!state?.configured || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
       </div>
+      {state?.configured && !state.automaticReady ? <Alert tone="warning" title="Backup otomatis belum aktif">
+        Jadwal Vercel Cron dijalankan hanya pada deployment Production dengan CRON_SECRET. Di Preview, gunakan backup manual setelah Neon API dikonfigurasi.
+      </Alert> : null}
       {!state?.configured ? <Alert tone="warning" title="Butuh konfigurasi">
         Tambahkan NEON_API_KEY, NEON_PROJECT_ID, NEON_BACKUP_SOURCE_BRANCH_ID, dan CRON_SECRET ke environment Vercel yang digunakan. Tanpa kredensial tersebut, backup manual/otomatis tidak dijalankan.
       </Alert> : null}
