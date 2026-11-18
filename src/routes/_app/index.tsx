@@ -129,8 +129,8 @@ function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
         <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
-        <h1 className="flex items-center gap-3 text-2xl font-semibold"><CalendarDays className="h-7 w-7 shrink-0 text-steel" aria-hidden="true" />Hari ini</h1>
-        <p className="mt-1 text-sm text-muted">Per {formatDate(kpis.today)}. Yang dihitung hanya komponen yang masih terpasang.</p>
+        <h1 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink sm:text-2xl"><CalendarDays className="h-6 w-6 shrink-0 text-steel" aria-hidden="true" />Hari ini</h1>
+        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Data per {formatDate(kpis.today)} · Berdasarkan komponen yang masih terpasang.</p>
         </div>
         <Link to="/monitoring" className="hidden min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel sm:inline-flex">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
@@ -173,11 +173,11 @@ function Dashboard() {
       <section className="relative overflow-hidden rounded-[1.3rem] bg-steel px-4 py-4 text-steel-ink sm:px-7 sm:py-6">
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/10" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-steel-ink/75"><Activity className="h-4 w-4" /> Yang harus disiapkan</p>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel-ink/75"><Activity className="h-4 w-4" /> Prioritas penggantian</p>
         <p className="relative mt-2 max-w-4xl text-[clamp(1rem,3.8vw,1.25rem)] font-bold text-pretty leading-snug sm:text-2xl">
           {aksi === 0
             ? "Tidak ada komponen yang jatuh tempo dalam sebulan."
-            : `${aksi.toLocaleString("id-ID")} komponen di ${unitAksi.toLocaleString("id-ID")} unit jatuh tempo dalam sebulan. ${counts.OVERDUE.toLocaleString("id-ID")} sudah lewat tanggal ganti.`}
+            : `${aksi.toLocaleString("id-ID")} komponen pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} komponen sudah melewati jadwal ganti.`}
         </p>
         {worst?.tglPlan ? (
           <p className="mt-2 text-xs text-pretty text-steel-ink/80 sm:text-sm">
@@ -221,13 +221,13 @@ function Dashboard() {
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11 bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{perluDicek}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{perluDicek}</span></span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </a>
         ) : (
           <div className="flex min-h-[5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3" aria-label="Semua catatan OK">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Catatan dicek</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
           </div>
         )}
         <Link to="/monitoring" search={{ month: nextKey }} className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3">
@@ -237,7 +237,7 @@ function Dashboard() {
         </Link>
         <Link to="/master" search={{ catatan: "belum" }} className="flex min-h-[5.5rem] min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 sm:gap-3 sm:p-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full min-[420px]:h-10 min-[420px]:w-10 bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit belum dicatat</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{belum}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1 block text-xl font-bold tabular-nums min-[420px]:text-2xl">{belum}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </Link>
       </section>
@@ -271,9 +271,9 @@ function Dashboard() {
         <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
 
-      <Link to="/panduan" className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-ink hover:border-steel/40">
+      <Link to="/panduan" className="inline-flex min-h-12 w-fit max-w-full items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-ink shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/40 sm:px-4">
         <BookOpen className="h-5 w-5 shrink-0 text-steel" aria-hidden="true" />
-        <span className="min-w-0 flex-1"><span className="block font-semibold">Panduan</span><span className="block text-xs text-muted">Ketentuan penggunaan dan pencatatan komponen</span></span>
+        <span className="min-w-0"><span className="block text-sm font-semibold">Panduan penggunaan</span><span className="block text-xs text-muted">Cara mencatat dan memantau komponen</span></span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
       </Link>
 
@@ -292,8 +292,8 @@ function Dashboard() {
 
       <section aria-labelledby="status-summary-title" className="min-w-0 space-y-3">
         <div>
-          <h2 id="status-summary-title" className="text-sm font-bold text-ink sm:text-base">Berapa bagian tiap status?</h2>
-          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen terpasang. Ketuk status untuk membuka daftarnya.</p>
+          <h2 id="status-summary-title" className="text-sm font-bold text-ink sm:text-base">Status komponen</h2>
+          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen aktif. Pilih status untuk melihat daftar.</p>
         </div>
         <ul className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
           {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
