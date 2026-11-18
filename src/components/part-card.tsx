@@ -21,7 +21,7 @@ const MEANING: Record<StatusName, string> = {
   OVERDUE: "Jadwal ganti sudah lewat.",
 };
 
-export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean }) {
+export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false, denseMobile = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean; denseMobile?: boolean }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const isAdmin = useIsAdmin();
@@ -37,26 +37,48 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
-      <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"}`}>
+      <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"} ${denseMobile ? "!gap-1.5 !p-2.5 !pb-0 sm:!p-3.5 sm:!pb-0" : ""}`}>
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
               {part.cn}
             </Link>
           ) : null}
-          <h3 className={`break-words font-semibold leading-snug ${compact ? "text-sm sm:text-[0.94rem]" : "text-[clamp(1rem,3.8vw,1.14rem)]"}`} title={part.komponen}>
+          <h3 className={`break-words font-semibold leading-snug ${compact ? "text-sm sm:text-[0.94rem]" : "text-[clamp(1rem,3.8vw,1.14rem)]"} ${denseMobile ? "!text-[12px] sm:!text-sm" : ""}`} title={part.komponen}>
             {part.komponen}
           </h3>
-          <p className="break-words text-xs leading-relaxed text-muted sm:text-sm">
+          <p className={`break-words text-xs leading-relaxed text-muted sm:text-sm ${denseMobile ? "!text-[10px] sm:!text-xs" : ""}`}>
             {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
           </p>
           {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
         </div>
-        {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
+        {denseMobile ? (
+          <>
+            <span className="max-w-full lg:hidden">
+              <Badge tone={part.status === "OVERDUE" ? "danger" : part.status === "URGENT PREPARE" ? "warning" : part.status === "PREPARE PART" ? "warning" : "ok"}
+                className="max-w-full !whitespace-normal !px-2 !py-0.5 !text-[10px] !leading-tight">
+                {part.aktif ? (part.status === "OVERDUE" ? "Lewat jadwal" : part.status === "URGENT PREPARE" ? "Segera siapkan" : part.status === "PREPARE PART" ? "Siapkan part" : "Aman") : "Riwayat"}
+              </Badge>
+            </span>
+            <span className="hidden lg:inline-flex">{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}</span>
+          </>
+        ) : part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
       </div>
 
-      <div className={`min-w-0 px-4 pt-3 ${compact ? "sm:px-3.5" : "sm:px-5 sm:pt-4"}`}>
-        <div className="mb-2 flex min-w-0 flex-wrap items-start justify-between gap-2 text-xs text-muted">
+      <div className={`min-w-0 px-4 pt-3 ${compact ? "sm:px-3.5" : "sm:px-5 sm:pt-4"} ${denseMobile ? "!px-2.5 !pt-2.5 sm:!px-3.5 lg:!pt-3" : ""}`}>
+        {denseMobile ? (
+          <div className="mb-1.5 lg:hidden">
+            <p className="break-words text-[10px] leading-snug text-muted">Umur pakai</p>
+            <p className="mt-0.5 break-words text-xs font-bold leading-snug tabular-nums text-ink">
+              {fig ? `${formatHm(fig.used)} / ${fig.spo == null ? "-" : formatHm(fig.spo)} HM` : "Belum dihitung"}
+            </p>
+            <div className="mt-1 flex min-w-0 items-center justify-between gap-1 text-[10px] text-muted">
+              <span className="truncate">{fig ? (fig.kind === "estimasi" ? "Estimasi" : "Aktual") : "Data HM"}</span>
+              <span className="shrink-0 font-bold tabular-nums text-ink">{percent == null ? "-" : `${percent.toLocaleString("id-ID")}%`}</span>
+            </div>
+          </div>
+        ) : null}
+        <div className={`mb-2 min-w-0 flex-wrap items-start justify-between gap-2 text-xs text-muted ${denseMobile ? "hidden lg:flex" : "flex"}`}>
           {fig ? (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <span className="break-words text-ink tabular-nums">
@@ -79,19 +101,33 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           )}
           <span className="shrink-0 font-semibold tabular-nums">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+        <div className={`${denseMobile ? "h-1.5 lg:h-2" : "h-2"} overflow-hidden rounded-full bg-soft`} aria-hidden="true">
           <div className={`h-2 rounded-full ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""}`}>
+      {denseMobile ? (
+        <div className="mx-2.5 mt-2 space-y-1 rounded-lg bg-soft/60 px-2 py-2 text-[10px] leading-snug lg:hidden">
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig ? fig.sisaHm : nums.sisaHm)}</strong></div>
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</strong></div>
+          <div className="flex items-start justify-between gap-1"><span className="shrink-0 text-muted">Jadwal</span><strong className="break-words text-right text-ink">{days == null ? formatDate(part.tglPlan) : relativeDay(days)}</strong></div>
+        </div>
+      ) : null}
+      <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""} ${denseMobile ? "hidden lg:grid" : ""}`}>
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
 
-      <DueAlert part={part} days={days} className={compact ? "mx-3.5 mt-2" : undefined} />
+      {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
+        <p className="mx-2.5 mt-2 rounded-lg bg-amber-bg px-2 py-1.5 text-[10px] font-semibold leading-snug text-amber lg:hidden">
+          {part.status === "OVERDUE" ? `Lewat ${Math.max(1, -(days ?? 0))} hari` : days == null ? "Segera disiapkan" : `Ganti dalam ${Math.max(0, days)} hari`}
+        </p>
+      ) : null}
+      <div className={denseMobile ? "hidden lg:block" : ""}>
+        <DueAlert part={part} days={days} className={compact ? "mx-3.5 mt-2" : undefined} />
+      </div>
       {avgCheck?.suspect ? (
         <p className="mx-4 mt-2">
           <Badge
@@ -114,22 +150,22 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className={`grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 ${compact ? "sm:p-3 xl:grid-cols-1 2xl:grid-cols-2" : "sm:p-4"}`}>
+      <div className={`grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 ${compact ? "sm:p-3 xl:grid-cols-1 2xl:grid-cols-2" : "sm:p-4"} ${denseMobile ? "!grid-cols-2 !gap-1 !p-1.5 sm:!p-2.5 lg:!gap-2 lg:!p-3" : ""}`}>
         {isAdmin ? (
           <button
             type="button"
-            className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`}
+            className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)] ${denseMobile ? "!gap-1 !px-1 !text-[10px] lg:!px-2 lg:!text-sm" : ""}` }
             aria-haspopup="dialog"
             onClick={() => setEditing(true)}
             disabled={!editRecord}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined}
           >
             <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
+            {denseMobile ? <><span className="lg:hidden">Ubah</span><span className="hidden lg:inline">{part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}</span></> : part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
           </button>
         ) : null}
-        <button type="button" className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)]`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <Info className="h-4 w-4 shrink-0" aria-hidden="true" /> Semua indikator
+        <button type="button" className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)] ${denseMobile ? "!gap-1 !px-1 !text-[10px] lg:!px-2 lg:!text-sm" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" /> {denseMobile ? <><span className="lg:hidden">Detail</span><span className="hidden lg:inline">Semua indikator</span></> : "Semua indikator"}
         </button>
       </div>
       <Modal
