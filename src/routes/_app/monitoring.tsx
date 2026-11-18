@@ -273,7 +273,7 @@ const GROUPS: [string, number][] = [
   ["Unit dan komponen", 1],
   ["Unit", 5],
   ["Catatan HM", 2],
-  ["Komponen yang dipasang", 4],
+  ["Komponen yang dipasang", 5],
   ["Jadwal ganti", 10],
   ["Hasil cek", 1],
   ["Kondisi", 3],
@@ -361,6 +361,7 @@ function FullTable({ rows, today, resetKey }: { rows: PartRow[]; today: string; 
                 <Td>{formatDate(part.tglGanti)}</Td>
                 <Num>{formatHm(part.hmGanti)}</Num>
                 <Td>{part.problem || "-"}</Td>
+                <Td>{part.mechanicName || "Belum dicatat"}</Td>
                 <Num>{formatHm(part.aktual)}</Num>
                 <Num>{formatHm(part.estimasi)}</Num>
                 <Num>{formatHm(part.hmPlanNext)}</Num>
