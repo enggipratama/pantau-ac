@@ -126,6 +126,7 @@ export const getSettings = createServerFn({ method: "GET" })
 const brandingSchema = z.object({
   name: z.string().trim().min(1).max(40),
   shortName: z.string().trim().min(1).max(12),
+  subtitle: z.string().trim().min(1).max(100),
   accent: z.string().trim().max(7),
   footer: z.string().trim().max(200),
 });
@@ -147,6 +148,7 @@ export const saveBranding = createServerFn({ method: "POST" })
       const pairs: Array<[string, string]> = [
         ["brand.name", data.name],
         ["brand.short_name", data.shortName],
+        ["brand.subtitle", data.subtitle],
         ["brand.accent", data.accent.toLowerCase()],
         ["brand.footer", data.footer],
       ];
