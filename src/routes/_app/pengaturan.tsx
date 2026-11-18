@@ -100,7 +100,7 @@ function Settings() {
           </p>
         </div>
         <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold text-ink">Super admin</span> · Akses terbatas
+          <span className="font-semibold text-ink">Superadmin</span> · Akses terbatas
         </div>
       </header>
       <nav aria-label="Bagian pengaturan" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
@@ -328,15 +328,15 @@ type SiteGrant = "" | "admin" | "viewer";
 
 const ACCESS_OPTIONS: { value: Access; label: string }[] = [
   { value: "site", label: "Per site" },
-  { value: "viewer_all", label: "Semua site (lihat saja)" },
-  { value: "superadmin", label: "Super admin" },
+  { value: "viewer_all", label: "Viewer All" },
+  { value: "superadmin", label: "Superadmin" },
 ];
 
 function roleSummary(u: SettingsUser, sites: Data["sites"]): string {
-  if (u.globalRole === "superadmin") return "Super admin";
-  if (u.globalRole === "viewer_all") return "Semua site (lihat saja)";
+  if (u.globalRole === "superadmin") return "Superadmin";
+  if (u.globalRole === "viewer_all") return "Viewer All";
   if (!u.grants.length) return "Belum ada akses";
-  return u.grants.map((g) => `${sites.find((s) => s.kode === g.site)?.nama ?? g.site}: ${g.role === "admin" ? "Admin site" : "Lihat saja"}`).join(", ");
+  return u.grants.map((g) => `${sites.find((s) => s.kode === g.site)?.nama ?? g.site}: ${g.role === "admin" ? "Admin Site" : "Viewer"}`).join(", ");
 }
 
 function UsersTab({ data }: { data: Data }) {
@@ -363,7 +363,7 @@ function UsersTab({ data }: { data: Data }) {
   return (
     <Section
       title="User & akses"
-      note="Tiga peran: Lihat saja (per site, atau semua site), Admin site (ubah data di site-nya), Super admin (semua)."
+      note="Role pengguna: Superadmin, Admin Site, Viewer All, dan Viewer. Badge chat menampilkan role tertinggi dari seluruh site; izin tetap per site."
       action={
         <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setBadgeManagerOpen(true)}>Kelola badge custom</Button><Button variant="primary" onClick={() => setEditing("new")}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -385,10 +385,10 @@ function UsersTab({ data }: { data: Data }) {
           onChange={setRole}
           options={[
             { value: "", label: "Semua peran" },
-            { value: "superadmin", label: "Super admin" },
-            { value: "admin", label: "Admin site" },
-            { value: "viewer", label: "Lihat saja (per site)" },
-            { value: "viewer_all", label: "Semua site (lihat saja)" },
+            { value: "superadmin", label: "Superadmin" },
+            { value: "admin", label: "Admin Site" },
+            { value: "viewer", label: "Viewer" },
+            { value: "viewer_all", label: "Viewer All" },
           ]}
         />
         <SelectField
@@ -420,7 +420,7 @@ function UsersTab({ data }: { data: Data }) {
                   {u.badgeIds.length ? <span className="mt-1 flex flex-wrap gap-1">{u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}</span> : null}
               </span>
               <span className="flex flex-wrap gap-1">
-                {u.globalRole === "superadmin" ? <Badge tone="info">Super admin</Badge> : null}
+                {u.globalRole === "superadmin" ? <Badge tone="info">Superadmin</Badge> : null}
                 {u.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
                 {u.mustChangePassword ? <Badge tone="warning">Wajib ganti sandi</Badge> : null}
               </span>
@@ -663,8 +663,8 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
                   onChange={(v) => setGrants({ ...grants, [s.kode]: v as SiteGrant })}
                   options={[
                     { value: "", label: "Tidak ada akses" },
-                    { value: "viewer", label: "Lihat saja" },
-                    { value: "admin", label: "Admin site" },
+                    { value: "viewer", label: "Viewer" },
+                    { value: "admin", label: "Admin Site" },
                   ]}
                 />
               </li>
