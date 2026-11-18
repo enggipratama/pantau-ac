@@ -46,6 +46,8 @@ class Reject extends Error {}
 
 /* ---------------------------------------------------------------- overview */
 
+export type CustomChatBadge = { id: number; label: string; tone: "steel" | "blue" | "green" | "amber" | "purple" };
+
 export type SettingsUser = {
   id: string;
   name: string;
@@ -57,6 +59,7 @@ export type SettingsUser = {
   sessions: number;
   createdAt: string;
   grants: Array<{ site: string; role: SiteRole }>;
+  badgeIds: number[];
 };
 
 export const getSettings = createServerFn({ method: "GET" })
@@ -91,11 +94,14 @@ export const getSettings = createServerFn({ method: "GET" })
         (select count(*)::int from events e where e.site_id = s.id) as events,
         (select count(*)::int from user_sites g where g.site_id = s.id) as users
       from sites s`;
+    const badgeList = await sql<CustomChatBadge>`select id, label, tone from chat_custom_badges order by lower(label), id`;
+    const assigned = await sql<{ user_id: string; badge_id: number }>`select user_id, badge_id from chat_user_badges`;
     const byUser = new Map<string, Array<{ site: string; role: SiteRole }>>();
     for (const g of grants)
       byUser.set(g.user_id, [...(byUser.get(g.user_id) ?? []), { site: g.kode, role: g.role }]);
     return {
       me: me.id,
+      customBadges: badgeList.map((b) => ({ ...b, id: Number(b.id) })),
       branding: await readBranding(),
       sites: sites.map((s) => {
         const c = counts.find((x) => Number(x.site_id) === s.id);
@@ -117,6 +123,7 @@ export const getSettings = createServerFn({ method: "GET" })
         sessions: Number(u.sessions),
         createdAt: String(u.created_at).slice(0, 10),
         grants: byUser.get(u.id) ?? [],
+        badgeIds: assigned.filter((row) => row.user_id === u.id).map((row) => Number(row.badge_id)),
       })),
     };
   });
@@ -378,6 +385,46 @@ const grantsSchema = z
   .array(z.object({ site: siteKode, role: z.enum(["admin", "viewer"]) }))
   .max(200);
 const globalRoleSchema = z.enum(["superadmin", "viewer_all"]).nullable();
+const badgeIdsSchema = z.array(z.number().int().positive()).max(2).refine((ids) => new Set(ids).size === ids.length, "Badge tidak boleh duplikat.");
+const badgeToneSchema = z.enum(["steel", "blue", "green", "amber", "purple"]);
+
+async function writeUserBadges(tx: Sql, userId: string, badgeIds: number[]) {
+  const valid = await tx<{ id: number }>`select id from chat_custom_badges`;
+  if (badgeIds.some((id) => !valid.some((badge) => Number(badge.id) === id))) throw new Reject("Ada badge yang tidak tersedia.");
+  await tx`delete from chat_user_badges where user_id = ${userId}`;
+  for (const id of badgeIds) await tx`insert into chat_user_badges(user_id, badge_id) values (${userId}, ${id})`;
+}
+
+/** Custom badges are visual-only; they never modify permissions or roles. */
+export const createChatBadge = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ label: z.string().trim().min(1).max(20), tone: badgeToneSchema }))
+  .handler(async ({ data, context }) => {
+    const me = await superAdmin(context.userId);
+    try {
+      await withTransaction(async (tx) => {
+        const duplicate = await tx`select id from chat_custom_badges where lower(label) = lower(${data.label}) limit 1`;
+        if (duplicate.length) throw new Reject("Nama badge sudah digunakan.");
+        const badge = await tx<{ id: number }>`insert into chat_custom_badges(label, tone) values (${data.label}, ${data.tone}) returning id`;
+        await auditLog(tx, me, "tambah", "chat_badge", Number(badge[0].id), `Buat badge chat ${data.label}`, null, undefined, data);
+      });
+      return { ok: true as const };
+    } catch (error) { if (error instanceof Reject) return fail(error.message); throw error; }
+  });
+
+export const deleteChatBadge = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data, context }) => {
+    const me = await superAdmin(context.userId);
+    return withTransaction(async (tx) => {
+      const badges = await tx<{ label: string }>`select label from chat_custom_badges where id = ${data.id}`;
+      if (!badges.length) return fail("Badge sudah tidak tersedia.");
+      await tx`delete from chat_custom_badges where id = ${data.id}`;
+      await auditLog(tx, me, "hapus", "chat_badge", data.id, `Hapus badge chat ${badges[0].label}`, null, { label: badges[0].label });
+      return { ok: true as const };
+    });
+  });
 
 async function activeSuperAdmins(tx: Sql): Promise<string[]> {
   // Serialize every change that can demote/deactivate a super admin.
@@ -414,6 +461,7 @@ export const createUser = createServerFn({ method: "POST" })
       email: z.string().trim().toLowerCase().email().max(120),
       globalRole: globalRoleSchema,
       grants: grantsSchema,
+      badgeIds: badgeIdsSchema,
     }),
   )
   .handler(async ({ data, context }) => {
@@ -443,6 +491,7 @@ export const createUser = createServerFn({ method: "POST" })
       await withTransaction(async (tx) => {
         await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
         await writeGrants(tx, user.id, data.globalRole ? [] : data.grants, me.id);
+        await writeUserBadges(tx, user.id, data.badgeIds);
         await auditLog(
           tx,
           me,
@@ -479,6 +528,7 @@ export const updateUser = createServerFn({ method: "POST" })
       globalRole: globalRoleSchema,
       aktif: z.boolean(),
       grants: grantsSchema,
+      badgeIds: badgeIdsSchema,
     }),
   )
   .handler(async ({ data, context }) => {
@@ -506,6 +556,7 @@ export const updateUser = createServerFn({ method: "POST" })
         }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
         await tx`update "user" set name = ${data.name}, global_role = ${data.globalRole}, aktif = ${data.aktif}, "updatedAt" = now() where id = ${data.id}`;
         await writeGrants(tx, data.id, data.globalRole ? [] : data.grants, me.id);
+        await writeUserBadges(tx, data.id, data.badgeIds);
         if (!data.aktif) await revokeAllSessions(tx, data.id);
         const b = before[0];
         const aksi =
@@ -528,6 +579,7 @@ export const updateUser = createServerFn({ method: "POST" })
             globalRole: data.globalRole,
             aktif: data.aktif,
             grants: data.globalRole ? [] : data.grants,
+            badgeIds: data.badgeIds,
           },
         );
       });
