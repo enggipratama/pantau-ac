@@ -23,8 +23,9 @@ export function PeriodPicker({
         <CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />
         Periode laporan
       </div>
-      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,14rem)_1fr]">
+      <div className="flex min-w-0 flex-wrap items-end gap-3">
         <SelectField
+          className="min-w-[8.5rem] flex-1 sm:max-w-[13rem]"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -38,6 +39,7 @@ export function PeriodPicker({
           options={[{ value: "semua", label: "Semua tahun" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]}
         />
         <SelectField
+          className="min-w-[8.5rem] flex-1 sm:max-w-[13rem]"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {
@@ -51,7 +53,7 @@ export function PeriodPicker({
           options={[{ value: "0", label: "Setahun" }, ...MONTH_LONG.map((label, index) => ({ value: String(index + 1), label }))]}
           disabled={span === "semua"}
         />
-        <span className="flex min-h-11 items-center gap-2 rounded-xl bg-soft px-3 text-xs text-muted">
+        <span className="inline-flex min-h-10 w-auto max-w-full items-center gap-2 rounded-xl bg-soft px-3 text-xs text-muted">
           <SlidersHorizontal className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
           {span === "semua" ? "Ringkasan semua tahun" : span === "tahun" ? `Ringkasan tahun ${year}` : `${MONTH_LONG[monthNum - 1]} ${year}`}
         </span>
