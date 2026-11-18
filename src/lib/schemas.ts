@@ -54,6 +54,7 @@ export const inputSchema = z.object({
   tanggal: day,
   hm: hm.nullable(),
   lines: z.array(z.object({ komponen: text(), problem: text() })).max(20),
+  mechanicName: text().optional(),
 });
 
 export const eventEditSchema = z.object({
@@ -63,6 +64,7 @@ export const eventEditSchema = z.object({
   hm: hm.nullable(),
   komponen: text().nullable(),
   problem: text().nullable(),
+  mechanicName: text().nullable().optional(),
 });
 
 export const importRowSchema = z.object({
@@ -72,6 +74,7 @@ export const importRowSchema = z.object({
   hm: hm.nullable(),
   komponen: text().nullable(),
   problem: text().nullable(),
+  mechanicName: text().nullable().optional(),
 });
 
 export const MAX_IMPORT_ROWS = 4000;
