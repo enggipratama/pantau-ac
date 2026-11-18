@@ -51,6 +51,8 @@ export type CustomChatBadge = { id: number; label: string; tone: "steel" | "blue
 export type SettingsUser = {
   id: string;
   name: string;
+  username: string | null;
+  image: string | null;
   email: string;
   globalRole: GlobalRole;
   aktif: boolean;
@@ -73,6 +75,8 @@ export const getSettings = createServerFn({ method: "GET" })
     const users = await sql<{
       id: string;
       name: string;
+      username: string | null;
+      image: string | null;
       email: string;
       global_role: GlobalRole;
       aktif: boolean;
@@ -81,7 +85,7 @@ export const getSettings = createServerFn({ method: "GET" })
       sessions: number;
       created_at: string;
     }>`
-      select u.id, u.name, u.email, u.global_role, u.aktif, u.must_change_password,
+      select u.id, u.name, u.username, u.image, u.email, u.global_role, u.aktif, u.must_change_password,
         exists (select 1 from account a where a."userId" = u.id and a."providerId" = 'credential') as has_password,
         (select count(*)::int from session s where s."userId" = u.id and s."expiresAt" > now()) as sessions,
         u."createdAt"::text as created_at
@@ -115,6 +119,8 @@ export const getSettings = createServerFn({ method: "GET" })
       users: users.map((u): SettingsUser => ({
         id: u.id,
         name: u.name,
+        username: u.username,
+        image: u.image,
         email: u.email,
         globalRole: u.global_role ?? null,
         aktif: Boolean(u.aktif),
@@ -385,6 +391,7 @@ const grantsSchema = z
   .array(z.object({ site: siteKode, role: z.enum(["admin", "viewer"]) }))
   .max(200);
 const globalRoleSchema = z.enum(["superadmin", "viewer_all"]).nullable();
+const usernameSchema = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_]{2,29}$/, "Username 3–30 karakter, mulai huruf; hanya huruf kecil, angka, dan underscore.");
 const badgeIdsSchema = z.array(z.number().int().positive()).max(2).refine((ids) => new Set(ids).size === ids.length, "Badge tidak boleh duplikat.");
 const badgeToneSchema = z.enum(["steel", "blue", "green", "amber", "purple"]);
 
@@ -458,6 +465,7 @@ export const createUser = createServerFn({ method: "POST" })
   .validator(
     z.object({
       name: z.string().trim().min(1).max(80),
+      username: usernameSchema,
       email: z.string().trim().toLowerCase().email().max(120),
       globalRole: globalRoleSchema,
       grants: grantsSchema,
@@ -469,6 +477,7 @@ export const createUser = createServerFn({ method: "POST" })
     const sql = await getSql();
     const exists = await sql`select 1 from "user" where lower(email) = ${data.email}`;
     if (exists.length) return fail("Email itu sudah terdaftar.");
+    if ((await sql`select id from "user" where lower(username) = ${data.username} limit 1`).length) return fail("Username sudah digunakan.");
     const { auth } = await import("@/lib/auth/server");
     const { allowUserCreate } = await import("@/lib/auth/account-gate.server");
     const { randomBytes } = await import("node:crypto");
@@ -489,7 +498,7 @@ export const createUser = createServerFn({ method: "POST" })
     });
     try {
       await withTransaction(async (tx) => {
-        await tx`update "user" set global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
+        await tx`update "user" set username = ${data.username}, global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
         await writeGrants(tx, user.id, data.globalRole ? [] : data.grants, me.id);
         await writeUserBadges(tx, user.id, data.badgeIds);
         await auditLog(
@@ -525,6 +534,7 @@ export const updateUser = createServerFn({ method: "POST" })
     z.object({
       id: z.string().min(1).max(64),
       name: z.string().trim().min(1).max(80),
+      username: usernameSchema,
       globalRole: globalRoleSchema,
       aktif: z.boolean(),
       grants: grantsSchema,
@@ -536,6 +546,7 @@ export const updateUser = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         const supers = await activeSuperAdmins(tx);
+        if ((await tx`select id from "user" where lower(username) = ${data.username} and id <> ${data.id} limit 1`).length) throw new Reject("Username sudah digunakan.");
         const before = await tx<{
           name: string;
           email: string;
@@ -554,7 +565,7 @@ export const updateUser = createServerFn({ method: "POST" })
           kode: string;
           role: string;
         }>`select s.kode, g.role from user_sites g join sites s on s.id = g.site_id where g.user_id = ${data.id}`;
-        await tx`update "user" set name = ${data.name}, global_role = ${data.globalRole}, aktif = ${data.aktif}, "updatedAt" = now() where id = ${data.id}`;
+        await tx`update "user" set name = ${data.name}, username = ${data.username}, global_role = ${data.globalRole}, aktif = ${data.aktif}, "updatedAt" = now() where id = ${data.id}`;
         await writeGrants(tx, data.id, data.globalRole ? [] : data.grants, me.id);
         await writeUserBadges(tx, data.id, data.badgeIds);
         if (!data.aktif) await revokeAllSessions(tx, data.id);
