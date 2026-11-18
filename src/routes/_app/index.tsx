@@ -170,7 +170,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="min-w-0 xl:col-span-5">
-          <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5" aria-label="Ringkasan cepat">
+          <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
@@ -188,7 +188,7 @@ function Dashboard() {
           <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{kpis.bulanDepan.toLocaleString("id-ID")}</span></span>
           
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 group flex min-w-0 flex-row items-center justify-start gap-2.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
+        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 group flex min-w-0 flex-row items-center justify-start gap-2.5 xl:col-span-1 xl:flex-col xl:items-start rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{belum.toLocaleString("id-ID")}</span></span>
           
@@ -367,8 +367,8 @@ function Dashboard() {
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Peta perhatian</h2>
           <p className="mt-0.5 text-xs text-muted">Section, komponen, dan unit dengan aktivitas penggantian terbanyak.</p>
         </div>
-        <section className="grid min-w-0 items-stretch gap-4 lg:grid-cols-12">
-  <div className="min-w-0 lg:col-span-7">
+        <section className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
+  <div className="min-w-0">
         <RankCard
           title="Section yang memerlukan perhatian"
           note="Urutan mengikuti tingkat risiko penggantian komponen aktif."
@@ -377,7 +377,7 @@ function Dashboard() {
           searchOf={(name) => ({ section: name })}
         />
   </div>
-  <div className="min-w-0 lg:col-span-5">
+  <div className="min-w-0">
         <RankCard
           title="Komponen yang memerlukan perhatian"
           note="Berdasarkan status komponen terpasang; pilih untuk melihat seluruh status komponen tersebut."
