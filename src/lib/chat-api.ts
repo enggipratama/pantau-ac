@@ -82,7 +82,7 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
           select 1 from user_sites ux join sites sx on sx.id = ux.site_id
           where ux.user_id = u.id and sx.aktif = true
         ))
-      order by u.name, u.id`;
+      order by name, u.id`;
     return rows;
   }
   const rows = await sql<ChatPerson>`
@@ -97,7 +97,7 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
     left join user_sites us on us.user_id = u.id and us.site_id = ${siteId}
     where u.aktif = true
       and (u.global_role in ('superadmin', 'viewer_all') or us.site_id = ${siteId})
-    order by u.name, u.id`;
+    order by name, u.id`;
   return rows;
 }
 
