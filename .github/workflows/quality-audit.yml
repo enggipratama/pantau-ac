@@ -28,3 +28,5 @@ jobs:
         run: node --test scripts/check-auth-invariant.test.mjs
       - name: Unit and integration tests
         run: npm test
+      - name: Production-style application bundle (no database migration)
+        run: npm run build:dev
