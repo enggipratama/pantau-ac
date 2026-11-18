@@ -208,7 +208,7 @@ function Dashboard() {
       </section>
 
       {counts.OVERDUE > 0 || perluDicek > 0 ? (
-        <CardGrid gap="gap-3" cols="md:grid-cols-2">
+        <CardGrid gap="gap-3" cols={counts.OVERDUE > 0 && perluDicek > 0 ? "md:grid-cols-2" : "md:grid-cols-1"}>
           {counts.OVERDUE > 0 ? (
             <Alert
               tone="danger"
@@ -305,12 +305,12 @@ function Dashboard() {
         {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
       </section>
         </div>
-        <div className="min-w-0 lg:col-span-5">
+        <div className="flex min-w-0 flex-col lg:col-span-5">
           <div className="mb-3">
             <h2 className="text-sm font-bold text-ink sm:text-base">Statistik operasional</h2>
             <p className="mt-0.5 text-xs text-muted">Angka kumulatif dari data site yang dipilih.</p>
           </div>
-          <dl aria-label="Statistik operasional" className="grid h-full min-w-0 grid-cols-2 items-stretch gap-3">
+          <dl aria-label="Statistik operasional" className="grid min-w-0 flex-1 grid-cols-2 items-stretch gap-3">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
         <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
@@ -663,7 +663,7 @@ function PartList({
   more: number;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-card">
+    <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card shadow-sm">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
         <h2 className="text-sm font-semibold">{title}</h2>
         {more > 0 ? (
