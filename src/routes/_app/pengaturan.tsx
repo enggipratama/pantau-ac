@@ -483,6 +483,7 @@ function UsersTab({ data }: { data: Data }) {
                 <span className="block truncate text-sm font-medium">
                   {u.name} {u.id === data.me ? <span className="text-xs text-muted">(Anda)</span> : null}
                 </span>
+                <span className="block truncate text-xs font-semibold text-steel">@{u.username || "belum diatur"}</span>
                 <span className="block truncate font-mono text-xs text-muted">{u.email}</span>
                 <span className="block text-xs text-pretty text-muted">{roleSummary(u, data.sites)}</span>
                   {u.badgeIds.length ? <span className="mt-1 flex flex-wrap gap-1">{u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}</span> : null}
