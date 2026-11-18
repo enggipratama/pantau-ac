@@ -39,6 +39,7 @@ function ChatPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [selection, setSelection] = useState<Selection>({ kind: "general" });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [firstUnreadId, setFirstUnreadId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [mentionIds, setMentionIds] = useState<string[]>([]);
   const [activeMention, setActiveMention] = useState<MentionTrigger | null>(null);
@@ -84,6 +85,7 @@ function ChatPage() {
     setMobileRoomOpen(false);
     setActiveList("chats");
     setMessages([]);
+    setFirstUnreadId(null);
     messagesRef.current = [];
     setDeleteDialogOpen(false);
     setOnlineOpen(false);
@@ -130,6 +132,7 @@ function ChatPage() {
     let live = true;
     setMessagesLoading(true);
     setMessages([]);
+    setFirstUnreadId(null);
     messagesRef.current = [];
     setDraft("");
     setMentionIds([]);
@@ -164,7 +167,8 @@ function ChatPage() {
         if (!live) return;
         messagesRef.current = result.messages;
         setMessages(result.messages);
-        await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
+        setFirstUnreadId(result.messages.find((message) => message.isUnread)?.id ?? null);
+        if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
         await refreshOverview();
       } catch {
@@ -184,7 +188,8 @@ function ChatPage() {
         if (sameSnapshot) return;
         messagesRef.current = result.messages;
         setMessages(result.messages);
-        await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
+        setFirstUnreadId((previous) => previous ?? result.messages.find((message) => message.isUnread)?.id ?? null);
+        if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
         await refreshOverview();
       } catch {
@@ -195,7 +200,7 @@ function ChatPage() {
       live = false;
       window.clearInterval(timer);
     };
-  }, [onlineSite, refreshOverview, selection.kind, siteCode, roomId]);
+  }, [onlineSite, refreshOverview, selection.kind, siteCode, roomId, mobileRoomOpen]);
 
   useEffect(() => {
     const box = messageBox.current;
@@ -444,6 +449,7 @@ function ChatPage() {
               const showDate = !prev || new Date(prev.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
               return <div key={message.id} className="min-w-0">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
+                {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <article className={`flex min-w-0 max-w-[95%] items-start gap-2 sm:max-w-[82%] ${mine ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
                   {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel">{initials(message.senderName)}{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
@@ -514,7 +520,7 @@ function ChatPage() {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{person.name}</span>
-                          <span className="flex items-center gap-1 text-xs text-muted"><RoleTag role={person.role}/><span>{person.online ? "Online" : "Offline"}</span></span>
+                          <span className="flex items-center gap-1 text-xs text-muted"><RoleTag role={person.role}/><span>{person.online ? "Online" : person.lastSeenAt ? `Terakhir ${formatTime(person.lastSeenAt)}` : "Offline"}</span></span>
                         </span>
                       </button>
                     )) : (
