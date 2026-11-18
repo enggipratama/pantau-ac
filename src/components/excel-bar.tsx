@@ -22,12 +22,15 @@ export function ExcelBar({
   today,
   all,
   quiet = false,
+  compactRow = false,
 }: {
   parts: PartRow[];
   events: EventRec[];
   today: string;
   all?: { parts: PartRow[]; events: EventRec[] };
   quiet?: boolean;
+  /** Keep three action buttons aligned on one row in compact Monitoring headers. */
+  compactRow?: boolean;
   /** Kept for callers; every Excel button is secondary now (DESIGN.md, Tombol). */
   secondary?: boolean;
 }) {
@@ -106,7 +109,7 @@ export function ExcelBar({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <ConfirmDialog
         open={pending !== null}
         title={`Impor ke site ${siteName}?`}
@@ -118,18 +121,18 @@ export function ExcelBar({
         onOpenChange={(open) => !open && setPending(null)}
         onConfirm={() => pending && void runImport(pending.name, pending.rows)}
       />
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <button type="button" className={`${btnSecondary} shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`} onClick={() => void download(parts, events)}>
-          {all ? "Unduh yang tampil" : "Unduh Excel"}
+      <div className={compactRow ? "grid min-w-0 grid-cols-3 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
+        <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : `shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`}`} onClick={() => void download(parts, events)}>
+          {compactRow && all ? <><span className="sm:hidden">Unduh tampil</span><span className="hidden sm:inline">Unduh yang tampil</span></> : all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={`${btnSecondary} shrink-0`} onClick={() => void download(all.parts, all.events)}>
-            Unduh semua data
+          <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`} onClick={() => void download(all.parts, all.events)}>
+            {compactRow ? <><span className="sm:hidden">Unduh semua</span><span className="hidden sm:inline">Unduh semua data</span></> : "Unduh semua data"}
           </button>
         ) : null}
         {isAdmin ? (
           <>
-            <Button className="col-span-2 shrink-0 sm:col-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className={compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "col-span-2 shrink-0 sm:col-auto"} loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
