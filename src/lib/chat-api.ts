@@ -146,7 +146,7 @@ async function ensureDmRoom(sql: Sql, userId: string, peerId: string): Promise<n
   return roomId;
 }
 
-async function messageRows(sql: Sql, roomId: number, viewerId: string, siteId: number): Promise<ChatMessage[]> {
+async function messageRows(sql: Sql, roomId: number, viewerId: string): Promise<ChatMessage[]> {
   const rows = await sql<Omit<ChatMessage, "reactions" | "customBadges">>`
     select m.id, m.sender_id as "senderId", coalesce(u.name, 'Pengguna') as "senderName",
       m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
@@ -296,7 +296,7 @@ export const getChatMessages = createServerFn({ method: "GET" })
     const sql = await getSql();
     const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
-    return { messages: await messageRows(sql, Number(room.id), context.userId, access.site.id) };
+    return { messages: await messageRows(sql, Number(room.id), context.userId) };
   });
 
 export const heartbeatChatPresence = createServerFn({ method: "POST" })
