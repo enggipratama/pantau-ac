@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
-import { showToast } from "@/lib/toast";
+import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
 import type { Snapshot } from "@/lib/api";
 import { operationalNotices } from "@/lib/ui-notifications";
 
@@ -79,9 +79,9 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           .then(async () => {
             await router.invalidate();
             if (onCompare) await router.navigate({ to: "/" });
-            showToast(`Site aktif: ${app.sites.find((s) => s.kode === next)?.nama ?? next}`);
+            showSiteSwitchToast(app.sites.find((s) => s.kode === next)?.nama ?? next);
           })
-          .catch(() => showToast("Site tidak bisa dibuka."))
+          .catch(() => showErrorToast("Site tidak bisa dibuka."))
           .finally(() => setBusy(false));
       }}
     >
