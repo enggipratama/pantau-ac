@@ -437,6 +437,7 @@ function UsersTab({ data }: { data: Data }) {
 function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | null; onClose: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
+  const [username, setUsername] = useState(user?.username ?? user?.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^[^a-z]+/, "user").slice(0, 30) ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [aktif, setAktif] = useState<"ya" | "tidak">(user?.aktif === false ? "tidak" : "ya");
   const [access, setAccess] = useState<Access>(user?.globalRole ?? "site");
@@ -470,7 +471,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
     setMessage(null);
     try {
       if (!user) {
-        const result = await createUser({ data: { name, email, globalRole, grants: grantList, badgeIds } });
+        const result = await createUser({ data: { name, username, email, globalRole, grants: grantList, badgeIds } });
         if (!result.ok) {
           setMessage(result.message);
           return;
@@ -483,7 +484,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         }
         return;
       }
-      const result = await updateUser({ data: { id: user.id, name, globalRole, aktif: aktif === "ya", grants: grantList, badgeIds } });
+      const result = await updateUser({ data: { id: user.id, name, username, globalRole, aktif: aktif === "ya", grants: grantList, badgeIds } });
       if (!result.ok) {
         setMessage(result.message);
         return;
@@ -591,13 +592,18 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nama">
+          <Field label="Nama lengkap">
             <Input required value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Email">
             <Input required type="email" value={email} disabled={Boolean(user)} onChange={(e) => setEmail(e.target.value)} />
           </Field>
         </div>
+        <Field label="Username untuk Chat">
+          <Input required autoComplete="off" pattern="[a-z][a-z0-9_]{2,29}" minLength={3} maxLength={30} value={username}
+            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="contoh: fadil_amm"/>
+          <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter. Tampil di Chat sebagai @username.</p>
+        </Field>
         {user ? (
           <div>
             <span className="mb-1.5 block text-sm text-muted">Status akun</span>
