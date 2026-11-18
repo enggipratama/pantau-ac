@@ -209,7 +209,7 @@ function UnitPage() {
           <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
         ) : (
           <div className={`grid min-w-0 items-stretch gap-2.5 sm:gap-3 ${aktif.length > 1 ? "grid-cols-2" : "grid-cols-1"} xl:grid-cols-2`}>
-            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
+            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
           </div>
         )}
       </section>
