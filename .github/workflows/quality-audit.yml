@@ -24,6 +24,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Site isolation SQL guard
+        run: node scripts/check-site-scope.mjs
       - name: Auth invariant unit tests
         run: node --test scripts/check-auth-invariant.test.mjs
       - name: Unit and integration tests
