@@ -334,3 +334,25 @@ body {
     border-radius: 1.15rem;
   }
 }
+
+/* Safe-area and navigation polish: don't blur or shadow content behind the mobile nav. */
+@media (max-width: 767.98px) {
+  html:has(.app-layout),
+  html:has(.app-layout) body {
+    background-color: var(--color-steel);
+  }
+  .app-layout .app-workspace {
+    box-shadow: none;
+  }
+  .app-layout nav[aria-label="Menu utama mobile"] > div {
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .app-layout nav[aria-label="Menu utama mobile"] > a {
+    box-shadow: none;
+  }
+  .app-layout .app-workspace > div {
+    min-width: 0;
+  }
+}
