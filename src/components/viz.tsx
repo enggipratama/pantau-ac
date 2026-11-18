@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import type { StatusCounts } from "@/lib/insights";
 import type { StatusName } from "@/lib/engine";
 import { StatusIcon } from "@/components/ui";
@@ -34,19 +35,26 @@ export function Panel({
   title,
   note,
   action,
+  icon: Icon,
+  compact = false,
   children,
 }: {
   title: string;
   note?: string;
   action?: ReactNode;
+  icon?: LucideIcon;
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card className="h-full min-w-0 rounded-2xl p-3.5 shadow-sm sm:p-5">
-      <CardHeader>
+    <Card className={`h-full min-w-0 rounded-2xl shadow-sm ${compact ? "p-3 sm:p-3.5" : "p-3.5 sm:p-5"}`}>
+      <CardHeader className={compact ? "mb-2" : undefined}>
         <div className="min-w-0 flex-1">
-          <CardTitle className="break-words text-sm font-bold leading-snug tracking-tight sm:text-base">{title}</CardTitle>
-          {note ? <CardDescription>{note}</CardDescription> : null}
+          <div className="flex min-w-0 items-start gap-2">
+            {Icon ? <Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}
+            <CardTitle className="min-w-0 break-words text-sm font-bold leading-snug tracking-tight sm:text-base">{title}</CardTitle>
+          </div>
+          {note ? <CardDescription className="leading-snug">{note}</CardDescription> : null}
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
