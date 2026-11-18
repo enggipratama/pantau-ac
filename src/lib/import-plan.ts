@@ -47,6 +47,7 @@ export type PendingRow = {
   hm: number | null;
   komponen: string | null;
   problem: string | null;
+  mechanicName?: string | null;
 };
 
 export type ImportPlan = { pending: PendingRow[]; errors: string[]; skipped: number };
@@ -83,6 +84,7 @@ export function planImport(
     const hm = row.hm;
     const komponen = jenis === "GANTI KOMPONEN" ? clean(row.komponen ?? "") : "";
     const problem = jenis === "GANTI KOMPONEN" ? clean(row.problem ?? "") : "";
+    const mechanicName = jenis === "GANTI KOMPONEN" ? clean(row.mechanicName ?? "") : "";
     const label = `${cn || "?"} ${tanggal || "?"}`;
     const badDate = dateIssue(tanggal, today);
     if (badDate) {
@@ -133,11 +135,12 @@ export function planImport(
       hm,
       komponen: jenis === "GANTI KOMPONEN" ? komponen : null,
       problem: jenis === "GANTI KOMPONEN" ? problem : null,
+      mechanicName: mechanicName || null,
     };
     list.push(draft);
     byUnit.set(cn, list);
     seen.add(key);
-    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem });
+    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName });
   }
   return { pending, errors, skipped };
 }
