@@ -165,20 +165,23 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <Panel compact icon={ClipboardCheck} title="Catatan yang perlu dicek" note="Perbaiki melalui menu Catat atau riwayat unit.">
-      <ul className="-mx-1">
+    <section aria-label="Catatan yang perlu dicek" className="min-w-0 rounded-2xl border border-amber/20 bg-card px-3 py-3 shadow-sm sm:px-4">
+      <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
+        <h3 className="text-sm font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
+        <span className="text-xs text-muted">Pilih unit untuk melihat dan memperbaiki catatan.</span>
+      </div>
+      <ul className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <li key={row.id} className="border-b border-line last:border-b-0">
-            <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-10 flex-col justify-center rounded-md px-1 py-1.5 hover:bg-soft">
-              <span className="font-mono text-sm">
-                {row.cn} · {formatDate(row.tanggal)}
-              </span>
-              <span className="text-xs text-danger">{checks.get(row.id)}</span>
-              {row.jenis === "GANTI KOMPONEN" ? <span className="text-xs text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
+          <li key={row.id} className="min-w-0 rounded-xl border border-line bg-soft/40">
+            <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 flex-col justify-center gap-0.5 rounded-xl px-3 py-2 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2">
+              <span className="break-words font-mono text-xs font-semibold text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
+              <span className="break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
+              {row.jenis === "GANTI KOMPONEN" ? <span className="text-[11px] text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
             </Link>
           </li>
         ))}
       </ul>
-    </Panel>
+    </section>
   );
 }
