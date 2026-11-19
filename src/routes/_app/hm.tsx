@@ -104,7 +104,7 @@ function HmPage() {
               </span>
               <span className="min-w-0">
                 <span className="block text-[11px] font-semibold leading-tight text-muted sm:text-xs">{stat.label}</span>
-                <span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{counts[stat.id].toLocaleString("id-ID")}</span>
+                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{counts[stat.id].toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">unit</span></span>
                 <span className="mt-1 block truncate text-[10px] text-muted sm:text-xs">{stat.hint}</span>
               </span>
             </button>
@@ -184,7 +184,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <div className="min-w-0 flex-1">
                 <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-xs font-bold text-steel hover:underline">{row.cn}</Link>
                 <p className="mt-0.5 truncate text-xs text-muted">{row.kategori || "Kategori belum ada"} · {row.section || "-"}</p>
-                <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update: {row.readings}</p>
+                <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update: {row.readings} catatan</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
@@ -269,9 +269,9 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-              <div><dt className="text-muted">Jumlah update HM</dt><dd className="font-semibold tabular-nums">{selected.readings}</dd></div>
-              <div><dt className="text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)}</dd></div>
-              <div><dt className="text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)}</dd></div>
+              <div><dt className="text-muted">Jumlah update HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
+              <div><dt className="text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+              <div><dt className="text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
               <div><dt className="text-muted">Rentang catatan</dt><dd>{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
               <div><dt className="text-muted">Kelayakan catatan</dt><dd>{selected.qualifies ? "Memenuhi syarat" : selected.reason || "Belum memenuhi syarat"}</dd></div>
               <div><dt className="text-muted">Sumber HM/hari jadwal</dt><dd>{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
