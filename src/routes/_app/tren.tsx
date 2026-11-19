@@ -95,15 +95,15 @@ function TrenPage() {
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Analisis komponen
+            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Analisis part
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Tren penggantian</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Tren ganti part</h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            {trendSentence(stats, "penggantian", span === "semua" ? "tahun" : "bulan")}
+            {trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}
           </p>
         </div>
         <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> penggantian · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}
+          <span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}
         </div>
       </header>
 
@@ -134,7 +134,7 @@ function TrenPage() {
           {komponen || span === "bulan" ? (
             <p className="mt-2 border-t border-line pt-2 text-xs text-muted">
               {span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}
-              {komponen ? ` · Komponen: ${komponen}` : ""}
+              {komponen ? ` · Part: ${komponen}` : ""}
             </p>
           ) : null}
         </div>
@@ -142,7 +142,7 @@ function TrenPage() {
 
       <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan tren." onClose={() => setFiltersOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
-          <Picker label="Komponen" value={draftComponent} placeholder="Semua komponen"
+          <Picker label="Part" value={draftComponent} placeholder="Semua part"
             options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
             onChange={setDraftComponent} />
           {span === "bulan" ? (
@@ -157,20 +157,20 @@ function TrenPage() {
         </form>
       </Modal>
 
-      <section aria-label="Ringkasan tren komponen" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
-        <Stat label="Total penggantian" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua komponen"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" unit="penggantian" />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" unit={span === "semua" ? "penggantian/tahun" : "penggantian/bulan"} />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" unit="penggantian" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" unit="penggantian" />
+      <section aria-label="Ringkasan tren ganti part" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" unit="kali" />
+        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
+        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" unit="kali" />
+        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" unit="kali" />
       </section>
 
       <Panel
-        title={span === "bulan" ? `Komponen apa yang diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun mana penggantian paling banyak?" : komponen ? `Kapan ${komponen} diganti?` : `Kapan penggantian menumpuk di ${year}?`}
+        title={span === "bulan" ? `Part apa yang diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun dengan ganti part terbanyak?" : komponen ? `Kapan ${komponen} diganti?` : `Kapan ganti part terbanyak di ${year}?`}
         note={span === "bulan" ? "Jumlah ganti pada bulan yang dipilih." : span === "semua" ? "Satu batang per tahun. Garis adalah rata-rata 3 tahun." : "Batang adalah jumlah ganti. Garis adalah rata-rata 3 bulan."}
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada penggantian pada bulan ini. Catat ganti komponen di Catat.</p>
+            <p className="text-sm text-muted">Belum ada ganti part pada bulan ini. Buat catatan di menu Catat.</p>
           ) : (
             <FitBox>
               {(width) => (
@@ -196,7 +196,7 @@ function TrenPage() {
             </FitBox>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <p className="text-sm text-muted">Belum ada penggantian untuk filter ini. Coba tahun lain, atau catat ganti komponen.</p>
+          <p className="text-sm text-muted">Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru.</p>
         ) : (
           <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -204,11 +204,11 @@ function TrenPage() {
 
       <CardGrid>
         <Panel
-          title="Komponen mana yang paling sering diganti?"
-          note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh penggantian.` : "Belum ada data."}
+          title="Part apa yang paling sering diganti?"
+          note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh catatan ganti part.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada penggantian.</p>
+            <p className="text-sm text-muted">Belum ada catatan ganti part.</p>
           ) : (
             <>
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} />
@@ -219,7 +219,7 @@ function TrenPage() {
                   </button>
                 </div>
               ) : null}
-              <Modal open={allOpen} title="Komponen paling sering diganti" description={`${ranking.length} komponen, ${shareTotal.toLocaleString("id-ID")} penggantian. Ketuk untuk menyaring.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis part, ${shareTotal.toLocaleString("id-ID")} kali ganti. Ketuk untuk menyaring.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}
@@ -277,7 +277,7 @@ function RankingList({
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
                 <span className="shrink-0 font-mono text-xs text-muted">
-                  {row.count.toLocaleString("id-ID")} kali diganti · {percent(row.count, total)}
+                  {row.count.toLocaleString("id-ID")} kali · {percent(row.count, total)}
                 </span>
               </span>
               <span className="block h-2 rounded-full bg-soft">
