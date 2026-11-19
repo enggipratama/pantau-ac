@@ -318,7 +318,7 @@ function MasterPage() {
         components.length === 0 ? (
           <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setComponent("new"); }} />
         ) : (
-          <PagedMasterList key="komponen" items={components} noun="komponen" render={(item) => (
+          <PagedMasterList key="komponen" items={components} noun="part" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
