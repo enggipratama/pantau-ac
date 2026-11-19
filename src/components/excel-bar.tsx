@@ -8,7 +8,7 @@ import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
 import { importEvents } from "@/lib/api";
-import { downloadWorkbook, parseImport } from "@/lib/excel";
+import { downloadWorkbook, downloadActivityTemplate, parseImport } from "@/lib/excel";
 import { useBranding } from "@/lib/brand-hooks";
 import type { EventRec, PartRow } from "@/lib/engine";
 
@@ -121,7 +121,7 @@ export function ExcelBar({
         onOpenChange={(open) => !open && setPending(null)}
         onConfirm={() => pending && void runImport(pending.name, pending.rows)}
       />
-      <div className={compactRow ? "grid min-w-0 grid-cols-3 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
+      <div className={compactRow ? "grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
         <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : `shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`}`} onClick={() => void download(parts, events)}>
           {compactRow && all ? <><span className="sm:hidden">Unduh tampil</span><span className="hidden sm:inline">Unduh yang tampil</span></> : all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
@@ -130,6 +130,10 @@ export function ExcelBar({
             {compactRow ? <><span className="sm:hidden">Unduh semua</span><span className="hidden sm:inline">Unduh semua data</span></> : "Unduh semua data"}
           </button>
         ) : null}
+        <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`}
+          onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
+          {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
+        </button>
         {isAdmin ? (
           <>
             <Button className={compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "col-span-2 shrink-0 sm:col-auto"} loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
