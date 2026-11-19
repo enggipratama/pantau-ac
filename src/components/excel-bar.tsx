@@ -65,11 +65,12 @@ export function ExcelBar({
     setOutcome(null);
     const name = picked.name;
     try {
+      if (picked.size > 20_000_000) throw new Error("File terlalu besar. Maksimal 20 MB.");
       const parsed = await parseImport(await picked.arrayBuffer());
       // Always open a review, including when Excel validation fails.
       setPending({ name, rows: parsed.rows, errors: parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [] });
-    } catch {
-      setPending({ name, rows: [], errors: ["File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
+    } catch (err) {
+      setPending({ name, rows: [], errors: [err instanceof Error && err.message.startsWith("File terlalu besar") ? err.message : "File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
@@ -133,12 +134,12 @@ export function ExcelBar({
         onClose={() => setPending(null)}
         onConfirm={() => { if (pending && !pending.errors.length) void runImport(pending.name, pending.rows); }}
       />
-      <div className={compactRow ? "grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
-        <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : `shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`}`} onClick={() => void download(parts, events)}>
+      <div className={mode === "monitoring" ? "grid min-w-0 grid-cols-2 gap-2 sm:flex sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
+        <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center px-2.5 text-xs sm:text-sm`} onClick={() => void download(parts, events)}>
           {compactRow && all ? <><span className="sm:hidden">Export tampil</span><span className="hidden sm:inline">Export yang tampil</span></> : all ? "Export tampil" : mode === "monitoring" ? "Export laporan" : "Export riwayat"}
         </button>
         {all ? (
-          <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`} onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center px-2.5 text-xs sm:text-sm`} onClick={() => void download(all.parts, all.events)}>
             {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
           </button>
         ) : null}
@@ -148,7 +149,7 @@ export function ExcelBar({
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className={compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "col-span-2 shrink-0 sm:col-auto"} loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="col-span-2 min-h-10 w-full min-w-0 justify-center text-xs sm:col-span-1 sm:text-sm" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
