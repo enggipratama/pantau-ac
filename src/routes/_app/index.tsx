@@ -124,7 +124,7 @@ function Dashboard() {
         <div className="min-w-0">
         <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
         <h1 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink sm:text-2xl"><CalendarDays className="h-6 w-6 shrink-0 text-steel" aria-hidden="true" />Hari ini</h1>
-        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Data per {formatDate(kpis.today)} · Berdasarkan komponen yang masih terpasang.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</p>
         </div>
         <Link to="/monitoring" className="hidden min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel sm:inline-flex">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
@@ -134,11 +134,11 @@ function Dashboard() {
           <section className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-steel px-4 py-4 text-steel-ink shadow-sm sm:px-5 sm:py-5 xl:h-full">
         <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-3 right-5 text-white/[0.08]" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel-ink/75"><Activity className="h-4 w-4" /> Prioritas penggantian</p>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel-ink/75"><Activity className="h-4 w-4" /> Prioritas ganti part</p>
         <p className="relative mt-2 max-w-3xl text-balance text-[clamp(1.05rem,2.1vw,1.55rem)] font-bold leading-snug">
           {aksi === 0
-            ? "Belum ada komponen lewat jadwal atau perlu segera disiapkan."
-            : `${aksi.toLocaleString("id-ID")} komponen pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} komponen sudah melewati jadwal ganti.`}
+            ? "Belum ada part yang melewati jadwal atau perlu segera disiapkan."
+            : `${aksi.toLocaleString("id-ID")} part pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} part sudah melewati jadwal ganti.`}
         </p>
         {worst?.tglPlan ? (
           <p className="relative mt-2 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
@@ -150,7 +150,7 @@ function Dashboard() {
           </p>
         ) : null}
         <p className="relative mt-auto break-words pt-2 text-xs leading-snug text-steel-ink/80 sm:text-sm">
-          {kpis.bulanDepan.toLocaleString("id-ID")} komponen dijadwalkan ganti {kpis.bulanDepanLabel}.
+          {kpis.bulanDepan.toLocaleString("id-ID")} part dijadwalkan ganti {kpis.bulanDepanLabel}.
           {belum > 0 ? (
             <>
               {" "}
@@ -163,12 +163,12 @@ function Dashboard() {
             <>
               {" "}
               <Link to="/monitoring" search={{ status: "hm" }} className="underline decoration-steel-ink/40">
-                {tanpaHm.toLocaleString("id-ID")} komponen belum ada angka HM.
+                {tanpaHm.toLocaleString("id-ID")} part belum memiliki data HM.
               </Link>
             </>
           ) : null}
           {tanpaAngka > 0
-            ? ` ${tanpaAngka.toLocaleString("id-ID")} komponen belum punya jadwal karena target HM atau HM per hari kosong.`
+            ? ` ${tanpaAngka.toLocaleString("id-ID")} part belum memiliki jadwal karena target HM atau rata-rata HM/hari kosong.`
             : ""}
         </p>
       </section>
@@ -215,14 +215,14 @@ function Dashboard() {
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
-          <p className="mt-0.5 text-xs text-muted">Komponen prioritas dan jadwal penggantian berikutnya.</p>
+          <p className="mt-0.5 text-xs text-muted">Part yang perlu ditindaklanjuti dan jadwal ganti berikutnya.</p>
         </div>
       </div>
       <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
   <div className="min-w-0">
         <PartList
           title="Siapkan sekarang"
-          empty="Tidak ada komponen yang segera atau sudah lewat jadwal."
+          empty="Tidak ada part yang segera jatuh tempo atau melewati jadwal."
           rows={urgent.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -311,7 +311,7 @@ function Dashboard() {
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Analisis jadwal</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Jadwal penggantian dan pemasangan berdasarkan periode yang dipilih.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Jadwal ganti dan pemasangan part sesuai periode yang dipilih.</p>
           </div>
           <PeriodPicker
             years={years}
@@ -325,13 +325,13 @@ function Dashboard() {
         </div>
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
         <Panel compact icon={CalendarRange}
-          title={span === "semua" ? "Jadwal penggantian · Semua tahun" : span === "tahun" ? `Jadwal penggantian · ${year}` : `Jadwal penggantian · ${monthLabel(picked)}`}
+          title={span === "semua" ? "Jadwal ganti part · Semua tahun" : span === "tahun" ? `Jadwal ganti part · ${year}` : `Jadwal ganti part · ${monthLabel(picked)}`}
           note={
             span === "semua"
               ? "Jumlah jadwal per tahun, dibedakan berdasarkan status saat ini."
               : span === "tahun"
               ? `Januari sampai Desember ${year}. ${outsidePlan.toLocaleString("id-ID")} jadwal ada di tahun lain.`
-              : "Jumlah jadwal per komponen. Warna menunjukkan status saat ini."
+              : "Jumlah jadwal per jenis part. Warna menunjukkan status saat ini."
           }
         >
           {span === "semua" ? (
@@ -350,10 +350,10 @@ function Dashboard() {
           ) : null}
         </Panel>
         <Panel compact icon={PackageCheck}
-          title={span === "semua" ? "Pemasangan komponen · Semua tahun" : span === "tahun" ? `Pemasangan komponen · ${year}` : `Pemasangan komponen · ${monthLabel(picked)}`}
+          title={span === "semua" ? "Pemasangan part · Semua tahun" : span === "tahun" ? `Pemasangan part · ${year}` : `Pemasangan part · ${monthLabel(picked)}`}
           note={
             span === "semua"
-              ? "Komponen aktif berdasarkan tahun pemasangannya."
+              ? "Part aktif dikelompokkan menurut tahun pemasangan."
               : span === "tahun"
               ? `Masih terpasang dan dipasang pada ${year}. ${outsideInstall.toLocaleString("id-ID")} dipasang di tahun lain.`
               : "Status menunjukkan kondisi sekarang, bukan saat pemasangan."
@@ -364,7 +364,7 @@ function Dashboard() {
           ) : span === "tahun" ? (
             <StatusBars months={installed} />
           ) : (
-            <NameBars rows={installedNames} empty="Tidak ada komponen yang dipasang pada bulan ini." />
+            <NameBars rows={installedNames} empty="Tidak ada part yang dipasang pada bulan ini." />
           )}
           {span === "bulan" ? (
             <div className="mt-3">
@@ -377,48 +377,48 @@ function Dashboard() {
       </div>
       </section>
 
-      <section aria-label="Peringkat komponen dan unit" className="min-w-0 space-y-4">
+      <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Peta perhatian</h2>
-          <p className="mt-0.5 text-xs text-muted">Section, komponen, dan unit dengan aktivitas penggantian terbanyak.</p>
+          <p className="mt-0.5 text-xs text-muted">Section, jenis part, dan unit dengan catatan ganti terbanyak.</p>
         </div>
         <section className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
   <div className="min-w-0">
         <RankCard
           title="Section yang memerlukan perhatian"
-          note="Urutan mengikuti tingkat risiko penggantian komponen aktif."
+          note="Diurutkan menurut jumlah part terpasang yang perlu perhatian."
           rows={sectionRows}
-          empty="Belum ada komponen terpasang."
+          empty="Belum ada part terpasang."
           searchOf={(name) => ({ section: name })}
         />
   </div>
   <div className="min-w-0">
         <RankCard
-          title="Komponen yang memerlukan perhatian"
-          note="Berdasarkan status komponen terpasang; pilih untuk melihat seluruh status komponen tersebut."
+          title="Part yang perlu perhatian"
+          note="Berdasarkan status part terpasang. Ketuk untuk melihat detail."
           rows={componentRows}
-          empty="Belum ada komponen terpasang."
+          empty="Belum ada part terpasang."
           searchOf={(name) => ({ komponen: name })}
         />
         </div>
 </section>
         <CardGrid cols="md:grid-cols-2 xl:grid-cols-3">
-        <Panel compact icon={Truck} title="Unit paling sering ganti komponen" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
+        <Panel compact icon={Truck} title="Unit paling sering ganti part" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
           <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono />
         </Panel>
         <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="10 kerusakan teratas dari semua catatan ganti.">
           <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." />
         </Panel>
         <div className="min-w-0 md:col-span-2 xl:col-span-1">
-          <Panel compact icon={Layers3} title="Komponen terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
-            <RankBars rows={perKategori} name="Komponen terpasang" empty="Belum ada komponen terpasang." />
+          <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
+            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." />
           </Panel>
         </div>
       </CardGrid>
       </section>
 
-      <section aria-label="Analisis umur komponen" className="min-w-0 space-y-4">
-        <Panel compact icon={Timer} title="Umur pakai dibanding target SPO" note="Per komponen, dibanding target SPO masing-masing (100%). Riwayat = umur nyata part yang sudah diganti lagi.">
+      <section aria-label="Analisis umur part" className="min-w-0 space-y-4">
+        <Panel compact icon={Timer} title="Umur pakai dibanding target SPO" note="Umur pakai dibanding target HM setiap part. Riwayat menampilkan umur aktual part yang telah diganti.">
         <LifetimeBars rows={lifetime} />
       </Panel>
       </section>
@@ -474,7 +474,7 @@ function statusBars(pid: string, totalAt: "top" | "right") {
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
   const pid = usePatternId();
   if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
-    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-soft/50 px-4 text-center text-sm text-muted">Belum ada komponen untuk periode ini.</div>;
+    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-soft/50 px-4 text-center text-sm text-muted">Belum ada part pada periode ini.</div>;
   }
   return (
     <FitBox>
@@ -586,7 +586,7 @@ function RankCard({
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
-                    {row.attention > 0 ? `${row.attention} komponen perlu perhatian` : `${row.total} komponen aman`} · {row.total} komponen total
+                    {row.attention > 0 ? `${row.attention} part perlu perhatian` : `${row.total} part aman`} · {row.total} part total
                   </span>
                 </span>
                 <span className="block px-1 pb-1">
