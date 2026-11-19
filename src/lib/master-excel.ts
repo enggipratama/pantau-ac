@@ -21,7 +21,7 @@ export async function downloadMasterTemplate() {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
   for (const [name, headers] of Object.entries(SCHEMAS)) {
-    const sheet = XLSX.utils.aoa_to_sheet([headers]);
+    const sheet = XLSX.utils.aoa_to_sheet([Array.from(headers)]);
     sheet["!cols"] = headers.map(() => ({ wch: 22 }));
     XLSX.utils.book_append_sheet(book, sheet, name);
   }
