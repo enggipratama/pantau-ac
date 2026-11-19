@@ -11,10 +11,10 @@ const status = z.enum(["Aktif", "Nonaktif"]);
 const dataSchema = z.object({
   site: siteKode,
   data: z.object({
-    units: z.array(z.object({ cn: z.string().min(1).max(40), model: short, eqType: short, kategori: short, section: short, status, avgOverride: z.number().min(0).max(24).nullable() })).max(500),
-    components: z.array(z.object({ nama: z.string().min(1).max(120), spoHm: z.number().int().min(0).max(1_000_000), brand: short, status })).max(500),
-    problems: z.array(z.object({ nama: z.string().min(1).max(120) })).max(500),
-    categories: z.array(z.object({ nama: z.string().min(1).max(120), avgHmHari: z.number().min(0).max(24) })).max(500),
+    units: z.array(z.object({ cn: z.string().min(1).max(40), model: short, eqType: short, kategori: short, section: short, status, avgOverride: z.number().min(0).max(24).nullable() })).max(2000),
+    components: z.array(z.object({ nama: z.string().min(1).max(120), spoHm: z.number().int().min(0).max(1_000_000), brand: short, status })).max(2000),
+    problems: z.array(z.object({ nama: z.string().min(1).max(120) })).max(2000),
+    categories: z.array(z.object({ nama: z.string().min(1).max(120), avgHmHari: z.number().min(0).max(24) })).max(2000),
   }),
 });
 const key = (value: string) => value.trim().toLocaleLowerCase("en-US");
@@ -34,7 +34,7 @@ export const importMasters = createServerFn({ method: "POST" })
     const siteId = access.site.id;
     const rows: MasterUpload = data.data;
     const total = rows.units.length + rows.components.length + rows.problems.length + rows.categories.length;
-    if (!total || total > 500) return { ok: false as const, message: "Jumlah data harus 1–500 baris.", added: 0, skipped: 0 };
+    if (!total || total > 2000) return { ok: false as const, message: "Jumlah data harus 1–2000 baris.", added: 0, skipped: 0 };
     try {
       return await withTransaction(async (tx) => {
         // Ensure existing master rows cannot change during this atomic import.
