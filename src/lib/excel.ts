@@ -246,7 +246,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     const more = problems.length > 5 ? ` +${problems.length - 5} masalah lain.` : "";
     return { rows: [], error: `Tidak ada yang diimpor: ${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}`, problems: problems.slice(0, 200) };
   }
-  if (rows.length > 4000) return { rows: [], error: "Maksimal 4000 baris sekali impor." };
+  if (rows.length > 8000) return { rows: [], error: "Maksimal 8000 baris sekali impor." };
   if (!rows.length) return { rows: [], error: "Tidak ada baris yang bisa dibaca." };
   return { rows };
 }
