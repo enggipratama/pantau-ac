@@ -50,7 +50,7 @@ export type PendingRow = {
   mechanicName?: string | null;
 };
 
-export type ImportPlan = { pending: PendingRow[]; errors: string[]; skipped: number };
+export type ImportPlan = { pending: PendingRow[]; errors: string[]; skipped: number; skippedByKind: { hm: number; part: number } };
 
 /**
  * Decide what an Excel import would add. Rows already in the database are
@@ -75,6 +75,7 @@ export function planImport(
   const errors: string[] = [];
   const seen = new Set<string>();
   let skipped = 0;
+  const skippedByKind = { hm: 0, part: 0 };
 
   const ordered = [...rows].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.cn.localeCompare(b.cn));
   for (const row of ordered) {
@@ -116,6 +117,7 @@ export function planImport(
     );
     if (seen.has(key) || (existing && existing.hm === hm)) {
       skipped += 1;
+      skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
       continue;
     }
     if (existing) {
@@ -142,7 +144,7 @@ export function planImport(
     seen.add(key);
     pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName });
   }
-  return { pending, errors, skipped };
+  return { pending, errors, skipped, skippedByKind };
 }
 
 /** Postgres error → short Indonesian message (never the raw driver text). */
