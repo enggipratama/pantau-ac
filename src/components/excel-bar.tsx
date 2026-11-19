@@ -1,5 +1,5 @@
 import { useIsAdmin, adminErrorMessage, useSiteKode, useSiteName } from "@/lib/role";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ImportReviewDialog } from "@/components/import-review-dialog";
 import type { ImportRow } from "@/lib/schemas";
 import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
@@ -42,7 +42,7 @@ export function ExcelBar({
   const site = useSiteKode();
   const siteName = useSiteName();
   const brand = useBranding();
-  const [pending, setPending] = useState<{ name: string; rows: ImportRow[] } | null>(null);
+  const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[] } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -66,16 +66,10 @@ export function ExcelBar({
     const name = picked.name;
     try {
       const parsed = await parseImport(await picked.arrayBuffer());
-      if (parsed.error || !parsed.rows.length) {
-        const text = parsed.error ?? "Tidak ada baris.";
-        const rows = parsed.problems ?? [];
-        setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${rows.length.toLocaleString("id-ID")} baris tidak bisa dibaca, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : text, rows });
-        return;
-      }
-      // Confirm the target site before anything is saved (rows go to the ACTIVE site only).
-      setPending({ name, rows: parsed.rows });
+      // Always open a review, including when Excel validation fails.
+      setPending({ name, rows: parsed.rows, errors: parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [] });
     } catch {
-      setOutcome({ ok: false, title: `${name} tidak diimpor`, text: "File tidak bisa dibaca. Periksa filenya lalu impor lagi.", rows: [] });
+      setPending({ name, rows: [], errors: ["File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
@@ -83,6 +77,7 @@ export function ExcelBar({
   }
 
   async function runImport(name: string, rows: ImportRow[]) {
+    if (!rows.length) return;
     setBusy(true);
     try {
       const result = await importEvents({ data: { site, rows } });
@@ -112,16 +107,31 @@ export function ExcelBar({
 
   return (
     <div className="min-w-0 space-y-2">
-      <ConfirmDialog
+      <ImportReviewDialog
         open={pending !== null}
-        title={`Impor ke site ${siteName}?`}
-        description={pending ? `${pending.rows.length.toLocaleString("id-ID")} baris dari ${pending.name} masuk ke site ${siteName}. Kolom site di file diabaikan.` : ""}
-        confirmLabel="Impor"
-        tone="primary"
-        loadingText="Mengimpor…"
+        title="Review Import Aktivitas"
+        fileName={pending?.name ?? ""}
+        siteName={siteName}
+        groups={pending ? (() => {
+          const known = new Set(events.map((e) => `${e.jenis}|${e.cn}|${e.tanggal}|${e.jenis === "GANTI KOMPONEN" ? e.komponen ?? "" : ""}`));
+          const seen = new Set<string>();
+          const calculate = (kind: "UPDATE HM" | "GANTI KOMPONEN") => {
+            let total = 0, duplicate = 0;
+            for (const e of pending.rows.filter((v) => v.jenis === kind)) {
+              total++;
+              const key = `${e.jenis}|${e.cn}|${e.tanggal}|${e.jenis === "GANTI KOMPONEN" ? e.komponen ?? "" : ""}`;
+              if (known.has(key) || seen.has(key)) duplicate++;
+              else seen.add(key);
+            }
+            return { label: kind === "UPDATE HM" ? "Update HM" : "Ganti Komponen", total, added: total - duplicate, duplicate };
+          };
+          return [calculate("UPDATE HM"), calculate("GANTI KOMPONEN")];
+        })() : []}
+        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
+        errors={pending?.errors ?? []}
         busy={busy}
-        onOpenChange={(open) => !open && setPending(null)}
-        onConfirm={() => pending && void runImport(pending.name, pending.rows)}
+        onClose={() => setPending(null)}
+        onConfirm={() => { if (pending && !pending.errors.length) void runImport(pending.name, pending.rows); }}
       />
       <div className={compactRow ? "grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
         <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : `shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`}`} onClick={() => void download(parts, events)}>
