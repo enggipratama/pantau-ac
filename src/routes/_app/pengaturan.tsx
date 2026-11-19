@@ -176,9 +176,12 @@ function BackupTab() {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
         <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database Neon tanpa membuat branch baru.</p></div>
-        <Button variant="secondary" disabled={!state?.configured || state.environment !== "production" || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
+        <Button variant="secondary" disabled={!state?.configured || !state.automaticReady || state.environment !== "production" || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
       </div>
-      {state?.configured && !state.automaticReady ? <Alert tone="warning" title="Backup otomatis belum aktif">
+      {state?.environment === "production" && state.configured && !state.automaticReady ? <Alert tone="warning" title="Batas paket Neon Free">
+        Project Neon masih menggunakan paket Free: hanya satu snapshot manual yang dapat disimpan, dan snapshot otomatis terjadwal tidak tersedia. Snapshot pengaman sebelum rilis tetap dipertahankan. Untuk backup harian, pilih paket Neon Launch atau penyimpanan backup eksternal.
+      </Alert> : null}
+      {state?.configured && !state.automaticReady && state.environment !== "production" ? <Alert tone="warning" title="Backup otomatis belum aktif">
         Jadwal Vercel Cron dijalankan hanya pada deployment Production dengan CRON_SECRET. Di Preview, gunakan backup manual setelah Neon API dikonfigurasi.
       </Alert> : null}
       {state?.environment === "preview" ? <Alert tone="info" title="Backup Production dikelola terpisah">
