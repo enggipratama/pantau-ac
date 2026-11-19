@@ -252,6 +252,7 @@ function MonitoringPage() {
           </div>
           <div className="min-w-0 w-full">
             <ExcelBar
+              mode="monitoring"
               quiet
               compactRow
               parts={ordered}
