@@ -32,7 +32,7 @@ type Tab = "unit" | "komponen" | "problem" | "kategori";
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
   komponen: { label: "Part", noun: "part" },
-  problem: { label: "Kerusakan", noun: "kerusakan" },
+  problem: { label: "Jenis Kerusakan", noun: "jenis kerusakan" },
   kategori: { label: "Kategori", noun: "kategori" },
 };
 
@@ -161,7 +161,7 @@ function MasterPage() {
   const cards = [
     { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
     { id: "komponen" as const, label: "Part", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
-    { id: "problem" as const, label: "Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "bg-amber-bg text-amber" },
+    { id: "problem" as const, label: "Jenis Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "bg-amber-bg text-amber" },
     { id: "kategori" as const, label: "Kategori", count: data.categories.length, icon: Tags, tone: "bg-[#eae8f7] text-[#6252a0]" },
   ];
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
@@ -683,7 +683,7 @@ function UnitModal({
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
-            Dari catatan HM unit ini: {measuredAvg.toFixed(1)} jam per hari. Angka itu bisa diisi ke kolom di atas.
+            Dari catatan unit ini: {measuredAvg.toFixed(1)} HM/hari. Gunakan sebagai rata-rata khusus jika sesuai.
           </p>
         )}
         <div className="flex flex-wrap gap-2 pt-2">
