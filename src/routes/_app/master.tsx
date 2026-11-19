@@ -11,7 +11,7 @@ import { ImportReviewDialog } from "@/components/import-review-dialog";
 import { Button } from "@/components/button";
 import { showToast } from "@/lib/toast";
 import { downloadMasterTemplate, downloadMasterWorkbook, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
-import { importMasters } from "@/lib/master-import-api";
+import { importMasters, previewMasters } from "@/lib/master-import-api";
 import {
   deleteCategory,
   deleteComponent,
@@ -64,15 +64,24 @@ function MasterPage() {
   const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number; errors: string[] } | null>(null);
   const [masterError, setMasterError] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
+  const [masterReview, setMasterReview] = useState<{ groups: { label: string; total: number; added: number; duplicate: number }[]; errors: string[]; canImport: boolean } | null>(null);
   async function pickMaster(list: FileList | null) {
     const f = list?.[0];
     if (!f) return;
     setMasterError(null);
+    setMasterReview(null);
     setMasterBusy(true);
     try {
       if (f.size > 20_000_000) throw new Error("File Excel terlalu besar (maksimal 20 MB).");
       const result = await parseMasterWorkbook(await f.arrayBuffer());
       setPendingMaster({ fileName: f.name, data: result.data, count: result.count, errors: result.errors });
+      if (!result.errors.length && result.count) {
+        try {
+          setMasterReview(await previewMasters({ data: { site, data: result.data } }));
+        } catch (error) {
+          setMasterReview({ groups: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba lagi."], canImport: false });
+        }
+      }
     } catch (error) {
       setPendingMaster({ fileName: f.name, data: { units: [], components: [], problems: [], categories: [] }, count: 0, errors: [error instanceof Error ? error.message : "File Excel tidak bisa dibaca."] });
     } finally {
@@ -81,7 +90,7 @@ function MasterPage() {
     }
   }
   async function submitMaster() {
-    if (!pendingMaster || pendingMaster.errors.length) return;
+    if (!pendingMaster || pendingMaster.errors.length || !masterReview?.canImport || masterBusy) return;
     setMasterBusy(true);
     try {
       const result = await importMasters({ data: { site, data: pendingMaster.data } });
@@ -138,26 +147,6 @@ function MasterPage() {
     problems: data.problems.map((v) => ({ nama: v.nama })),
     categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
   };
-  const masterPreview = pendingMaster ? (() => {
-    const dataRows = pendingMaster.data;
-    const key = (name: string) => name.trim().toLowerCase();
-    const groups = [
-      ["Unit", dataRows.units.map((v) => v.cn), data.units.map((v) => v.cn)],
-      ["Part", dataRows.components.map((v) => v.nama), data.components.map((v) => v.nama)],
-      ["Kerusakan", dataRows.problems.map((v) => v.nama), data.problems.map((v) => v.nama)],
-      ["Kategori", dataRows.categories.map((v) => v.nama), data.categories.map((v) => v.nama)],
-    ] as const;
-    return groups.map(([name, uploaded, existing]) => {
-      const seen = new Set(existing.map(key));
-      let added = 0, skipped = 0;
-      for (const value of uploaded) {
-        const candidate = key(value);
-        if (seen.has(candidate)) skipped++;
-        else { seen.add(candidate); added++; }
-      }
-      return { name, added, skipped };
-    });
-  })() : [];
   const cards = [
     { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
     { id: "komponen" as const, label: "Part", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
@@ -278,21 +267,17 @@ function MasterPage() {
         title="Review Import Master Data"
         fileName={pendingMaster?.fileName ?? ""}
         siteName={site}
-        groups={masterPreview.map((item) => ({
-          label: item.name,
-          total: item.added + item.skipped,
-          added: item.added,
-          duplicate: item.skipped,
-        }))}
+        groups={masterReview?.groups ?? []}
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
           ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${v.spoHm} HM`),
           ...pendingMaster.data.problems.slice(0, 2).map((v) => `Kerusakan: ${v.nama}`),
           ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${v.avgHmHari} HM/hari`),
         ] : []}
-        errors={pendingMaster?.errors ?? []}
+        errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
         busy={masterBusy}
-        onClose={() => setPendingMaster(null)}
+        reviewing={Boolean(pendingMaster?.count) && !pendingMaster?.errors.length && masterReview === null}
+        onClose={() => { setPendingMaster(null); setMasterReview(null); }}
         onConfirm={() => void submitMaster()}
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
