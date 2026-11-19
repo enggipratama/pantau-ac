@@ -20,6 +20,50 @@ const dataSchema = z.object({
 const key = (value: string) => value.trim().toLocaleLowerCase("en-US");
 const trimmed = (value: string) => value.trim().replace(/\s+/g, " ");
 
+type MasterGroups = Array<{ label: string; total: number; added: number; duplicate: number }>;
+const masterGroups = (data: MasterUpload, existing: {
+  units: string[]; components: string[]; problems: string[]; categories: string[];
+}): MasterGroups => ([
+  ["Unit", data.units.map((x) => x.cn), existing.units],
+  ["Part", data.components.map((x) => x.nama), existing.components],
+  ["Jenis Kerusakan", data.problems.map((x) => x.nama), existing.problems],
+  ["Kategori", data.categories.map((x) => x.nama), existing.categories],
+] as const).map(([label, uploaded, old]) => {
+  const seen = new Set(old.map(key));
+  let added = 0, duplicate = 0;
+  for (const value of uploaded) {
+    const normalized = key(value);
+    if (seen.has(normalized)) duplicate++;
+    else { seen.add(normalized); added++; }
+  }
+  return { label, total: uploaded.length, added, duplicate };
+});
+
+/** Read-only review of the active site's exact current master names. */
+export const previewMasters = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(dataSchema)
+  .handler(async ({ data, context }) => {
+    const { requireSite } = await import("@/lib/access.server");
+    const { getSql } = await import("@/lib/db");
+    const access = await requireSite(context.userId, data.site, "write");
+    const sql = await getSql();
+    const siteId = access.site.id;
+    const [units, components, problems, categories] = await Promise.all([
+      sql<{ cn_unit: string }>`select cn_unit from units where site_id = ${siteId}`,
+      sql<{ nama: string }>`select nama from components where site_id = ${siteId}`,
+      sql<{ nama: string }>`select nama from problems where site_id = ${siteId}`,
+      sql<{ nama: string }>`select nama from categories where site_id = ${siteId}`,
+    ]);
+    const groups = masterGroups(data.data, {
+      units: units.map((x) => x.cn_unit),
+      components: components.map((x) => x.nama),
+      problems: problems.map((x) => x.nama),
+      categories: categories.map((x) => x.nama),
+    });
+    return { groups, errors: [] as string[], canImport: groups.some((g) => g.added > 0) };
+  });
+
 /**
  * Atomic, additive site-specific master import.
  * Existing CN/names are never overwritten; all inserts and audit events
