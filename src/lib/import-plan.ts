@@ -115,7 +115,18 @@ export function planImport(
     const existing = list.find(
       (event) => event.jenis === jenis && event.tanggal === tanggal && (jenis === "UPDATE HM" || event.komponen === komponen),
     );
-    if (seen.has(key) || (existing && existing.hm === hm)) {
+    if (seen.has(key)) {
+      const previous = list.find((event) => event.jenis === jenis && event.tanggal === tanggal &&
+        (jenis === "UPDATE HM" || event.komponen === komponen));
+      if (previous?.hm !== hm) {
+        errors.push(`${label}: baris lain dalam file memiliki aktivitas sama tetapi HM berbeda.`);
+        continue;
+      }
+      skipped += 1;
+      skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
+      continue;
+    }
+    if (existing && existing.hm === hm) {
       skipped += 1;
       skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
       continue;
