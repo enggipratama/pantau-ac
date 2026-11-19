@@ -4,7 +4,7 @@ import { buttonClass } from "@/lib/button-style";
 
 type ReviewGroup = { label: string; total: number; added: number; duplicate: number };
 export function ImportReviewDialog({
-  open, title, fileName, siteName, groups, samples, errors, busy, onClose, onConfirm,
+  open, title, fileName, siteName, groups, samples, errors, busy, reviewing = false, onClose, onConfirm,
 }: {
   open: boolean;
   title: string;
@@ -14,13 +14,14 @@ export function ImportReviewDialog({
   samples: string[];
   errors: string[];
   busy: boolean;
+  reviewing?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
   const total = groups.reduce((sum, v) => sum + v.total, 0);
   const added = groups.reduce((sum, v) => sum + v.added, 0);
   const duplicate = groups.reduce((sum, v) => sum + v.duplicate, 0);
-  const canImport = !errors.length && added > 0;
+  const canImport = !reviewing && !busy && !errors.length && added > 0;
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
     <AlertDialogContent className="max-w-xl">
       <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -47,6 +48,7 @@ export function ImportReviewDialog({
           </tr>)}</tbody>
         </table>
       </div>
+      {reviewing ? <p className="mt-3 text-xs font-medium text-muted" role="status">Memeriksa seluruh baris dan duplikat dengan data server…</p> : null}
       {samples.length ? <div className="mt-3 rounded-lg border border-line p-3">
         <p className="text-xs font-semibold">Contoh data yang terbaca</p>
         <ul className="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-xs text-muted">
@@ -61,7 +63,7 @@ export function ImportReviewDialog({
         {errors.length > 15 ? <p className="mt-1 text-xs text-danger">+{errors.length - 15} masalah lainnya.</p> : null}
       </div> : null}
       {!errors.length && duplicate > 0 ? <p className="mt-3 text-xs text-muted">Data duplikat akan dilewati. Data lama tidak akan ditimpa.</p> : null}
-      {!errors.length && !added ? <p className="mt-3 text-xs text-muted">Tidak ada data baru untuk disimpan.</p> : null}
+      {!errors.length && !added && !reviewing ? <p className="mt-3 text-xs text-muted">Tidak ada data baru untuk disimpan.</p> : null}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-11 w-full`}>Batal</AlertDialogCancel>
         <Button variant="primary" className="min-h-11 w-full" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
