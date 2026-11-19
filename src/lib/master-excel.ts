@@ -51,7 +51,7 @@ export async function downloadMasterTemplate() {
     ["4. Import hanya berlaku untuk site aktif dan memerlukan akses Admin Site atau Superadmin."],
     ["5. STATUS: Aktif atau Nonaktif. AVG_HM_HARI: angka 0–24. SPO_HM: bilangan bulat 0–1.000.000."],
     ["6. Jika KATEGORI kosong pada UNIT, kategori ditentukan otomatis berdasarkan EQ_TYPE."],
-    ["7. Tidak ada perubahan data yang disimpan apabila salah satu baris tidak valid."],
+    ["7. Maksimal 2000 baris dalam satu file. Jika ada baris tidak valid, seluruh import dibatalkan."],
     [],
     ["SHEET", "CONTOH KOLOM", "CONTOH NILAI"],
     ["UNIT", "CN_UNIT / EQ_MODEL / EQ_TYPE / KATEGORI / SECTION / STATUS / AVG_HM_HARI", "DT001 / FMX440 / DUMP TRUCK / DUMP TRUCK / PPS / Aktif / 12"],
@@ -93,7 +93,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
       if (row.every((cell) => !plain(cell))) continue;
       const at = `${name} baris ${i + 1}`;
       count++;
-      if (count > 500) { errors.push("Maksimal 500 baris Master Data per impor."); break; }
+      if (count > 2000) { errors.push("Maksimal 2000 baris Master Data per impor."); break; }
       if (name === "UNIT") {
         const cn = plain(get(row, "CN_UNIT")).toUpperCase();
         const model = plain(get(row, "EQ_MODEL"));
