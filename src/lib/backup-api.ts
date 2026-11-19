@@ -22,7 +22,7 @@ async function superadmin(userId: string) {
   return requireSuperAdmin(userId);
 }
 
-/** Creates a point-in-time Neon database branch. Never modifies the original database. */
+/** Creates a native Neon snapshot without using branch quota. The source database stays unchanged. */
 export async function snapshotDatabase(kind: "manual" | "automatic") {
   const cfg = configuration();
   if (!cfg.ready) throw new Error("Atur NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel terlebih dahulu.");
@@ -33,29 +33,27 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
   const tag = (process.env.VERCEL_ENV || "local").replace(/[^a-z0-9-]/gi, "").toLowerCase();
   const name = `mektek-backup-${tag}-${stamp}-${randomBytes(3).toString("hex")}`;
   try {
-    const response = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(cfg.projectId!)}/branches`, {
+    const response = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(cfg.projectId!)}/branches/${encodeURIComponent(cfg.parentBranch!)}/snapshot`, {
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ branch: { name, parent_id: cfg.parentBranch } }),
+      body: JSON.stringify({ name }),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!response.ok) throw new Error(`Neon menolak snapshot database (HTTP ${response.status}). Periksa API key, kuota branch, dan branch sumber.`);
-    const result = await response.json() as { branch?: { id?: string; name?: string } };
-    if (!result.branch?.id) throw new Error("Respons Neon tidak memuat ID snapshot.");
+    if (!response.ok) throw new Error(`Neon menolak snapshot database (HTTP ${response.status}). Periksa API key, kuota snapshot, dan branch sumber.`);
+    const result = await response.json() as { snapshot?: { id?: string; name?: string } };
+    if (!result.snapshot?.id) throw new Error("Respons Neon tidak memuat ID snapshot.");
     await sql`insert into database_backup_runs(kind, branch_id, branch_name, status)
-      values (${kind}, ${result.branch.id}, ${result.branch.name || name}, 'success')`;
+      values (${kind}, ${result.snapshot.id}, ${result.snapshot.name || name}, 'success')`;
     if (kind === "automatic") {
-      // Retain the latest five automatic snapshots only. Never prune manual snapshots,
-      // default/production/preview branches, or branches not created by this system.
+      // Retain only five automatic app-managed snapshots; leave manual and pre-release snapshots untouched.
       const old = await sql<{ id: number; branch_id: string; branch_name: string }>`
         select id, branch_id, branch_name from database_backup_runs
         where kind = 'automatic' and status = 'success' and deleted_at is null
         order by id desc offset 5`;
       for (const entry of old) {
-        if (!entry.branch_id || !entry.branch_name?.startsWith("mektek-backup-")
-          || entry.branch_id === cfg.parentBranch) continue;
+        if (!entry.branch_id?.startsWith("snap-") || !entry.branch_name?.startsWith("mektek-backup-")) continue;
         try {
-          const deleted = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(cfg.projectId!)}/branches/${encodeURIComponent(entry.branch_id)}`, {
+          const deleted = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(cfg.projectId!)}/snapshots/${encodeURIComponent(entry.branch_id)}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${cfg.apiKey}` },
             signal: AbortSignal.timeout(20_000),
@@ -68,7 +66,7 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
         }
       }
     }
-    return { ok: true as const, branch: result.branch.name || name, id: result.branch.id };
+    return { ok: true as const, branch: result.snapshot.name || name, id: result.snapshot.id };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0,350) : "Backup gagal.";
     await sql`insert into database_backup_runs(kind, status, error_message) values (${kind}, 'failed', ${message})`;
