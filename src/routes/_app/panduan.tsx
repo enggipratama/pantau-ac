@@ -15,11 +15,11 @@ export const Route = createFileRoute("/_app/panduan")({
 });
 
 const STEPS = [
-  { title: "Data master", text: "Pastikan unit, komponen (dengan target SPO HM), kerusakan, dan kategori sudah terdaftar.", to: "/master", link: "Buka Master" },
-  { title: "Catat", text: "Satu-satunya tempat mengisi: ganti komponen atau update HM. Bisa juga impor sheet INPUT dari Excel.", to: "/input", link: "Buka Catat" },
+  { title: "Data master", text: "Pastikan unit, part (beserta target HM), kerusakan, dan kategori sudah terdaftar.", to: "/master", link: "Buka Master" },
+  { title: "Catat", text: "Satu-satunya tempat mengisi: ganti part atau update HM. Bisa juga impor sheet INPUT dari Excel.", to: "/input", link: "Buka Catat" },
   { title: "Cek = OK", text: "Catatan yang bertabrakan ditolak saat disimpan. Yang perlu dicek muncul di Hari ini.", to: "/", link: "Buka Hari ini" },
-  { title: "Otomatis", text: "Daftar komponen, HM terakhir, dan jadwal ganti dihitung sendiri. Tidak ada yang perlu diketik ulang.", to: "/hm", link: "Buka HM" },
-  { title: "Lihat hasil", text: "Hari ini untuk ringkasan dan grafik, Daftar untuk semua komponen, Tren untuk per bulan.", to: "/monitoring", link: "Buka Daftar" },
+  { title: "Otomatis", text: "Daftar Part, HM terakhir, dan jadwal ganti dihitung sendiri. Tidak ada yang perlu diketik ulang.", to: "/hm", link: "Buka HM" },
+  { title: "Lihat hasil", text: "Hari ini untuk ringkasan dan grafik, Daftar untuk semua part, Tren untuk per bulan.", to: "/monitoring", link: "Buka Daftar" },
 ] as const;
 
 const COLUMNS = [
@@ -57,8 +57,8 @@ const CHECKS = [
   ["Tanggal masih di depan", "Tanggal melebihi hari ini. Periksa kembali."],
   ["Angka HM lebih kecil dari catatan tanggal sebelumnya", "HM lebih kecil dari catatan atau penggantian di tanggal sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
   ["Angka HM unit ini sudah dicatat di tanggal yang sama", "Sudah ada update HM untuk unit dan tanggal yang sama. Hapus salah satu."],
-  ["HM beda dengan HM ganti komponen di tanggal yang sama", "Update HM berbeda dengan HM ganti komponen di tanggal yang sama. Samakan."],
-  ["Kerusakan belum dipilih", "Ganti komponen wajib punya alasan (kerusakan)."],
+  ["HM beda dengan HM ganti part di tanggal yang sama", "Update HM berbeda dengan HM ganti part di tanggal yang sama. Samakan."],
+  ["Kerusakan belum dipilih", "Ganti Part wajib punya alasan (kerusakan)."],
 ] as const;
 
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -128,7 +128,7 @@ function Panduan() {
       <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)">
         <CardGrid gap="gap-3" cols="md:grid-cols-2">
           <div className="min-w-0 rounded-xl border border-line bg-soft/30 p-3.5">
-            <h3 className="text-sm font-semibold">Ganti komponen: setiap part yang diganti</h3>
+            <h3 className="text-sm font-semibold">Ganti Part: part yang diganti</h3>
             <dl className="mt-2 grid min-w-0 grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-2 gap-y-2 text-xs sm:text-sm">
               <dt className="text-muted">CN unit</dt>
               <dd>pilih dari daftar (harus ada di Master)</dd>
