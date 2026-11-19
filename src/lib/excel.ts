@@ -90,6 +90,30 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
   XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${today}.xlsx`);
 }
 
+/** Blank import template: examples belong to PETUNJUK, never to INPUT. */
+export async function downloadActivityTemplate() {
+  const XLSX = await loadXlsx();
+  const book = XLSX.utils.book_new();
+  const input = XLSX.utils.aoa_to_sheet([Array.from(INPUT_HEADERS)]);
+  input["!cols"] = [ { wch: 22 }, { wch: 20 }, { wch: 17 }, { wch: 15 }, { wch: 28 }, { wch: 36 }, { wch: 27 } ];
+  XLSX.utils.book_append_sheet(book, input, "INPUT");
+  const guide = XLSX.utils.aoa_to_sheet([
+    ["PANDUAN TEMPLATE IMPORT AKTIVITAS MEKTEK"],
+    ["1. Isi hanya sheet INPUT. Jangan mengubah nama kolom."],
+    ["2. JENIS harus UPDATE HM atau GANTI KOMPONEN."],
+    ["3. CN_UNIT harus sudah terdaftar pada site aktif."],
+    ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa angka tanpa pemisah ribuan."],
+    ["5. Baris contoh di bawah hanya panduan dan TIDAK akan diimpor."],
+    [],
+    Array.from(INPUT_HEADERS),
+    ["UPDATE HM", "DT001", "2026-11-19", 15200, "", "", ""],
+    ["GANTI KOMPONEN", "DT001", "2026-11-19", 15200, "COMPRESSOR", "RUSAK", "BUDI"],
+  ]);
+  guide["!cols"] = [ { wch: 58 }, { wch: 21 }, { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 30 }, { wch: 25 } ];
+  XLSX.utils.book_append_sheet(book, guide, "PETUNJUK");
+  XLSX.writeFile(book, "MEKTEK-Template-Import-Aktivitas.xlsx");
+}
+
 function norm(value: unknown): string {
   return String(value ?? "")
     .trim()
