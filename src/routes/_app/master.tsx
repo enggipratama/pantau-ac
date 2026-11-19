@@ -1,14 +1,16 @@
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
-import { DeleteButton } from "@/components/confirm-dialog";
+import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import { Button } from "@/components/button";
 import { showToast } from "@/lib/toast";
+import { downloadMasterTemplate, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
+import { importMasters } from "@/lib/master-import-api";
 import {
   deleteCategory,
   deleteComponent,
@@ -57,6 +59,46 @@ function MasterPage() {
   // Viewers see the lists read-only; every change is checked per site on the server.
   const isAdmin = useIsAdmin();
   const [busy, setBusy] = useState(false);
+  const masterFile = useRef<HTMLInputElement>(null);
+  const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number } | null>(null);
+  const [masterError, setMasterError] = useState<string | null>(null);
+  const [masterBusy, setMasterBusy] = useState(false);
+  async function pickMaster(list: FileList | null) {
+    const f = list?.[0];
+    if (!f) return;
+    setMasterError(null);
+    setMasterBusy(true);
+    try {
+      if (f.size > 6_000_000) throw new Error("File Excel terlalu besar (maksimal 6 MB).");
+      const result = await parseMasterWorkbook(await f.arrayBuffer());
+      if (result.errors.length) {
+        setMasterError(result.errors.slice(0, 8).join(" • ")); return;
+      }
+      setPendingMaster({ fileName: f.name, data: result.data, count: result.count });
+    } catch (error) {
+      setMasterError(error instanceof Error ? error.message : "File Excel tidak bisa dibaca.");
+    } finally {
+      setMasterBusy(false);
+      if (masterFile.current) masterFile.current.value = "";
+    }
+  }
+  async function submitMaster() {
+    if (!pendingMaster) return;
+    setMasterBusy(true);
+    try {
+      const result = await importMasters({ data: { site, data: pendingMaster.data } });
+      setPendingMaster(null);
+      if (!result.ok) { setMasterError(result.message); return; }
+      setMasterError(null);
+      showToast(result.message);
+      await router.invalidate();
+    } catch (error) {
+      setPendingMaster(null);
+      setMasterError(adminErrorMessage(error));
+    } finally {
+      setMasterBusy(false);
+    }
+  }
   const run = (call: Promise<{ ok: boolean; message?: string }>, okText = "Tersimpan.") => {
     setBusy(true);
     void call.then(
@@ -181,6 +223,26 @@ function MasterPage() {
           </div>
         </div>
       </section>
+      {isAdmin ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
+            onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
+            Unduh template master
+          </button>
+          <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
+            disabled={masterBusy} onClick={() => masterFile.current?.click()}>
+            {masterBusy ? "Memproses…" : "Impor master Excel"}
+          </button>
+          <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
+            onChange={(event) => void pickMaster(event.target.files)}/>
+        </div>
+      ) : null}
+      {masterError ? <Alert tone="danger" title="Impor Master Data belum berhasil">{masterError}</Alert> : null}
+      <ConfirmDialog open={pendingMaster !== null} title={`Impor Master Data ke ${site}?`}
+        description={pendingMaster ? `${pendingMaster.count} baris dari ${pendingMaster.fileName} akan diproses pada site ${site}. Data yang sudah ada akan dilewati, tidak ditimpa. Jika satu baris gagal, seluruh impor dibatalkan.` : ""}
+        confirmLabel="Impor master" tone="primary" loadingText="Mengimpor…" busy={masterBusy}
+        onOpenChange={(open) => { if (!open) setPendingMaster(null); }}
+        onConfirm={() => void submitMaster()}/>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
         <span className="text-xs text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
