@@ -9,7 +9,7 @@ function configuration() {
   const apiKey = process.env.NEON_API_KEY;
   const projectId = process.env.NEON_PROJECT_ID;
   const parentBranch = process.env.NEON_BACKUP_SOURCE_BRANCH_ID;
-  return { ready: !!(apiKey && projectId && parentBranch), automaticReady: !!process.env.CRON_SECRET && process.env.VERCEL_ENV === "production", apiKey, projectId, parentBranch };
+  return { ready: !!(apiKey && projectId && parentBranch), automaticReady: !!process.env.CRON_SECRET && process.env.VERCEL_ENV === "production" && process.env.NEON_SNAPSHOT_PAID_PLAN === "true", apiKey, projectId, parentBranch };
 }
 async function readSchedule(): Promise<Schedule> {
   const sql = await getSql();
@@ -27,6 +27,10 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
   const cfg = configuration();
   if (!cfg.ready) throw new Error("Atur NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel terlebih dahulu.");
   const sql = await getSql();
+  if (process.env.VERCEL_ENV === "production" && process.env.NEON_SNAPSHOT_PAID_PLAN !== "true") {
+    const message = "Neon project MEKTEK masih paket Free: maksimal 1 snapshot manual dan snapshot harian berjadwal tidak tersedia. Snapshot sebelum rilis tetap disimpan. Gunakan Neon Launch atau backup eksternal pg_dump.";
+    return { ok: false as const, message };
+  }
   const { randomBytes } = await import("node:crypto");
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:.TZ]/g,"").slice(0,14);
@@ -39,7 +43,11 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
       body: JSON.stringify({ name }),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!response.ok) throw new Error(`Neon menolak snapshot database (HTTP ${response.status}). Periksa API key, kuota snapshot, dan branch sumber.`);
+    if (!response.ok) {
+      const details = await response.text().catch(() => "");
+      const safeDetails = details.slice(0, 250).replace(/[\r\n<>]/g, " ");
+      throw new Error(`Neon menolak snapshot (HTTP ${response.status}). ${safeDetails || "Periksa kuota dan batas paket Neon."}`);
+    }
     const result = await response.json() as { snapshot?: { id?: string; name?: string } };
     if (!result.snapshot?.id) throw new Error("Respons Neon tidak memuat ID snapshot.");
     await sql`insert into database_backup_runs(kind, branch_id, branch_name, status)
@@ -92,7 +100,7 @@ export const saveBackupSchedule = createServerFn({ method: "POST" })
     if (data.schedule !== "off" && !configuration().ready)
       return { ok: false as const, message: "Hubungkan API Neon dan branch sumber dulu sebelum mengaktifkan backup otomatis." };
     if (data.schedule !== "off" && !configuration().automaticReady)
-      return { ok: false as const, message: "Backup terjadwal hanya berjalan di deployment Production dengan CRON_SECRET yang terpasang." };
+      return { ok: false as const, message: process.env.NEON_SNAPSHOT_PAID_PLAN !== "true" ? "Neon Free tidak mendukung snapshot harian otomatis. Upgrade ke Neon Launch atau gunakan backup eksternal." : "Backup terjadwal hanya berjalan di Production dengan CRON_SECRET." };
     const sql = await getSql();
     await sql`insert into app_settings(key, value) values ('backup.schedule', ${data.schedule})
       on conflict (key) do update set value = excluded.value`;
