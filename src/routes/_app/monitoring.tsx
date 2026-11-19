@@ -160,9 +160,9 @@ function MonitoringPage() {
         <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4" role="group" aria-label="Status cepat">
           {([
             { id: "", title: "Total Part", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh part" },
-            { id: "AMAN", title: "Kondisi Baik", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
-            { id: "perawatan", title: "Perlu Perawatan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan part" },
-            { id: "OVERDUE", title: "Overdue / Critical", value: counts.OVERDUE, icon: Wrench, bg: "bg-card", iconColor: "bg-danger-bg text-danger", change: "Lewat jadwal" },
+            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
+            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan part sebelum jadwal" },
+            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, bg: "bg-card", iconColor: "bg-danger-bg text-danger", change: "Lewat jadwal" },
           ] as const).map((card) => {
             const Icon = card.icon;
             const active = (search.status ?? "") === card.id;
