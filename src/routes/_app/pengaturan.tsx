@@ -212,7 +212,7 @@ function WebsiteTab({ data }: { data: Data }) {
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Subjudul / deskripsi singkat website">
-            <Input value={subtitle} maxLength={100} placeholder="Contoh: Monitoring dan perawatan komponen AC" onChange={(e) => setSubtitle(e.target.value)} />
+            <Input value={subtitle} maxLength={100} placeholder="Contoh: Monitoring dan perawatan part AC" onChange={(e) => setSubtitle(e.target.value)} />
             <p className="mt-1 text-xs leading-relaxed text-muted">Ditampilkan di bawah nama website pada header mobile. Maksimal 100 karakter.</p>
           </Field>
           <Field label="Nama aplikasi di ikon HP (maks. 12 karakter)">
@@ -984,7 +984,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
           </div>
         ) : (
           <SelectField
-            label="Salin master (komponen, kerusakan, kategori) dari"
+            label="Salin master (part, kerusakan, kategori) dari"
             value={copyFrom}
             onChange={setCopyFrom}
             options={[{ value: "", label: "Mulai kosong" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
@@ -1057,7 +1057,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
         <AlertDialogTitle>Hapus site {site.nama}?</AlertDialogTitle>
         <AlertDialogDescription>
           Semua data site ini ikut terhapus permanen: <strong className="tabular-nums">{site.units.toLocaleString("id-ID")} unit</strong> dan{" "}
-          <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> (ganti komponen &amp; HM), beserta master komponen, kerusakan, kategori, dan akses {site.users} user. Log aktivitas tetap disimpan.
+          <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> (ganti part &amp; pembacaan HM), beserta master part, kerusakan, kategori, dan akses {site.users} user. Log aktivitas tetap disimpan.
         </AlertDialogDescription>
         <form
           className="mt-4 space-y-3"
