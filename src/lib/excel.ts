@@ -198,6 +198,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   const mechanicCol = pick(names, ["NAMA_MEKANIK", "MEKANIK", "MECHANIC", "MECHANIC_NAME"]);
   if (dateCol < 0 || hmCol < 0) return { rows: [], error: "Kolom TANGGAL atau HM tidak ada." };
 
+  if (matrix.length - headerAt - 1 > 12000) return { rows: [], error: "File memiliki terlalu banyak baris. Maksimal 8.000 data aktivitas per file (hapus baris kosong yang berlebihan)." };
   const rows: ImportRow[] = [];
   const problems: string[] = [];
   matrix.slice(headerAt + 1).forEach((line, index) => {
