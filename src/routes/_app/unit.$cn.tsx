@@ -112,10 +112,10 @@ function UnitPage() {
         </Alert>
       ) : null}
       <section aria-label="Ringkasan unit" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
-        <Info icon={Gauge} iconClass="bg-[#e7f0fa] text-[#165d8a]" label="HM terakhir" value={last ? formatHm(last.hm) : "-"} hint="Angka HM tercatat" />
+        <Info icon={Gauge} iconClass="bg-[#e7f0fa] text-[#165d8a]" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
         <Info icon={CalendarDays} iconClass="bg-ok-bg text-ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
-        <Info icon={TrendingUp} iconClass="bg-amber-bg text-amber" label="HM/hari jadwal" value={formatAvg(avgUsed)} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
-        <Info icon={Layers3} iconClass="bg-[#eae8f7] text-[#6252a0]" label="HM/hari catatan" value={measured == null ? "-" : formatAvg(measured)} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
+        <Info icon={TrendingUp} iconClass="bg-amber-bg text-amber" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
+        <Info icon={Layers3} iconClass="bg-[#eae8f7] text-[#6252a0]" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
       </section>
       {last?.hm != null ? (
         <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
