@@ -131,7 +131,7 @@ function MonitoringPage() {
       "PREPARE PART": "Siapkan part",
       AMAN: "Aman",
     } satisfies Record<NonNullable<MonitoringSearch["status"]>, string>)[search.status] } : null,
-    search.komponen ? { key: "komponen" as const, label: `Komponen: ${search.komponen}` } : null,
+    search.komponen ? { key: "komponen" as const, label: `Part: ${search.komponen}` } : null,
     search.section ? { key: "section" as const, label: `Section: ${search.section}` } : null,
     search.month ? { key: "month" as const, label: `Jadwal: ${monthLabel(search.month)}` } : null,
     search.pasang ? { key: "pasang" as const, label: `Dipasang: ${monthLabel(search.pasang)}` } : null,
@@ -144,9 +144,9 @@ function MonitoringPage() {
           <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
             <ListFilter className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Daftar komponen</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Daftar Part</h1>
           <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
-            {ordered.length.toLocaleString("id-ID")} komponen ditampilkan
+            {ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
           </p>
@@ -156,12 +156,12 @@ function MonitoringPage() {
         </div>
       </header>
 
-      <section aria-label="Ringkasan status komponen" className="min-w-0">
+      <section aria-label="Ringkasan status part" className="min-w-0">
         <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4" role="group" aria-label="Status cepat">
           {([
-            { id: "", title: "Total Komponen", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh komponen" },
+            { id: "", title: "Total Part", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh part" },
             { id: "AMAN", title: "Kondisi Baik", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
-            { id: "perawatan", title: "Perlu Perawatan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan komponen" },
+            { id: "perawatan", title: "Perlu Perawatan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan part" },
             { id: "OVERDUE", title: "Overdue / Critical", value: counts.OVERDUE, icon: Wrench, bg: "bg-card", iconColor: "bg-danger-bg text-danger", change: "Lewat jadwal" },
           ] as const).map((card) => {
             const Icon = card.icon;
@@ -174,7 +174,7 @@ function MonitoringPage() {
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${card.iconColor}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[11px] font-semibold leading-tight text-ink sm:text-xs">{card.title}</span>
-                  <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">komponen</span></span>
+                  <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">part</span></span>
                   <span className="mt-1.5 block text-[10px] leading-tight text-muted sm:text-[11px]">{card.change}</span>
                 </span>
               </button>
@@ -187,9 +187,9 @@ function MonitoringPage() {
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
-              <span className="sr-only">Cari nomor unit, komponen, section, atau mekanik</span>
+              <span className="sr-only">Cari unit, part, section, atau mekanik</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="w-full pl-9" type="search" placeholder="Cari unit, komponen, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
+              <Input className="w-full pl-9" type="search" placeholder="Cari unit, part, mekanik..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
             <div className="min-w-0 flex-[1_1_10rem] sm:max-w-60">
               <Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perlu perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />
@@ -221,7 +221,7 @@ function MonitoringPage() {
       <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan hasil monitoring sesuai kebutuhan." onClose={() => setFiltersOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyAdvancedFilters(); }}>
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-            <Picker label="Komponen" value={draft.komponen} placeholder="Semua komponen" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
+            <Picker label="Part" value={draft.komponen} placeholder="Semua part" options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
             <Picker label="Section" value={draft.section} placeholder="Semua section" options={[{ value: "", label: "Semua section" }, ...sections.map((item) => ({ value: item, label: item }))]} onChange={(value) => setDraft((prev) => ({ ...prev, section: value }))} />
             <div className="sm:col-span-2">
               <Picker label="Urutkan" value={draft.sort} placeholder="Jadwal terdekat" options={[{ value: "jadwal", label: "Jadwal terdekat" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
@@ -230,7 +230,7 @@ function MonitoringPage() {
           <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-soft/50 px-3.5 py-3">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-ink">Hanya terpasang</span>
-              <span className="block text-xs text-muted">Sembunyikan riwayat komponen yang sudah diganti</span>
+              <span className="block text-xs text-muted">Sembunyikan part yang sudah diganti</span>
             </span>
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.aktifOnly} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
           </label>
@@ -241,7 +241,7 @@ function MonitoringPage() {
         </form>
       </Modal>
 
-      <section aria-label="Hasil monitoring komponen" className="min-w-0 space-y-3">
+      <section aria-label="Hasil monitoring part" className="min-w-0 space-y-3">
         <div className="min-w-0 space-y-2.5">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base">
@@ -283,7 +283,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
   const end = Math.min(currentPage * perPage, rows.length);
   const seen = new Set<string>();
 
-  if (!rows.length) return <EmptyState message="Tidak ada komponen untuk filter ini." />;
+  if (!rows.length) return <EmptyState message="Tidak ada part yang sesuai filter." />;
 
   return (
     <div className="min-w-0 space-y-3">
@@ -298,7 +298,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
-          {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} komponen
+          {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-muted">
@@ -364,14 +364,14 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
               </div>
             </div>
           ))}
-          {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada komponen untuk filter ini.</p> : null}
+          {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</p> : null}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring komponen" tabIndex={0}>
+        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
             <thead>
               <tr>
                 <th scope="col" className={`${head} hidden w-10 text-center xl:table-cell`}>No</th>
-                <th scope="col" className={`${head} w-[43%] xl:w-auto`}>Unit / Komponen</th>
+                <th scope="col" className={`${head} w-[43%] xl:w-auto`}>Unit / Part</th>
                 <th scope="col" className={`${head} ${desktop}`}>Model / Section</th>
                 <th scope="col" className={`${head} ${desktop} text-right`}>HM Terakhir</th>
                 <th scope="col" className={`${head} ${desktop} text-right`}>Target HM</th>
@@ -416,12 +416,12 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </td>
                 </tr>
               ))}
-              {!visible.length ? <tr><td colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada komponen untuk filter ini.</td></tr> : null}
+              {!visible.length ? <tr><td colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</td></tr> : null}
             </tbody>
           </table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
-          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} komponen</p>
+          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-xs text-muted">
               <span className="hidden sm:inline">Baris</span>
@@ -443,7 +443,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           </div>
         </div>
       </div>
-      <Modal open={selected !== null} size="lg" title={selected ? `${selected.cn} · ${selected.komponen}` : "Detail komponen"}
+      <Modal open={selected !== null} size="lg" title={selected ? `${selected.cn} · ${selected.komponen}` : "Detail part"}
         description={selected ? [selected.problem, selected.section || selected.site].filter(Boolean).join(" · ") || undefined : undefined}
         onClose={() => setSelected(null)}
       >
