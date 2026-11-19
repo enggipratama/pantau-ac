@@ -73,7 +73,7 @@ export const importMasters = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(dataSchema)
   .handler(async ({ data, context }) => {
-    const { requireSite, audit } = await import("@/lib/access.server");
+    const { requireSite } = await import("@/lib/access.server");
     const access = await requireSite(context.userId, data.site, "write");
     const siteId = access.site.id;
     const rows: MasterUpload = data.data;
@@ -94,8 +94,19 @@ export const importMasters = createServerFn({ method: "POST" })
         const pSet = new Set(probExisting.map((v) => key(v.nama)));
         const kSet = new Set(catExisting.map((v) => key(v.nama)));
         let added = 0, skipped = 0;
-        const log = async (entitas: string, name: string, after: object) => {
-          await audit(tx, { viewer: access.viewer, siteId, aksi: "tambah", entitas, entitasId: name, ringkasan: `Impor master ${entitas}: ${name}`, after });
+        const auditMany = async (entitas: string, records: Array<{ name: string; after: object }>) => {
+          for (let offset = 0; offset < records.length; offset += 80) {
+            const chunk = records.slice(offset, offset + 80);
+            const params: unknown[] = [];
+            const tuples = chunk.map((v, i) => {
+              params.push(access.viewer.id, access.viewer.email, siteId, "tambah", entitas, v.name,
+                `Impor master ${entitas}: ${v.name}`, JSON.stringify(v.after));
+              const base = i * 8;
+              return "(" + Array.from({ length: 7 }, (_, j) => "$" + (base + j + 1)).join(",")
+                + ",$" + (base + 8) + "::jsonb)";
+            });
+            await tx.query(`insert into audit_log (user_id, user_email, site_id, aksi, entitas, entitas_id, ringkasan, after) values ${tuples.join(",")}`, params);
+          }
         };
         // Insert in batches to avoid thousands of per-row network round trips.
         // Keep an individual audit record for every new master record.
@@ -124,7 +135,7 @@ export const importMasters = createServerFn({ method: "POST" })
         }
         await insertRows("categories", ["site_id", "nama", "avg_hm_hari", "sort_order"],
           newCategories.map((v) => [siteId, v.nama, v.avgHmHari, v.sort]));
-        for (const v of newCategories) await log("kategori", v.nama, { nama: v.nama, avgHmHari: v.avgHmHari });
+        await auditMany("kategori", newCategories.map((v) => ({ name: v.nama, after: { nama: v.nama, avgHmHari: v.avgHmHari } })));
 
         const newUnits: Array<{ cn: string; model: string; eqType: string; kategori: string; section: string; status: string; avgOverride: number | null }> = [];
         for (const item of rows.units) {
@@ -137,7 +148,7 @@ export const importMasters = createServerFn({ method: "POST" })
         }
         await insertRows("units", ["site_id", "cn_unit", "eq_model", "eq_type", "kategori", "section", "status", "avg_override"],
           newUnits.map((v) => [siteId, v.cn, v.model, v.eqType, v.kategori, v.section, v.status, v.avgOverride]));
-        for (const v of newUnits) await log("unit", v.cn, v);
+        await auditMany("unit", newUnits.map((v) => ({ name: v.cn, after: v })));
 
         const newComponents: Array<{ nama: string; spoHm: number; brand: string; status: string }> = [];
         for (const item of rows.components) {
@@ -148,7 +159,7 @@ export const importMasters = createServerFn({ method: "POST" })
         }
         await insertRows("components", ["site_id", "nama", "spo_hm", "brand", "status"],
           newComponents.map((v) => [siteId, v.nama, v.spoHm, v.brand, v.status]));
-        for (const v of newComponents) await log("komponen", v.nama, v);
+        await auditMany("komponen", newComponents.map((v) => ({ name: v.nama, after: v })));
 
         const newProblems: Array<{ nama: string }> = [];
         for (const item of rows.problems) {
@@ -158,7 +169,7 @@ export const importMasters = createServerFn({ method: "POST" })
           pSet.add(key(nama)); added++;
         }
         await insertRows("problems", ["site_id", "nama"], newProblems.map((v) => [siteId, v.nama]));
-        for (const v of newProblems) await log("kerusakan", v.nama, v);
+        await auditMany("kerusakan", newProblems.map((v) => ({ name: v.nama, after: v })));
         return { ok: true as const, message: `${added} data master ditambahkan; ${skipped} duplikat dilewati.`, added, skipped };
       });
     } catch {
