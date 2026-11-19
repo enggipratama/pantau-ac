@@ -109,14 +109,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
       {denseMobile ? (
         <div className="mx-2.5 mt-2 space-y-1 rounded-lg bg-soft/60 px-2 py-2 text-[10px] leading-snug lg:hidden">
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig ? fig.sisaHm : nums.sisaHm)}</strong></div>
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</strong></div>
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig ? fig.sisaHm : nums.sisaHm)} <small className="font-normal text-muted">HM</small></strong></div>
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)} <small className="font-normal text-muted">hari</small></strong></div>
           <div className="flex items-start justify-between gap-1"><span className="shrink-0 text-muted">Jadwal</span><strong className="break-words text-right text-ink">{days == null ? formatDate(part.tglPlan) : relativeDay(days)}</strong></div>
         </div>
       ) : null}
       <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""} ${denseMobile ? "hidden lg:grid" : ""}`}>
-        <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={signedHm(fig ? fig.sisaHm : nums.sisaHm)} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
-        <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
+        <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={`${signedHm(fig ? fig.sisaHm : nums.sisaHm)} HM`} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
+        <Meter label="Sisa hari" value={`${signedDays(nums.sisaHari)} hari`} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
 
@@ -216,14 +216,14 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
           <FactGroup
             title="Angka HM"
             rows={[
-              ["Target", formatHm(part.spoHm)],
+              ["Target", part.spoHm == null ? "-" : `${formatHm(part.spoHm)} HM`],
               ["Tanggal pasang", formatDate(part.tglGanti)],
-              ["HM saat pasang", formatHm(part.hmGanti)],
-              ["HM terakhir", formatHm(part.hmTerakhir)],
+              ["HM saat pasang", part.hmGanti == null ? "-" : `${formatHm(part.hmGanti)} HM`],
+              ["HM terakhir", part.hmTerakhir == null ? "-" : `${formatHm(part.hmTerakhir)} HM`],
               ["Tanggal HM", formatDate(part.tglHm)],
-              ["Perkiraan umur", formatHm(part.estimasi)],
-              ["HM saat ganti", formatHm(part.hmPlanNext)],
-              ["HM per hari", formatAvg(part.avg)],
+              ["Perkiraan umur", part.estimasi == null ? "-" : `${formatHm(part.estimasi)} HM`],
+              ["HM saat ganti", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
+              ["HM per hari", part.avg == null ? "-" : `${formatAvg(part.avg)} HM/hari`],
               ["Angka dari", formatAvgSource(part.avgSumber)],
             ]}
           />
@@ -233,7 +233,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ["Dihitung sejak", formatDate(part.tglDasar)],
               ["Jadwal ganti", formatDate(part.tglPlan)],
               ["Masih terpasang", part.aktif ? "Ya" : "Sudah diganti"],
-              ["Umur sampai diganti", formatHm(part.lifetimeRiwayat)],
+              ["Umur sampai diganti", part.lifetimeRiwayat == null ? "-" : `${formatHm(part.lifetimeRiwayat)} HM`],
               ["Hasil cek", part.cek],
             ]}
           />
