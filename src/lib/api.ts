@@ -410,6 +410,30 @@ export const deleteEvent = createServerFn({ method: "POST" })
     }
   });
 
+/** Read-only server preview: uses the exact same rules as the eventual transaction.
+ * Revalidated at save time; concurrent writes can still change the result. */
+export const previewImportEvents = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(importSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const { planImport } = await import("@/lib/import-plan");
+    const masters = await readMasters(await getSql(), a.site.id);
+    const plan = planImport(data.rows, masters, todayInWita());
+    const hmTotal = data.rows.filter((x) => x.jenis === "UPDATE HM").length;
+    const partTotal = data.rows.length - hmTotal;
+    const hmNew = plan.pending.filter((x) => x.jenis === "UPDATE HM").length;
+    const partNew = plan.pending.length - hmNew;
+    return {
+      groups: [
+        { label: "Update HM", total: hmTotal, added: hmNew, duplicate: plan.skippedByKind.hm },
+        { label: "Ganti Part", total: partTotal, added: partNew, duplicate: plan.skippedByKind.part },
+      ],
+      errors: plan.errors,
+      canImport: plan.errors.length === 0 && plan.pending.length > 0,
+    };
+  });
+
 /**
  * Excel import into the ACTIVE site only (any SITE column in the file is
  * ignored), all-or-nothing: if ANY row is rejected nothing is saved and the
