@@ -100,6 +100,19 @@ describe("planImport", () => {
     const plan = planImport([upd("A", "2026-01-01", 100), upd("A", "2026-02-01", 400)], masters, TODAY);
     assert.deepEqual([plan.pending.length, plan.skipped, plan.errors.length], [1, 1, 0]);
   });
+  it("rejects conflicting HM for the same activity within one workbook", () => {
+    const plan = planImport([
+      upd("A", "2026-02-01", 400),
+      upd("A", "2026-02-01", 420),
+    ], masters, TODAY);
+    assert.equal(plan.pending.length, 1);
+    assert.equal(plan.skipped, 0);
+    assert.match(plan.errors.join(" "), /HM berbeda/);
+  });
+  it("tracks duplicate counts by type for the server review", () => {
+    const plan = planImport([upd("A", "2026-01-01", 100), upd("A", "2026-02-01", 400)], masters, TODAY);
+    assert.deepEqual(plan.skippedByKind, { hm: 1, part: 0 });
+  });
   it("reports bad dates, future dates, unknown units and falling HM", () => {
     const plan = planImport(
       [upd("A", "2026-02-30", 200), upd("A", "2027-01-01", 200), upd("Z", "2026-02-01", 200), upd("A", "2026-03-01", 50)],
