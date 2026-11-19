@@ -70,7 +70,7 @@ function MasterPage() {
     setMasterError(null);
     setMasterBusy(true);
     try {
-      if (f.size > 6_000_000) throw new Error("File Excel terlalu besar (maksimal 6 MB).");
+      if (f.size > 20_000_000) throw new Error("File Excel terlalu besar (maksimal 20 MB).");
       const result = await parseMasterWorkbook(await f.arrayBuffer());
       setPendingMaster({ fileName: f.name, data: result.data, count: result.count, errors: result.errors });
     } catch (error) {
