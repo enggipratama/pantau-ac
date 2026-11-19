@@ -91,23 +91,23 @@ function UnitPage() {
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
             {aktif.length === 0
-              ? "Belum ada komponen yang tercatat pada unit ini."
+              ? "Belum ada part yang tercatat pada unit ini."
               : attention > 0
-                ? `${attention} dari ${aktif.length} komponen terpasang membutuhkan perhatian.`
-                : `${aktif.length} komponen terpasang. Tidak ada jadwal kritis dalam sebulan.`}
+                ? `${attention} dari ${aktif.length} part terpasang perlu diperiksa.`
+                : `${aktif.length} part terpasang. Tidak ada jadwal ganti mendesak dalam 30 hari.`}
           </p>
         </div>
         <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar komponen
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part
         </Link>
       </header>
       {overdue.length > 0 ? (
-        <Alert tone="danger" live="off" title={`${overdue.length} komponen lewat jadwal ganti`}>
+        <Alert tone="danger" live="off" title={`${overdue.length} part melewati jadwal ganti`}>
           {overdue.map((part) => part.komponen).join(", ")}. Paling lama lewat {maxLate.toLocaleString("id-ID")} hari.
         </Alert>
       ) : null}
       {soon.length > 0 ? (
-        <Alert tone="caution" live="off" title={`${soon.length} komponen jatuh tempo dalam sebulan`}>
+        <Alert tone="caution" live="off" title={`${soon.length} part perlu diganti dalam 30 hari`}>
           {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
         </Alert>
       ) : null}
@@ -202,11 +202,11 @@ function UnitPage() {
 
       <section className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Komponen terpasang</h2>
-          <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} komponen</span>
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
+          <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
         </div>
         {aktif.length === 0 ? (
-          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada penggantian komponen untuk unit ini.</p>
+          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada riwayat ganti part untuk unit ini.</p>
         ) : (
           <div className={`grid min-w-0 items-stretch gap-2.5 sm:gap-3 ${aktif.length > 1 ? "grid-cols-2" : "grid-cols-1"} xl:grid-cols-2`}>
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
@@ -233,7 +233,7 @@ function History({ events }: { events: EventRec[] }) {
   const start = events.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, events.length);
   const visible = events.slice(start ? start - 1 : 0, end);
-  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti komponen";
+  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti Part";
 
   if (!events.length) return <p className="rounded-2xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada catatan.</p>;
   return (
@@ -258,7 +258,7 @@ function History({ events }: { events: EventRec[] }) {
           <table className="w-full table-auto text-left text-xs">
             <thead>
               <tr className="bg-soft/70">
-                {["No", "Tanggal", "Jenis catatan", "Komponen", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
+                {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
                   <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
                 ))}
               </tr>
@@ -268,7 +268,7 @@ function History({ events }: { events: EventRec[] }) {
                 <tr key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
                   <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
                   <td className="border-b border-line px-3 py-3 whitespace-nowrap">{formatDate(event.tanggal)}</td>
-                  <td className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti komponen"}</td>
+                  <td className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</td>
                   <td className="border-b border-line px-3 py-3">{event.komponen || "-"}</td>
                   <td className="border-b border-line px-3 py-3">{event.problem || "-"}</td>
                   <td className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</td>
@@ -311,10 +311,10 @@ function History({ events }: { events: EventRec[] }) {
         {selected ? (
           <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
             {([
-              ["Jenis catatan", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti komponen"],
+              ["Jenis catatan", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"],
               ["Tanggal", formatDate(selected.tanggal)],
               ["HM unit", formatHm(selected.hm)],
-              ["Komponen", selected.komponen || "-"],
+              ["Part", selected.komponen || "-"],
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
