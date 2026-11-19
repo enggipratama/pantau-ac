@@ -2,8 +2,8 @@
 import type { WorkBook } from "xlsx";
 
 export type MasterUpload = {
-  units: Array<{ cn: string; model: string; eqType: string; kategori: string; section: string; status: string; avgOverride: number | null }>;
-  components: Array<{ nama: string; spoHm: number; brand: string; status: string }>;
+  units: Array<{ cn: string; model: string; eqType: string; kategori: string; section: string; status: "Aktif" | "Nonaktif"; avgOverride: number | null }>;
+  components: Array<{ nama: string; spoHm: number; brand: string; status: "Aktif" | "Nonaktif" }>;
   problems: Array<{ nama: string }>;
   categories: Array<{ nama: string; avgHmHari: number }>;
 };
@@ -87,7 +87,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
         if (!cn || cn.length > 40 || model.length > 120 || eqType.length > 120 || kategori.length > 120 || section.length > 120 || !["Aktif","Nonaktif"].includes(status) || Number.isNaN(avgOverride)) {
           errors.push(`${at}: CN_UNIT wajib, status Aktif/Nonaktif, dan AVG_HM_HARI 0–24.`); continue;
         }
-        data.units.push({ cn, model, eqType, kategori, section, status, avgOverride });
+        data.units.push({ cn, model, eqType, kategori, section, status: status as "Aktif" | "Nonaktif", avgOverride });
       }
       if (name === "KOMPONEN") {
         const nama = plain(get(row, "NAMA_KOMPONEN"));
@@ -97,7 +97,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
         if (!nama || nama.length > 120 || brand.length > 120 || spoHm == null || Number.isNaN(spoHm) || !["Aktif","Nonaktif"].includes(status)) {
           errors.push(`${at}: nama dan SPO_HM wajib, status Aktif/Nonaktif.`); continue;
         }
-        data.components.push({ nama, spoHm, brand, status });
+        data.components.push({ nama, spoHm, brand, status: status as "Aktif" | "Nonaktif" });
       }
       if (name === "KERUSAKAN") {
         const nama = plain(get(row, "NAMA_KERUSAKAN"));
