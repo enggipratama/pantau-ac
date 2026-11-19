@@ -165,24 +165,26 @@ function BackupTab() {
   return <div className="space-y-3">
     <Section title="Backup Database" note="Cadangan berbasis snapshot branch Neon. Khusus Superadmin; tidak mengubah data aktif.">
       <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Koneksi Neon API</p><p className="mt-1 text-sm font-semibold">{state?.configured ? "Siap digunakan" : "Belum dikonfigurasi"}</p></div>
+        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Koneksi Neon API</p><p className="mt-1 text-sm font-semibold">{state?.environment === "preview" ? "Production saja" : state?.configured ? "Siap digunakan" : "Belum dikonfigurasi"}</p></div>
         <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Backup otomatis</p><p className="mt-1 text-sm font-semibold">{state?.schedule === "daily" ? "Setiap hari" : state?.schedule === "weekly" ? "Setiap Minggu" : "Nonaktif"}</p></div>
         <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Jadwal (WIB)</p><p className="mt-1 text-sm font-semibold">02.00</p></div>
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <SelectField label="Jadwal auto backup" value={schedule} onChange={(v) => setSchedule(v as "off" | "daily" | "weekly")}
           options={[{ value: "off", label: "Nonaktif" }, { value: "daily", label: "Setiap hari · 02.00 WIB" }, { value: "weekly", label: "Mingguan · Minggu 02.00 WIB" }]}/>
-        <Button type="button" variant="primary" disabled={!state || busy || schedule === state.schedule} onClick={() => void save()}>Simpan pengaturan</Button>
+        <Button type="button" variant="primary" disabled={!state || state.environment !== "production" || busy || schedule === state.schedule} onClick={() => void save()}>Simpan pengaturan</Button>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
         <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database pada cabang baru di Neon.</p></div>
-        <Button variant="secondary" disabled={!state?.configured || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
+        <Button variant="secondary" disabled={!state?.configured || state.environment !== "production" || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
       </div>
       {state?.configured && !state.automaticReady ? <Alert tone="warning" title="Backup otomatis belum aktif">
         Jadwal Vercel Cron dijalankan hanya pada deployment Production dengan CRON_SECRET. Di Preview, gunakan backup manual setelah Neon API dikonfigurasi.
       </Alert> : null}
-      {!state?.configured ? <Alert tone="warning" title="Butuh konfigurasi">
-        Tambahkan NEON_API_KEY, NEON_PROJECT_ID, NEON_BACKUP_SOURCE_BRANCH_ID, dan CRON_SECRET ke environment Vercel yang digunakan. Tanpa kredensial tersebut, backup manual/otomatis tidak dijalankan.
+      {state?.environment === "preview" ? <Alert tone="info" title="Backup Production dikelola terpisah">
+        Ini adalah lingkungan Development (Preview). Kredensial backup Production sengaja tidak diberikan ke Preview untuk melindungi database utama. Pengaturan backup Production akan tersedia di website Production setelah rilis dan pengujian backup selesai.
+      </Alert> : !state?.configured ? <Alert tone="warning" title="Butuh konfigurasi">
+        Konfigurasi Neon API belum lengkap untuk environment ini. Periksa NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel. Jangan menyalin kredensial Production ke Preview.
       </Alert> : null}
       <p className="mt-3 text-xs leading-relaxed text-muted">Snapshot berada dalam project Neon yang sama, bukan file unduhan atau backup off-site. Sistem menjaga maksimal 5 backup otomatis terakhir; backup manual tidak dihapus otomatis. Restore sebaiknya diuji di branch terpisah.</p>
       {error ? <Alert tone="danger" title="Backup belum berhasil">{error}</Alert> : null}
