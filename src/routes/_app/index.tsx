@@ -189,23 +189,23 @@ function Dashboard() {
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{perluDicek}</span></span>
+            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{perluDicek.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">catatan</small></span></span>
             
           </a>
         ) : (
           <div className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label="Semua catatan OK">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">0</span><span className="block text-[11px] text-ok">Semua OK</span></span>
+            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">0 <small className="text-xs font-medium text-muted">catatan</small></span><span className="block text-[11px] text-ok">Semua OK</span></span>
           </div>
         )}
         <Link to="/monitoring" search={{ month: nextKey }} className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{kpis.bulanDepan.toLocaleString("id-ID")}</span></span>
+          <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{kpis.bulanDepan.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">komponen</small></span></span>
           
         </Link>
         <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 group flex min-w-0 flex-row items-center justify-start gap-2.5 xl:col-span-1 xl:flex-col xl:items-start rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{belum.toLocaleString("id-ID")}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{belum.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">unit</small></span></span>
           
         </Link>
       </section>
@@ -265,7 +265,7 @@ function Dashboard() {
                   <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{SLICE_LABEL[status]}</span>
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
-                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink">{counts[status].toLocaleString("id-ID")}</span>
+                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink">{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">komponen</small></span>
                   <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
                 </span>
               </Link>
@@ -281,9 +281,9 @@ function Dashboard() {
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
           <dl aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
-        <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} hint={`${kpis.unitDipantau} unit`} />
-        <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={kpis.totalGanti.toLocaleString("id-ID")} hint="semua catatan" />
-        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
+        <MiniStat icon={PackageCheck} label="Masih terpasang" value={`${kpis.partAktif.toLocaleString("id-ID")} komponen`} hint={`${kpis.unitDipantau} unit`} />
+        <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={`${kpis.totalGanti.toLocaleString("id-ID")} penggantian`} hint="semua catatan ganti" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={`${kpis.unitTerdaftar.toLocaleString("id-ID")} unit`} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
         <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
       </dl>
         </div>
@@ -580,7 +580,7 @@ function RankCard({
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
-                    {row.attention > 0 ? `${row.attention} perlu perhatian` : `${row.total} aman`} · {row.total}
+                    {row.attention > 0 ? `${row.attention} komponen perlu perhatian` : `${row.total} komponen aman`} · {row.total} komponen total
                   </span>
                 </span>
                 <span className="block px-1 pb-1">
