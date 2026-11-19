@@ -37,7 +37,7 @@ describe("zod schemas", () => {
     assert.equal(unitSchema.safeParse({ originalCn: "", site: "maco", cn: "A", model: "", eqType: "", kategori: "", section: "", status: "Aktif", avgOverride: 30 }).success, false);
     assert.equal(importSchema.safeParse({ site: "maco", rows: [] }).success, false);
     const row = { jenis: "UPDATE HM", cn: "A", tanggal: "2026-01-01", hm: 1, komponen: null, problem: null };
-    assert.equal(importSchema.safeParse({ site: "maco", rows: Array(4001).fill(row) }).success, false);
+    assert.equal(importSchema.safeParse({ site: "maco", rows: Array(8001).fill(row) }).success, false);
   });
 });
 
