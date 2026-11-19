@@ -83,7 +83,7 @@ export const getBackupOverview = createServerFn({ method: "GET" })
     const runs = await sql<{ id: number; kind: string; branch_name: string | null; branch_id: string | null; status: string; error_message: string | null; deleted_at: string | null; created_at: string }>`
       select id, kind, branch_name, branch_id, status, error_message, deleted_at::text, created_at::text
       from database_backup_runs order by id desc limit 20`;
-    return { configured: configuration().ready, automaticReady: configuration().automaticReady, schedule: await readSchedule(),
+    return { environment: process.env.VERCEL_ENV ?? "local", configured: configuration().ready, automaticReady: configuration().automaticReady, schedule: await readSchedule(),
       runs: runs.map((run) => ({ ...run, id: Number(run.id) })) };
   });
 export const saveBackupSchedule = createServerFn({ method: "POST" })
