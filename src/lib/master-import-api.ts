@@ -58,9 +58,9 @@ export const importMasters = createServerFn({ method: "POST" })
         for (const item of rows.categories) {
           const nama = trimmed(item.nama);
           if (kSet.has(key(nama))) { skipped++; continue; }
-          await tx`insert into categories(site_id, nama, avg_hm_hari) values (${siteId}, ${nama}, ${item.avgHmHari})`;
+          await tx`insert into categories(site_id, nama, avg_hm_hari, sort_order) values (${siteId}, ${nama}, ${item.avgHmHari}, ${Math.max(0, ...catNames.map((v) => v.sort)) + 1})`;
           await log("kategori", nama, { nama, avgHmHari: item.avgHmHari });
-          kSet.add(key(nama)); catNames.push({ nama, sort: catNames.length + 1 }); added++;
+          kSet.add(key(nama)); catNames.push({ nama, sort: Math.max(0, ...catNames.map((v) => v.sort)) + 1 }); added++;
         }
         for (const item of rows.units) {
           const cn = trimmed(item.cn).toUpperCase();
