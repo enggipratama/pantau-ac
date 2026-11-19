@@ -31,7 +31,7 @@ type Tab = "unit" | "komponen" | "problem" | "kategori";
 
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
-  komponen: { label: "Komponen", noun: "komponen" },
+  komponen: { label: "Part", noun: "part" },
   problem: { label: "Kerusakan", noun: "kerusakan" },
   kategori: { label: "Kategori", noun: "kategori" },
 };
@@ -143,7 +143,7 @@ function MasterPage() {
     const key = (name: string) => name.trim().toLowerCase();
     const groups = [
       ["Unit", dataRows.units.map((v) => v.cn), data.units.map((v) => v.cn)],
-      ["Komponen", dataRows.components.map((v) => v.nama), data.components.map((v) => v.nama)],
+      ["Part", dataRows.components.map((v) => v.nama), data.components.map((v) => v.nama)],
       ["Kerusakan", dataRows.problems.map((v) => v.nama), data.problems.map((v) => v.nama)],
       ["Kategori", dataRows.categories.map((v) => v.nama), data.categories.map((v) => v.nama)],
     ] as const;
@@ -160,7 +160,7 @@ function MasterPage() {
   })() : [];
   const cards = [
     { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
-    { id: "komponen" as const, label: "Komponen", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
+    { id: "komponen" as const, label: "Part", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
     { id: "problem" as const, label: "Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "bg-amber-bg text-amber" },
     { id: "kategori" as const, label: "Kategori", count: data.categories.length, icon: Tags, tone: "bg-[#eae8f7] text-[#6252a0]" },
   ];
@@ -175,7 +175,7 @@ function MasterPage() {
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Data master</h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Kelola data unit, komponen, kerusakan, dan kategori dalam satu tempat.
+            Kelola data unit, part, jenis kerusakan, dan kategori alat.
           </p>
         </div>
         <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
@@ -251,7 +251,7 @@ function MasterPage() {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-ink">Export & Import Data Master</h2>
-            <p className="mt-0.5 text-[11px] text-muted">Satu Excel untuk Unit, Komponen, Kerusakan, dan Kategori.</p>
+            <p className="mt-0.5 text-[11px] text-muted">Satu file Excel berisi Unit, Part, Kerusakan, dan Kategori.</p>
           </div>
           <span className="text-[11px] text-muted">Maks. 2.000 baris / file · 20 MB</span>
         </div>
@@ -286,7 +286,7 @@ function MasterPage() {
         }))}
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
-          ...pendingMaster.data.components.slice(0, 3).map((v) => `Komponen: ${v.nama} · SPO ${v.spoHm} HM`),
+          ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${v.spoHm} HM`),
           ...pendingMaster.data.problems.slice(0, 2).map((v) => `Kerusakan: ${v.nama}`),
           ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${v.avgHmHari} HM/hari`),
         ] : []}
@@ -720,7 +720,7 @@ function ComponentModal({
   const [brand, setBrand] = useState(source?.brand ?? "");
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   return (
-    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah komponen" : "Komponen baru"} onClose={onClose}>
+    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-3"
@@ -747,13 +747,13 @@ function ComponentModal({
             { value: "Nonaktif", label: "Nonaktif" },
           ]}
         />
-        <p className="text-xs text-pretty text-muted">Target HM adalah angka jam yang diharapkan sampai komponen ini diganti. Mengubah nama ikut mengubah catatan lama.</p>
+        <p className="text-xs text-pretty text-muted">Target HM adalah perkiraan jam pakai sebelum part perlu diganti. Mengubah nama part juga memperbarui nama dalam catatan lama.</p>
         <div className="flex gap-2">
           <Button type="submit" variant="primary" fullOnMobile loading={busy}>
             Simpan
           </Button>
           {source && (
-            <DeleteButton title={`Hapus komponen ${source.nama}?`} description="Hanya bisa jika komponen belum pernah dicatat." onConfirm={() => onDelete(source.id)} />
+            <DeleteButton title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} />
           )}
         </div>
       </form>
