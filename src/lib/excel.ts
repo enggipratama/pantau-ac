@@ -32,7 +32,7 @@ export function fileSlug(name: string): string {
   return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "data";
 }
 
-export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string, siteKode = "", brandName = "") {
+export async function downloadWorkbook(parts: PartRow[], events: EventRec[], today: string, siteKode = "", brandName = "", report: "monitoring" | "activity" = "monitoring") {
   const XLSX = await loadXlsx();
   const monitoring = parts.map((part, index) => ({
     NO: index + 1,
@@ -77,7 +77,10 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
       NAMA_MEKANIK: event.mechanicName ?? "",
     }));
   const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(monitoring), "MONITORING");
+  if (report === "monitoring") {
+    const sheet = XLSX.utils.json_to_sheet(monitoring.length ? monitoring : [{ CN_UNIT: "", KOMPONEN: "", HM_SISA: "", STATUS: "" }]);
+    XLSX.utils.book_append_sheet(book, sheet, "MONITORING");
+  }
   const inputSheet = XLSX.utils.json_to_sheet(input.length ? input : [{ JENIS: "", CN_UNIT: "", TANGGAL: "", HM: "", KOMPONEN: "", PROBLEM: "", NAMA_MEKANIK: "" }]);
   if (!input.length) {
     inputSheet["!ref"] = "A1:G1";
@@ -86,8 +89,8 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
       inputSheet[cell] = { t: "s", v: header };
     });
   }
-  XLSX.utils.book_append_sheet(book, inputSheet, "INPUT");
-  XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${today}.xlsx`);
+  if (report === "activity") XLSX.utils.book_append_sheet(book, inputSheet, "RIWAYAT_AKTIVITAS");
+  XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${report === "monitoring" ? "laporan-monitoring" : "riwayat-aktivitas"}-${today}.xlsx`);
 }
 
 /** Blank import template: examples belong to PETUNJUK, never to INPUT. */
