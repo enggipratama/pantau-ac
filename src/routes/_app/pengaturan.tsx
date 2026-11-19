@@ -163,7 +163,7 @@ function BackupTab() {
     finally { setBusy(false); }
   }
   return <div className="space-y-3">
-    <Section title="Backup Database" note="Cadangan berbasis snapshot branch Neon. Khusus Superadmin; tidak mengubah data aktif.">
+    <Section title="Backup Database" note="Snapshot native Neon yang tidak memerlukan branch tambahan. Khusus Superadmin; tidak mengubah data aktif.">
       <div className="mb-4 grid gap-2 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Koneksi Neon API</p><p className="mt-1 text-sm font-semibold">{state?.environment === "preview" ? "Production saja" : state?.configured ? "Siap digunakan" : "Belum dikonfigurasi"}</p></div>
         <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Backup otomatis</p><p className="mt-1 text-sm font-semibold">{state?.schedule === "daily" ? "Setiap hari" : state?.schedule === "weekly" ? "Setiap Minggu" : "Nonaktif"}</p></div>
@@ -175,7 +175,7 @@ function BackupTab() {
         <Button type="button" variant="primary" disabled={!state || state.environment !== "production" || busy || schedule === state.schedule} onClick={() => void save()}>Simpan pengaturan</Button>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
-        <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database pada cabang baru di Neon.</p></div>
+        <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database Neon tanpa membuat branch baru.</p></div>
         <Button variant="secondary" disabled={!state?.configured || state.environment !== "production" || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
       </div>
       {state?.configured && !state.automaticReady ? <Alert tone="warning" title="Backup otomatis belum aktif">
