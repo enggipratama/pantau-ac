@@ -284,7 +284,7 @@ function Dashboard() {
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
         <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="dari seluruh riwayat" />
         <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat icon={Timer} label="Rata-rata umur part" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="antar-ganti" />
+        <MiniStat icon={Timer} label="Rata-rata umur pakai" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="berdasarkan riwayat ganti" />
       </dl>
         </div>
       </section>
