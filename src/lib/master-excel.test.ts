@@ -42,3 +42,10 @@ test("missing required columns are rejected", async () => {
   }));
   assert.ok(result.errors.some((error) => error.includes("kolom wajib")));
 });
+
+test("master parser rejects files above 2,000 rows without writing data", async () => {
+  const large = [["NAMA_KERUSAKAN"], ...Array.from({ length: 2001 }, (_, i) => [`KERUSAKAN-${i}`])];
+  const result = await parseMasterWorkbook(file({ KERUSAKAN: large }));
+  assert.ok(result.errors.some((msg) => msg.includes("2.000")));
+  assert.equal(result.data.problems.length, 0);
+});
