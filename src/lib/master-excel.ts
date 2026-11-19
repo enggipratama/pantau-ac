@@ -17,6 +17,24 @@ const SCHEMAS = {
 } as const;
 type Sheet = keyof typeof SCHEMAS;
 
+/** Export all four master groups of the ACTIVE site in one workbook. Can be re-imported in add-only mode. */
+export async function downloadMasterWorkbook(data: MasterUpload, site: string) {
+  const XLSX = await import("xlsx");
+  const book = XLSX.utils.book_new();
+  const rows: Record<Sheet, unknown[][]> = {
+    UNIT: data.units.map((v) => [v.cn, v.model, v.eqType, v.kategori, v.section, v.status, v.avgOverride ?? ""]),
+    KOMPONEN: data.components.map((v) => [v.nama, v.spoHm, v.brand, v.status]),
+    KERUSAKAN: data.problems.map((v) => [v.nama]),
+    KATEGORI: data.categories.map((v) => [v.nama, v.avgHmHari]),
+  };
+  for (const name of Object.keys(SCHEMAS) as Sheet[]) {
+    const sheet = XLSX.utils.aoa_to_sheet([Array.from(SCHEMAS[name]), ...rows[name]]);
+    sheet["!cols"] = SCHEMAS[name].map(() => ({ wch: 22 }));
+    XLSX.utils.book_append_sheet(book, sheet, name);
+  }
+  XLSX.writeFile(book, `MEKTEK-Master-${site.replace(/[^a-z0-9-]/gi, "-").slice(0, 24)}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
 export async function downloadMasterTemplate() {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
