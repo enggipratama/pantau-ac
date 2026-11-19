@@ -77,7 +77,7 @@ export const importRowSchema = z.object({
   mechanicName: text().nullable().optional(),
 });
 
-export const MAX_IMPORT_ROWS = 4000;
+export const MAX_IMPORT_ROWS = 8000;
 
 export const importSchema = z.object({
   site: siteKode,
