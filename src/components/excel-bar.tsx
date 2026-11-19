@@ -23,6 +23,7 @@ export function ExcelBar({
   all,
   quiet = false,
   compactRow = false,
+  mode = "activity",
 }: {
   parts: PartRow[];
   events: EventRec[];
@@ -31,6 +32,7 @@ export function ExcelBar({
   quiet?: boolean;
   /** Keep three action buttons aligned on one row in compact Monitoring headers. */
   compactRow?: boolean;
+  mode?: "activity" | "monitoring";
   /** Kept for callers; every Excel button is secondary now (DESIGN.md, Tombol). */
   secondary?: boolean;
 }) {
@@ -49,7 +51,7 @@ export function ExcelBar({
   async function download(rows: PartRow[], list: EventRec[]) {
     setMessage(null);
     try {
-      await downloadWorkbook(rows, list, today, site, brand.name);
+      await downloadWorkbook(rows, list, today, site, brand.name, mode);
     } catch {
       setMessage("Excel tidak bisa dibuat. Coba lagi.");
     }
@@ -123,18 +125,18 @@ export function ExcelBar({
       />
       <div className={compactRow ? "grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-nowrap sm:justify-end sm:gap-2" : "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"}>
         <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : `shrink-0 ${all ? "" : "col-span-2 sm:col-auto"}`}`} onClick={() => void download(parts, events)}>
-          {compactRow && all ? <><span className="sm:hidden">Unduh tampil</span><span className="hidden sm:inline">Unduh yang tampil</span></> : all ? "Unduh yang tampil" : "Unduh Excel"}
+          {compactRow && all ? <><span className="sm:hidden">Export tampil</span><span className="hidden sm:inline">Export yang tampil</span></> : all ? "Export tampil" : mode === "monitoring" ? "Export laporan" : "Export riwayat"}
         </button>
         {all ? (
           <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`} onClick={() => void download(all.parts, all.events)}>
-            {compactRow ? <><span className="sm:hidden">Unduh semua</span><span className="hidden sm:inline">Unduh semua data</span></> : "Unduh semua data"}
+            {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
           </button>
         ) : null}
-        <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`}
+        {mode === "activity" ? <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`}
           onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
-        </button>
-        {isAdmin ? (
+        </button> : null}
+        {mode === "activity" && isAdmin ? (
           <>
             <Button className={compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "col-span-2 shrink-0 sm:col-auto"} loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               Impor Excel
@@ -162,7 +164,9 @@ export function ExcelBar({
       ) : null}
       {quiet ? null : (
         <p className="max-w-sm text-xs text-pretty text-muted">
-          {all
+          {mode === "monitoring"
+            ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
+            : all
             ? "Unduh yang tampil mengikuti saringan. Semua data mencakup seluruh catatan."
             : isAdmin
               ? "Unduh seluruh komponen dan catatan. Impor membaca sheet INPUT."
