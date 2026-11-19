@@ -93,7 +93,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
       if (row.every((cell) => !plain(cell))) continue;
       const at = `${name} baris ${i + 1}`;
       count++;
-      if (count > 2000) { errors.push("Maksimal 2000 baris Master Data per impor."); break; }
+      if (count > 2000) return { data: emptyMasterUpload(), errors: ["Maksimal 2.000 baris Master Data per file. Pecah Excel menjadi beberapa file."], count };
       if (name === "UNIT") {
         const cn = plain(get(row, "CN_UNIT")).toUpperCase();
         const model = plain(get(row, "EQ_MODEL"));
