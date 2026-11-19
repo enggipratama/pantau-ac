@@ -174,7 +174,7 @@ function MonitoringPage() {
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${card.iconColor}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[11px] font-semibold leading-tight text-ink sm:text-xs">{card.title}</span>
-                  <span className="mt-1 block text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</span>
+                  <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">komponen</span></span>
                   <span className="mt-1.5 block text-[10px] leading-tight text-muted sm:text-[11px]">{card.change}</span>
                 </span>
               </button>
