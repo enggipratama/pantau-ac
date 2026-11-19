@@ -18,7 +18,6 @@ import { ChatCustomBadgeChip, CHAT_BADGE_TONES, type ChatCustomBadge } from "@/c
 import { UserAvatar } from "@/components/profile-editor";
 import { Input } from "@/components/ui/input";
 import { authErrorKind } from "@/lib/app-auth";
-import { createManualBackup, getBackupOverview, saveBackupSchedule } from "@/lib/backup-api";
 import { pageTitle } from "@/lib/page-title";
 import { accentIssue, contrastRatio } from "@/lib/site-rules";
 import { showToast } from "@/lib/toast";
@@ -135,74 +134,24 @@ function Settings() {
 }
 
 function BackupTab() {
-  const [state, setState] = useState<Awaited<ReturnType<typeof getBackupOverview>> | null>(null);
-  const [schedule, setSchedule] = useState<"off" | "daily" | "weekly">("off");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function refresh() {
-    const result = await getBackupOverview();
-    setState(result); setSchedule(result.schedule);
-  }
-  useEffect(() => { void refresh().catch(() => setError("Data backup tidak dapat dimuat.")); }, []);
-  async function save() {
-    setBusy(true); setError("");
-    try {
-      const result = await saveBackupSchedule({ data: { schedule } });
-      if (!result.ok) { setError(result.message); return; }
-      await refresh(); showToast("Jadwal backup disimpan.");
-    } catch { setError("Jadwal backup tidak tersimpan."); }
-    finally { setBusy(false); }
-  }
-  async function runManual() {
-    setBusy(true); setError("");
-    try {
-      const result = await createManualBackup();
-      if (!result.ok) { setError(result.message); return; }
-      await refresh(); showToast(`Snapshot database dibuat: ${result.branch}`);
-    } catch { setError("Backup gagal. Cek koneksi Neon."); }
-    finally { setBusy(false); }
-  }
+  const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   return <div className="space-y-3">
-    <Section title="Backup Database" note="Snapshot native Neon yang tidak memerlukan branch tambahan. Khusus Superadmin; tidak mengubah data aktif.">
-      <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Koneksi Neon API</p><p className="mt-1 text-sm font-semibold">{state?.environment === "preview" ? "Production saja" : state?.configured ? "Siap digunakan" : "Belum dikonfigurasi"}</p></div>
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Backup otomatis</p><p className="mt-1 text-sm font-semibold">{state?.schedule === "daily" ? "Setiap hari" : state?.schedule === "weekly" ? "Setiap Minggu" : "Nonaktif"}</p></div>
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Jadwal (WIB)</p><p className="mt-1 text-sm font-semibold">02.00</p></div>
+    <Section title="Backup PostgreSQL Production" note="Cadangan pg_dump terenkripsi disimpan di GitHub Actions (repository private), terpisah dari Neon.">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Jadwal</p><p className="mt-1 text-sm font-semibold">Harian · 02.00 WIB</p></div>
+        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Format</p><p className="mt-1 text-sm font-semibold">pg_dump terenkripsi</p></div>
+        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Retensi</p><p className="mt-1 text-sm font-semibold">14 hari</p></div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        <SelectField label="Jadwal auto backup" value={schedule} onChange={(v) => setSchedule(v as "off" | "daily" | "weekly")}
-          options={[{ value: "off", label: "Nonaktif" }, { value: "daily", label: "Setiap hari · 02.00 WIB" }, { value: "weekly", label: "Mingguan · Minggu 02.00 WIB" }]}/>
-        <Button type="button" variant="primary" disabled={!state || state.environment !== "production" || busy || schedule === state.schedule} onClick={() => void save()}>Simpan pengaturan</Button>
+      <div className="mt-4 space-y-2 rounded-xl border border-line p-3">
+        <h3 className="text-sm font-semibold">Backup manual dan riwayat</h3>
+        <p className="text-xs leading-relaxed text-muted">Buka GitHub Actions dan jalankan workflow secara manual melalui Run workflow. Cadangan terenkripsi bisa diunduh lewat Artifacts setelah workflow berhasil.</p>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
-        <div className="min-w-0"><p className="text-sm font-semibold">Buat backup manual</p><p className="text-xs text-muted">Membuat snapshot database Neon tanpa membuat branch baru.</p></div>
-        <Button variant="secondary" disabled={!state?.configured || !state.automaticReady || state.environment !== "production" || busy} loading={busy} onClick={() => void runManual()}><Download className="mr-1 h-4 w-4"/>Backup sekarang</Button>
-      </div>
-      {state?.environment === "production" && state.configured && !state.automaticReady ? <Alert tone="warning" title="Batas paket Neon Free">
-        Project Neon masih menggunakan paket Free: hanya satu snapshot manual yang dapat disimpan, dan snapshot otomatis terjadwal tidak tersedia. Snapshot pengaman sebelum rilis tetap dipertahankan. Untuk backup harian, pilih paket Neon Launch atau penyimpanan backup eksternal.
-      </Alert> : null}
-      {state?.configured && !state.automaticReady && state.environment !== "production" ? <Alert tone="warning" title="Backup otomatis belum aktif">
-        Jadwal Vercel Cron dijalankan hanya pada deployment Production dengan CRON_SECRET. Di Preview, gunakan backup manual setelah Neon API dikonfigurasi.
-      </Alert> : null}
-      {state?.environment === "preview" ? <Alert tone="info" title="Backup Production dikelola terpisah">
-        Ini adalah lingkungan Development (Preview). Kredensial backup Production sengaja tidak diberikan ke Preview untuk melindungi database utama. Pengaturan backup Production akan tersedia di website Production setelah rilis dan pengujian backup selesai.
-      </Alert> : !state?.configured ? <Alert tone="warning" title="Butuh konfigurasi">
-        Konfigurasi Neon API belum lengkap untuk environment ini. Periksa NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel. Jangan menyalin kredensial Production ke Preview.
-      </Alert> : null}
-      <p className="mt-3 text-xs leading-relaxed text-muted">Snapshot berada dalam project Neon yang sama, bukan file unduhan atau backup off-site. Sistem menjaga maksimal 5 backup otomatis terakhir; backup manual tidak dihapus otomatis. Restore sebaiknya diuji di branch terpisah.</p>
-      {error ? <Alert tone="danger" title="Backup belum berhasil">{error}</Alert> : null}
-    </Section>
-    <Section title="Riwayat Backup" note="Menampilkan 20 percobaan backup terakhir beserta status dan nama snapshot.">
-      <div className="space-y-2">
-        {state?.runs.map((run) => <div key={run.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-line p-3">
-          <div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{run.branch_name || "Snapshot gagal"}</p>
-            <p className="mt-1 text-[11px] text-muted">{run.kind === "manual" ? "Manual" : "Otomatis"} · {new Date(run.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB</p>
-            {run.error_message ? <p className="mt-1 text-xs text-danger">{run.error_message}</p> : null}
-          </div><span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold ${run.deleted_at ? "bg-soft text-muted" : run.status === "success" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`}>{run.deleted_at ? "Lewat retensi" : run.status === "success" ? "Berhasil" : "Gagal"}</span>
-        </div>)}
-        {state && !state.runs.length ? <p className="py-4 text-center text-sm text-muted">Belum ada riwayat backup.</p> : null}
-        {!state ? <p className="py-4 text-center text-sm text-muted">Memuat status backup…</p> : null}
-      </div>
+      <Alert tone="warning" title="Aktivasi masih memerlukan dua secrets GitHub">
+        Tambahkan NEON_BACKUP_DATABASE_URL dan BACKUP_ENCRYPTION_PASSWORD di GitHub → Settings → Secrets and variables → Actions.
+        Sebelum keduanya tersedia dan satu backup berhasil diuji, backup harian belum aktif.
+      </Alert>
+      <p className="mt-3 text-xs leading-relaxed text-muted">Gunakan PostgreSQL 18 untuk restore. Arsip dienkripsi AES-256-CBC + PBKDF2. GitHub Actions dapat terlambat dari jadwal. Simpan kata sandi dekripsi dengan aman; jangan letakkan di repository.</p>
     </Section>
   </div>;
 }
