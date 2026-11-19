@@ -29,7 +29,7 @@ jobs:
           if [[ -z "$BACKUP_DATABASE_URL" || -z "$BACKUP_PASSPHRASE" ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Backup belum aktif: tambah NEON_BACKUP_DATABASE_URL dan BACKUP_ENCRYPTION_PASSWORD di GitHub Actions Secrets."
-            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then exit 1; fi
+            exit 1
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
@@ -58,6 +58,16 @@ jobs:
             -out "$RUNNER_TEMP/mektek-backup/${{ steps.dump.outputs.archive_name }}" \
             -pass env:BACKUP_PASSPHRASE
           test -s "$RUNNER_TEMP/mektek-backup/${{ steps.dump.outputs.archive_name }}"
+          # Verify that the final encrypted bytes can be decrypted and read
+          # as a PostgreSQL archive before publishing the artifact.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 \
+            -in "$RUNNER_TEMP/mektek-backup/${{ steps.dump.outputs.archive_name }}" \
+            -out "$RUNNER_TEMP/mektek-backup/verify.dump" \
+            -pass env:BACKUP_PASSPHRASE
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$RUNNER_TEMP/mektek-backup:/backup:ro" \
+            postgres:18 sh -ec 'pg_restore --list /backup/verify.dump >/dev/null'
+          shred --remove "$RUNNER_TEMP/mektek-backup/verify.dump"
           shred --remove "$RUNNER_TEMP/mektek-backup/database.dump"
           echo "Encrypted backup is ready; unencrypted dump removed."
 
