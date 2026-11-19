@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
-import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
+import { DeleteButton } from "@/components/confirm-dialog";
+import { ImportReviewDialog } from "@/components/import-review-dialog";
 import { Button } from "@/components/button";
 import { showToast } from "@/lib/toast";
 import { downloadMasterTemplate, downloadMasterWorkbook, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
@@ -60,7 +61,7 @@ function MasterPage() {
   const isAdmin = useIsAdmin();
   const [busy, setBusy] = useState(false);
   const masterFile = useRef<HTMLInputElement>(null);
-  const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number } | null>(null);
+  const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number; errors: string[] } | null>(null);
   const [masterError, setMasterError] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
   async function pickMaster(list: FileList | null) {
@@ -71,19 +72,16 @@ function MasterPage() {
     try {
       if (f.size > 6_000_000) throw new Error("File Excel terlalu besar (maksimal 6 MB).");
       const result = await parseMasterWorkbook(await f.arrayBuffer());
-      if (result.errors.length) {
-        setMasterError(result.errors.slice(0, 8).join(" • ")); return;
-      }
-      setPendingMaster({ fileName: f.name, data: result.data, count: result.count });
+      setPendingMaster({ fileName: f.name, data: result.data, count: result.count, errors: result.errors });
     } catch (error) {
-      setMasterError(error instanceof Error ? error.message : "File Excel tidak bisa dibaca.");
+      setPendingMaster({ fileName: f.name, data: { units: [], components: [], problems: [], categories: [] }, count: 0, errors: [error instanceof Error ? error.message : "File Excel tidak bisa dibaca."] });
     } finally {
       setMasterBusy(false);
       if (masterFile.current) masterFile.current.value = "";
     }
   }
   async function submitMaster() {
-    if (!pendingMaster) return;
+    if (!pendingMaster || pendingMaster.errors.length) return;
     setMasterBusy(true);
     try {
       const result = await importMasters({ data: { site, data: pendingMaster.data } });
@@ -270,11 +268,28 @@ function MasterPage() {
       ) : null}
       </div>
       {masterError ? <Alert tone="danger" title="Impor Master Data belum berhasil">{masterError}</Alert> : null}
-      <ConfirmDialog open={pendingMaster !== null} title={`Impor Master Data ke ${site}?`}
-        description={pendingMaster ? `${pendingMaster.count} baris dari ${pendingMaster.fileName} ke site ${site}. Estimasi: ${masterPreview.reduce((sum, item) => sum + item.added, 0)} data baru, ${masterPreview.reduce((sum, item) => sum + item.skipped, 0)} duplikat dilewati. ${masterPreview.map((item) => `${item.name}: +${item.added}, duplikat ${item.skipped}`).join("; ")}. Data lama tidak ditimpa; server memvalidasi ulang sebelum menyimpan.` : ""}
-        confirmLabel="Impor master" tone="primary" loadingText="Mengimpor…" busy={masterBusy}
-        onOpenChange={(open) => { if (!open) setPendingMaster(null); }}
-        onConfirm={() => void submitMaster()}/>
+      <ImportReviewDialog
+        open={pendingMaster !== null}
+        title="Review Import Master Data"
+        fileName={pendingMaster?.fileName ?? ""}
+        siteName={site}
+        groups={masterPreview.map((item) => ({
+          label: item.name,
+          total: item.added + item.skipped,
+          added: item.added,
+          duplicate: item.skipped,
+        }))}
+        samples={pendingMaster ? [
+          ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
+          ...pendingMaster.data.components.slice(0, 3).map((v) => `Komponen: ${v.nama} · SPO ${v.spoHm} HM`),
+          ...pendingMaster.data.problems.slice(0, 2).map((v) => `Kerusakan: ${v.nama}`),
+          ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${v.avgHmHari} HM/hari`),
+        ] : []}
+        errors={pendingMaster?.errors ?? []}
+        busy={masterBusy}
+        onClose={() => setPendingMaster(null)}
+        onConfirm={() => void submitMaster()}
+      />
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
         <span className="text-xs text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
