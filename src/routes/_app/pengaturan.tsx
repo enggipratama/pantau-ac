@@ -147,9 +147,13 @@ function BackupTab() {
         <p className="text-xs leading-relaxed text-muted">Buka GitHub Actions dan jalankan workflow secara manual melalui Run workflow. Cadangan terenkripsi bisa diunduh lewat Artifacts setelah workflow berhasil.</p>
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
       </div>
-      <Alert tone="warning" title="Aktivasi masih memerlukan dua secrets GitHub">
-        Tambahkan NEON_BACKUP_DATABASE_URL dan BACKUP_ENCRYPTION_PASSWORD di GitHub → Settings → Secrets and variables → Actions.
-        Sebelum keduanya tersedia dan satu backup berhasil diuji, backup harian belum aktif.
+      <Alert tone="success" title="Backup manual sudah berhasil">
+        Kedua GitHub Secrets telah digunakan dengan sukses. Pengujian pada 19 November 2026 berhasil melakukan pg_dump,
+        mengenkripsi file, dan menyimpan arsip di GitHub Artifacts. Buka GitHub Actions untuk melihat hasil terbaru.
+      </Alert>
+      <Alert tone="info" title="Jadwal otomatis menunggu verifikasi pertama">
+        Workflow terjadwal setiap hari pukul 02.00 WIB (03.00 WITA). Pengujian manual berhasil, tetapi eksekusi
+        otomatis terjadwal belum pernah diverifikasi; status terkini bisa diperiksa melalui GitHub Actions.
       </Alert>
       <p className="mt-3 text-xs leading-relaxed text-muted">Gunakan PostgreSQL 18 untuk restore. Arsip dienkripsi AES-256-CBC + PBKDF2. GitHub Actions dapat terlambat dari jadwal. Simpan kata sandi dekripsi dengan aman; jangan letakkan di repository.</p>
     </Section>
