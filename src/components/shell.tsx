@@ -255,7 +255,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
   return (
     <div className="relative w-full max-w-[28rem]">
       <label className="relative block">
-        <span className="sr-only">Cari unit atau komponen pada site aktif</span>
+        <span className="sr-only">Cari unit atau part pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input
           type="search"
@@ -267,7 +267,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
             if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
             if (event.key === "Enter" && results[0]) { event.preventDefault(); openUnit(results[0].cn); }
           }}
-          placeholder="Cari unit atau komponen..."
+          placeholder="Cari unit atau part..."
           autoComplete="off"
           className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
         />
@@ -288,7 +288,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
               </span>
               <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[10px] text-muted">{item.type}</span>
             </button>
-          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau komponen yang cocok.</p>}
+          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau part yang cocok.</p>}
           {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
         </div>
       ) : null}
@@ -382,7 +382,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
-                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring komponen AC"}</span>
+                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span>
               </span>
             </Link>
             <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
