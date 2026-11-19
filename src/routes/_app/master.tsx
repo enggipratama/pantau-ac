@@ -9,7 +9,7 @@ import { Alert } from "@/components/alert";
 import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import { Button } from "@/components/button";
 import { showToast } from "@/lib/toast";
-import { downloadMasterTemplate, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
+import { downloadMasterTemplate, downloadMasterWorkbook, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
 import { importMasters } from "@/lib/master-import-api";
 import {
   deleteCategory,
@@ -134,6 +134,32 @@ function MasterPage() {
   const problems = data.problems.filter((item) => item.nama.toLowerCase().includes(q));
   const categories = data.categories.filter((item) => item.nama.toLowerCase().includes(q));
 
+  const masterData: MasterUpload = {
+    units: data.units.map((v) => ({ cn: v.cn, model: v.model, eqType: v.eqType, kategori: v.kategori, section: v.section, status: v.status === "Nonaktif" ? "Nonaktif" : "Aktif", avgOverride: v.avgOverride })),
+    components: data.components.map((v) => ({ nama: v.nama, spoHm: v.spoHm, brand: v.brand, status: v.status === "Nonaktif" ? "Nonaktif" : "Aktif" })),
+    problems: data.problems.map((v) => ({ nama: v.nama })),
+    categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
+  };
+  const masterPreview = pendingMaster ? (() => {
+    const dataRows = pendingMaster.data;
+    const key = (name: string) => name.trim().toLowerCase();
+    const groups = [
+      ["Unit", dataRows.units.map((v) => v.cn), data.units.map((v) => v.cn)],
+      ["Komponen", dataRows.components.map((v) => v.nama), data.components.map((v) => v.nama)],
+      ["Kerusakan", dataRows.problems.map((v) => v.nama), data.problems.map((v) => v.nama)],
+      ["Kategori", dataRows.categories.map((v) => v.nama), data.categories.map((v) => v.nama)],
+    ] as const;
+    return groups.map(([name, uploaded, existing]) => {
+      const seen = new Set(existing.map(key));
+      let added = 0, skipped = 0;
+      for (const value of uploaded) {
+        const candidate = key(value);
+        if (seen.has(candidate)) skipped++;
+        else { seen.add(candidate); added++; }
+      }
+      return { name, added, skipped };
+    });
+  })() : [];
   const cards = [
     { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
     { id: "komponen" as const, label: "Komponen", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
@@ -223,8 +249,13 @@ function MasterPage() {
           </div>
         </div>
       </section>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
+          onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Export Master Data gagal dibuat."))}>
+          Export seluruh Master
+        </button>
       {isAdmin ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <>
           <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
             Unduh template master
@@ -235,11 +266,12 @@ function MasterPage() {
           </button>
           <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
             onChange={(event) => void pickMaster(event.target.files)}/>
-        </div>
+        </>
       ) : null}
+      </div>
       {masterError ? <Alert tone="danger" title="Impor Master Data belum berhasil">{masterError}</Alert> : null}
       <ConfirmDialog open={pendingMaster !== null} title={`Impor Master Data ke ${site}?`}
-        description={pendingMaster ? `${pendingMaster.count} baris dari ${pendingMaster.fileName} akan diproses pada site ${site}. Data yang sudah ada akan dilewati, tidak ditimpa. Jika satu baris gagal, seluruh impor dibatalkan.` : ""}
+        description={pendingMaster ? `${pendingMaster.count} baris dari ${pendingMaster.fileName} ke site ${site}. Estimasi: ${masterPreview.reduce((sum, item) => sum + item.added, 0)} data baru, ${masterPreview.reduce((sum, item) => sum + item.skipped, 0)} duplikat dilewati. ${masterPreview.map((item) => `${item.name}: +${item.added}, duplikat ${item.skipped}`).join("; ")}. Data lama tidak ditimpa; server memvalidasi ulang sebelum menyimpan.` : ""}
         confirmLabel="Impor master" tone="primary" loadingText="Mengimpor…" busy={masterBusy}
         onOpenChange={(open) => { if (!open) setPendingMaster(null); }}
         onConfirm={() => void submitMaster()}/>
