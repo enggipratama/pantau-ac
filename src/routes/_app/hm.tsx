@@ -57,9 +57,9 @@ function HmPage() {
 
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: string }[] = [
     { id: "semua", label: "Total Unit", hint: "Seluruh unit", icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
-    { id: "ada", label: "Sudah Ada HM", hint: "HM terdata", icon: CheckCircle2, tone: "bg-ok-bg text-ok" },
-    { id: "belum", label: "Belum Ada HM", hint: "Perlu dicatat", icon: TriangleAlert, tone: "bg-amber-bg text-amber" },
-    { id: "syarat", label: "Catatan Cukup", hint: "Memenuhi syarat", icon: Activity, tone: "bg-[#eae8f7] text-[#6252a0]" },
+    { id: "ada", label: "Sudah Ada HM", hint: "Sudah ada pembacaan HM", icon: CheckCircle2, tone: "bg-ok-bg text-ok" },
+    { id: "belum", label: "Belum Ada HM", hint: "Belum ada pembacaan HM", icon: TriangleAlert, tone: "bg-amber-bg text-amber" },
+    { id: "syarat", label: "Data HM Cukup", hint: "Cukup untuk analisis", icon: Activity, tone: "bg-[#eae8f7] text-[#6252a0]" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -125,7 +125,7 @@ function HmPage() {
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Sudah ada HM" },
                 { value: "belum", label: "Belum ada HM" },
-                { value: "syarat", label: "Catatan cukup" },
+                { value: "syarat", label: "Data HM cukup" },
               ]} onChange={(value) => setFilter(value as Filter)} />
             </div>
             <div className="flex shrink-0 items-center gap-2 pb-px">
@@ -184,7 +184,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <div className="min-w-0 flex-1">
                 <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-xs font-bold text-steel hover:underline">{row.cn}</Link>
                 <p className="mt-0.5 truncate text-xs text-muted">{row.kategori || "Kategori belum ada"} · {row.section || "-"}</p>
-                <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update: {row.readings} catatan</p>
+                <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update HM: {row.readings} kali</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
@@ -273,7 +273,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <div><dt className="text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
               <div><dt className="text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
               <div><dt className="text-muted">Rentang catatan</dt><dd>{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-              <div><dt className="text-muted">Kelayakan catatan</dt><dd>{selected.qualifies ? "Memenuhi syarat" : selected.reason || "Belum memenuhi syarat"}</dd></div>
+              <div><dt className="text-muted">Kelayakan catatan</dt><dd>{selected.qualifies ? "Cukup untuk analisis" : selected.reason || "Belum memenuhi syarat"}</dd></div>
               <div><dt className="text-muted">Sumber HM/hari jadwal</dt><dd>{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
               <div><dt className="text-muted">Status unit</dt><dd>{selected.status}</dd></div>
             </dl>
