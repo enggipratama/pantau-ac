@@ -247,8 +247,8 @@ function Dashboard() {
         <div className="min-w-0">
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
-          <h2 id="status-summary-title" className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status komponen</h2>
-          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} komponen aktif. Pilih status untuk melihat daftar.</p>
+          <h2 id="status-summary-title" className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
+          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} part aktif. Pilih status untuk melihat daftar.</p>
         </div>
         <ul className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
           {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
@@ -256,7 +256,7 @@ function Dashboard() {
               <Link
                 to="/monitoring"
                 search={{ status }}
-                aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} komponen, ${percent(counts[status], kpis.partAktif)}`}
+                aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], kpis.partAktif)}`}
                 className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-2.5 shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-3"
               >
                 <span className="flex min-w-0 items-start gap-2">
@@ -265,14 +265,14 @@ function Dashboard() {
                   <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{SLICE_LABEL[status]}</span>
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
-                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink">{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">komponen</small></span>
+                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink">{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
                   <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
                 </span>
               </Link>
             </li>
           ))}
         </ul>
-        {slices.length === 0 ? <p className="text-xs text-muted">Belum ada komponen dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
+        {slices.length === 0 ? <p className="text-xs text-muted">Belum ada part dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
       </section>
         </div>
         <div className="flex min-w-0 flex-col">
@@ -281,10 +281,10 @@ function Dashboard() {
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
           <dl aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
-        <MiniStat icon={PackageCheck} label="Masih terpasang" value={`${kpis.partAktif.toLocaleString("id-ID")} komponen`} hint={`${kpis.unitDipantau} unit`} />
-        <MiniStat icon={ClipboardList} label="Total riwayat ganti" value={`${kpis.totalGanti.toLocaleString("id-ID")} penggantian`} hint="semua catatan ganti" />
-        <MiniStat icon={Truck} label="Jumlah unit" value={`${kpis.unitTerdaftar.toLocaleString("id-ID")} unit`} hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat icon={Timer} label="Rata-rata umur riwayat" value={umurRiwayat == null ? "-" : `${formatHm(umurRiwayat)} HM`} hint="antar-ganti" />
+        <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
+        <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="dari seluruh riwayat" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
+        <MiniStat icon={Timer} label="Rata-rata umur part" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="antar-ganti" />
       </dl>
         </div>
       </section>
@@ -543,12 +543,18 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
-function MiniStat({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon?: LucideIcon }) {
+function MiniStat({ label, value, unit, hint, icon: Icon }: { label: string; value: string; unit: string; hint: string; icon?: LucideIcon }) {
   return (
     <div className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
-      <dt className="flex min-w-0 items-start gap-1.5 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}</dt>
-      <dd className="mt-auto min-w-0 break-words pt-1.5 text-xl font-bold leading-tight tabular-nums text-ink">
-        {value}<span className="mt-0.5 block break-words font-sans text-[11px] font-normal leading-snug text-muted sm:text-xs">{hint}</span>
+      <dt className="flex min-w-0 items-start gap-1.5 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">
+        {Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}
+      </dt>
+      <dd className="mt-auto min-w-0 pt-1.5">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong>
+          {value !== "-" ? <span className="text-[11px] font-medium leading-tight text-muted sm:text-xs">{unit}</span> : null}
+        </span>
+        <span className="mt-1 block break-words font-sans text-[11px] font-normal leading-snug text-muted sm:text-xs">{hint}</span>
       </dd>
     </div>
   );
