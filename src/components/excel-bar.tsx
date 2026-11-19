@@ -124,7 +124,7 @@ export function ExcelBar({
               if (known.has(key) || seen.has(key)) duplicate++;
               else seen.add(key);
             }
-            return { label: kind === "UPDATE HM" ? "Update HM" : "Ganti Komponen", total, added: total - duplicate, duplicate };
+            return { label: kind === "UPDATE HM" ? "Update HM" : "Ganti Part", total, added: total - duplicate, duplicate };
           };
           return [calculate("UPDATE HM"), calculate("GANTI KOMPONEN")];
         })() : []}
@@ -178,7 +178,7 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduh yang tampil mengikuti saringan. Semua data mencakup seluruh catatan."
+            ? "Export data yang tampil mengikuti filter. Export semua mencakup seluruh catatan site aktif."
             : isAdmin
               ? "Export berisi riwayat aktivitas. Untuk Import, isi sheet INPUT pada template Excel."
               : "Export berisi riwayat aktivitas."}
