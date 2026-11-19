@@ -5,9 +5,11 @@
 - Sumber: PostgreSQL 18 di branch Neon `main` (Production).
 - Eksekusi: workflow privat `.github/workflows/production-database-backup.yml` di default branch `main`.
 - Jadwal: cron `0 19 * * *` UTC = 02.00 WIB setiap hari (GitHub Actions dapat terlambat atau melewatkan jadwal saat antrean ramai).
-- File: `pg_dump -Fc` custom-format yang diverifikasi dengan `pg_restore --list`, lalu dienkripsi menggunakan OpenSSL AES-256-CBC + PBKDF2 (300.000 iterasi).
+- File: `pg_dump -Fc` custom-format yang diverifikasi dengan `pg_restore --list`, lalu dienkripsi menggunakan OpenSSL AES-256-CBC + PBKDF2 (300.000 iterasi). Setelah enkripsi, workflow mendekripsi salinan sementara dan memeriksa kembali `pg_restore --list` sebelum artifact disimpan.
 - Penyimpanan: **GitHub Actions artifacts di repository private**, bukan dalam Neon. Retensi **14 hari**; jangan mengandalkan artifacts ini untuk arsip bulanan atau jangka panjang.
 - Tidak ada operasi tulis atau restore ke Production saat proses backup.
+- Jika secrets tidak tersedia, jadwal backup sekarang **gagal secara jelas**, bukan berstatus sukses tanpa menghasilkan cadangan.
+- Pemeriksaan dekripsi dan daftar arsip belum menggantikan *restore drill* ke database terpisah. Eksekusi otomatis harian perlu diperiksa setelah jadwal berikutnya.
 - Snapshot native sebelum rilis `pre-main-release-2026-11-19` tetap di Neon dan **tidak dihapus**.
 
 ## Persiapan administrator — WAJIB sebelum workflow bisa berhasil
