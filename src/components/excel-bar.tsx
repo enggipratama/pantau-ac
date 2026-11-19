@@ -7,7 +7,7 @@ import { btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
-import { importEvents } from "@/lib/api";
+import { importEvents, previewImportEvents } from "@/lib/api";
 import { downloadWorkbook, downloadActivityTemplate, parseImport } from "@/lib/excel";
 import { useBranding } from "@/lib/brand-hooks";
 import type { EventRec, PartRow } from "@/lib/engine";
@@ -43,6 +43,7 @@ export function ExcelBar({
   const siteName = useSiteName();
   const brand = useBranding();
   const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[] } | null>(null);
+  const [serverReview, setServerReview] = useState<{ groups: { label: string; total: number; added: number; duplicate: number }[]; errors: string[]; canImport: boolean } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -63,12 +64,22 @@ export function ExcelBar({
     setBusy(true);
     setMessage(null);
     setOutcome(null);
+    setServerReview(null);
     const name = picked.name;
     try {
       if (picked.size > 20_000_000) throw new Error("File terlalu besar. Maksimal 20 MB.");
       const parsed = await parseImport(await picked.arrayBuffer());
       // Always open a review, including when Excel validation fails.
-      setPending({ name, rows: parsed.rows, errors: parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [] });
+      const errors = parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [];
+      setPending({ name, rows: parsed.rows, errors });
+      if (!errors.length && parsed.rows.length) {
+        try {
+          const review = await previewImportEvents({ data: { site, rows: parsed.rows } });
+          setServerReview(review);
+        } catch (error) {
+          setServerReview({ groups: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba kembali."], canImport: false });
+        }
+      }
     } catch (err) {
       setPending({ name, rows: [], errors: [err instanceof Error && err.message.startsWith("File terlalu besar") ? err.message : "File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
     } finally {
@@ -84,6 +95,7 @@ export function ExcelBar({
       const result = await importEvents({ data: { site, rows } });
       setPending(null);
       if (result.ok) {
+        setServerReview(null);
         setOutcome({ ok: true, title: `Impor selesai: ${result.added.toLocaleString("id-ID")} baris masuk ke ${result.site}`, text: `${result.skipped.toLocaleString("id-ID")} baris sudah ada dan dilewati. Dari ${name}.` });
         showToast(`Impor selesai. ${result.added.toLocaleString("id-ID")} baris masuk.`);
         if (result.added > 0) await router.invalidate();
@@ -113,26 +125,13 @@ export function ExcelBar({
         title="Review Import Aktivitas"
         fileName={pending?.name ?? ""}
         siteName={siteName}
-        groups={pending ? (() => {
-          const known = new Set(events.map((e) => `${e.jenis}|${e.cn}|${e.tanggal}|${e.jenis === "GANTI KOMPONEN" ? e.komponen ?? "" : ""}`));
-          const seen = new Set<string>();
-          const calculate = (kind: "UPDATE HM" | "GANTI KOMPONEN") => {
-            let total = 0, duplicate = 0;
-            for (const e of pending.rows.filter((v) => v.jenis === kind)) {
-              total++;
-              const key = `${e.jenis}|${e.cn}|${e.tanggal}|${e.jenis === "GANTI KOMPONEN" ? e.komponen ?? "" : ""}`;
-              if (known.has(key) || seen.has(key)) duplicate++;
-              else seen.add(key);
-            }
-            return { label: kind === "UPDATE HM" ? "Update HM" : "Ganti Part", total, added: total - duplicate, duplicate };
-          };
-          return [calculate("UPDATE HM"), calculate("GANTI KOMPONEN")];
-        })() : []}
+        groups={serverReview?.groups ?? []}
         samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
-        errors={pending?.errors ?? []}
+        errors={[...(pending?.errors ?? []), ...(serverReview?.errors ?? [])]}
         busy={busy}
-        onClose={() => setPending(null)}
-        onConfirm={() => { if (pending && !pending.errors.length) void runImport(pending.name, pending.rows); }}
+        reviewing={Boolean(pending?.rows.length) && !pending?.errors.length && serverReview === null}
+        onClose={() => { setPending(null); setServerReview(null); }}
+        onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
       <div className={mode === "monitoring" ? "grid min-w-0 grid-cols-2 gap-2 sm:flex sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
         <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`} onClick={() => void download(parts, events)}>
