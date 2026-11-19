@@ -135,21 +135,21 @@ export function ExcelBar({
         onConfirm={() => { if (pending && !pending.errors.length) void runImport(pending.name, pending.rows); }}
       />
       <div className={mode === "monitoring" ? "grid min-w-0 grid-cols-2 gap-2 sm:flex sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
-        <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center px-2.5 text-xs sm:text-sm`} onClick={() => void download(parts, events)}>
+        <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`} onClick={() => void download(parts, events)}>
           {compactRow && all ? <><span className="sm:hidden">Export tampil</span><span className="hidden sm:inline">Export yang tampil</span></> : all ? "Export tampil" : mode === "monitoring" ? "Export laporan" : "Export riwayat"}
         </button>
         {all ? (
-          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center px-2.5 text-xs sm:text-sm`} onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`} onClick={() => void download(all.parts, all.events)}>
             {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={`${btnSecondary} ${compactRow ? "min-w-0 px-1.5 text-[11px] sm:px-3 sm:text-sm" : "shrink-0"}`}
+        {mode === "activity" ? <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`}
           onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="col-span-2 min-h-10 w-full min-w-0 justify-center text-xs sm:col-span-1 sm:text-sm" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="col-span-2 min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:col-span-1 sm:text-sm" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
@@ -180,8 +180,8 @@ export function ExcelBar({
             : all
             ? "Unduh yang tampil mengikuti saringan. Semua data mencakup seluruh catatan."
             : isAdmin
-              ? "Unduh seluruh komponen dan catatan. Impor membaca sheet INPUT."
-              : "Unduh seluruh komponen dan catatan."}
+              ? "Export berisi riwayat aktivitas. Untuk Import, isi sheet INPUT pada template Excel."
+              : "Export berisi riwayat aktivitas."}
         </p>
       )}
     </div>
