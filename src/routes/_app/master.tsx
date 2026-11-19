@@ -247,26 +247,31 @@ function MasterPage() {
           </div>
         </div>
       </section>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
-          onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Export Master Data gagal dibuat."))}>
-          Export seluruh Master
-        </button>
-      {isAdmin ? (
-        <>
-          <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
+      <section aria-label="Kelola Excel Data Master" className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Export & Import Data Master</h2>
+            <p className="mt-0.5 text-[11px] text-muted">Satu Excel untuk Unit, Komponen, Kerusakan, dan Kategori.</p>
+          </div>
+          <span className="text-[11px] text-muted">Maks. 2.000 baris / file · 20 MB</span>
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
+            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Export Master Data gagal dibuat."))}>
+            Export Semua Data
+          </button>
+          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
-            Unduh template master
+            Unduh Template
           </button>
-          <button type="button" className={`${btnSecondary} text-xs sm:text-sm`}
+          {isAdmin ? <button type="button" className={`${btnPrimary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
             disabled={masterBusy} onClick={() => masterFile.current?.click()}>
-            {masterBusy ? "Memproses…" : "Impor master Excel"}
-          </button>
+            {masterBusy ? "Memproses File…" : "Import Excel"}
+          </button> : null}
           <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
             onChange={(event) => void pickMaster(event.target.files)}/>
-        </>
-      ) : null}
-      </div>
+        </div>
+      </section>
       {masterError ? <Alert tone="danger" title="Impor Master Data belum berhasil">{masterError}</Alert> : null}
       <ImportReviewDialog
         open={pendingMaster !== null}
