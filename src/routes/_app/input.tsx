@@ -134,7 +134,7 @@ function InputForm() {
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-3">
           <h1 className="text-xl font-bold tracking-tight">Catat</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Catat pergantian komponen atau HM unit. HM mengikuti catatan terakhir.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
         </div>
         <div className="min-w-0 flex-1 space-y-3 pt-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
         {failure ? (
@@ -146,7 +146,7 @@ function InputForm() {
           label="Jenis catatan"
           value={jenis}
           options={[
-            { value: "GANTI KOMPONEN", label: "Ganti komponen" },
+            { value: "GANTI KOMPONEN", label: "Ganti Part" },
             { value: "UPDATE HM", label: "Catat angka HM" },
           ]}
           onChange={setJenis}
@@ -210,15 +210,15 @@ function InputForm() {
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-2.5">
               <Field label="Nama mekanik *">
-                <Input value={mechanicName} maxLength={120} autoComplete="name" placeholder="Nama mekanik yang mengganti komponen" required onChange={(event) => setMechanicName(event.target.value)} />
+                <Input value={mechanicName} maxLength={120} autoComplete="name" placeholder="Nama mekanik yang mengganti part" required onChange={(event) => setMechanicName(event.target.value)} />
               </Field>
-              <p className="text-xs text-muted">Nama mekanik berlaku untuk seluruh komponen dalam pencatatan ini.</p>
+              <p className="text-xs text-muted">Nama mekanik berlaku untuk semua part dalam satu pencatatan.</p>
               {lines.map((line, index) => (
                 <div key={index} className="grid min-w-0 gap-2.5 rounded-xl border border-line bg-soft/25 p-2.5 sm:grid-cols-2">
                   <Picker
-                    label={`Komponen ${index + 1}`}
+                    label={`Part ${index + 1}`}
                     value={line.komponen}
-                    placeholder="Pilih komponen"
+                    placeholder="Pilih part"
                     options={components.map((item) => ({ value: item.nama, label: item.nama, hint: `target ${formatHm(item.spoHm)} HM` }))}
                     onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, komponen: value } : item)))}
                   />
@@ -237,7 +237,7 @@ function InputForm() {
                 </div>
               ))}
               <Button variant="secondary" fullOnMobile onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
-                + Komponen lain, tanggal sama
+                + Part lain, tanggal sama
               </Button>
             </div>
           )}
@@ -263,7 +263,7 @@ function InputForm() {
           <span className="text-xs text-muted">{needle ? `${recent.length} cocok` : `${recent.length} terbaru dari ${data.events.length}`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-3.5 py-2.5 sm:px-4">
-          <Input type="search" aria-label="Cari catatan" placeholder="Cari unit, komponen, atau mekanik" value={find} onChange={(event) => setFind(event.target.value)} />
+          <Input type="search" aria-label="Cari catatan" placeholder="Cari unit, part, atau mekanik" value={find} onChange={(event) => setFind(event.target.value)} />
         </div>
         <ul className="min-h-0 divide-y divide-line lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
