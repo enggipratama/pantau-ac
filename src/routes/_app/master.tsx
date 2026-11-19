@@ -195,7 +195,7 @@ function MasterPage() {
               </span>
               <span className="min-w-0">
                 <span className="block text-[11px] font-semibold leading-tight text-muted sm:text-xs">{card.label}</span>
-                <span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{card.count.toLocaleString("id-ID")}</span>
+                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{card.count.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">{TAB_META[card.id].noun}</span></span>
                 <span className="mt-1 block truncate text-[10px] text-muted sm:text-xs">Data {TAB_META[card.id].noun}</span>
               </span>
             </button>
