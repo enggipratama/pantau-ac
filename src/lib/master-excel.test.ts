@@ -7,8 +7,7 @@ function file(sheets: Record<string, unknown[][]>) {
   const book = XLSX.utils.book_new();
   for (const [name, rows] of Object.entries(sheets))
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), name);
-  const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" }) as Uint8Array;
-  return Uint8Array.from(bytes).buffer;
+  return XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
 }
 
 test("master template headers parse all four types and ignore blank rows", async () => {
