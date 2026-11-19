@@ -17,7 +17,7 @@ const dataSchema = z.object({
     categories: z.array(z.object({ nama: z.string().min(1).max(120), avgHmHari: z.number().min(0).max(24) })).max(2000),
   }),
 });
-const key = (value: string) => value.trim().toLocaleLowerCase("en-US");
+const key = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
 const trimmed = (value: string) => value.trim().replace(/\s+/g, " ");
 
 type MasterGroups = Array<{ label: string; total: number; added: number; duplicate: number }>;
