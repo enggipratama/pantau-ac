@@ -87,7 +87,7 @@ function CompareSites() {
 
       <section aria-label="Ringkasan seluruh site" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
         <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="bg-[#e7f0fa] text-[#165d8a]" />
-        <Stat label="Komponen aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="bg-ok-bg text-ok" />
+        <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="bg-ok-bg text-ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat jadwal" icon={Activity} tone="bg-amber-bg text-amber" />
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="bg-danger-bg text-danger" />
       </section>
@@ -143,7 +143,7 @@ function CompareSites() {
                 </div>
                 <div className="mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/40 sm:mx-4">
                   <Metric label="Unit" value={n(row.units)} />
-                  <Metric label="Komponen aktif" value={n(row.partAktif)} />
+                  <Metric label="Part aktif" value={n(row.partAktif)} />
                 </div>
                 <div className="grid grid-cols-3 gap-2 px-3.5 py-3 text-xs sm:px-4">
                   <MetricMini label="Lewat jadwal" value={n(row.overdue)} color="text-danger" />
@@ -193,7 +193,7 @@ function CompareSites() {
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {([
                 ["Unit", selected.units],
-                ["Komponen aktif", selected.partAktif],
+                ["Part aktif", selected.partAktif],
                 ["Aman", selected.aman],
                 ["Siapkan part", selected.prepare],
                 ["Segera siapkan", selected.urgent],
@@ -203,7 +203,7 @@ function CompareSites() {
               ] as [string, number][]).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
                   <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-ink">{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "komponen"}</span></dd>
+                  <dd className="mt-1 text-lg font-bold tabular-nums text-ink">{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
                 </div>
               ))}
             </dl>
@@ -221,15 +221,15 @@ function Stat({ label, value, hint, icon: Icon, tone }: { label: string; value: 
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong><span className="text-[11px] font-medium text-muted">{label === "Total unit" ? "unit" : "komponen"}</span></p>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong><span className="text-[11px] font-medium text-muted">{label === "Total unit" ? "unit" : "part"}</span></p>
         <p className="mt-1 truncate text-[10px] text-muted sm:text-xs">{hint}</p>
       </div>
     </div>
   );
 }
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[10px] font-normal text-muted">{label === "Unit" ? "unit" : "komponen"}</span></dd></div>;
+  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[10px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: string; color: string }) {
-  return <div className="min-w-0"><dt className="text-[10px] leading-tight text-muted">{label}</dt><dd className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>{value} <span className="text-[10px] font-normal">komponen</span></dd></div>;
+  return <div className="min-w-0"><dt className="text-[10px] leading-tight text-muted">{label}</dt><dd className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>{value} <span className="text-[10px] font-normal">part</span></dd></div>;
 }
