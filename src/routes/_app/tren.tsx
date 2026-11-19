@@ -158,10 +158,10 @@ function TrenPage() {
       </Modal>
 
       <section aria-label="Ringkasan tren komponen" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
-        <Stat label="Total penggantian" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua komponen"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" />
+        <Stat label="Total penggantian" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua komponen"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" unit="penggantian" />
+        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" unit={span === "semua" ? "penggantian/tahun" : "penggantian/bulan"} />
+        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" unit="penggantian" />
+        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" unit="penggantian" />
       </section>
 
       <Panel
@@ -277,7 +277,7 @@ function RankingList({
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
                 <span className="shrink-0 font-mono text-xs text-muted">
-                  {row.count} · {percent(row.count, total)}
+                  {row.count.toLocaleString("id-ID")} kali diganti · {percent(row.count, total)}
                 </span>
               </span>
               <span className="block h-2 rounded-full bg-soft">
@@ -389,7 +389,7 @@ function formatAvg(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 }
 
-function Stat({ label, value, hint, icon: Icon, iconClass }: { label: string; value: string; hint: string; icon: typeof Layers3; iconClass: string }) {
+function Stat({ label, value, hint, unit, icon: Icon, iconClass }: { label: string; value: string; hint: string; unit: string; icon: typeof Layers3; iconClass: string }) {
   return (
     <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
@@ -397,7 +397,7 @@ function Stat({ label, value, hint, icon: Icon, iconClass }: { label: string; va
       </span>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
-        <p className="mt-1 text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</p>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong>{value !== "-" ? <span className="text-[11px] font-medium leading-tight text-muted">{unit}</span> : null}</p>
         <p className="mt-1 truncate text-[10px] text-muted sm:text-xs" title={hint}>{hint}</p>
       </div>
     </div>
