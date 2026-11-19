@@ -97,40 +97,68 @@ export const importMasters = createServerFn({ method: "POST" })
         const log = async (entitas: string, name: string, after: object) => {
           await audit(tx, { viewer: access.viewer, siteId, aksi: "tambah", entitas, entitasId: name, ringkasan: `Impor master ${entitas}: ${name}`, after });
         };
-        // Categories first, so unit classification can use newly imported categories.
+        // Insert in batches to avoid thousands of per-row network round trips.
+        // Keep an individual audit record for every new master record.
+        const insertRows = async (table: string, columns: string[], values: unknown[][]) => {
+          if (!values.length) return;
+          for (let offset = 0; offset < values.length; offset += 80) {
+            const chunk = values.slice(offset, offset + 80);
+            const params: unknown[] = [];
+            const tuples = chunk.map((record, index) => {
+              params.push(...record);
+              const base = index * columns.length;
+              return "(" + columns.map((_, col) => "$" + (base + col + 1)).join(",") + ")";
+            });
+            await tx.query(`insert into ${table} (${columns.join(", ")}) values ${tuples.join(",")}`, params);
+          }
+        };
         const catNames = catExisting.map((v) => ({ nama: v.nama, sort: Number(v.sort_order) }));
+        let nextSort = Math.max(0, ...catNames.map((v) => v.sort));
+        const newCategories: Array<{ nama: string; avgHmHari: number; sort: number }> = [];
         for (const item of rows.categories) {
           const nama = trimmed(item.nama);
           if (kSet.has(key(nama))) { skipped++; continue; }
-          await tx`insert into categories(site_id, nama, avg_hm_hari, sort_order) values (${siteId}, ${nama}, ${item.avgHmHari}, ${Math.max(0, ...catNames.map((v) => v.sort)) + 1})`;
-          await log("kategori", nama, { nama, avgHmHari: item.avgHmHari });
-          kSet.add(key(nama)); catNames.push({ nama, sort: Math.max(0, ...catNames.map((v) => v.sort)) + 1 }); added++;
+          const sort = ++nextSort;
+          newCategories.push({ nama, avgHmHari: item.avgHmHari, sort });
+          kSet.add(key(nama)); catNames.push({ nama, sort }); added++;
         }
+        await insertRows("categories", ["site_id", "nama", "avg_hm_hari", "sort_order"],
+          newCategories.map((v) => [siteId, v.nama, v.avgHmHari, v.sort]));
+        for (const v of newCategories) await log("kategori", v.nama, { nama: v.nama, avgHmHari: v.avgHmHari });
+
+        const newUnits: Array<{ cn: string; model: string; eqType: string; kategori: string; section: string; status: string; avgOverride: number | null }> = [];
         for (const item of rows.units) {
           const cn = trimmed(item.cn).toUpperCase();
           if (uSet.has(key(cn))) { skipped++; continue; }
           const model = trimmed(item.model), eqType = trimmed(item.eqType), section = trimmed(item.section);
           const kategori = trimmed(item.kategori) || kategoriFromEqType(eqType, catNames);
-          await tx`insert into units(site_id, cn_unit, eq_model, eq_type, kategori, section, status, avg_override)
-            values (${siteId}, ${cn}, ${model}, ${eqType}, ${kategori}, ${section}, ${item.status}, ${item.avgOverride})`;
-          await log("unit", cn, { cn, model, eqType, kategori, section, status: item.status, avgOverride: item.avgOverride });
+          newUnits.push({ cn, model, eqType, kategori, section, status: item.status, avgOverride: item.avgOverride });
           uSet.add(key(cn)); added++;
         }
+        await insertRows("units", ["site_id", "cn_unit", "eq_model", "eq_type", "kategori", "section", "status", "avg_override"],
+          newUnits.map((v) => [siteId, v.cn, v.model, v.eqType, v.kategori, v.section, v.status, v.avgOverride]));
+        for (const v of newUnits) await log("unit", v.cn, v);
+
+        const newComponents: Array<{ nama: string; spoHm: number; brand: string; status: string }> = [];
         for (const item of rows.components) {
           const nama = trimmed(item.nama), brand = trimmed(item.brand);
           if (cSet.has(key(nama))) { skipped++; continue; }
-          await tx`insert into components(site_id, nama, spo_hm, brand, status)
-            values (${siteId}, ${nama}, ${item.spoHm}, ${brand}, ${item.status})`;
-          await log("komponen", nama, { nama, spoHm: item.spoHm, brand, status: item.status });
+          newComponents.push({ nama, spoHm: item.spoHm, brand, status: item.status });
           cSet.add(key(nama)); added++;
         }
+        await insertRows("components", ["site_id", "nama", "spo_hm", "brand", "status"],
+          newComponents.map((v) => [siteId, v.nama, v.spoHm, v.brand, v.status]));
+        for (const v of newComponents) await log("komponen", v.nama, v);
+
+        const newProblems: Array<{ nama: string }> = [];
         for (const item of rows.problems) {
           const nama = trimmed(item.nama);
           if (pSet.has(key(nama))) { skipped++; continue; }
-          await tx`insert into problems(site_id, nama) values (${siteId}, ${nama})`;
-          await log("kerusakan", nama, { nama });
+          newProblems.push({ nama });
           pSet.add(key(nama)); added++;
         }
+        await insertRows("problems", ["site_id", "nama"], newProblems.map((v) => [siteId, v.nama]));
+        for (const v of newProblems) await log("kerusakan", v.nama, v);
         return { ok: true as const, message: `${added} data master ditambahkan; ${skipped} duplikat dilewati.`, added, skipped };
       });
     } catch {
