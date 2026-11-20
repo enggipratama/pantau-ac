@@ -1,97 +1,57 @@
-import { useId, useMemo, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useId, useMemo } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
+import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { fieldTriggerClass } from "@/lib/button-style";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
 export type ComboOption = { value: string; label: string; hint?: string };
 
-const LIMIT = 60;
-
-/**
- * shadcn Combobox (Popover + cmdk Command). Filtering is done here (contains, label + hint) and only the
- * first 60 matches are rendered, so ~500 units stay fast on phones.
- */
+/** Searchable select: Base UI Combobox with a search field inside the popup.
+ * Preserves all existing option values and the controlled onChange API. */
 export function Combobox({
-  label,
-  value,
-  options,
-  onChange,
-  placeholder = "Cari",
-  mono = false,
+  label, value, options, onChange, placeholder = "Cari", mono = false,
 }: {
-  label: string;
-  value: string;
-  options: ComboOption[];
-  onChange: (value: string) => void;
-  placeholder?: string;
-  mono?: boolean;
+  label: string; value: string; options: ComboOption[];
+  onChange: (value: string) => void; placeholder?: string; mono?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const labelId = useId();
+  const id = useId();
   const selected = options.find((option) => option.value === value);
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? options.filter((option) => `${option.label} ${option.hint ?? ""}`.toLowerCase().includes(q)) : options;
-  }, [options, query]);
-  const shown = matches.slice(0, LIMIT);
+  const items = useMemo(() => BaseCombobox.createItems(options, {
+    getValue: (option) => option.value,
+    getLabel: (option) => `${option.label} ${option.hint ?? ""}`,
+  }), [options]);
 
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setQuery("");
-      }}
-    >
-      <div className="min-w-0">
-        <span id={labelId} className="mb-1.5 block text-sm text-muted">
-          {label}
+  return <BaseCombobox.Root items={items} value={value || null} onValueChange={(next) => {
+    if (typeof next === "string") onChange(next);
+  }}>
+    <Field>
+      <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
+      <BaseCombobox.Trigger id={id} className={cn(fieldTriggerClass, "w-full")}>
+        <span className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
+          {selected?.label ?? placeholder}
         </span>
-        <PopoverTrigger
-          role="combobox"
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-labelledby={`${labelId} ${labelId}-v`}
-          className={fieldTriggerClass}
-        >
-          <span id={`${labelId}-v`} className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
-            {selected ? selected.label : placeholder}
-          </span>
-          <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-        </PopoverTrigger>
-      </div>
-      <PopoverContent className="w-[min(var(--radix-popover-trigger-width),calc(100vw-1rem))] min-w-64 p-0">
-        <Command shouldFilter={false} label={label}>
-          <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder={placeholder} aria-label={placeholder} />
-          <CommandList>
-            <CommandEmpty>Tidak ada yang cocok.</CommandEmpty>
-            {shown.map((option) => (
-              <CommandItem
-                key={option.value}
-                value={option.value}
-                keywords={[option.label, option.hint ?? ""]}
-                onSelect={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                  setQuery("");
-                }}
-              >
-                <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-sm">{option.label}</span>
-                {option.hint ? <span className="max-w-[45%] truncate text-xs text-muted">{option.hint}</span> : null}
-              </CommandItem>
-            ))}
-            {matches.length > LIMIT ? (
-              <p className="px-3 py-2 text-xs text-muted">
-                {LIMIT} dari {matches.length.toLocaleString("id-ID")} ditampilkan. Ketik untuk menyaring.
-              </p>
-            ) : null}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
+      </BaseCombobox.Trigger>
+    </Field>
+    <BaseCombobox.Portal>
+      <BaseCombobox.Positioner sideOffset={5} align="start" className="z-[80] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(16rem,calc(100vw-1rem))]">
+        <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
+          <div className="flex items-center gap-2 border-b border-line px-3">
+            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
+            <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted md:text-sm"/>
+          </div>
+          <BaseCombobox.Empty className="p-3 text-sm text-muted">Tidak ada yang cocok.</BaseCombobox.Empty>
+          <BaseCombobox.List className="max-h-72 overflow-y-auto overscroll-contain p-1">
+            {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm text-ink outline-none data-[highlighted]:bg-soft">
+              <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
+              <span className="min-w-0 flex-1 truncate">{option.label}</span>
+              {option.hint ? <span className="max-w-[42%] truncate text-xs text-muted">{option.hint}</span> : null}
+            </BaseCombobox.Item>}
+          </BaseCombobox.List>
+        </BaseCombobox.Popup>
+      </BaseCombobox.Positioner>
+    </BaseCombobox.Portal>
+  </BaseCombobox.Root>;
 }

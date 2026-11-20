@@ -1,3 +1,6 @@
+import { PageControls } from "@/components/ui/page-controls";
+import { BentoGrid } from "@/components/ui/bento-grid";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Eye, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
@@ -92,7 +95,7 @@ function HmPage() {
         </div>
       </header>
 
-      <section aria-label="Ringkasan HM" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 xl:gap-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const active = filter === stat.id;
@@ -110,7 +113,7 @@ function HmPage() {
             </button>
           );
         })}
-      </section>
+      </BentoGrid>
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
@@ -198,66 +201,49 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</p> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <table className="w-full table-auto text-left">
-            <thead>
-              <tr>
-                <th className={th}>No</th>
-                <th className={th}>Unit / Kategori</th>
-                <th className={th}>Section</th>
-                <th className={th}>HM Terakhir</th>
-                <th className={th}>Tanggal</th>
-                <th className={th}>Update HM</th>
-                <th className={th}>HM/hari jadwal</th>
-                <th className={th}>HM/hari catatan</th>
-                <th className={`${th} text-center`}>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full table-auto text-left">
+            <TableHeader>
+              <TableRow>
+                <TableHead className={th}>No</TableHead>
+                <TableHead className={th}>Unit / Kategori</TableHead>
+                <TableHead className={th}>Section</TableHead>
+                <TableHead className={th}>HM Terakhir</TableHead>
+                <TableHead className={th}>Tanggal</TableHead>
+                <TableHead className={th}>Update HM</TableHead>
+                <TableHead className={th}>HM/hari jadwal</TableHead>
+                <TableHead className={th}>HM/hari catatan</TableHead>
+                <TableHead className={`${th} text-center`}>Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visible.map((row, index) => (
-                <tr key={row.cn} className="even:bg-soft/30 hover:bg-soft/70">
-                  <td className={`${td} tabular-nums text-muted`}>{start + index}</td>
-                  <td className={td}>
+                <TableRow key={row.cn} className="even:bg-soft/30 hover:bg-soft/70">
+                  <TableCell className={`${td} tabular-nums text-muted`}>{start + index}</TableCell>
+                  <TableCell className={td}>
                     <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono font-bold text-steel hover:underline">{row.cn}</Link>
                     <p className="mt-0.5 text-[11px] text-muted">{row.kategori || "Kategori belum ada"}</p>
-                  </td>
-                  <td className={td}>{row.section || "-"}</td>
-                  <td className={`${td} font-semibold tabular-nums`}>{formatHm(row.hmTerakhir)}</td>
-                  <td className={td}>{formatDate(row.tglTerakhir)}</td>
-                  <td className={`${td} tabular-nums`}>{row.readings}</td>
-                  <td className={`${td} tabular-nums`}>{formatAvg(row.avgUsed)}</td>
-                  <td className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</td>
-                  <td className={`${td} text-center`}>
+                  </TableCell>
+                  <TableCell className={td}>{row.section || "-"}</TableCell>
+                  <TableCell className={`${td} font-semibold tabular-nums`}>{formatHm(row.hmTerakhir)}</TableCell>
+                  <TableCell className={td}>{formatDate(row.tglTerakhir)}</TableCell>
+                  <TableCell className={`${td} tabular-nums`}>{row.readings}</TableCell>
+                  <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgUsed)}</TableCell>
+                  <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
+                  <TableCell className={`${td} text-center`}>
                     <button type="button" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)}
                       className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
                       <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
                     </button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-              {!visible.length ? <tr><td colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</td></tr> : null}
-            </tbody>
-          </table>
+              {!visible.length ? <TableRow><TableCell colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</TableCell></TableRow> : null}
+            </TableBody>
+          </Table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="hidden sm:inline">Baris</span>
-              <select aria-label="Baris per halaman" className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink" value={perPage}
-                onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}>
-                <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-              </select>
-            </label>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{currentPage} / {pageCount}</span>
-            <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>

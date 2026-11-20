@@ -1,3 +1,4 @@
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Building2 as PageIcon, ChevronLeft, ChevronRight, Eye, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -85,12 +86,12 @@ function CompareSites() {
         </span>
       </header>
 
-      <section aria-label="Ringkasan seluruh site" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-2.5 xl:gap-3">
         <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="bg-[#e7f0fa] text-[#165d8a]" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="bg-ok-bg text-ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat jadwal" icon={Activity} tone="bg-amber-bg text-amber" />
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="bg-danger-bg text-danger" />
-      </section>
+      </BentoGrid>
 
       <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
         <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">

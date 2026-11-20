@@ -5,7 +5,7 @@ import { buttonClass, type BadgeTone } from "@/lib/button-style";
 import { useMediaQuery } from "@/lib/use-media";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
 
 
@@ -64,7 +64,7 @@ export function Modal({
   size?: "md" | "lg";
   children: ReactNode;
 }) {
-  const wide = useMediaQuery("(min-width: 640px)");
+  const wide = useMediaQuery("(min-width: 1024px)");
   const onOpenChange = (next: boolean) => {
     if (!next) onClose();
   };
@@ -83,18 +83,18 @@ export function Modal({
     );
   }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" {...describedBy}>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+    <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
+      <DrawerContent {...describedBy}>
+        <DrawerHeader className="flex-row items-center justify-between gap-3">
           <div className="min-w-0">
-            <SheetTitle className="text-base font-semibold text-pretty">{title}</SheetTitle>
-            {description ? <SheetDescription className="text-xs text-muted">{description}</SheetDescription> : null}
+            <DrawerTitle className="text-base font-semibold text-pretty">{title}</DrawerTitle>
+            {description ? <DrawerDescription className="text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
-          <SheetClose className={buttonClass("ghost", { className: "-mr-3" })}>Tutup</SheetClose>
-        </div>
-        <div className="overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
-      </SheetContent>
-    </Sheet>
+          <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
+        </DrawerHeader>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 

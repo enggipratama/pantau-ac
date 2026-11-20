@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
@@ -61,8 +64,8 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl md:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
-        <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl lg:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
+        <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
     );
@@ -76,6 +79,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           void router.navigate({ to: "/semua-site" });
           return;
         }
+        if (next == null) return;
         setBusy(true);
         setActiveSite({ data: { site: next } })
           .then(async () => {
@@ -90,7 +94,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:h-11 md:min-h-11 md:rounded-xl md:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:h-11 lg:min-h-11 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -122,12 +126,12 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
+      </PopoverTrigger>
+      
+        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-semibold">{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
@@ -166,10 +170,10 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
             <LogOut className="h-4 w-4 text-steel" aria-hidden="true" />
             {busy ? "Keluar…" : "Keluar"}
           </button>
-        </Popover.Content>
-      </Popover.Portal>
+        </PopoverContent>
+      
       <ProfileEditor open={profileOpen} initialMode={profileMode} onClose={() => setProfileOpen(false)} />
-    </Popover.Root>
+    </Popover>
   );
 }
 
@@ -178,23 +182,23 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 md:text-ink md:hover:bg-soft"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
+        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
+      </PopoverTrigger>
+      
+        <PopoverContent align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
           <div className="px-3 pb-3 pt-2">
             <h2 className="text-base font-bold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
           </div>
           {notices.length ? (
-            <ul className="max-h-[min(65dvh,26rem)] space-y-1 overflow-y-auto">
+            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1">
               {notices.map((notice) => (
                 <li key={notice.id}>
                   {notice.hash ? (
@@ -212,7 +216,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
                   )}
                 </li>
               ))}
-            </ul>
+            </ul></ScrollArea>
           ) : (
             <p role="status" className="rounded-xl bg-soft px-4 py-5 text-sm text-muted">
               {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
@@ -221,9 +225,9 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
           <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">
             {snapshot ? `Data per ${snapshot.today}` : "Belum ada data site"}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </PopoverContent>
+      
+    </Popover>
   );
 }
 
@@ -257,7 +261,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
       <label className="relative block">
         <span className="sr-only">Cari unit atau part pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
+        <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -286,7 +290,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
                 <span className="block truncate text-sm font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[10px] text-muted">{item.type}</span>
+              <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
             </button>
           )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau part yang cocok.</p>}
           {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
@@ -351,9 +355,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const inputWorkspace = pathname.startsWith("/input");
   const chatWorkspace = pathname.startsWith("/chat");
   return (
-    <div className={`app-layout flex min-h-dvh flex-col md:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
+    <div className={`app-layout flex min-h-dvh flex-col lg:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink md:flex" aria-label="Navigasi desktop">
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
           </Link>
@@ -376,26 +380,26 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
-        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink md:border-b md:border-line md:bg-card md:text-ink">
-          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 md:min-h-[4.5rem] md:gap-3 md:px-6 md:py-3 lg:px-8">
-            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
+        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
+          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:px-6 lg:py-3 lg:px-8">
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
                 <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span>
               </span>
             </Link>
-            <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex items-center gap-0.5 md:gap-2">
+            <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <AccountMenu app={app} /> : null}
             </div>
           </div>
-          {app ? <div className="px-4 pb-2 md:hidden"><SitePicker app={app} compact /></div> : null}
+          {app ? <div className="px-4 pb-2 lg:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-8 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 md:!pb-3 md:!pt-3" : ""}`}>{children}</main>
-        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}>{children}</main>
+        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 lg:px-8 lg:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
       </div>
@@ -417,7 +421,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const restActive = rest.some((link) => isActive(pathname, link.to));
   const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] md:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] lg:hidden">
       <ul className="grid grid-cols-5 items-stretch gap-0.5 px-2 pt-1">
         {primary.map((link) => {
           const Icon = link.icon;
@@ -440,14 +444,14 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
           );
         })}
         <li className="min-w-0">
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger aria-label="Menu lainnya" aria-expanded={open}
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger aria-label="Menu lainnya" aria-expanded={open}
               className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
               <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
               <span className="w-full truncate text-center">Lainnya</span>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={12}
+            </PopoverTrigger>
+            
+              <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
                 className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
                 <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
                 {rest.map((link) => {
@@ -463,9 +467,9 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                     </Link>
                   );
                 })}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+              </PopoverContent>
+            
+          </Popover>
         </li>
       </ul>
     </nav>

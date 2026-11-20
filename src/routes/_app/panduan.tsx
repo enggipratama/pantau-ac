@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
@@ -175,24 +176,24 @@ function Panduan() {
           ))}
         </dl>
         <div className="hidden overflow-hidden rounded-xl border border-line md:block">
-          <table className={tableClass}>
-            <thead>
-              <tr>
-                <th scope="col" className={headCell}>Nama</th>
-                <th scope="col" className={headCell}>Cara hitung</th>
-                <th scope="col" className={headCell}>Cara membaca</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={tableClass}>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className={headCell}>Nama</TableHead>
+                <TableHead scope="col" className={headCell}>Cara hitung</TableHead>
+                <TableHead scope="col" className={headCell}>Cara membaca</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {COLUMNS.map(([name, how, read]) => (
-                <tr key={name} className={trClass}>
-                  <th scope="row" className={`${tdClass} whitespace-nowrap text-left font-medium`}>{name}</th>
-                  <td className={tdClass}>{how}</td>
-                  <td className={`${tdClass} text-muted`}>{read}</td>
-                </tr>
+                <TableRow key={name} className={trClass}>
+                  <TableHead scope="row" className={`${tdClass} whitespace-nowrap text-left font-medium`}>{name}</TableHead>
+                  <TableCell className={tdClass}>{how}</TableCell>
+                  <TableCell className={`${tdClass} text-muted`}>{read}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="mt-3 text-xs text-pretty text-muted">
           Catatan: pada baris riwayat (part sudah diganti lagi) umur aktual dan perkiraan tetap dihitung sampai HM terakhir unit, jadi angkanya terus

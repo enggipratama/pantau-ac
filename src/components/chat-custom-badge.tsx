@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+
 export type ChatCustomBadge = { id: number; label: string; tone: "steel" | "blue" | "green" | "amber" | "purple" };
 
 const TONE: Record<ChatCustomBadge["tone"], string> = {
@@ -18,5 +20,5 @@ export const CHAT_BADGE_TONES: { value: ChatCustomBadge["tone"]; label: string }
 
 /** Decoration only; never implies account privileges. */
 export function ChatCustomBadgeChip({ badge }: { badge: ChatCustomBadge }) {
-  return <span title={badge.label} className={`inline-flex max-w-[8rem] min-w-0 shrink-0 items-center truncate rounded-md border px-1.5 py-0.5 text-[9px] font-semibold leading-tight ${TONE[badge.tone] || TONE.steel}`}>{badge.label}</span>;
+  return <Badge title={badge.label} className={`max-w-[8rem] min-w-0 border ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
 }

@@ -1,3 +1,8 @@
+import { PageControls } from "@/components/ui/page-controls";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BentoGrid } from "@/components/ui/bento-grid";
+import { DataTable } from "@/components/ui/data-table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -172,7 +177,7 @@ function MasterPage() {
         </div>
       </header>
 
-      <section aria-label="Ringkasan data master" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 gap-2.5 xl:gap-3">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -190,19 +195,17 @@ function MasterPage() {
             </button>
           );
         })}
-      </section>
+      </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-          <div className="grid min-w-0 grid-cols-4 gap-1 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Jenis data master">
-            {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-              <button key={id} type="button" aria-pressed={tab === id}
-                onClick={() => { setTab(id); setQuery(""); }}
-                className={`min-h-10 min-w-0 rounded-lg px-1 text-[11px] font-semibold sm:px-3 sm:text-sm ${tab === id ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}>
-                {TAB_META[id].label}
-              </button>
-            ))}
-          </div>
+          <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
+            <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1.5 overflow-visible sm:grid-cols-4">
+              {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
+                <TabsTrigger key={id} value={id} className="min-w-0 whitespace-normal break-words text-center">{TAB_META[id].label}</TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_18rem]">
               <span className="sr-only">Cari {TAB_META[tab].noun}</span>
@@ -423,24 +426,7 @@ function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, on
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
       <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-muted">
-          <span className="hidden sm:inline">Baris</span>
-          <select aria-label="Baris per halaman" value={perPage} onChange={(event) => onPerPage(Number(event.target.value))}
-            className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
-            <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-          </select>
-        </label>
-        <button type="button" aria-label="Halaman sebelumnya" disabled={page === 1} onClick={() => onPage(Math.max(1, page - 1))}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{page} / {pageCount}</span>
-        <button type="button" aria-label="Halaman berikutnya" disabled={page === pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
+      <PageControls page={page} pageCount={pageCount} perPage={perPage} onPage={onPage} onPerPage={onPerPage} />
     </div>
   );
 }
@@ -457,8 +443,10 @@ function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string;
     <div className="min-w-0 space-y-3">
       <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2.5 md:grid-cols-2">
         {visible.map((item, index) => (
-          <li key={start + index} className="flex min-w-0 items-center rounded-xl border border-line bg-card px-3.5 py-3 shadow-sm transition-colors hover:border-steel/40 sm:min-h-[5rem] sm:px-4">
-            <div className="min-w-0 w-full">{render(item)}</div>
+          <li key={start + index} className="min-w-0">
+            <Card className="flex h-full min-w-0 items-center rounded-xl p-3.5 transition-colors hover:border-steel/40 sm:min-h-[5rem] sm:p-4">
+              <div className="w-full min-w-0">{render(item)}</div>
+            </Card>
           </li>
         ))}
       </ul>
@@ -503,36 +491,27 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full table-auto text-left text-xs">
-            <thead>
-              <tr className="bg-soft/70">
-                {["No", "Kode Unit", "Model / Tipe", "Kategori", "Section", "Status", "Catatan", "Aksi"].map((label) => (
-                  <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((item, index) => (
-                <tr key={item.cn} className="even:bg-soft/30 hover:bg-soft/70">
-                  <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
-                  <td className="border-b border-line px-3 py-3 font-mono font-bold text-steel">{item.cn}</td>
-                  <td className="border-b border-line px-3 py-3">{item.model || item.eqType || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.kategori || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.section || item.site || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.status}</td>
-                  <td className="border-b border-line px-3 py-3">{catatan(item)}</td>
-                  <td className="border-b border-line px-3 py-3">
-                    <div className="flex items-center gap-1">
-                      <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
-                      {isAdmin ? <button type="button" onClick={() => onEdit(item)}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable<UnitRec>
+            data={visible}
+            getRowId={(item) => item.cn}
+            columns={[
+              { id: "no", header: "No", cell: ({ row }) => <span className="tabular-nums text-muted">{start + row.index}</span> },
+              { id: "cn", header: "Kode Unit", cell: ({ row }) => <span className="font-mono font-bold text-steel">{row.original.cn}</span> },
+              { id: "model", header: "Model / Tipe", cell: ({ row }) => row.original.model || row.original.eqType || "-" },
+              { id: "category", header: "Kategori", cell: ({ row }) => row.original.kategori || "-" },
+              { id: "section", header: "Section", cell: ({ row }) => row.original.section || row.original.site || "-" },
+              { id: "status", header: "Status", cell: ({ row }) => row.original.status },
+              { id: "note", header: "Catatan", cell: ({ row }) => catatan(row.original) },
+              { id: "action", header: "Aksi", cell: ({ row }) => (
+                <div className="flex items-center gap-1">
+                  <button type="button" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                  {isAdmin ? <button type="button" onClick={() => onEdit(row.original)}
+                    className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
+                </div>
+              ) },
+            ]}
+          />
         </div>
         <PaginationBar total={units.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun="unit" onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />

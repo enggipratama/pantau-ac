@@ -1,11 +1,12 @@
 import { useId } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 const EMPTY = "__kosong__";
 
 /**
- * shadcn Select for short fixed lists (status, kategori, urutan). Radix Select cannot hold "" as a value,
- * so an empty option is mapped to a sentinel and back.
+ * Base UI select for short lists. The sentinel is internal only;
+ * the trigger renders a human-readable label for empty filters.
  */
 export function SelectField({
   label,
@@ -30,13 +31,13 @@ export function SelectField({
 }) {
   const labelId = useId();
   return (
-    <div className={className ? `min-w-0 ${className}` : "min-w-0"}>
-      <span id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5 block text-sm text-muted"} ${labelClassName ?? ""}`}>
+    <Field className={className}>
+      <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5"} ${labelClassName ?? ""}`}>
         {label}
-      </span>
-      <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
-        <SelectTrigger aria-labelledby={labelId} className={triggerClassName}>
-          <SelectValue />
+      </FieldLabel>
+      <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next == null || next === EMPTY ? "" : next)}>
+        <SelectTrigger id={`${labelId}-trigger`} aria-labelledby={labelId} className={triggerClassName}>
+          <span className="block min-w-0 truncate">{options.find((option) => option.value === value)?.label ?? options.find((option) => option.value === "")?.label ?? "Pilih opsi"}</span>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
@@ -46,6 +47,6 @@ export function SelectField({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Field>
   );
 }

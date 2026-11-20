@@ -1,25 +1,22 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 
-/** Shared empty card for list/table pages (master, and other empty lists). */
-export function EmptyState({
-  message,
-  action,
-  children,
-}: {
+/** One consistent, accessible empty state across tables, lists and mobile cards. */
+export function EmptyState({ message, action, children }: {
   message: string;
   action?: { label: string; onClick: () => void };
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-card px-4 py-6">
-      <p className="text-sm text-pretty text-muted">{message}</p>
-      {action ? (
-        <Button variant="primary" onClick={action.onClick}>
-          {action.label}
-        </Button>
+    <Empty>
+      <EmptyHeader><EmptyDescription>{message}</EmptyDescription></EmptyHeader>
+      {action || children ? (
+        <EmptyContent>
+          {action ? <Button variant="primary" onClick={action.onClick}>{action.label}</Button> : null}
+          {children}
+        </EmptyContent>
       ) : null}
-      {children}
-    </div>
+    </Empty>
   );
 }

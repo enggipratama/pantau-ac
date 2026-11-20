@@ -1,4 +1,12 @@
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MessagesSquare as PageIcon } from "lucide-react";
+import { Message } from "@/components/ui/message";
+import { Bubble, BubbleContent, BubbleReactions } from "@/components/ui/bubble";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Alert } from "@/components/alert";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
@@ -417,10 +425,10 @@ function ChatPage() {
         </div>
       </header>
 
-      {problem ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">{problem}</p> : null}
+      {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
       <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,2.15fr)] lg:items-stretch lg:gap-3">
-        <section className={`chat-conversation-panel !h-full !min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
+        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-2 py-1.5 sm:px-4 sm:py-2">
             <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <div className="min-w-0 flex-1">
@@ -442,35 +450,46 @@ function ChatPage() {
           </div>
 
 
-          {searchOpen ? <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2"><Search className="h-4 w-4 text-muted"/><input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru..." className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 text-sm"/><button type="button" aria-label="Tutup pencarian" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4"/></button></div> : null}
-          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-soft/20 px-2.5 py-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
-            {(loading && !overview) || messagesLoading ? <p className="m-auto text-sm text-muted">Memuat chat…</p> : null}
+          {searchOpen ? <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2"><Search className="h-4 w-4 text-muted"/><Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru..." className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 text-sm"/><button type="button" aria-label="Tutup pencarian" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4"/></button></div> : null}
+          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain bg-soft/20 px-2.5 py-3 sm:gap-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
+            {(loading && !overview) || messagesLoading ? (
+              <div role="status" aria-label="Memuat chat" className="grid w-full gap-4 py-3">
+                <span className="sr-only">Memuat percakapan…</span>
+                <div className="flex items-start gap-2"><Skeleton className="h-8 w-8 rounded-full" /><div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-14 w-48 rounded-2xl sm:w-64" /></div></div>
+                <div className="ml-auto space-y-2"><Skeleton className="ml-auto h-3 w-16" /><Skeleton className="h-12 w-40 rounded-2xl sm:w-56" /></div>
+                <div className="flex items-start gap-2"><Skeleton className="h-8 w-8 rounded-full" /><div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-12 w-44 rounded-2xl" /></div></div>
+              </div>
+            ) : null}
             {!messagesLoading && filteredMessages.length === 0 ? <div className="m-auto max-w-xs text-center text-sm text-muted">{messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan."}</div> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
               const showDate = !prev || new Date(prev.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
+              const grouped = Boolean(prev && !showDate && prev.senderId === message.senderId
+                && new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000);
               return <div key={message.id} className="min-w-0">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
-                <article className={`flex w-fit min-w-0 max-w-[calc(100%-2.5rem)] items-start gap-2 sm:max-w-[28rem] ${mine ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
-                  {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? (mine ? app.user.image : null)} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
+                <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
+                  {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
-                    <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
+                    {!grouped ? <div className={`mb-1 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
                       <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{`@${message.senderName}`}</span>
                       <time className="shrink-0 text-[10px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                       {message.editedAt ? <span className="shrink-0 text-[10px]">· diedit</span> : null}
-                    </div>
-                    <div className={`mb-1.5 flex min-w-0 flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
+                    </div> : null}
+                    {!grouped ? <div className={`mb-1.5 flex min-w-0 flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
                       <RoleTag role={message.senderRole}/>
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
-                    </div>
-                    <div className={`max-w-full min-w-0 rounded-2xl border px-3 py-2 shadow-sm ${mine ? "rounded-br-md border-steel bg-steel text-steel-ink" : "rounded-bl-md border-line bg-card text-ink"}`}>
+                    </div> : null}
+                    <Bubble align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} title={grouped ? `${message.senderName} · ${formatTime(message.createdAt)}` : undefined}>
+                      <BubbleContent align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className={grouped ? (mine ? "rounded-tr-md" : "rounded-tl-md") : undefined}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="block truncate opacity-80">{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
-                    </div>
-                    {message.reactions?.length ? <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : ""}`}>{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`rounded-full border px-2 py-0.5 text-xs ${reaction.mine ? "border-steel bg-soft" : "border-line bg-card"}`}>{reaction.emoji} {reaction.count}</button>)}</div> : null}
-                    <div className={`mt-1 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
+                      </BubbleContent>
+                      {message.reactions?.length ? <BubbleReactions align={mine ? "end" : "start"} aria-label="Reaksi pesan">{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" aria-label={`Reaksi ${reaction.emoji}, ${reaction.count} pengguna`} aria-pressed={reaction.mine} disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`min-h-7 rounded-full border px-2 py-0.5 text-xs shadow-sm transition-colors hover:border-steel/50 ${reaction.mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink"}`}>{reaction.emoji} <span className="tabular-nums">{reaction.count}</span></button>)}</BubbleReactions> : null}
+                    </Bubble>
+                    <div className={`mt-0.5 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
                       <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
                         <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
@@ -490,7 +509,7 @@ function ChatPage() {
                       </Popover>
                     </div>
                   </div>
-                </article>
+                </Message>
               </div>;
             })}
           </div>
@@ -499,7 +518,7 @@ function ChatPage() {
             {replyingTo || editing ? <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate">{editing ? "Mengedit pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }}><X className="h-4 w-4"/></button></div> : null}
             <div className="flex min-w-0 items-end gap-2">
               <div className="relative min-w-0 flex-1">
-                <textarea
+                <Textarea
                   ref={textareaRef}
                   id="chat-message"
                   role="combobox"
@@ -555,7 +574,7 @@ function ChatPage() {
             </div>
             <p className="mt-1 hidden text-[10px] text-muted sm:block">Enter untuk kirim · Shift + Enter untuk baris baru · @ untuk mention</p>
           </form>
-        </section>
+        </Card>
 
         <aside className={`min-h-0 min-w-0 space-y-2 overflow-y-auto overscroll-contain lg:col-start-1 lg:row-start-1 lg:block ${mobileRoomOpen ? "hidden" : "block"}`} aria-label="Daftar percakapan dan kontak">
           <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm lg:hidden">
@@ -612,7 +631,7 @@ function ChatPage() {
               <h2 className="text-sm font-semibold">Orang di {overview?.site.nama ?? "site ini"}</h2>
             </div>
             <label className="sr-only" htmlFor="chat-contact-search">Cari orang</label>
-            <input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg px-3 text-sm placeholder:text-muted" />
+            <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg px-3 text-sm placeholder:text-muted" />
             <ul className="mt-2 space-y-1">
               {filteredPeople.map((person) => {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
@@ -682,7 +701,7 @@ function RoleTag({ role }: { role: string }) {
     : label === "Admin Site" ? "bg-amber-bg text-amber"
     : label === "Viewer All" ? "bg-sky-50 text-sky-700"
     : "bg-soft text-steel";
-  return <span className={`inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${tone}`}>{label}</span>;
+  return <Badge className={`max-w-full ${tone}`}>{label}</Badge>;
 }
 
 function HighlightedText({ body, people, ownName }: { body: string; people: ChatPerson[]; ownName: string }) {

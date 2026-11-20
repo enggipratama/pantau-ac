@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button as UiButton } from "@/components/ui/button";
+import { RadioGroup, RadioGroupSegment } from "@/components/ui/radio-group";
 import type { ButtonVariant } from "@/lib/button-style";
 import { cn } from "@/lib/cn";
 
@@ -50,24 +51,16 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("grid gap-1 rounded-lg border border-field bg-soft p-1", className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            className={`min-h-11 rounded-md px-3 text-base font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-steel md:text-sm ${
-              active ? "bg-steel text-white shadow-sm" : "text-ink hover:bg-card active:bg-line"
-            }`}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <RadioGroup
+      aria-label={label}
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      className={cn("grid min-w-0 gap-1 rounded-xl border border-field bg-soft p-1", className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((option) => (
+        <RadioGroupSegment key={option.value} value={option.value}>{option.label}</RadioGroupSegment>
+      ))}
+    </RadioGroup>
   );
 }

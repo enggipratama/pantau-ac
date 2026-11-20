@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Camera, KeyRound, Trash2 } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
 import { Modal, Field } from "@/components/ui";
@@ -77,7 +78,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
   }
 
   return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit Profil Saya" : "Ganti Kata Sandi"}>
-    {loading ? <p className="py-5 text-sm text-muted">Memuat profil…</p> : mode === "profile" ? (
+    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
           <UserAvatar image={image} name={name} size="lg"/>

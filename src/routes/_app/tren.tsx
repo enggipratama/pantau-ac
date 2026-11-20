@@ -1,3 +1,4 @@
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { Activity, CalendarRange, Layers3, RotateCcw, SlidersHorizontal, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
@@ -157,12 +158,12 @@ function TrenPage() {
         </form>
       </Modal>
 
-      <section aria-label="Ringkasan tren ganti part" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 xl:gap-3">
         <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" unit="kali" />
         <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
         <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" unit="kali" />
         <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" unit="kali" />
-      </section>
+      </BentoGrid>
 
       <Panel
         title={span === "bulan" ? `Part apa yang diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun dengan ganti part terbanyak?" : komponen ? `Kapan ${komponen} diganti?` : `Kapan ganti part terbanyak di ${year}?`}

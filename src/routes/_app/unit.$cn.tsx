@@ -1,3 +1,6 @@
+import { PageControls } from "@/components/ui/page-controls";
+import { BentoGrid } from "@/components/ui/bento-grid";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
@@ -111,12 +114,12 @@ function UnitPage() {
           {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
         </Alert>
       ) : null}
-      <section aria-label="Ringkasan unit" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 xl:gap-3">
         <Info icon={Gauge} iconClass="bg-[#e7f0fa] text-[#165d8a]" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
         <Info icon={CalendarDays} iconClass="bg-ok-bg text-ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
         <Info icon={TrendingUp} iconClass="bg-amber-bg text-amber" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
         <Info icon={Layers3} iconClass="bg-[#eae8f7] text-[#6252a0]" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
-      </section>
+      </BentoGrid>
       {last?.hm != null ? (
         <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -255,55 +258,38 @@ function History({ events }: { events: EventRec[] }) {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <table className="w-full table-auto text-left text-xs">
-            <thead>
-              <tr className="bg-soft/70">
+          <Table className="w-full table-auto text-left text-xs">
+            <TableHeader>
+              <TableRow className="bg-soft/70">
                 {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
+                  <TableHead key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visible.map((event, index) => (
-                <tr key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
-                  <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
-                  <td className="border-b border-line px-3 py-3 whitespace-nowrap">{formatDate(event.tanggal)}</td>
-                  <td className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</td>
-                  <td className="border-b border-line px-3 py-3">{event.komponen || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{event.problem || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</td>
-                  <td className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</td>
-                  <td className="border-b border-line px-3 py-3">
+                <TableRow key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
+                  <TableCell className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3 whitespace-nowrap">{formatDate(event.tanggal)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{event.komponen || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{event.problem || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">
                     <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`}
                       className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
                       <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
                     </button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="hidden sm:inline">Baris</span>
-              <select aria-label="Baris per halaman" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}
-                className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
-                <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-              </select>
-            </label>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{currentPage} / {pageCount}</span>
-            <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
