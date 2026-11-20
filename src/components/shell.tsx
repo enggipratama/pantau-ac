@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -122,12 +123,12 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
+      </PopoverTrigger>
+      
+        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-semibold">{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
@@ -166,10 +167,10 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
             <LogOut className="h-4 w-4 text-steel" aria-hidden="true" />
             {busy ? "Keluar…" : "Keluar"}
           </button>
-        </Popover.Content>
-      </Popover.Portal>
+        </PopoverContent>
+      
       <ProfileEditor open={profileOpen} initialMode={profileMode} onClose={() => setProfileOpen(false)} />
-    </Popover.Root>
+    </Popover>
   );
 }
 
@@ -178,17 +179,17 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
         className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
+      </PopoverTrigger>
+      
+        <PopoverContent align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
           <div className="px-3 pb-3 pt-2">
             <h2 className="text-base font-bold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
@@ -221,9 +222,9 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
           <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">
             {snapshot ? `Data per ${snapshot.today}` : "Belum ada data site"}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </PopoverContent>
+      
+    </Popover>
   );
 }
 
@@ -257,7 +258,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
       <label className="relative block">
         <span className="sr-only">Cari unit atau part pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
+        <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -440,14 +441,14 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
           );
         })}
         <li className="min-w-0">
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger aria-label="Menu lainnya" aria-expanded={open}
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger aria-label="Menu lainnya" aria-expanded={open}
               className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
               <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
               <span className="w-full truncate text-center">Lainnya</span>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={12}
+            </PopoverTrigger>
+            
+              <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
                 className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
                 <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
                 {rest.map((link) => {
@@ -463,9 +464,9 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                     </Link>
                   );
                 })}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+              </PopoverContent>
+            
+          </Popover>
         </li>
       </ul>
     </nav>
