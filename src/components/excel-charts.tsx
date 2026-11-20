@@ -135,19 +135,19 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-md px-1 py-2 hover:bg-soft lg:grid lg:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] lg:gap-3">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-md px-1 py-2 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="block font-mono text-xs font-semibold text-ink sm:text-sm">{row.cn}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted lg:hidden">
+                    <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
-                  <span className="hidden whitespace-nowrap text-xs text-muted lg:block">{formatDate(row.tanggal)}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-ink lg:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted lg:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-muted lg:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
+                  <span className="hidden whitespace-nowrap text-xs text-muted 2xl:block">{formatDate(row.tanggal)}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
+                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
                   <span className={`shrink-0 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
                     {cek === "OK" ? "OK" : "Cek"}
                   </span>
