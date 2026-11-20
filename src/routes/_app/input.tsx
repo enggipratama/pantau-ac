@@ -1,5 +1,5 @@
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
-import { Pagination, PaginationPrevious, PaginationNext } from "@/components/ui/pagination";
+import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Picker } from "@/components/ui";
@@ -312,20 +312,11 @@ function InputForm() {
             <li className="px-4 py-10 text-center text-sm text-muted">Tidak ada catatan yang sesuai pencarian.</li>
           ) : null}
         </ul>
-        <div className="flex shrink-0 flex-col gap-2.5 border-t border-line bg-card px-3.5 py-3 sm:px-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
-            <label className="flex items-center gap-2 text-xs text-muted">
-              <span>Per halaman</span>
-              <select aria-label="Catatan per halaman" value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }} className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
-                <option value={8}>8</option><option value={12}>12</option><option value={20}>20</option><option value={50}>50</option>
-              </select>
-            </label>
-          </div>
-          <Pagination className="justify-between" aria-label="Pagination daftar catatan">
-            <PaginationPrevious disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="min-w-0 flex-1 disabled:opacity-40 sm:flex-none" />
-            <PaginationNext disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))} className="min-w-0 flex-1 disabled:opacity-40 sm:flex-none" />
-          </Pagination>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">
+          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
+            onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }}
+            sizes={[8, 12, 20, 50]} noun="Per halaman" showPageCount={false} />
         </div>
       </section>
       {editing && (
