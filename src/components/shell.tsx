@@ -4,7 +4,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, ClipboardList, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
@@ -17,13 +17,14 @@ import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
 import type { Snapshot } from "@/lib/api";
 import { operationalNotices } from "@/lib/ui-notifications";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
   { to: "/monitoring", label: "Daftar", icon: List },
+  { to: "/backlog", label: "Backlog", icon: ClipboardList },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
   { to: "/master", label: "Master", icon: Database },
