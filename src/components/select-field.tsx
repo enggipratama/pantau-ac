@@ -5,8 +5,8 @@ import { Field, FieldLabel } from "@/components/ui/field";
 const EMPTY = "__kosong__";
 
 /**
- * shadcn Select for short fixed lists (status, kategori, urutan). Radix Select cannot hold "" as a value,
- * so an empty option is mapped to a sentinel and back.
+ * Base UI select for short lists. The sentinel is internal only;
+ * the trigger renders a human-readable label for empty filters.
  */
 export function SelectField({
   label,
@@ -37,7 +37,7 @@ export function SelectField({
       </FieldLabel>
       <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next == null || next === EMPTY ? "" : next)}>
         <SelectTrigger id={`${labelId}-trigger`} aria-labelledby={labelId} className={triggerClassName}>
-          <SelectValue />
+          <span className="block min-w-0 truncate">{options.find((option) => option.value === value)?.label ?? options.find((option) => option.value === "")?.label ?? "Pilih opsi"}</span>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
