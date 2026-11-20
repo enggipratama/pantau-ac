@@ -12,6 +12,11 @@ import { PageControls } from "@/components/ui/page-controls";
 import { showToast, showErrorToast } from "@/lib/toast";
 
 export const Route = createFileRoute("/_app/backlog")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    unit: typeof search.unit === "string" && search.unit.length <= 40 ? search.unit : undefined,
+    part: typeof search.part === "string" && search.part.length <= 120 ? search.part : undefined,
+    create: search.create === "1" || search.create === 1 ? 1 as const : undefined,
+  }),
   head: ({ matches }) => pageTitle(matches, "Backlog Part"),
   loader: async ({ context }) => context.app.active ? listBacklogs({ data: { site: context.app.active.kode } }) : { items: [], updates: [] },
   component: BacklogPage,
@@ -50,16 +55,16 @@ function BacklogPage() {
   const site = useSiteKode();
   const admin = useIsAdmin();
   const router = useRouter();
-  const [query,setQuery] = useState("");
+  const [query,setQuery] = useState(search.unit ?? "");
   const [scope,setScope] = useState("active");
   const [kind,setKind] = useState("all");
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
-  const [creating,setCreating] = useState(false);
+  const [creating,setCreating] = useState(Boolean(search.create));
   const [detail,setDetail] = useState<number|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const [draft,setDraft] = useState<DraftCreate>(blank);
+  const [draft,setDraft] = useState<DraftCreate>({...blank, cn:search.unit ?? "", component:search.part ?? "", kind:search.part?"preventive":"corrective"});
   const current = items.find((item) => item.id === detail) || null;
   const today = data.today;
   const active = items.filter((x) => x.workStatus === "open" || x.workStatus === "scheduled");
