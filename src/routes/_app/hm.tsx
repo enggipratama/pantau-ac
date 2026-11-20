@@ -1,3 +1,4 @@
+import { PageControls } from "@/components/ui/page-controls";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Eye, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
@@ -242,24 +243,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="hidden sm:inline">Baris</span>
-              <select aria-label="Baris per halaman" className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink" value={perPage}
-                onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}>
-                <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-              </select>
-            </label>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{currentPage} / {pageCount}</span>
-            <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
