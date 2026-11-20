@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { ChatCustomBadgeChip, CHAT_BADGE_TONES, type ChatCustomBadge } from "@/components/chat-custom-badge";
 import { UserAvatar } from "@/components/profile-editor";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { PageControls } from "@/components/ui/page-controls";
 import { authErrorKind } from "@/lib/app-auth";
 import { pageTitle } from "@/lib/page-title";
 import { accentIssue, contrastRatio } from "@/lib/site-rules";
@@ -146,6 +148,7 @@ function BackupTab() {
         <p className="text-xs leading-relaxed text-muted">Buka GitHub Actions dan jalankan workflow secara manual melalui Run workflow. Cadangan terenkripsi bisa diunduh lewat Artifacts setelah workflow berhasil.</p>
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
       </div>
+      <div className="grid min-w-0 gap-3 sm:gap-4" aria-label="Status backup">
       <Alert tone="success" title="Backup manual sudah berhasil">
         Kedua GitHub Secrets telah digunakan dengan sukses. Pengujian pada 19 November 2026 berhasil melakukan pg_dump,
         mengenkripsi file, dan menyimpan arsip di GitHub Artifacts. Buka GitHub Actions untuk melihat hasil terbaru.
@@ -154,6 +157,7 @@ function BackupTab() {
         Workflow terjadwal setiap hari pukul 02.00 WIB (03.00 WITA). Pengujian manual berhasil, tetapi eksekusi
         otomatis terjadwal belum pernah diverifikasi; status terkini bisa diperiksa melalui GitHub Actions.
       </Alert>
+      </div>
       <p className="mt-3 text-xs leading-relaxed text-muted">Gunakan PostgreSQL 18 untuk restore. Arsip dienkripsi AES-256-CBC + PBKDF2. GitHub Actions dapat terlambat dari jadwal. Simpan kata sandi dekripsi dengan aman; jangan letakkan di repository.</p>
     </Section>
   </div>;
@@ -375,6 +379,8 @@ function UsersTab({ data }: { data: Data }) {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(6);
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.users.filter((u) => {
@@ -388,6 +394,11 @@ function UsersTab({ data }: { data: Data }) {
       return true;
     });
   }, [data.users, query, site, role, status]);
+  const pageCount = Math.max(1, Math.ceil(users.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const start = (currentPage - 1) * perPage;
+  const visibleUsers = users.slice(start, start + perPage);
+  const resetPage = () => setPage(1);
 
   return (
     <Section
@@ -404,14 +415,14 @@ function UsersTab({ data }: { data: Data }) {
         <label className="relative min-w-0">
           <span className="sr-only">Cari user</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <Input className="w-full pl-9" placeholder="Cari nama atau email" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input className="w-full pl-9" placeholder="Cari nama atau email" value={query} onChange={(e) => { setQuery(e.target.value); resetPage(); }} />
         </label>
-        <SelectField label="Site" hideLabel value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
+        <SelectField label="Site" hideLabel value={site} onChange={(value) => { setSite(value); resetPage(); }} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
         <SelectField
           label="Peran"
           hideLabel
           value={role}
-          onChange={setRole}
+          onChange={(value) => { setRole(value); resetPage(); }}
           options={[
             { value: "", label: "Semua peran" },
             { value: "superadmin", label: "Superadmin" },
@@ -424,7 +435,7 @@ function UsersTab({ data }: { data: Data }) {
           label="Status"
           hideLabel
           value={status}
-          onChange={setStatus}
+          onChange={(value) => { setStatus(value); resetPage(); }}
           options={[
             { value: "", label: "Semua status" },
             { value: "aktif", label: "Aktif" },
@@ -434,32 +445,44 @@ function UsersTab({ data }: { data: Data }) {
       </div>
       <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted">
         <span>{users.length.toLocaleString("id-ID")} user ditampilkan</span>
-        {query || site || role || status ? <button type="button" className="inline-flex items-center gap-1 font-semibold text-steel" onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); }}><RotateCcw className="h-3.5 w-3.5" /> Reset filter</button> : null}
+        {query || site || role || status ? <button type="button" className="inline-flex items-center gap-1 font-semibold text-steel" onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="h-3.5 w-3.5" /> Reset filter</button> : null}
       </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-        {users.map((u) => (
-          <li key={u.id}>
-            <button type="button" className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-soft even:bg-soft/20" onClick={() => setEditing(u)}>
-              <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {u.name} {u.id === data.me ? <span className="text-xs text-muted">(Anda)</span> : null}
-                </span>
-                <span className="block truncate text-xs font-semibold text-steel">@{u.username || "belum diatur"}</span>
-                <span className="block truncate font-mono text-xs text-muted">{u.email}</span>
-                <span className="block text-xs text-pretty text-muted">{roleSummary(u, data.sites)}</span>
-                  {u.badgeIds.length ? <span className="mt-1 flex flex-wrap gap-1">{u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}</span> : null}
-              </span>
-              <span className="flex flex-wrap gap-1">
-                {u.globalRole === "superadmin" ? <Badge tone="info">Superadmin</Badge> : null}
-                {u.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
-                {u.mustChangePassword ? <Badge tone="warning">Wajib ganti sandi</Badge> : null}
-              </span>
-            </button>
-          </li>
-        ))}
-        {users.length === 0 ? <li className="px-3 py-3 text-sm text-muted">Tidak ada user yang cocok.</li> : null}
-      </ul>
+      {users.length ? (
+        <ul className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2" aria-label="Daftar pengguna">
+          {visibleUsers.map((u) => (
+            <li key={u.id} className="min-w-0">
+              <Card className="h-full min-w-0 p-0 transition-colors hover:border-steel/40">
+                <button type="button" aria-label={`Ubah pengguna ${u.name}`}
+                  className="flex h-full min-h-32 w-full min-w-0 flex-col gap-2.5 rounded-2xl p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-4"
+                  onClick={() => setEditing(u)}>
+                  <span className="flex w-full min-w-0 items-start gap-3">
+                    <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-sm font-semibold text-ink">{u.name} {u.id === data.me ? <span className="text-xs font-normal text-muted">(Anda)</span> : null}</span>
+                      <span className="block break-words text-xs font-semibold text-steel">@{u.username || "belum diatur"}</span>
+                      <span className="block break-all font-mono text-xs text-muted">{u.email}</span>
+                    </span>
+                    <span className="shrink-0">{u.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}</span>
+                  </span>
+                  <span className="block break-words text-xs leading-relaxed text-muted">{roleSummary(u, data.sites)}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    {u.globalRole === "superadmin" ? <Badge tone="info">Superadmin</Badge> : null}
+                    {u.mustChangePassword ? <Badge tone="warning">Wajib ganti sandi</Badge> : null}
+                    {u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}
+                  </span>
+                  <span className="mt-auto self-end text-xs font-semibold text-steel">Ubah akses</span>
+                </button>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">Tidak ada user yang cocok.</div>}
+      <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-3 py-2.5">
+        <p className="text-xs tabular-nums text-muted">{users.length ? start + 1 : 0}–{Math.min(start + perPage, users.length)} dari {users.length} user</p>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
+          onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
+          sizes={[6, 10, 20, 50]} noun="User" />
+      </div>
       {editing ? <UserModal key={editing === "new" ? "new" : editing.id} data={data} user={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
     </Section>
   );
@@ -898,6 +921,17 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
 
 function SitesTab({ data }: { data: Data }) {
   const [editing, setEditing] = useState<Data["sites"][number] | "new" | null>(null);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(6);
+  const sites = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase("id-ID");
+    return data.sites.filter((item) => !needle || `${item.nama} ${item.kode} ${item.lokasi ?? ""}`.toLocaleLowerCase("id-ID").includes(needle));
+  }, [data.sites, query]);
+  const pageCount = Math.max(1, Math.ceil(sites.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const start = (currentPage - 1) * perPage;
+  const visibleSites = sites.slice(start, start + perPage);
   return (
     <Section
       title="Site"
@@ -909,25 +943,45 @@ function SitesTab({ data }: { data: Data }) {
         </Button>
       }
     >
-      <ul className="divide-y divide-line rounded-lg border border-line">
-        {data.sites.map((s) => (
-          <li key={s.id}>
-            <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3 text-left hover:bg-soft" onClick={() => setEditing(s)}>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{s.nama}</span>
-                <span className="block font-mono text-xs text-muted">
-                  {s.kode}
-                  {s.lokasi ? ` · ${s.lokasi}` : ""}
-                </span>
-              </span>
-              <span className="text-xs text-muted tabular-nums">
-                {s.units.toLocaleString("id-ID")} unit · {s.users} user
-              </span>
-              {s.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+          <span className="sr-only">Cari site</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <Input className="w-full pl-9" placeholder="Cari nama, kode, atau lokasi site" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+        </label>
+        <span className="text-xs tabular-nums text-muted">{sites.length} site ditemukan</span>
+      </div>
+      {sites.length ? (
+        <ul className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2" aria-label="Daftar site">
+          {visibleSites.map((s) => (
+            <li key={s.id} className="min-w-0">
+              <Card className="h-full min-w-0 p-0 transition-colors hover:border-steel/40">
+                <button type="button" aria-label={`Ubah site ${s.nama}`}
+                  className="flex h-full min-h-28 w-full min-w-0 flex-col gap-3 rounded-2xl p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-4"
+                  onClick={() => setEditing(s)}>
+                  <span className="flex w-full min-w-0 items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold text-ink">{s.nama}</span>
+                      <span className="block break-words font-mono text-xs text-muted">{s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}</span>
+                    </span>
+                    <span className="shrink-0">{s.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}</span>
+                  </span>
+                  <span className="flex w-full flex-wrap items-end justify-between gap-2">
+                    <span className="text-xs tabular-nums text-muted">{s.units.toLocaleString("id-ID")} unit · {s.users} user</span>
+                    <span className="text-xs font-semibold text-steel">Ubah site</span>
+                  </span>
+                </button>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">Tidak ada site yang cocok.</div>}
+      <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-3 py-2.5">
+        <p className="text-xs tabular-nums text-muted">{sites.length ? start + 1 : 0}–{Math.min(start + perPage, sites.length)} dari {sites.length} site</p>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
+          onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
+          sizes={[6, 10, 20, 50]} noun="Site" />
+      </div>
       {editing ? <SiteModal key={editing === "new" ? "new" : editing.id} data={data} site={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
     </Section>
   );
