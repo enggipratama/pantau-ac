@@ -1,7 +1,7 @@
 import * as React from "react";
-import * as LabelPrimitive from "@radix-ui/react-label";
 import { cn } from "@/lib/cn";
 
-export function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
-  return <LabelPrimitive.Root data-slot="label" className={cn("block text-sm font-medium leading-snug text-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-60", className)} {...props} />;
+/** Native accessible label: Base UI controls support htmlFor/id directly. */
+export function Label({ className, ...props }: React.ComponentProps<"label">) {
+  return <label data-slot="label" className={cn("block text-sm font-medium leading-snug text-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-60", className)} {...props} />;
 }
