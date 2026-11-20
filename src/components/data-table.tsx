@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { btnSecondary } from "@/lib/button-style";
+import { Button } from "@/components/ui/button";
 
 /**
  * Shared table/list chrome: rows expand with the page by default (no nested vertical
@@ -39,9 +39,9 @@ export function TableFrame({
             : `${total.toLocaleString("id-ID")} ${noun}`}
         </p>
         {onMore && shown < total ? (
-          <button type="button" className={btnSecondary} onClick={onMore}>
+          <Button type="button" variant="secondary" onClick={onMore} className="min-w-0">
             Tampilkan {Math.min(step ?? total - shown, total - shown).toLocaleString("id-ID")} lagi
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
