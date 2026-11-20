@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
@@ -364,42 +365,42 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</p> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
-          <table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
-            <thead>
-              <tr>
-                <th scope="col" className={`${head} hidden w-10 text-center xl:table-cell`}>No</th>
-                <th scope="col" className={`${head} w-[43%] xl:w-auto`}>Unit / Part</th>
-                <th scope="col" className={`${head} ${desktop}`}>Model / Section</th>
-                <th scope="col" className={`${head} ${desktop} text-right`}>HM Terakhir</th>
-                <th scope="col" className={`${head} ${desktop} text-right`}>Target HM</th>
-                <th scope="col" className={`${head} ${desktop} text-right`}>Sisa HM</th>
-                <th scope="col" className={`${head} w-[34%] xl:w-auto`}>Status / Jadwal</th>
-                <th scope="col" className={`${head} ${desktop}`}>Jadwal Ganti</th>
-                <th scope="col" className={`${head} w-[23%] text-center xl:w-auto`}>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className={`${head} hidden w-10 text-center xl:table-cell`}>No</TableHead>
+                <TableHead scope="col" className={`${head} w-[43%] xl:w-auto`}>Unit / Part</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop}`}>Model / Section</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop} text-right`}>HM Terakhir</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop} text-right`}>Target HM</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop} text-right`}>Sisa HM</TableHead>
+                <TableHead scope="col" className={`${head} w-[34%] xl:w-auto`}>Status / Jadwal</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal Ganti</TableHead>
+                <TableHead scope="col" className={`${head} w-[23%] text-center xl:w-auto`}>Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visible.map((part, index) => (
-                <tr key={part.id} className="bg-card even:bg-[#f7f9fb] hover:bg-soft/70">
-                  <td className={`${cell} ${desktop} text-center tabular-nums text-muted`}>{start + index}</td>
-                  <th scope="row" className={`${cell} min-w-0 text-left font-normal`}>
+                <TableRow key={part.id} className="bg-card even:bg-[#f7f9fb] hover:bg-soft/70">
+                  <TableCell className={`${cell} ${desktop} text-center tabular-nums text-muted`}>{start + index}</TableCell>
+                  <TableHead scope="row" className={`${cell} min-w-0 text-left font-normal`}>
                     <Link to="/unit/$cn" params={{ cn: part.cn }} className="block break-words font-mono text-[11px] font-bold text-steel hover:underline">{part.cn}</Link>
                     <span className="mt-0.5 block break-words font-semibold leading-snug text-ink">{part.komponen}</span>
                     <span className="mt-0.5 block break-words text-[10px] leading-snug text-muted xl:hidden">{part.section || part.site || "-"}</span>
-                  </th>
-                  <td className={`${cell} ${desktop} text-ink`}>
+                  </TableHead>
+                  <TableCell className={`${cell} ${desktop} text-ink`}>
                     <span className="block max-w-48 break-words font-medium">{part.eqType || part.kategori || "-"}</span>
                     <span className="block max-w-48 break-words text-[11px] text-muted">{part.model || part.section || "-"}</span>
-                  </td>
-                  <td className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{formatHm(part.hmTerakhir)}</td>
-                  <td className={`${cell} ${desktop} whitespace-nowrap text-right tabular-nums`}>{formatHm(part.spoHm)}</td>
-                  <td className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${part.sisaHm != null && part.sisaHm < 0 ? "text-danger" : part.sisaHm != null && part.sisaHm < 1000 ? "text-amber" : "text-ok"}`}>{part.sisaHm == null ? "-" : formatHm(part.sisaHm)}</td>
-                  <td className={`${cell} min-w-0`}>
+                  </TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{formatHm(part.hmTerakhir)}</TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right tabular-nums`}>{formatHm(part.spoHm)}</TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${part.sisaHm != null && part.sisaHm < 0 ? "text-danger" : part.sisaHm != null && part.sisaHm < 1000 ? "text-amber" : "text-ok"}`}>{part.sisaHm == null ? "-" : formatHm(part.sisaHm)}</TableCell>
+                  <TableCell className={`${cell} min-w-0`}>
                     {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-[11px] text-muted">Sudah diganti</span>}
                     <span className="mt-1 block text-[10px] tabular-nums text-muted xl:hidden">{formatDate(part.tglPlan)}</span>
-                  </td>
-                  <td className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</td>
-                  <td className={`${cell} text-center`}>
+                  </TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
+                  <TableCell className={`${cell} text-center`}>
                     <div className="flex flex-wrap items-center justify-center gap-1">
                       <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} title="Lihat detail"
                         onClick={() => setSelected(part)}
@@ -410,12 +411,12 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                         className="inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-card px-2 text-steel hover:bg-soft disabled:opacity-40"
                       ><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></button> : null}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-              {!visible.length ? <tr><td colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</td></tr> : null}
-            </tbody>
-          </table>
+              {!visible.length ? <TableRow><TableCell colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</TableCell></TableRow> : null}
+            </TableBody>
+          </Table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
