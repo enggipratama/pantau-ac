@@ -1,4 +1,8 @@
 import { MessagesSquare as PageIcon } from "lucide-react";
+import { Message, MessageContent } from "@/components/ui/message";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Alert } from "@/components/alert";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
@@ -417,7 +421,7 @@ function ChatPage() {
         </div>
       </header>
 
-      {problem ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">{problem}</p> : null}
+      {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
       <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,2.15fr)] lg:items-stretch lg:gap-3">
         <section className={`chat-conversation-panel !h-full !min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
@@ -442,7 +446,7 @@ function ChatPage() {
           </div>
 
 
-          {searchOpen ? <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2"><Search className="h-4 w-4 text-muted"/><input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru..." className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 text-sm"/><button type="button" aria-label="Tutup pencarian" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4"/></button></div> : null}
+          {searchOpen ? <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2"><Search className="h-4 w-4 text-muted"/><Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru..." className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 text-sm"/><button type="button" aria-label="Tutup pencarian" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4"/></button></div> : null}
           <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-soft/20 px-2.5 py-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? <p className="m-auto text-sm text-muted">Memuat chat…</p> : null}
             {!messagesLoading && filteredMessages.length === 0 ? <div className="m-auto max-w-xs text-center text-sm text-muted">{messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan."}</div> : null}
@@ -453,7 +457,7 @@ function ChatPage() {
               return <div key={message.id} className="min-w-0">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
-                <article className={`flex w-fit min-w-0 max-w-[calc(100%-2.5rem)] items-start gap-2 sm:max-w-[28rem] ${mine ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
+                <Message own={mine}>
                   {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? (mine ? app.user.image : null)} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
                     <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
@@ -465,10 +469,10 @@ function ChatPage() {
                       <RoleTag role={message.senderRole}/>
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
                     </div>
-                    <div className={`max-w-full min-w-0 rounded-2xl border px-3 py-2 shadow-sm ${mine ? "rounded-br-md border-steel bg-steel text-steel-ink" : "rounded-bl-md border-line bg-card text-ink"}`}>
+                    <MessageContent own={mine}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="block truncate opacity-80">{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
-                    </div>
+                    </MessageContent>
                     {message.reactions?.length ? <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : ""}`}>{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`rounded-full border px-2 py-0.5 text-xs ${reaction.mine ? "border-steel bg-soft" : "border-line bg-card"}`}>{reaction.emoji} {reaction.count}</button>)}</div> : null}
                     <div className={`mt-1 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
                       <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
@@ -490,7 +494,7 @@ function ChatPage() {
                       </Popover>
                     </div>
                   </div>
-                </article>
+                </Message>
               </div>;
             })}
           </div>
@@ -499,7 +503,7 @@ function ChatPage() {
             {replyingTo || editing ? <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate">{editing ? "Mengedit pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }}><X className="h-4 w-4"/></button></div> : null}
             <div className="flex min-w-0 items-end gap-2">
               <div className="relative min-w-0 flex-1">
-                <textarea
+                <Textarea
                   ref={textareaRef}
                   id="chat-message"
                   role="combobox"
@@ -612,7 +616,7 @@ function ChatPage() {
               <h2 className="text-sm font-semibold">Orang di {overview?.site.nama ?? "site ini"}</h2>
             </div>
             <label className="sr-only" htmlFor="chat-contact-search">Cari orang</label>
-            <input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg px-3 text-sm placeholder:text-muted" />
+            <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg px-3 text-sm placeholder:text-muted" />
             <ul className="mt-2 space-y-1">
               {filteredPeople.map((person) => {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
