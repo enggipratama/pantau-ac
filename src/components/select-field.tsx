@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldLabel } from "@/components/ui/field";
 
 const EMPTY = "__kosong__";
 
@@ -30,12 +31,12 @@ export function SelectField({
 }) {
   const labelId = useId();
   return (
-    <div className={className ? `min-w-0 ${className}` : "min-w-0"}>
-      <span id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5 block text-sm text-muted"} ${labelClassName ?? ""}`}>
+    <Field className={className}>
+      <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5"} ${labelClassName ?? ""}`}>
         {label}
-      </span>
+      </FieldLabel>
       <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
-        <SelectTrigger aria-labelledby={labelId} className={triggerClassName}>
+        <SelectTrigger id={`${labelId}-trigger`} aria-labelledby={labelId} className={triggerClassName}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -46,6 +47,6 @@ export function SelectField({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Field>
   );
 }
