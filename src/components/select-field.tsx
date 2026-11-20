@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Field, FieldLabel } from "@/components/ui/field";
 
 const EMPTY = "__kosong__";
