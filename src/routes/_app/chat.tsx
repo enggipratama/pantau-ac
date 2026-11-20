@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { MessagesSquare as PageIcon } from "lucide-react";
 import { Message, MessageContent } from "@/components/ui/message";
 import { Textarea } from "@/components/ui/textarea";
@@ -424,7 +425,7 @@ function ChatPage() {
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
       <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,2.15fr)] lg:items-stretch lg:gap-3">
-        <section className={`chat-conversation-panel !h-full !min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
+        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-2 py-1.5 sm:px-4 sm:py-2">
             <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <div className="min-w-0 flex-1">
@@ -559,7 +560,7 @@ function ChatPage() {
             </div>
             <p className="mt-1 hidden text-[10px] text-muted sm:block">Enter untuk kirim · Shift + Enter untuk baris baru · @ untuk mention</p>
           </form>
-        </section>
+        </Card>
 
         <aside className={`min-h-0 min-w-0 space-y-2 overflow-y-auto overscroll-contain lg:col-start-1 lg:row-start-1 lg:block ${mobileRoomOpen ? "hidden" : "block"}`} aria-label="Daftar percakapan dan kontak">
           <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm lg:hidden">
