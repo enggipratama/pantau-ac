@@ -7,7 +7,7 @@ import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, G
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
