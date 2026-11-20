@@ -77,19 +77,19 @@ export function ChartTooltipContent({
   if (!rows.length) return null;
   const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
-    <div className="min-w-32 rounded-lg border border-line bg-card px-3 py-2 text-xs text-ink shadow-md">
-      {heading != null && heading !== "" ? <p className="mb-1 font-medium">{heading}</p> : null}
+    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]">
+      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-medium">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
           const key = String(row.dataKey ?? row.name);
           const item = config[key];
           return (
-            <li key={key} className="flex items-center justify-between gap-4">
-              <span className="inline-flex items-center gap-1.5 text-muted">
+            <li key={key} className="flex min-w-0 items-start justify-between gap-2">
+              <span className="inline-flex min-w-0 items-start gap-1.5 break-words text-muted">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-ink/30" style={{ background: item?.color ?? row.color }} aria-hidden="true" />
                 {item?.label ?? row.name}
               </span>
-              <span className="tabular-nums">{valueFormatter(row.value, row)}</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums">{valueFormatter(row.value, row)}</span>
             </li>
           );
         })}
