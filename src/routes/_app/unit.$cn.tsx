@@ -101,7 +101,7 @@ function UnitPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/backlog" search={{unit:cn}} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
             Backlog Unit
           </Link>
           <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
