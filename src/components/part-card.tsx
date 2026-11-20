@@ -85,7 +85,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
                 Umur pakai {formatHm(fig.used)}
                 {fig.spo != null ? ` / ${formatHm(fig.spo)}` : ""} HM
               </span>
-              <Badge tone={fig.kind === "estimasi" ? "neutral" : "ok"} className="h-5 px-1.5">
+              <Badge tone={fig.kind === "estimasi" ? "neutral" : "ok"}>
                 {fig.kind === "estimasi" ? "est." : "aktual"}
               </Badge>
               {fig.kind === "estimasi" ? (
