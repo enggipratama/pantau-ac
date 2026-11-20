@@ -1,6 +1,6 @@
 import { toastManager, siteToastManager } from "@/components/ui/toast";
 
-let lastSuccess: string | number | undefined;
+let lastSuccess: string | undefined;
 export function showToast(text: string) {
   if (lastSuccess !== undefined) toastManager.close(lastSuccess);
   lastSuccess = toastManager.add({ title: text, type: "success", timeout: 4000 });
