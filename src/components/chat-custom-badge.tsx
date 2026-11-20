@@ -20,5 +20,5 @@ export const CHAT_BADGE_TONES: { value: ChatCustomBadge["tone"]; label: string }
 
 /** Decoration only; never implies account privileges. */
 export function ChatCustomBadgeChip({ badge }: { badge: ChatCustomBadge }) {
-  return <Badge title={badge.label} className={`max-w-[10rem] min-w-0 border ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
+  return <Badge title={badge.label} className={`max-w-[8rem] min-w-0 border ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
 }
