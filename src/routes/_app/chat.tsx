@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessagesSquare as PageIcon } from "lucide-react";
@@ -700,7 +701,7 @@ function RoleTag({ role }: { role: string }) {
     : label === "Admin Site" ? "bg-amber-bg text-amber"
     : label === "Viewer All" ? "bg-sky-50 text-sky-700"
     : "bg-soft text-steel";
-  return <span className={`inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${tone}`}>{label}</span>;
+  return <Badge className={`max-w-full ${tone}`}>{label}</Badge>;
 }
 
 function HighlightedText({ body, people, ownName }: { body: string; people: ChatPerson[]; ownName: string }) {
