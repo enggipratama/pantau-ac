@@ -110,12 +110,12 @@ function Settings() {
         </div>
       </header>
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="flex w-full gap-2 overflow-x-auto border-0 bg-transparent p-0 xl:grid xl:grid-cols-5">
+        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-2 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-5">
           {tabs.map((item) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id}
-                className="flex min-h-[4.75rem] min-w-[10.5rem] shrink-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left shadow-sm data-[state=active]:border-steel data-[state=active]:ring-1 data-[state=active]:ring-steel/30 sm:p-3 xl:min-w-0">
+                className="flex min-h-[4.5rem] min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left shadow-sm data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 last:col-span-2 sm:last:col-span-1 sm:p-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0"><span className="block text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block text-[10px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
