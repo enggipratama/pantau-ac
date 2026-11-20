@@ -2,7 +2,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -491,36 +491,27 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <Table className="w-full table-auto text-left text-xs">
-            <TableHeader>
-              <TableRow className="bg-soft/70">
-                {["No", "Kode Unit", "Model / Tipe", "Kategori", "Section", "Status", "Catatan", "Aksi"].map((label) => (
-                  <TableHead key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((item, index) => (
-                <TableRow key={item.cn} className="even:bg-soft/30 hover:bg-soft/70">
-                  <TableCell className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3 font-mono font-bold text-steel">{item.cn}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{item.model || item.eqType || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{item.kategori || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{item.section || item.site || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{item.status}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{catatan(item)}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">
-                    <div className="flex items-center gap-1">
-                      <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
-                      {isAdmin ? <button type="button" onClick={() => onEdit(item)}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable<UnitRec>
+            data={visible}
+            getRowId={(item) => item.cn}
+            columns={[
+              { id: "no", header: "No", cell: ({ row }) => <span className="tabular-nums text-muted">{start + row.index}</span> },
+              { id: "cn", header: "Kode Unit", cell: ({ row }) => <span className="font-mono font-bold text-steel">{row.original.cn}</span> },
+              { id: "model", header: "Model / Tipe", cell: ({ row }) => row.original.model || row.original.eqType || "-" },
+              { id: "category", header: "Kategori", cell: ({ row }) => row.original.kategori || "-" },
+              { id: "section", header: "Section", cell: ({ row }) => row.original.section || row.original.site || "-" },
+              { id: "status", header: "Status", cell: ({ row }) => row.original.status },
+              { id: "note", header: "Catatan", cell: ({ row }) => catatan(row.original) },
+              { id: "action", header: "Aksi", cell: ({ row }) => (
+                <div className="flex items-center gap-1">
+                  <button type="button" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                  {isAdmin ? <button type="button" onClick={() => onEdit(row.original)}
+                    className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
+                </div>
+              ) },
+            ]}
+          />
         </div>
         <PaginationBar total={units.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun="unit" onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
