@@ -109,6 +109,30 @@ describe("planImport", () => {
     assert.equal(plan.skipped, 0);
     assert.match(plan.errors.join(" "), /HM berbeda/);
   });
+  it("plans mechanic-only updates for exact matching replacements, never for Update HM", () => {
+    const replacement: EventRec = {id: 20, jenis:"GANTI KOMPONEN", cn:"A", tanggal:"2026-02-01",
+      hm:400, komponen:"V-BELT", problem:"PS 2000", mechanicName:null};
+    const current = {...masters, events:[...masters.events, replacement]};
+    const file = [
+      {jenis:"GANTI KOMPONEN" as const, cn:"A", tanggal:"2026-02-01", hm:400,
+        komponen:"V-BELT", problem:"PS 2000", mechanicName:"Andi Pratama"},
+      {...upd("A","2026-01-01",100), mechanicName:"Nama Salah"},
+    ];
+    const planned = planImport(file, current, TODAY, true);
+    assert.deepEqual([planned.pending.length, planned.updates.length, planned.skipped, planned.errors.length], [0,1,1,0]);
+    assert.deepEqual([planned.updates[0].id, planned.updates[0].before,planned.updates[0].after], [20,null,"Andi Pratama"]);
+    const disabled = planImport(file, current, TODAY);
+    assert.deepEqual([disabled.updates.length,disabled.skipped], [0,2]);
+    const empty = planImport([{...file[0],mechanicName:""}], {...current,events:[...masters.events,{...replacement,mechanicName:"Budi"}]}, TODAY, true);
+    assert.equal(empty.updates.length,0);
+    const conflicting = planImport([{...file[0],hm:401}],current,TODAY,true);
+    assert.match(conflicting.errors.join(" "),/HM berbeda/);
+    const wrongProblem = planImport([{...file[0],problem:"LAIN"}], {...current,problems:[...current.problems,{id:2,nama:"LAIN"}]},TODAY,true);
+    assert.match(wrongProblem.errors.join(" "),/kerusakan berbeda/);
+    const duplicateNames = planImport([file[0],{...file[0],mechanicName:"Orang lain"}],current,TODAY,true);
+    assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik berbeda/);
+  });
+
   it("tracks duplicate counts by type for the server review", () => {
     const plan = planImport([upd("A", "2026-01-01", 100), upd("A", "2026-02-01", 400)], masters, TODAY);
     assert.deepEqual(plan.skippedByKind, { hm: 1, part: 0 });
@@ -195,6 +219,31 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
     assert.equal(saved.rows[0].mechanic_name, "Budi Santoso");
     const masters = await withTx((tx) => readMasters(tx, MACO));
     assert.equal(masters.events.find((event) => event.cn === "DT030-0191" && event.tanggal === "2026-11-14")?.mechanicName, "Budi Santoso");
+  });
+
+  it("updates a mechanic name in place without adding an event, changing HM, or updating HM-log rows", async () => {
+    const file = [{jenis:"GANTI KOMPONEN" as const,cn:"DT030-0191",tanggal:"2026-11-14",hm:null,
+      komponen:"V-BELT",problem:"PS 2000",mechanicName:"Andi Pratama"}];
+    const originalCount=await count();
+    const hmBefore=JSON.stringify((await pg.query("select id,hm,mechanic_name from events where site_id=1 and jenis='UPDATE HM' order by id")).rows);
+    const result=await runImportWith(withTx,MACO,file,TODAY,undefined,true);
+    assert.equal(result.ok,true,result.message);
+    assert.deepEqual([result.added,result.updated,result.skipped],[0,1,0]);
+    assert.equal(await count(),originalCount);
+    const saved=await pg.query<{hm:number|null;mechanic_name:string|null;problem:string}>(
+      "select hm,mechanic_name,problem from events where site_id=1 and cn_unit='DT030-0191' and jenis='GANTI KOMPONEN' and tanggal='2026-11-14'");
+    assert.deepEqual([saved.rows[0].hm,saved.rows[0].mechanic_name,saved.rows[0].problem],[null,"Andi Pratama","PS 2000"]);
+    assert.equal(JSON.stringify((await pg.query("select id,hm,mechanic_name from events where site_id=1 and jenis='UPDATE HM' order by id")).rows),hmBefore);
+    const again=await runImportWith(withTx,MACO,file,TODAY,undefined,true);
+    assert.deepEqual([again.added,again.updated,again.skipped],[0,0,1]);
+    const blank=await runImportWith(withTx,MACO,[{...file[0],mechanicName:""}],TODAY,undefined,true);
+    assert.deepEqual([blank.added,blank.updated,blank.skipped],[0,0,1]);
+    const old=await runImportWith(withTx,MACO,[{...file[0],mechanicName:"Budi Santoso"}],TODAY);
+    assert.deepEqual([old.added,old.updated,old.skipped],[0,0,1]);
+    assert.equal((await pg.query<{mechanic_name:string}>("select mechanic_name from events where site_id=1 and cn_unit='DT030-0191' and tanggal='2026-11-14' and jenis='GANTI KOMPONEN'")).rows[0].mechanic_name,"Andi Pratama");
+    const failed=await runImportWith(withTx,MACO,[file[0],{...file[0],hm:22}],TODAY,undefined,true);
+    assert.equal(failed.ok,false);
+    assert.equal((await pg.query<{mechanic_name:string}>("select mechanic_name from events where site_id=1 and cn_unit='DT030-0191' and tanggal='2026-11-14' and jenis='GANTI KOMPONEN'")).rows[0].mechanic_name,"Andi Pratama");
   });
 
   it("seed has no duplicates under the new unique index", async () => {
