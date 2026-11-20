@@ -200,9 +200,9 @@ function MasterPage() {
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
-            <TabsList aria-label="Jenis data master" className="flex overflow-x-auto sm:grid sm:grid-cols-4">
+            <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1.5 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-                <TabsTrigger key={id} value={id} className="shrink-0 whitespace-nowrap sm:min-w-0">{TAB_META[id].label}</TabsTrigger>
+                <TabsTrigger key={id} value={id} className="min-w-0 whitespace-normal break-words text-center">{TAB_META[id].label}</TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
