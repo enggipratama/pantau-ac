@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/logo-menu";
 import { useBranding } from "@/lib/brand-hooks";
@@ -16,7 +17,7 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
         </div>
-        <section className="rounded-xl border border-line bg-card p-5">{children}</section>
+        <Card className="rounded-2xl p-5 shadow-sm">{children}</Card>
         {brand.footer ? <p className="mt-4 text-center text-xs text-pretty text-muted">{brand.footer}</p> : null}
       </div>
     </main>
