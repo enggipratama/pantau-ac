@@ -2,11 +2,11 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 
-type ReviewGroup = { label: string; total: number; added: number; updated: number; duplicate: number };
+type ReviewGroup = { label: string; total: number; added: number; updated?: number; duplicate: number };
 type ChangePreview = { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string };
 export function ImportReviewDialog({
-  open, title, fileName, siteName, groups, samples, updates, errors, busy,
-  reviewing = false, updateMechanics, onToggleMechanics, onClose, onConfirm,
+  open, title, fileName, siteName, groups, samples, updates = [], errors, busy,
+  reviewing = false, updateMechanics = false, onToggleMechanics, onClose, onConfirm,
 }: {
   open: boolean;
   title: string;
@@ -14,25 +14,25 @@ export function ImportReviewDialog({
   siteName: string;
   groups: ReviewGroup[];
   samples: string[];
-  updates: ChangePreview[];
+  updates?: ChangePreview[];
   errors: string[];
   busy: boolean;
   reviewing?: boolean;
-  updateMechanics: boolean;
-  onToggleMechanics: (enabled: boolean) => void;
+  updateMechanics?: boolean;
+  onToggleMechanics?: (enabled: boolean) => void;
   onClose: () => void;
   onConfirm: () => void;
 }) {
   const total = groups.reduce((sum, v) => sum + v.total, 0);
   const added = groups.reduce((sum, v) => sum + v.added, 0);
-  const updated = groups.reduce((sum, v) => sum + v.updated, 0);
+  const updated = groups.reduce((sum, v) => sum + (v.updated ?? 0), 0);
   const duplicate = groups.reduce((sum, v) => sum + v.duplicate, 0);
   const canImport = !reviewing && !busy && !errors.length && (added + updated) > 0;
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
     <AlertDialogContent className="max-h-[min(92dvh,850px)] max-w-xl overflow-y-auto">
       <AlertDialogTitle>{title}</AlertDialogTitle>
       <AlertDialogDescription>File: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
-      <div className="mt-3 rounded-lg border border-line bg-soft/40 p-3">
+      {onToggleMechanics ? <div className="mt-3 rounded-lg border border-line bg-soft/40 p-3">
         <label className="flex cursor-pointer items-start gap-2.5 text-xs">
           <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-current" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
@@ -40,7 +40,7 @@ export function ImportReviewDialog({
             <span className="mt-1 block leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan kerusakannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Update HM tidak diubah.</span>
           </span>
         </label>
-      </div>
+      </div> : null}
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { label: "Total", value: total },
@@ -60,7 +60,7 @@ export function ImportReviewDialog({
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line">
             <td className="p-2 font-medium">{g.label}</td><td className="p-2 text-right">{g.total}</td>
-            <td className="p-2 text-right">{g.added}</td><td className="p-2 text-right">{g.updated}</td><td className="p-2 text-right">{g.duplicate}</td>
+            <td className="p-2 text-right">{g.added}</td><td className="p-2 text-right">{g.updated ?? 0}</td><td className="p-2 text-right">{g.duplicate}</td>
           </tr>)}</tbody>
         </table>
       </div>
