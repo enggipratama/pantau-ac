@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -503,36 +504,36 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full table-auto text-left text-xs">
-            <thead>
-              <tr className="bg-soft/70">
+          <Table className="w-full table-auto text-left text-xs">
+            <TableHeader>
+              <TableRow className="bg-soft/70">
                 {["No", "Kode Unit", "Model / Tipe", "Kategori", "Section", "Status", "Catatan", "Aksi"].map((label) => (
-                  <th key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</th>
+                  <TableHead key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visible.map((item, index) => (
-                <tr key={item.cn} className="even:bg-soft/30 hover:bg-soft/70">
-                  <td className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</td>
-                  <td className="border-b border-line px-3 py-3 font-mono font-bold text-steel">{item.cn}</td>
-                  <td className="border-b border-line px-3 py-3">{item.model || item.eqType || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.kategori || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.section || item.site || "-"}</td>
-                  <td className="border-b border-line px-3 py-3">{item.status}</td>
-                  <td className="border-b border-line px-3 py-3">{catatan(item)}</td>
-                  <td className="border-b border-line px-3 py-3">
+                <TableRow key={item.cn} className="even:bg-soft/30 hover:bg-soft/70">
+                  <TableCell className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3 font-mono font-bold text-steel">{item.cn}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{item.model || item.eqType || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{item.kategori || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{item.section || item.site || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{item.status}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{catatan(item)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">
                     <div className="flex items-center gap-1">
                       <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
                         className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
                       {isAdmin ? <button type="button" onClick={() => onEdit(item)}
                         className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <PaginationBar total={units.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun="unit" onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
