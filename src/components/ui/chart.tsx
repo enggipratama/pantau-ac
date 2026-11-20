@@ -50,7 +50,14 @@ export function ChartContainer({
   );
 }
 
-export const ChartTooltip = RechartsPrimitive.Tooltip;
+/** Keep chart popovers inside the plot and the phone viewport even for long part lists. */
+export function ChartTooltip(props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
+  return <RechartsPrimitive.Tooltip
+    {...props}
+    allowEscapeViewBox={{ x: false, y: false }}
+    wrapperStyle={{ maxWidth: "min(17rem, calc(100vw - 3.5rem))", pointerEvents: "none", ...props.wrapperStyle }}
+  />;
+}
 
 type TipItem = { name?: string | number; value?: number | string; dataKey?: string | number; color?: string; payload?: Record<string, unknown> };
 
