@@ -35,7 +35,7 @@ export function SelectField({
       <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5"} ${labelClassName ?? ""}`}>
         {label}
       </FieldLabel>
-      <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next === EMPTY ? "" : next)}>
+      <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next == null || next === EMPTY ? "" : next)}>
         <SelectTrigger id={`${labelId}-trigger`} aria-labelledby={labelId} className={triggerClassName}>
           <SelectValue />
         </SelectTrigger>
