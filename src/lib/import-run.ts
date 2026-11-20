@@ -4,7 +4,7 @@
  */
 import type { Sql } from "@/lib/db";
 import type { CategoryRec, ComponentRec, EventRec, ProblemRec, UnitRec } from "@/lib/engine";
-import { dbMessage, planImport } from "@/lib/import-plan";
+import { dbMessage, planImport, type MechanicUpdate } from "@/lib/import-plan";
 import type { ImportRow } from "@/lib/schemas";
 
 export type WithTx = <T>(fn: (tx: Sql) => Promise<T>) => Promise<T>;
@@ -120,6 +120,7 @@ export type ImportResult = {
   ok: boolean;
   message: string;
   added: number;
+  updated: number;
   skipped: number;
   rejected: number;
   /** Every rejected row ("Baris 12 (CN): alasan."), capped at 200 for the summary banner. */
@@ -130,12 +131,16 @@ export type ImportResult = {
  * Import rows in ONE transaction. Any rejected row, or any database error part
  * way through, leaves the events table exactly as it was.
  */
-export async function runImportWith(withTx: WithTx, siteId: number, rows: ImportRow[], today: string, after?: (tx: Sql, added: number) => Promise<void>): Promise<ImportResult> {
+export async function runImportWith(
+  withTx: WithTx, siteId: number, rows: ImportRow[], today: string,
+  after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[]) => Promise<void>,
+  updateMechanics = false,
+): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
       await lockEvents(tx, siteId);
       const masters = await readMasters(tx, siteId);
-      const plan = planImport(rows, masters, today);
+      const plan = planImport(rows, masters, today, updateMechanics);
       if (plan.errors.length) {
         const preview = plan.errors.slice(0, 5).join(" ");
         const more = plan.errors.length > 5 ? ` +${plan.errors.length - 5} masalah lain.` : "";
@@ -143,6 +148,7 @@ export async function runImportWith(withTx: WithTx, siteId: number, rows: Import
           ok: false,
           message: `Tidak ada yang diimpor: ${plan.errors.length} baris ditolak. Perbaiki lalu impor lagi. ${preview}${more}`,
           added: 0,
+          updated: 0,
           skipped: plan.skipped,
           rejected: plan.errors.length,
           errors: plan.errors.slice(0, 200),
@@ -158,16 +164,28 @@ export async function runImportWith(withTx: WithTx, siteId: number, rows: Import
         });
         await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name) values ${tuples.join(",")}`, values);
       }
-      if (after) await after(tx, plan.pending.length);
+      for (const change of plan.updates) {
+        // All validations happened before writes; lockEvents serializes writers per site.
+        // Restrict the update to the original event id, site, type and identity.
+        const modified = await tx<{ id: number }>`update events set mechanic_name = ${change.after}
+          where site_id = ${siteId} and id = ${change.id}
+          and jenis = 'GANTI KOMPONEN' and cn_unit = ${change.cn}
+          and tanggal = ${change.tanggal} and hm is not distinct from ${change.hm}
+          and komponen = ${change.komponen}
+          returning id`;
+        if (modified.length !== 1) throw new Error("Import target changed during processing");
+      }
+      if (after) await after(tx, plan.pending.length, plan.updates.length, plan.updates);
       return {
         ok: true,
-        message: `${plan.pending.length} baris masuk, ${plan.skipped} sudah ada dan dilewati.`,
+        message: `${plan.pending.length} data baru, ${plan.updates.length} nama mekanik diperbarui, ${plan.skipped} dilewati.`,
         added: plan.pending.length,
+        updated: plan.updates.length,
         skipped: plan.skipped,
         rejected: 0,
       };
     });
   } catch (err) {
-    return { ok: false, message: `Tidak ada yang diimpor. ${dbMessage(err)}`, added: 0, skipped: 0, rejected: rows.length };
+    return { ok: false, message: `Tidak ada yang diimpor. ${dbMessage(err)}`, added: 0, updated: 0, skipped: 0, rejected: rows.length };
   }
 }
