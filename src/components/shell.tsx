@@ -78,6 +78,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           void router.navigate({ to: "/semua-site" });
           return;
         }
+        if (next == null) return;
         setBusy(true);
         setActiveSite({ data: { site: next } })
           .then(async () => {
