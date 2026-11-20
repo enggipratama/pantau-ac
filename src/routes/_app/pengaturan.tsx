@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -106,24 +107,20 @@ function Settings() {
           <span className="font-semibold text-ink">Superadmin</span> · Akses terbatas
         </div>
       </header>
-      <nav aria-label="Bagian pengaturan" className="grid min-w-0 grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
-        {tabs.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button key={item.id} type="button" aria-pressed={tab === item.id}
-              onClick={() => void navigate({ search: { tab: item.id } })}
-              className={`flex min-h-[5.5rem] min-w-0 items-center gap-2.5 rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-4 ${tab === item.id ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft text-steel">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-bold leading-snug text-ink sm:text-sm">{item.title}</span>
-                <span className="mt-1 block text-[10px] leading-tight text-muted sm:text-xs">{item.desc}</span>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
+        <TabsList aria-label="Bagian pengaturan" className="grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-3 xl:grid-cols-5">
+          {tabs.map((item) => {
+            const Icon = item.icon;
+            return (
+              <TabsTrigger key={item.id} value={item.id}
+                className="flex min-h-[4.75rem] min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left shadow-sm data-[state=active]:border-steel data-[state=active]:ring-1 data-[state=active]:ring-steel/30 sm:p-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                <span className="min-w-0"><span className="block text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block text-[10px] leading-tight text-muted">{item.desc}</span></span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
       {tab === "website" ? <WebsiteTab data={data} /> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
