@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
@@ -289,7 +290,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
                 <span className="block truncate text-sm font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[10px] text-muted">{item.type}</span>
+              <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
             </button>
           )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau part yang cocok.</p>}
           {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
