@@ -31,6 +31,10 @@ create table if not exists part_backlogs (
 );
 create index if not exists part_backlogs_site_status_idx on part_backlogs(site_id,work_status,priority,created_at desc);
 create index if not exists part_backlogs_site_unit_idx on part_backlogs(site_id,cn_unit,id desc);
+-- Race-safe duplicate guard; completed/cancelled items never block a new requirement.
+create unique index if not exists part_backlogs_active_unique
+  on part_backlogs(site_id,cn_unit,component_name,kind)
+  where work_status in ('open','scheduled');
 
 create table if not exists backlog_updates (
   id bigserial primary key,
