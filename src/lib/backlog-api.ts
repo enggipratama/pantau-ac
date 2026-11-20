@@ -165,3 +165,30 @@ export const updateBacklog = createServerFn({ method: "POST" })
       });
     } catch { return fail("Gagal memperbarui backlog. Silakan ulangi."); }
   });
+
+/** Explicit hard delete by an authorized site admin; replacement events are never deleted. */
+export const deleteBacklog = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({ site: siteKode, id, confirmation: z.string().max(40) }))
+  .handler(async ({ data, context }) => {
+    const a = await authorize(context.userId, data.site, "write");
+    if (data.confirmation.trim() !== `HAPUS ${data.id}`) return fail("Konfirmasi tidak cocok. Ketik HAPUS diikuti nomor backlog.");
+    try {
+      return await withTransaction(async (tx) => {
+        const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
+        if (!rows.length) return fail("Backlog tidak ditemukan di site ini.");
+        const previous = rows[0];
+        const receipts = await tx<{qty:number;note:string;received_at:string}>`select qty,note,received_at from backlog_receipts where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
+        const history = await tx<{action:string;detail:string;created_at:string}>`select action,detail,created_at from backlog_updates where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
+        const { audit } = await import("@/lib/access.server");
+        await audit(tx, { viewer: a.viewer, siteId: a.site.id, aksi: "hapus", entitas: "backlog",
+          entitasId: data.id, ringkasan: `Hapus backlog #${data.id}: ${previous.cn_unit} / ${previous.component_name}`,
+          before: { ...previous, receipts, history } });
+        // ON DELETE CASCADE removes the backlog-only receipt and update rows.
+        // Associated events/GANTI KOMPONEN history remain untouched.
+        const deleted = await tx<{id:number}>`delete from part_backlogs where site_id=${a.site.id} and id=${data.id} returning id`;
+        if (deleted.length !== 1) throw new Error("Delete target changed");
+        return { ok: true as const };
+      });
+    } catch { return fail("Gagal menghapus backlog. Coba lagi."); }
+  });
