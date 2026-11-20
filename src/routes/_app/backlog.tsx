@@ -7,7 +7,7 @@ import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
 import { Modal, Picker } from "@/components/ui";
 import { DatePicker } from "@/components/date-picker";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import { buttonClass } from "@/lib/button-style";
 import { Input } from "@/components/ui/input";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
@@ -45,14 +45,10 @@ function FieldLabel({ label, children }: { label:string; children: ReactNode }) 
   return <label className="block min-w-0 space-y-1"><span className="block text-xs font-medium text-muted">{label}</span>{children}</label>;
 }
 type Option = { value: string; label: string };
+/** All Backlog dropdowns use the same searchable menu, trigger, labels, and placeholder. */
 function DropField({label,value,onChange,options}: {label:string;value:string;onChange:(next:string)=>void;options:Option[]}) {
-  return <div className="min-w-0 space-y-1.5">
-    <span className="block text-xs font-medium text-muted">{label}</span>
-    <Select value={value} onValueChange={(next)=>{if(typeof next==="string")onChange(next);}}>
-      <SelectTrigger className="!w-full"><SelectValue /></SelectTrigger>
-      <SelectContent>{options.map(x=><SelectItem key={x.value} value={x.value}>{x.label}</SelectItem>)}</SelectContent>
-    </Select>
-  </div>;
+  return <Picker label={label} value={value} onChange={onChange} options={options}
+    placeholder={`Cari ${label.toLowerCase()}...`}/>;
 }
 function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
   return <div className="min-w-0 space-y-1">
