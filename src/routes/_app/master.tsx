@@ -454,14 +454,18 @@ function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string;
   const end = Math.min(currentPage * perPage, items.length);
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
-    <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
-      <ul className="divide-y divide-line">
+    <div className="min-w-0 space-y-3">
+      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {visible.map((item, index) => (
-          <li key={start + index} className="min-w-0 px-3 py-3 even:bg-soft/30 sm:px-4">{render(item)}</li>
+          <li key={start + index} className="flex min-w-0 items-center rounded-2xl border border-line bg-card px-3.5 py-3.5 shadow-sm transition-colors hover:border-steel/40 sm:min-h-[5.5rem] sm:px-4">
+            <div className="min-w-0 w-full">{render(item)}</div>
+          </li>
         ))}
       </ul>
-      <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
-        noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
+      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+        <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
+          noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
+      </div>
     </div>
   );
 }
