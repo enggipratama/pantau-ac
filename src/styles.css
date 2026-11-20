@@ -141,7 +141,7 @@ input::-webkit-datetime-edit-fields-wrapper {
 }
 
 /* 16px text in fields on phones: iOS zooms the page into anything smaller. */
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
@@ -254,7 +254,7 @@ body {
     border-radius: 1rem;
   }
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .app-topbar {
     background: #faf8f5; /* Opaque sticky desktop header: content below must never show through. */
     box-shadow: 0 2px 12px rgb(45 44 40 / 0.025);
@@ -273,7 +273,7 @@ body {
     color: var(--color-ink);
   }
 }
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .app-layout {
     background: var(--color-steel);
   }
@@ -329,7 +329,7 @@ body {
 }
 
 /* Safe-area and navigation polish: don't blur or shadow content behind the mobile nav. */
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   html:has(.app-layout),
   html:has(.app-layout) body {
     background-color: var(--color-steel);
@@ -353,7 +353,7 @@ body {
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .app-workspace .dashboard-priority-notice {
     gap: 0.5rem;
     border-radius: 0.95rem;
