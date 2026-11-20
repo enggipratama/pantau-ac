@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fieldTriggerClass } from "@/lib/button-style";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { fromIsoDate, toIsoDate, formatDayLong } from "@/lib/date-iso";
 import { cn } from "@/lib/cn";
 
@@ -33,17 +34,17 @@ export function DatePicker({
   const disabled = [...(maxDate ? [{ after: maxDate }] : []), ...(minDate ? [{ before: minDate }] : [])];
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div className="min-w-0">
-        <span id={labelId} className="mb-1.5 block text-sm text-muted">
+      <Field>
+        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1.5">
           {label}
-        </span>
-        <PopoverTrigger aria-labelledby={`${labelId} ${labelId}-v`} aria-invalid={invalid || undefined} className={cn(fieldTriggerClass)}>
+        </FieldLabel>
+        <PopoverTrigger id={`${labelId}-trigger`} aria-labelledby={`${labelId} ${labelId}-v`} aria-invalid={invalid || undefined} className={cn(fieldTriggerClass)}>
           <span id={`${labelId}-v`} className={cn("min-w-0 truncate", selected ? "" : "text-muted")}>
             {selected ? formatDayLong(selected) : "Pilih tanggal"}
           </span>
           <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </PopoverTrigger>
-      </div>
+      </Field>
       <PopoverContent className="w-auto p-0">
         <Calendar
           mode="single"
