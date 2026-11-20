@@ -63,7 +63,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl md:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl lg:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -93,7 +93,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:h-11 lg:min-h-11 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:h-11 lg:min-h-11 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -185,7 +185,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 md:text-ink md:hover:bg-soft"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
