@@ -448,30 +448,33 @@ function UsersTab({ data }: { data: Data }) {
         {query || site || role || status ? <button type="button" className="inline-flex items-center gap-1 font-semibold text-steel" onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="h-3.5 w-3.5" /> Reset filter</button> : null}
       </div>
       {users.length ? (
-        <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 md:grid-cols-2 xl:grid-cols-3" aria-label="Daftar pengguna">
+        <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-3" aria-label="Daftar pengguna">
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
-              <Card className="min-w-0 p-0 transition-colors hover:border-steel/40">
-                <button type="button" aria-label={`Ubah pengguna ${u.name}`}
-                  className="flex w-full min-w-0 flex-col gap-1.5 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:px-3.5 sm:py-3"
-                  onClick={() => setEditing(u)}>
-                  <span className="flex w-full min-w-0 items-start gap-2.5">
-                    <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-sm font-semibold text-ink">{u.name} {u.id === data.me ? <span className="text-xs font-normal text-muted">(Anda)</span> : null}</span>
-                      <span className="block break-words text-xs font-semibold text-steel">@{u.username || "belum diatur"}</span>
-                      <span className="block break-all font-mono text-xs text-muted">{u.email}</span>
-                    </span>
-                    <span className="shrink-0">{u.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}</span>
-                  </span>
-                  <span className="block break-words text-xs leading-relaxed text-muted">{roleSummary(u, data.sites)}</span>
-                  <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <Card className="min-w-0 rounded-xl px-3 py-3 shadow-sm sm:px-3.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink" title={u.name}>
+                      {u.name} {u.id === data.me ? <span className="text-xs font-normal text-muted">(Anda)</span> : null}
+                    </p>
+                    <p className="truncate text-xs font-semibold text-steel" title={u.username || "belum diatur"}>@{u.username || "belum diatur"}</p>
+                    <p className="truncate text-xs text-muted" title={u.email}>{u.email}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted" title={roleSummary(u, data.sites)}>
+                      {roleSummary(u, data.sites)}
+                    </p>
+                  </div>
+                  <Button variant="secondary" className="!min-h-9 shrink-0 px-3 text-xs" onClick={() => setEditing(u)}
+                    aria-label={`Ubah pengguna ${u.name}`}>Ubah</Button>
+                </div>
+                {(u.globalRole === "superadmin" || !u.aktif || u.mustChangePassword || u.badgeIds.length > 0) ? (
+                  <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-10">
                     {u.globalRole === "superadmin" ? <Badge tone="info">Superadmin</Badge> : null}
+                    {u.aktif ? null : <Badge tone="danger">Nonaktif</Badge>}
                     {u.mustChangePassword ? <Badge tone="warning">Wajib ganti sandi</Badge> : null}
                     {u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}
-                  </span>
-                  <span className="self-end text-xs font-semibold text-steel">Ubah akses</span>
-                </button>
+                  </div>
+                ) : null}
               </Card>
             </li>
           ))}
@@ -952,25 +955,24 @@ function SitesTab({ data }: { data: Data }) {
         <span className="text-xs tabular-nums text-muted">{sites.length} site ditemukan</span>
       </div>
       {sites.length ? (
-        <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 md:grid-cols-2 xl:grid-cols-3" aria-label="Daftar site">
+        <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 min-[480px]:grid-cols-2 2xl:grid-cols-3" aria-label="Daftar site">
           {visibleSites.map((s) => (
             <li key={s.id} className="min-w-0">
-              <Card className="min-w-0 p-0 transition-colors hover:border-steel/40">
-                <button type="button" aria-label={`Ubah site ${s.nama}`}
-                  className="flex w-full min-w-0 flex-col gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:px-3.5 sm:py-3"
-                  onClick={() => setEditing(s)}>
-                  <span className="flex w-full min-w-0 items-start justify-between gap-2">
-                    <span className="min-w-0">
-                      <span className="block break-words text-sm font-semibold text-ink">{s.nama}</span>
-                      <span className="block break-words font-mono text-xs text-muted">{s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}</span>
-                    </span>
-                    <span className="shrink-0">{s.aktif ? <Badge tone="ok">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}</span>
-                  </span>
-                  <span className="flex w-full flex-wrap items-end justify-between gap-2">
-                    <span className="text-xs tabular-nums text-muted">{s.units.toLocaleString("id-ID")} unit · {s.users} user</span>
-                    <span className="text-xs font-semibold text-steel">Ubah site</span>
-                  </span>
-                </button>
+              <Card className="min-w-0 rounded-xl px-3 py-3 shadow-sm sm:px-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink" title={s.nama}>{s.nama}</p>
+                    <p className="truncate text-xs text-muted" title={[s.kode, s.lokasi].filter(Boolean).join(" · ")}>
+                      {s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}
+                    </p>
+                    <p className="mt-0.5 text-xs tabular-nums text-muted">
+                      {s.units.toLocaleString("id-ID")} unit · {s.users} user
+                    </p>
+                    {!s.aktif ? <div className="mt-1"><Badge tone="danger">Nonaktif</Badge></div> : null}
+                  </div>
+                  <Button variant="secondary" className="!min-h-9 shrink-0 px-3 text-xs"
+                    aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)}>Ubah</Button>
+                </div>
               </Card>
             </li>
           ))}
