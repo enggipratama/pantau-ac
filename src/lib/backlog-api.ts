@@ -44,7 +44,7 @@ const normalize = (r: RecordRow) => ({
   requiredDate: r.required_date, targetDate: r.target_date, etaDate: r.eta_date,
   requestNumber: r.request_number, poNumber: r.po_number, pic: r.pic,
   eventId: r.completed_event_id == null ? null : Number(r.completed_event_id),
-  createdAt: String(r.created_at), updatedAt: String(r.updated_at),
+  createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString(),
   model: r.eq_model ?? "", section: r.section ?? "",
 });
 const fail = (message: string) => ({ ok: false as const, message });
@@ -74,7 +74,7 @@ export const listBacklogs = createServerFn({ method: "GET" })
     return {
       items: items.map(normalize),
       updates: updates.map((h) => ({ id: Number(h.id), backlogId: Number(h.backlog_id),
-        action: h.action, detail: h.detail, at: String(h.created_at), actor: h.actor_name || "Pengguna" })),
+        action: h.action, detail: h.detail, at: new Date(h.created_at).toISOString(), actor: h.actor_name || "Pengguna" })),
     };
   });
 export const createBacklog = createServerFn({ method: "POST" })
