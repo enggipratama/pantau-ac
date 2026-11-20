@@ -419,34 +419,41 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     const { planImport } = await import("@/lib/import-plan");
     const masters = await readMasters(await getSql(), a.site.id);
-    const plan = planImport(data.rows, masters, todayInWita());
+    const plan = planImport(data.rows, masters, todayInWita(), data.updateMechanics === true);
     const hmTotal = data.rows.filter((x) => x.jenis === "UPDATE HM").length;
     const partTotal = data.rows.length - hmTotal;
     const hmNew = plan.pending.filter((x) => x.jenis === "UPDATE HM").length;
     const partNew = plan.pending.length - hmNew;
     return {
       groups: [
-        { label: "Update HM", total: hmTotal, added: hmNew, duplicate: plan.skippedByKind.hm },
-        { label: "Ganti Part", total: partTotal, added: partNew, duplicate: plan.skippedByKind.part },
+        { label: "Update HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
+        { label: "Ganti Part", total: partTotal, added: partNew, updated: plan.updates.length, duplicate: plan.skippedByKind.part },
       ],
+      updates: plan.updates.slice(0, 20).map((c) => ({ id: c.id, cn: c.cn, tanggal: c.tanggal, hm: c.hm,
+        komponen: c.komponen, before: c.before, after: c.after })),
       errors: plan.errors,
-      canImport: plan.errors.length === 0 && plan.pending.length > 0,
+      canImport: plan.errors.length === 0 && (plan.pending.length + plan.updates.length) > 0,
     };
   });
 
 /**
- * Excel import into the ACTIVE site only (any SITE column in the file is
- * ignored), all-or-nothing: if ANY row is rejected nothing is saved and the
- * reasons come back; rows already in the database are skipped; the insert runs
- * in one transaction, so a database error also leaves nothing behind.
+ * Import into the active site in one transaction: add new events and (only when
+ * expressly requested) update names for exact matching replacement history.
+ * An invalid row cancels both inserts and updates. Update HM remains immutable.
  */
 export const importEvents = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(importSchema)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
-    const result = await runImportWith(withTransaction, a.site.id, data.rows, todayInWita(), (tx, added) =>
-      writeAudit(tx, a, "impor", "event", null, `Impor ${added} baris ke ${a.site.nama}`, undefined, { rows: data.rows.length, added }),
+    const result = await runImportWith(withTransaction, a.site.id, data.rows, todayInWita(),
+      (tx, added, updated, changes) =>
+        writeAudit(tx, a, "impor", "event", null,
+          `Impor ${added} aktivitas baru dan perbarui ${updated} nama mekanik di ${a.site.nama}`,
+          undefined,
+          { rows: data.rows.length, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
+            ({ id, cn, tanggal, komponen, before, after })) }),
+      data.updateMechanics === true,
     );
     return { ...result, site: a.site.nama };
   });
