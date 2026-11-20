@@ -195,7 +195,9 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const [eventId,setEventId]=useState(item.eventId?.toString()||"");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
-  const matches = events.filter(x=>x.jenis==="GANTI KOMPONEN"&&x.cn===item.cn&&x.komponen===item.component);
+  const matches = events.filter(x=>x.jenis==="GANTI KOMPONEN"&&x.cn===item.cn&&x.komponen===item.component)
+    .slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);
+  const selectedReplacement = matches.find(x=>String(x.id)===eventId) ?? null;
   const editable = admin&&item.workStatus!=="done"&&item.workStatus!=="cancelled";
   async function save() {
     if (busy) return;setBusy(true);setError("");
@@ -234,9 +236,48 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label={`Terima part baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/></FieldLabel>
       <FieldLabel label="Catatan penerimaan"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
       <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={selectClass+" h-20 py-2"} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
-      {workStatus==="done"?<div className="sm:col-span-2"><FieldLabel label="Bukti penggantian aktual (wajib)"><select className={selectClass} value={eventId} onChange={e=>setEventId(e.target.value)}><option value="">Pilih catatan penggantian</option>{matches.map(e=><option key={e.id} value={e.id}>{e.tanggal} · HM {e.hm??"-"} · {e.mechanicName||"Mekanik belum dicatat"}</option>)}</select></FieldLabel></div>:null}
+      {workStatus==="done" ? <div className="sm:col-span-2 space-y-2 rounded-xl border border-line bg-soft/40 p-3">
+        <div>
+          <h4 className="text-xs font-semibold text-ink">Catatan Penggantian (wajib)</h4>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Pilih aktivitas Ganti Part yang benar-benar menyelesaikan backlog ini.
+            Ini adalah riwayat dari menu Catat, bukan foto atau dokumen.
+          </p>
+        </div>
+        {matches.length ? <FieldLabel label="Riwayat penggantian unit dan part yang sesuai">
+          <select className={selectClass} value={eventId} onChange={e=>setEventId(e.target.value)}>
+            <option value="">Pilih catatan penggantian</option>
+            {matches.map(e=><option key={e.id} value={e.id}>{e.tanggal} · HM {e.hm??"-"} · {e.mechanicName||"Mekanik belum dicatat"} · #{e.id}</option>)}
+          </select>
+        </FieldLabel> : <p role="status" className="rounded-lg border border-line bg-card p-2.5 text-xs text-muted">
+          Belum ada catatan Ganti Part untuk {item.component} pada unit {item.cn}.
+          Catat penggantian aktual terlebih dahulu agar backlog dapat diselesaikan.
+        </p>}
+        {selectedReplacement ? <div className="rounded-lg border border-line bg-card p-2.5 text-xs">
+          <p className="font-semibold text-ink">Riwayat terpilih</p>
+          <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.problem||"Tanpa kerusakan"}</p>
+          <p className="mt-0.5 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
+          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
+            Lihat catatan di menu Catat
+          </Link>
+        </div> : null}
+        {admin ? <Link to="/input" search={{edit:undefined}} className="inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
+          Buka Catat untuk mencatat penggantian baru
+        </Link> : null}
+        <p className="text-[11px] text-muted">Pastikan tanggal, HM, dan mekanik sesuai pekerjaan aktual sebelum menutup backlog.</p>
+      </div> : null}
       <div className="sm:col-span-2 flex justify-end"><button className={btnPrimary} disabled={busy||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>{busy?"Menyimpan...":"Simpan Progres"}</button></div>
-    </div>:<p className="rounded-lg bg-soft p-3 text-xs text-muted">{admin?"Backlog sudah ditutup; data dan histori hanya dapat dilihat.":"Hanya Admin Site yang dapat mengubah backlog."}</p>}
+    </div>:<div className="space-y-2">
+      <p className="rounded-lg bg-soft p-3 text-xs text-muted">{admin?"Backlog sudah ditutup; data dan histori hanya dapat dilihat.":"Hanya Admin Site yang dapat mengubah backlog."}</p>
+      {item.workStatus==="done" ? <div className="rounded-lg border border-line p-3 text-xs">
+        <p className="font-semibold text-ink">Catatan penggantian yang menyelesaikan backlog</p>
+        {selectedReplacement ? <>
+          <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.komponen}</p>
+          <p className="mt-1 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
+          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-9 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat riwayat di Catat</Link>
+        </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
+      </div> : null}
+    </div>}
     <div className="border-t border-line pt-3"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Clock3 className="h-4 w-4 text-steel"/>Riwayat Progres</h3>
       {history.length?<ul className="space-y-2">{history.map(x=><li key={x.id} className="rounded-lg border border-line p-2.5 text-xs"><div className="flex flex-wrap justify-between gap-2"><b className="capitalize">{x.action}</b><span className="text-muted">{x.at.slice(0,10)}</span></div><p className="mt-1 text-muted">{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Tidak ada histori.</p>}
     </div>
