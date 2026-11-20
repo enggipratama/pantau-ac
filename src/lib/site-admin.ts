@@ -7,7 +7,7 @@
 import type { Sql } from "@/lib/db";
 
 /** Per-site data tables, child before parent. */
-export const SITE_DATA_TABLES = ["events", "units", "components", "problems", "categories"] as const;
+export const SITE_DATA_TABLES = ["events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs"] as const;
 /** Tables with site_id that are handled separately (access) or kept on purpose (history). */
 const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log", "chat_rooms", "chat_presence"]);
 
@@ -23,6 +23,10 @@ export async function unknownSiteTables(tx: Sql): Promise<string[]> {
 }
 
 export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCounts> {
+  // Backlog may reference an actual replacement event; delete backlog children first.
+  const receipts = await tx<{ id: number }>`delete from backlog_receipts where site_id = ${siteId} returning id`;
+  const updates = await tx<{ id: number }>`delete from backlog_updates where site_id = ${siteId} returning id`;
+  const backlogs = await tx<{ id: number }>`delete from part_backlogs where site_id = ${siteId} returning id`;
   const events = await tx<{ id: number }>`delete from events where site_id = ${siteId} returning id`;
   const units = await tx<{ cn_unit: string }>`delete from units where site_id = ${siteId} returning cn_unit`;
   const components = await tx<{ id: number }>`delete from components where site_id = ${siteId} returning id`;
@@ -37,6 +41,9 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
     problems: problems.length,
     categories: categories.length,
     user_sites: access.length,
+    backlog_receipts: receipts.length,
+    backlog_updates: updates.length,
+    part_backlogs: backlogs.length,
   };
 }
 
