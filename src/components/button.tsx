@@ -53,7 +53,6 @@ export function SegmentedControl<T extends string>({
   return (
     <RadioGroup
       aria-label={label}
-      orientation="horizontal"
       value={value}
       onValueChange={(next) => onChange(next as T)}
       className={cn("grid min-w-0 gap-1 rounded-xl border border-field bg-soft p-1", className)}
