@@ -183,18 +183,22 @@ function BacklogPage() {
       <div className="space-y-3">
         {error?<p role="alert" className="rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</p>:null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <FieldLabel label="Unit"><select className={selectClass} value={draft.cn} onChange={e=>setDraft({...draft,cn:e.target.value})}><option value="">Pilih unit</option>{data.units.filter(u=>u.status==="Aktif").map(u=><option key={u.cn} value={u.cn}>{u.cn} · {u.model}</option>)}</select></FieldLabel>
-          <FieldLabel label="Part"><select className={selectClass} value={draft.component} onChange={e=>setDraft({...draft,component:e.target.value})}><option value="">Pilih part</option>{data.components.filter(c=>c.status==="Aktif").map(c=><option key={c.id} value={c.nama}>{c.nama}</option>)}</select></FieldLabel>
-          <FieldLabel label="Jenis"><select className={selectClass} value={draft.kind} onChange={e=>setDraft({...draft,kind:e.target.value as DraftCreate["kind"]})}><option value="corrective">Corrective · Rusak</option><option value="preventive">Preventive · Terencana</option></select></FieldLabel>
-          <FieldLabel label="Prioritas"><select className={selectClass} value={draft.priority} onChange={e=>setDraft({...draft,priority:e.target.value as DraftCreate["priority"]})}><option value="normal">Normal</option><option value="high">Tinggi</option><option value="critical">Kritis</option></select></FieldLabel>
+          <Picker label="Unit" value={draft.cn} options={data.units.filter(u=>u.status==="Aktif").map(u=>({value:u.cn,label:u.cn,hint:u.model}))}
+            onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit..."/>
+          <Picker label="Part" value={draft.component} options={data.components.filter(c=>c.status==="Aktif").map(c=>({value:c.nama,label:c.nama}))}
+            onChange={v=>setDraft({...draft,component:v})} placeholder="Cari part..."/>
+          <DropField label="Jenis backlog" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
+            options={[{value:"corrective",label:"Corrective · Rusak"},{value:"preventive",label:"Preventive · Terencana"}]}/>
+          <DropField label="Prioritas" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}
+            options={[{value:"normal",label:"Normal"},{value:"high",label:"Tinggi"},{value:"critical",label:"Kritis"}]}/>
           <FieldLabel label="Qty kebutuhan"><Input type="number" min={1} max={100000} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:Number(e.target.value)})}/></FieldLabel>
           <FieldLabel label="Satuan"><Input value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/></FieldLabel>
-          <FieldLabel label="Tanggal kebutuhan"><Input type="date" value={draft.requiredDate} onChange={e=>setDraft({...draft,requiredDate:e.target.value})}/></FieldLabel>
-          <FieldLabel label="Target penggantian"><Input type="date" value={draft.targetDate} onChange={e=>setDraft({...draft,targetDate:e.target.value})}/></FieldLabel>
+          <DateField label="Tanggal kebutuhan" value={draft.requiredDate} onChange={v=>setDraft({...draft,requiredDate:v})}/>
+          <DateField label="Target penggantian" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})}/>
         </div>
         <FieldLabel label="Problem / alasan"><Input value={draft.problem} maxLength={500} placeholder="Contoh: AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
         <FieldLabel label="PIC"><Input value={draft.pic} maxLength={120} onChange={e=>setDraft({...draft,pic:e.target.value})}/></FieldLabel>
-        <FieldLabel label="Keterangan"><textarea className={selectClass+" h-20 py-2"} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
+        <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         <div className="flex justify-end gap-2 border-t border-line pt-3"><button className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||!draft.cn||!draft.component||draft.qtyNeeded<=0} onClick={()=>void create()}>{busy?"Menyimpan...":"Simpan Backlog"}</button></div>
       </div>
     </Modal>
@@ -219,6 +223,8 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const [delta,setDelta]=useState(0);
   const [receiptNote,setReceiptNote]=useState("");
   const [eventId,setEventId]=useState(item.eventId?.toString()||"");
+  const [deleting,setDeleting]=useState(false);
+  const [deleteConfirm,setDeleteConfirm]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const matches = events.filter(x=>x.jenis==="GANTI KOMPONEN"&&x.cn===item.cn&&x.komponen===item.component)
@@ -235,9 +241,19 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     } catch(e){setError(adminErrorMessage(e));showErrorToast("Gagal memperbarui backlog.");}
     finally{setBusy(false);}
   }
+  async function remove() {
+    if (busy || deleteConfirm !== `HAPUS ${item.id}`) return;
+    setBusy(true);setError("");
+    try {
+      const result=await deleteBacklog({data:{site,id:item.id,confirmation:deleteConfirm}});
+      if (!result.ok){setError(result.message);return;}
+      showToast(`Backlog #${item.id} berhasil dihapus.`);onClose();await router.invalidate();
+    } catch(e) {setError(adminErrorMessage(e));showErrorToast("Gagal menghapus backlog.");}
+    finally {setBusy(false);}
+  }
   return <div className="space-y-3">
     <div className="flex flex-wrap gap-2">
-      <Badge>{item.kind==="corrective"?"Corrective":"Preventive"}</Badge>
+      <Badge tone={item.kind==="corrective"?"warning":"info"}>{item.kind==="corrective"?"Corrective":"Preventive"}</Badge>
       <Badge tone={item.workStatus==="done"?"ok":"neutral"}>{workLabels[item.workStatus]}</Badge>
       <Badge tone={item.procurementStatus==="available"?"ok":"info"}>{procurementLabels[item.procurementStatus]}</Badge>
     </div>
@@ -251,17 +267,20 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     </div>
     {error?<p role="alert" className="rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</p>:null}
     {editable?<div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
-      <FieldLabel label="Status pengadaan"><select className={selectClass} value={procurementStatus} onChange={e=>setProcurementStatus(e.target.value as Item["procurementStatus"])}>{Object.entries(procurementLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></FieldLabel>
-      <FieldLabel label="Status pekerjaan"><select className={selectClass} value={workStatus} onChange={e=>setWorkStatus(e.target.value as Item["workStatus"])}>{Object.entries(workLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></FieldLabel>
-      <FieldLabel label="Prioritas"><select className={selectClass} value={priority} onChange={e=>setPriority(e.target.value as Item["priority"])}>{Object.entries(priorityLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></FieldLabel>
-      <FieldLabel label="Target"><Input type="date" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/></FieldLabel>
-      <FieldLabel label="ETA part"><Input type="date" value={etaDate} onChange={e=>setEtaDate(e.target.value)}/></FieldLabel>
+      <DropField label="Status pengadaan" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
+        options={Object.entries(procurementLabels).map(([value,label])=>({value,label}))}/>
+      <DropField label="Status pekerjaan" value={workStatus} onChange={v=>setWorkStatus(v as Item["workStatus"])}
+        options={Object.entries(workLabels).map(([value,label])=>({value,label}))}/>
+      <DropField label="Prioritas" value={priority} onChange={v=>setPriority(v as Item["priority"])}
+        options={Object.entries(priorityLabels).map(([value,label])=>({value,label}))}/>
+      <DateField label="Target penggantian" value={targetDate} onChange={setTargetDate}/>
+      <DateField label="ETA part" value={etaDate} onChange={setEtaDate}/>
       <FieldLabel label="PIC"><Input value={pic} maxLength={120} onChange={e=>setPic(e.target.value)}/></FieldLabel>
       <FieldLabel label="Nomor permintaan"><Input value={requestNumber} maxLength={100} onChange={e=>setRequestNumber(e.target.value)}/></FieldLabel>
       <FieldLabel label="Nomor PO"><Input value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/></FieldLabel>
       <FieldLabel label={`Terima part baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/></FieldLabel>
       <FieldLabel label="Catatan penerimaan"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
-      <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={selectClass+" h-20 py-2"} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
+      <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
       {workStatus==="done" ? <div className="sm:col-span-2 space-y-2 rounded-xl border border-line bg-soft/40 p-3">
         <div>
           <h4 className="text-xs font-semibold text-ink">Catatan Penggantian (wajib)</h4>
@@ -270,12 +289,9 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
             Ini adalah riwayat dari menu Catat, bukan foto atau dokumen.
           </p>
         </div>
-        {matches.length ? <FieldLabel label="Riwayat penggantian unit dan part yang sesuai">
-          <select className={selectClass} value={eventId} onChange={e=>setEventId(e.target.value)}>
-            <option value="">Pilih catatan penggantian</option>
-            {matches.map(e=><option key={e.id} value={e.id}>{e.tanggal} · HM {e.hm??"-"} · {e.mechanicName||"Mekanik belum dicatat"} · #{e.id}</option>)}
-          </select>
-        </FieldLabel> : <p role="status" className="rounded-lg border border-line bg-card p-2.5 text-xs text-muted">
+        {matches.length ? <DropField label="Riwayat penggantian unit dan part yang sesuai" value={eventId} onChange={setEventId}
+          options={[{value:"",label:"Pilih catatan penggantian"},...matches.map(e=>({value:String(e.id),label:`${e.tanggal} · HM ${e.hm??"-"} · ${e.mechanicName||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
+         : <p role="status" className="rounded-lg border border-line bg-card p-2.5 text-xs text-muted">
           Belum ada catatan Ganti Part untuk {item.component} pada unit {item.cn}.
           Catat penggantian aktual terlebih dahulu agar backlog dapat diselesaikan.
         </p>}
@@ -304,6 +320,23 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
       </div> : null}
     </div>}
+    {admin ? <div className="border-t border-line pt-3">
+      {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-3">
+        <p className="text-sm font-semibold text-danger">Hapus permanen Backlog #{item.id}?</p>
+        <p className="text-xs text-muted">Kebutuhan part, progres pengadaan, dan riwayat backlog ini akan dihapus. Riwayat Ganti Part / HM di Catat tetap aman. Tindakan dicatat di Audit Log.</p>
+        <label className="block space-y-1"><span className="text-xs font-medium">Ketik HAPUS {item.id} untuk konfirmasi</span>
+          <Input value={deleteConfirm} onChange={e=>setDeleteConfirm(e.target.value)} autoComplete="off" placeholder={`HAPUS ${item.id}`}/>
+        </label>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setDeleting(false);setDeleteConfirm("");}}>Batal</button>
+          <button type="button" className={buttonClass("danger")} disabled={busy || deleteConfirm !== `HAPUS ${item.id}`} onClick={()=>void remove()}>
+            {busy ? "Menghapus..." : "Ya, Hapus Permanen"}
+          </button>
+        </div>
+      </div> : <button type="button" className={buttonClass("dangerText",{className:"!min-h-9 !px-2 !text-xs"})} onClick={()=>setDeleting(true)}>
+        <Trash2 className="h-3.5 w-3.5"/> Hapus Backlog
+      </button>}
+    </div> : null}
     <div className="border-t border-line pt-3"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Clock3 className="h-4 w-4 text-steel"/>Riwayat Progres</h3>
       {history.length?<ul className="space-y-2">{history.map(x=><li key={x.id} className="rounded-lg border border-line p-2.5 text-xs"><div className="flex flex-wrap justify-between gap-2"><b className="capitalize">{x.action}</b><span className="text-muted">{x.at.slice(0,10)}</span></div><p className="mt-1 text-muted">{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Tidak ada histori.</p>}
     </div>
