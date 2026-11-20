@@ -302,7 +302,7 @@ function Dashboard() {
             <CheckList events={events} checks={checks} />
           </div>
         ) : null}
-        <div className={perluDicek > 0 ? "min-w-0 lg:h-full" : "min-w-0 lg:col-span-2"}>
+        <div className={perluDicek > 0 ? "min-w-0 lg:h-full" : "min-w-0 lg:col-span-2 xl:max-w-4xl"}>
           <RecentInputs events={events} checks={checks} />
         </div>
       </section>
