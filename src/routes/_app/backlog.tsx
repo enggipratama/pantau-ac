@@ -44,7 +44,8 @@ function Summary({ icon: Icon, title, count, unit = "backlog" }: {icon:typeof Cl
   </div>;
 }
 function BacklogPage() {
-  const { items, updates } = Route.useLoaderData();
+  // Explicitly anchor the loader response type while TanStack regenerates route generics.
+  const { items, updates } = Route.useLoaderData() as unknown as Awaited<ReturnType<typeof listBacklogs>>;
   const data = useSnapshot();
   const site = useSiteKode();
   const admin = useIsAdmin();
