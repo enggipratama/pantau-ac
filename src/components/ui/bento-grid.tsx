@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
  * 1 column on phones, 2 on tablet, 4 on wide desktop. Span only when it
  * improves information hierarchy; avoid empty phantom grid cells. */
 export function BentoGrid({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="bento-grid" className={cn("grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4", className)} {...props} />;
+  return <div data-slot="bento-grid" className={cn("grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4", className)} {...props} />;
 }
 
 export function BentoItem({ className, ...props }: React.ComponentProps<"section">) {
