@@ -41,11 +41,11 @@ export function ImportReviewDialog({
           </span>
         </label>
       </div> : null}
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className={`mt-3 grid grid-cols-2 gap-2 ${onToggleMechanics ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {[
           { label: "Total", value: total },
           { label: "Data baru", value: added },
-          { label: "Update mekanik", value: updated },
+          ...(onToggleMechanics ? [{ label: "Update mekanik", value: updated }] : []),
           { label: "Duplikat", value: duplicate },
         ].map((item) => <div key={item.label} className="min-w-0 rounded-lg border border-line bg-soft/30 p-2.5">
           <p className="text-[11px] text-muted">{item.label}</p>
@@ -56,11 +56,11 @@ export function ImportReviewDialog({
         <table className="w-full min-w-[340px] text-xs">
           <thead className="bg-soft text-left text-muted"><tr>
             <th className="p-2">Jenis data</th><th className="p-2 text-right">Total</th>
-            <th className="p-2 text-right">Baru</th><th className="p-2 text-right">Update</th><th className="p-2 text-right">Duplikat</th>
+            <th className="p-2 text-right">Baru</th>{onToggleMechanics ? <th className="p-2 text-right">Update</th> : null}<th className="p-2 text-right">Duplikat</th>
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line">
             <td className="p-2 font-medium">{g.label}</td><td className="p-2 text-right">{g.total}</td>
-            <td className="p-2 text-right">{g.added}</td><td className="p-2 text-right">{g.updated ?? 0}</td><td className="p-2 text-right">{g.duplicate}</td>
+            <td className="p-2 text-right">{g.added}</td>{onToggleMechanics ? <td className="p-2 text-right">{g.updated ?? 0}</td> : null}<td className="p-2 text-right">{g.duplicate}</td>
           </tr>)}</tbody>
         </table>
       </div>
