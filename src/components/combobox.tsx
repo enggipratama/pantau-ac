@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fieldTriggerClass } from "@/lib/button-style";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
 export type ComboOption = { value: string; label: string; hint?: string };
@@ -46,11 +47,12 @@ export function Combobox({
         if (!next) setQuery("");
       }}
     >
-      <div className="min-w-0">
-        <span id={labelId} className="mb-1.5 block text-sm text-muted">
+      <Field>
+        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1.5">
           {label}
-        </span>
+        </FieldLabel>
         <PopoverTrigger
+          id={`${labelId}-trigger`}
           role="combobox"
           aria-expanded={open}
           aria-haspopup="listbox"
@@ -62,7 +64,7 @@ export function Combobox({
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </PopoverTrigger>
-      </div>
+      </Field>
       <PopoverContent className="w-[min(var(--radix-popover-trigger-width),calc(100vw-1rem))] min-w-64 p-0">
         <Command shouldFilter={false} label={label}>
           <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder={placeholder} aria-label={placeholder} />
