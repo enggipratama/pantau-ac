@@ -289,7 +289,13 @@ body {
 @layer components {
   .app-workspace {
     color: var(--color-ink);
-    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .app-workspace :is([data-slot="bento-grid"], [data-slot="table"], [data-slot="message"]) {
+    min-width: 0;
+  }
+  .app-workspace [data-slot="bento-grid"] > * {
+    min-width: 0;
   }
   .app-workspace :is(section, article, [data-slot="card"]) {
     min-width: 0;
@@ -302,8 +308,7 @@ body {
     border-color: var(--color-line);
     box-shadow: 0 5px 22px rgb(10 47 57 / 0.055);
   }
-  .app-workspace :is([data-slot="card-title"], h2) {
-    font-size: clamp(1rem, 1.45vw, 1.25rem);
+  .app-workspace [data-slot="card-title"] {
     line-height: 1.35;
   }
   .app-workspace :is(input, textarea, button) {
