@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
@@ -196,15 +197,13 @@ function MasterPage() {
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-          <div className="grid min-w-0 grid-cols-4 gap-1 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Jenis data master">
-            {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-              <button key={id} type="button" aria-pressed={tab === id}
-                onClick={() => { setTab(id); setQuery(""); }}
-                className={`min-h-10 min-w-0 rounded-lg px-1 text-[11px] font-semibold sm:px-3 sm:text-sm ${tab === id ? "bg-card text-steel shadow-sm" : "text-muted hover:text-ink"}`}>
-                {TAB_META[id].label}
-              </button>
-            ))}
-          </div>
+          <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
+            <TabsList aria-label="Jenis data master" className="grid-cols-4">
+              {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
+                <TabsTrigger key={id} value={id}>{TAB_META[id].label}</TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_18rem]">
               <span className="sr-only">Cari {TAB_META[tab].noun}</span>
