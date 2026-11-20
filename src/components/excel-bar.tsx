@@ -43,7 +43,12 @@ export function ExcelBar({
   const siteName = useSiteName();
   const brand = useBranding();
   const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[] } | null>(null);
-  type Review = Awaited<ReturnType<typeof previewImportEvents>>;
+  type Review = {
+    groups: { label: string; total: number; added: number; updated: number; duplicate: number }[];
+    updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
+    errors: string[];
+    canImport: boolean;
+  };
   const [serverReview, setServerReview] = useState<Review | null>(null);
   const [updateMechanics, setUpdateMechanics] = useState(true);
   const reviewToken = useRef(0);
