@@ -64,7 +64,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   if (!many) {
     return (
       <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl md:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
-        <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
+        <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
     );
@@ -93,7 +93,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:h-11 md:min-h-11 md:rounded-xl md:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:h-11 lg:min-h-11 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -126,7 +126,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </PopoverTrigger>
       
@@ -188,7 +188,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
         className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
+        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
         <PopoverContent align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
@@ -354,9 +354,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const inputWorkspace = pathname.startsWith("/input");
   const chatWorkspace = pathname.startsWith("/chat");
   return (
-    <div className={`app-layout flex min-h-dvh flex-col md:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
+    <div className={`app-layout flex min-h-dvh flex-col lg:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink md:flex" aria-label="Navigasi desktop">
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
           </Link>
@@ -379,26 +379,26 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
-        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink md:border-b md:border-line md:bg-card md:text-ink">
-          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 md:min-h-[4.5rem] md:gap-3 md:px-6 md:py-3 lg:px-8">
-            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
+        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
+          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:px-6 lg:py-3 lg:px-8">
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
                 <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span>
               </span>
             </Link>
-            <div className="hidden md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex items-center gap-0.5 md:gap-2">
+            <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <AccountMenu app={app} /> : null}
             </div>
           </div>
-          {app ? <div className="px-4 pb-2 md:hidden"><SitePicker app={app} compact /></div> : null}
+          {app ? <div className="px-4 pb-2 lg:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-8 md:rounded-none md:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 md:!pb-3 md:!pt-3" : ""}`}>{children}</main>
-        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 md:px-8 md:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}>{children}</main>
+        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 lg:px-8 lg:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
       </div>
@@ -420,7 +420,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const restActive = rest.some((link) => isActive(pathname, link.to));
   const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] md:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] lg:hidden">
       <ul className="grid grid-cols-5 items-stretch gap-0.5 px-2 pt-1">
         {primary.map((link) => {
           const Icon = link.icon;
