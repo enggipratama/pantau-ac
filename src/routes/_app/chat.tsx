@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { MessagesSquare as PageIcon } from "lucide-react";
-import { Message, MessageContent } from "@/components/ui/message";
+import { Message } from "@/components/ui/message";
+import { Bubble, BubbleContent, BubbleReactions } from "@/components/ui/bubble";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/alert";
@@ -448,34 +449,38 @@ function ChatPage() {
 
 
           {searchOpen ? <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2"><Search className="h-4 w-4 text-muted"/><Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru..." className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-soft px-3 text-sm"/><button type="button" aria-label="Tutup pencarian" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4"/></button></div> : null}
-          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-soft/20 px-2.5 py-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
+          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain bg-soft/20 px-2.5 py-3 sm:gap-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? <p className="m-auto text-sm text-muted">Memuat chat…</p> : null}
             {!messagesLoading && filteredMessages.length === 0 ? <div className="m-auto max-w-xs text-center text-sm text-muted">{messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan."}</div> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
               const showDate = !prev || new Date(prev.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
+              const grouped = Boolean(prev && !showDate && prev.senderId === message.senderId
+                && new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000);
               return <div key={message.id} className="min-w-0">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
-                <Message own={mine}>
-                  {!mine ? <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? (mine ? app.user.image : null)} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
+                <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
+                  {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
-                    <div className={`mb-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
+                    {!grouped ? <div className={`mb-1 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
                       <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{`@${message.senderName}`}</span>
                       <time className="shrink-0 text-[10px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                       {message.editedAt ? <span className="shrink-0 text-[10px]">· diedit</span> : null}
-                    </div>
-                    <div className={`mb-1.5 flex min-w-0 flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
+                    </div> : null}
+                    {!grouped ? <div className={`mb-1.5 flex min-w-0 flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
                       <RoleTag role={message.senderRole}/>
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
-                    </div>
-                    <MessageContent own={mine}>
+                    </div> : null}
+                    <Bubble align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} title={grouped ? `${message.senderName} · ${formatTime(message.createdAt)}` : undefined}>
+                      <BubbleContent align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className={grouped ? (mine ? "rounded-tr-md" : "rounded-tl-md") : undefined}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="block truncate opacity-80">{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
-                    </MessageContent>
-                    {message.reactions?.length ? <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : ""}`}>{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`rounded-full border px-2 py-0.5 text-xs ${reaction.mine ? "border-steel bg-soft" : "border-line bg-card"}`}>{reaction.emoji} {reaction.count}</button>)}</div> : null}
-                    <div className={`mt-1 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
+                      </BubbleContent>
+                      {message.reactions?.length ? <BubbleReactions align={mine ? "end" : "start"} aria-label="Reaksi pesan">{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" aria-label={`Reaksi ${reaction.emoji}, ${reaction.count} pengguna`} aria-pressed={reaction.mine} disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`min-h-7 rounded-full border px-2 py-0.5 text-xs shadow-sm transition-colors hover:border-steel/50 ${reaction.mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink"}`}>{reaction.emoji} <span className="tabular-nums">{reaction.count}</span></button>)}</BubbleReactions> : null}
+                    </Bubble>
+                    <div className={`mt-0.5 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
                       <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
                         <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
