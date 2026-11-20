@@ -1,3 +1,4 @@
+import { PageControls } from "@/components/ui/page-controls";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -425,24 +426,7 @@ function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, on
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
       <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-muted">
-          <span className="hidden sm:inline">Baris</span>
-          <select aria-label="Baris per halaman" value={perPage} onChange={(event) => onPerPage(Number(event.target.value))}
-            className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink">
-            <option value={8}>8</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-          </select>
-        </label>
-        <button type="button" aria-label="Halaman sebelumnya" disabled={page === 1} onClick={() => onPage(Math.max(1, page - 1))}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <span className="min-w-12 text-center text-xs font-semibold tabular-nums text-ink">{page} / {pageCount}</span>
-        <button type="button" aria-label="Halaman berikutnya" disabled={page === pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40">
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
+      <PageControls page={page} pageCount={pageCount} perPage={perPage} onPage={onPage} onPerPage={onPerPage} />
     </div>
   );
 }
