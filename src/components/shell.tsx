@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -195,7 +196,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
           </div>
           {notices.length ? (
-            <ul className="max-h-[min(65dvh,26rem)] space-y-1 overflow-y-auto">
+            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1">
               {notices.map((notice) => (
                 <li key={notice.id}>
                   {notice.hash ? (
@@ -213,7 +214,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
                   )}
                 </li>
               ))}
-            </ul>
+            </ul></ScrollArea>
           ) : (
             <p role="status" className="rounded-xl bg-soft px-4 py-5 text-sm text-muted">
               {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
