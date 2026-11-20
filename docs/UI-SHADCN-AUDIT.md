@@ -61,3 +61,46 @@ Ditambahkan dalam migrasi ini:
 ## Catatan
 
 Build READY dari Vercel memvalidasi bundling, **bukan** menjamin screenshot seluruh breakpoint atau keberhasilan uji interaksi dengan sesi login. Komponen khusus aplikasi tidak seluruhnya harus diganti dengan komponen generik jika itu merusak fungsi atau desain. Review visual dan perilaku tetap diperlukan di development.
+
+## Migrasi komponen permintaan 20 November 2026
+
+Dokumentasi referensi: https://ui.shadcn.com/docs/components/base/.
+Project saat ini menggunakan **shadcn-style components dengan Radix UI**, bukan runtime **Base UI**.
+Tidak ada `@base-ui/react` pada `package-lock.json`. Mengganti runtime dari Radix ke Base UI adalah migrasi dependensi dan API tersendiri; jangan menyebut kompatibilitas visual sebagai pemasangan paket Base UI resmi.
+
+| Komponen diminta | Kondisi pada development | Penerapan |
+|---|---|---|
+| Alert | Sudah terintegrasi | `components/alert.tsx` dan `ui/alert.tsx` di form, dashboard, chat, error |
+| Alert Dialog | Sudah terintegrasi | `ui/alert-dialog.tsx`, `ConfirmDialog`, konfirmasi hapus user/site/chat |
+| Badge | Sudah terintegrasi | Status part, role chat, akses pengguna |
+| Combobox | Sudah terintegrasi | `components/combobox.tsx`, pencarian unit/part, label terhubung |
+| Data Table | Diperluas | `ui/data-table.tsx` berbasis TanStack Table v8 untuk Master Unit; tabel lain tetap `ui/table.tsx` |
+| Date Picker | Sudah terintegrasi | Popover + Calendar, tanggal ISO tidak diubah |
+| Dialog | Sudah terintegrasi | Desktop Modal + fokus dan batas viewport |
+| Drawer | Ditambahkan dan dipakai | Mobile Modal memakai Vaul Drawer |
+| Field | Ditambahkan dan dipakai | Form selector, Combobox, Date Picker dengan label yang berasosiasi |
+| Hover Card | Tidak dipaksakan | Tidak ada pemicu pratinjau/preview kartu yang membutuhkannya. Dependensi dedicated hover-card juga belum terpasang; jangan menggantikan tooltip dengan hover-card palsu |
+| Label | Ditambahkan dan dipakai | Selector, tanggal, status Switch |
+| Message | Sudah terintegrasi | Chat memakai `Message` dengan `Bubble`, reaksi, reply, mention |
+| Pagination | Diterapkan menyeluruh | `PageControls`: Master, HM, Unit, Monitoring, Catat; Catat tanpa teks nomor halaman |
+| Popover | Sudah terintegrasi | Chat, Combobox, Date Picker, notifikasi |
+| Radio Group | Ditambahkan dan dipakai | SegmentedControl menggunakan keyboard arrow navigation |
+| Scroll Area | Ditambahkan dan dipakai | Notifikasi navigasi tanpa scrollbar browser kasar |
+| Select | Sudah terintegrasi | Form dan `PageControls` memakai Radix Select |
+| Skeleton | Ditambahkan dan dipakai | Chat loading dan editor profil |
+| Switch | Ditambahkan dan dipakai | Status aktif/nonaktif user dalam Pengaturan, bukan konfirmasi hapus |
+| Table | Sudah terintegrasi | Monitoring, Unit, HM, Panduan, Master |
+| Toast | Sudah terintegrasi | Sonner dari shadcn-style Toaster, aman di atas navbar mobile; tidak mengganti mekanisme notifikasi dengan sistem kedua |
+
+### Aturan perlindungan fungsional
+
+- Semua perubahan di sini hanya untuk `development`; `main` tidak tersentuh.
+- Perubahan tampilan tidak boleh mengubah API, data, permission, atau perhitungan HM.
+- Table/DataTable tetap menggunakan pagination terkontrol agar tidak melakukan slicing dua kali.
+- Drawer dipakai untuk popup formulir pada mobile; penghapusan tetap AlertDialog yang meminta konfirmasi.
+- Notifikasi Sonner tetap satu sumber; jangan membuat toast ganda.
+- Hover Card bukan keharusan pada setiap nama; pada perangkat sentuh tidak ada hover.
+
+### Status QA dan keterbatasan
+
+Pemeriksaan kode serta hasil build memvalidasi integrasi tingkat source/bundle, **belum** menjamin interaksi terautentikasi, kontras semua variasi, pembacaan screen reader, dan screenshot tiap breakpoint. Wajib cek secara manual di development sebelum mengizinkan main.
