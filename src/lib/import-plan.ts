@@ -129,8 +129,10 @@ export function planImport(
     );
     const earlier = seen.get(key);
     if (earlier) {
-      if (earlier.hm !== hm || earlier.problem !== problem || earlier.mechanic !== mechanicName) {
-        errors.push(`${label}: aktivitas yang sama berulang dalam file dengan HM, kerusakan, atau nama mekanik berbeda.`);
+      if (earlier.hm !== hm) {
+        errors.push(`${label}: baris aktivitas yang sama dalam file memiliki HM berbeda.`);
+      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName) {
+        errors.push(`${label}: aktivitas berulang dalam file dengan kerusakan atau nama mekanik berbeda.`);
       } else {
         skipped += 1;
         skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
