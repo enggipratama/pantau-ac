@@ -1,3 +1,4 @@
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Eye, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -93,7 +94,7 @@ function HmPage() {
         </div>
       </header>
 
-      <section aria-label="Ringkasan HM" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 xl:gap-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const active = filter === stat.id;
@@ -111,7 +112,7 @@ function HmPage() {
             </button>
           );
         })}
-      </section>
+      </BentoGrid>
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
