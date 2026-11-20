@@ -1,11 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Eye } from "lucide-react";
-import { listBacklogs, createBacklog, updateBacklog } from "@/lib/backlog-api";
+import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Eye, Trash2 } from "lucide-react";
+import { listBacklogs, createBacklog, updateBacklog, deleteBacklog } from "@/lib/backlog-api";
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
-import { Modal } from "@/components/ui";
+import { Modal, Picker } from "@/components/ui";
+import { DatePicker } from "@/components/date-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { buttonClass } from "@/lib/button-style";
 import { Input } from "@/components/ui/input";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { PageControls } from "@/components/ui/page-controls";
@@ -41,7 +44,26 @@ const day = (v: string | null) => v ? v.slice(0,10) : "-";
 function FieldLabel({ label, children }: { label:string; children: ReactNode }) {
   return <label className="block min-w-0 space-y-1"><span className="block text-xs font-medium text-muted">{label}</span>{children}</label>;
 }
-const selectClass = "h-10 w-full min-w-0 rounded-lg border border-field bg-card px-3 text-sm text-ink";
+type Option = { value: string; label: string };
+function DropField({label,value,onChange,options}: {label:string;value:string;onChange:(next:string)=>void;options:Option[]}) {
+  return <div className="min-w-0 space-y-1.5">
+    <span className="block text-xs font-medium text-muted">{label}</span>
+    <Select value={value} onValueChange={(next)=>{if(typeof next==="string")onChange(next);}}>
+      <SelectTrigger className="!w-full"><SelectValue /></SelectTrigger>
+      <SelectContent>{options.map(x=><SelectItem key={x.value} value={x.value}>{x.label}</SelectItem>)}</SelectContent>
+    </Select>
+  </div>;
+}
+function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
+  return <div className="min-w-0 space-y-1">
+    <DatePicker label={label} value={value} onChange={onChange}/>
+    {value ? <button type="button" onClick={()=>onChange("")} className="text-[11px] font-medium text-steel hover:underline">Kosongkan tanggal</button> : null}
+  </div>;
+}
+const textareaClass = "min-h-20 w-full min-w-0 resize-y rounded-xl border border-field bg-card px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
+const priorityTone = (p: Item["priority"]) => p==="critical"?"danger" as const:p==="high"?"warning" as const:"neutral" as const;
+const workTone = (p: Item["workStatus"]) => p==="done"?"ok" as const:p==="cancelled"?"danger" as const:p==="scheduled"?"info" as const:"neutral" as const;
+const procurementTone = (p: Item["procurementStatus"]) => p==="available"?"ok" as const:p==="partial"?"warning" as const:p==="shipping"?"info" as const:p==="ordered"?"prepare" as const:"neutral" as const;
 function Summary({ icon: Icon, title, count, unit = "backlog" }: {icon:typeof ClipboardList;title:string;count:number;unit?:string}) {
   return <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card p-3 shadow-sm sm:p-4">
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4.5 w-4.5" aria-hidden="true" /></div>
@@ -114,12 +136,16 @@ function BacklogPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/>
           <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit, part, PO, PIC..." aria-label="Cari backlog" className="pl-9"/>
         </label>
-        <select aria-label="Status backlog" className={selectClass+" flex-[1_1_8rem]"} value={scope} onChange={e=>{setScope(e.target.value);resetPage();}}>
-          <option value="active">Aktif</option><option value="all">Semua</option><option value="late">Lewat Target</option><option value="closed">Selesai / Batal</option>
-        </select>
-        <select aria-label="Jenis backlog" className={selectClass+" flex-[1_1_8rem]"} value={kind} onChange={e=>{setKind(e.target.value);resetPage();}}>
-          <option value="all">Semua jenis</option><option value="corrective">Corrective</option><option value="preventive">Preventive</option>
-        </select>
+        <div className="min-w-0 flex-[1_1_9rem]">
+          <DropField label="Status" value={scope} onChange={(v)=>{setScope(v);resetPage();}} options={[
+            {value:"active",label:"Aktif"},{value:"all",label:"Semua"},{value:"late",label:"Lewat target"},{value:"closed",label:"Selesai / Batal"},
+          ]}/>
+        </div>
+        <div className="min-w-0 flex-[1_1_9rem]">
+          <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
+            {value:"all",label:"Semua jenis"},{value:"corrective",label:"Corrective"},{value:"preventive",label:"Preventive"},
+          ]}/>
+        </div>
       </div>
       {shown.length ? <ul className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
         {shown.map((item)=><li key={item.id} className="min-w-0 rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
@@ -129,12 +155,12 @@ function BacklogPage() {
               <div className="mt-1 truncate text-sm font-semibold" title={item.component}>{item.component}</div>
               <div className="mt-0.5 truncate text-[11px] text-muted">{item.model || "Unit"} · {item.section || "Tanpa section"}</div>
             </div>
-            <Badge tone={item.priority==="critical"?"danger":item.priority==="high"?"warning":"neutral"}>{priorityLabels[item.priority]}</Badge>
+            <Badge tone={priorityTone(item.priority)}>{priorityLabels[item.priority]}</Badge>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <Badge tone={item.workStatus==="done"?"ok":"neutral"}>{workLabels[item.workStatus]}</Badge>
-            <Badge tone={item.procurementStatus==="available"?"ok":"info"}>{procurementLabels[item.procurementStatus]}</Badge>
-            <Badge tone="neutral">{item.kind==="corrective"?"Corrective":"Preventive"}</Badge>
+            <Badge tone={workTone(item.workStatus)}>{workLabels[item.workStatus]}</Badge>
+            <Badge tone={procurementTone(item.procurementStatus)}>{procurementLabels[item.procurementStatus]}</Badge>
+            <Badge tone={item.kind==="corrective"?"warning":"info"}>{item.kind==="corrective"?"Corrective":"Preventive"}</Badge>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-y border-line py-2.5 text-xs">
             <div><span className="block text-[10px] text-muted">Kebutuhan</span><strong>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</strong></div>
