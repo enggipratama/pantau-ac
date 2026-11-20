@@ -64,7 +64,7 @@ export function Modal({
   size?: "md" | "lg";
   children: ReactNode;
 }) {
-  const wide = useMediaQuery("(min-width: 640px)");
+  const wide = useMediaQuery("(min-width: 1024px)");
   const onOpenChange = (next: boolean) => {
     if (!next) onClose();
   };
