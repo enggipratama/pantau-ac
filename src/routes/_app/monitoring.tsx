@@ -1,3 +1,4 @@
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -158,7 +159,7 @@ function MonitoringPage() {
       </header>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
-        <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4" role="group" aria-label="Status cepat">
+        <BentoGrid className="grid-cols-2 gap-2.5 xl:gap-3" role="group" aria-label="Status cepat">
           {([
             { id: "", title: "Total Part", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh part" },
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
@@ -181,7 +182,7 @@ function MonitoringPage() {
               </button>
             );
           })}
-        </div>
+        </BentoGrid>
       </section>
 
       <section aria-label="Pencarian dan filter monitoring" className="min-w-0 space-y-2.5">
