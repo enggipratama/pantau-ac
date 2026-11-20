@@ -1,3 +1,4 @@
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -173,7 +174,7 @@ function MasterPage() {
         </div>
       </header>
 
-      <section aria-label="Ringkasan data master" className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 gap-2.5 xl:gap-3">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -191,7 +192,7 @@ function MasterPage() {
             </button>
           );
         })}
-      </section>
+      </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
