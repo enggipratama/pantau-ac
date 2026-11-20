@@ -3,7 +3,6 @@ import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cn } from "@/lib/cn";
 
 export const Popover = BasePopover.Root;
-export const PopoverAnchor = BasePopover.Anchor;
 export function PopoverTrigger({ asChild, children, ...props }: React.ComponentProps<typeof BasePopover.Trigger> & {asChild?: boolean}) {
   return <BasePopover.Trigger {...props} render={asChild && React.isValidElement(children) ? children : undefined}>
     {asChild ? undefined : children}
