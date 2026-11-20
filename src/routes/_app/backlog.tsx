@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Eye } from "lucide-react";
 import { listBacklogs, createBacklog, updateBacklog } from "@/lib/backlog-api";
@@ -33,7 +33,7 @@ const workLabels: Record<Item["workStatus"], string> = {
 };
 const priorityLabels: Record<Item["priority"], string> = {normal:"Normal",high:"Tinggi",critical:"Kritis"};
 const day = (v: string | null) => v ? v.slice(0,10) : "-";
-function FieldLabel({ label, children }: { label:string; children: React.ReactNode }) {
+function FieldLabel({ label, children }: { label:string; children: ReactNode }) {
   return <label className="block min-w-0 space-y-1"><span className="block text-xs font-medium text-muted">{label}</span>{children}</label>;
 }
 const selectClass = "h-10 w-full min-w-0 rounded-lg border border-field bg-card px-3 text-sm text-ink";
@@ -143,7 +143,7 @@ function BacklogPage() {
       </ul>:<div className="rounded-xl border border-line bg-card p-8 text-center text-sm text-muted">Tidak ada backlog yang sesuai filter.</div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5">
         <span className="text-xs text-muted">{filtered.length.toLocaleString("id-ID")} backlog · halaman {currentPage}/{pageCount}</span>
-        <PageControls noun="backlog" total={filtered.length} page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
+        <PageControls noun="per halaman" page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div>
     </section>
     <Modal open={creating} title="Tambah Backlog Part" onClose={()=>setCreating(false)} size="lg" description="Catat kebutuhan part per unit; bukan catatan penggantian aktual.">
