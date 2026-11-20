@@ -237,6 +237,11 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ["Hasil cek", part.cek],
             ]}
           />
+          {isAdmin && part.aktif ? (
+            <Link to="/backlog" search={{unit:part.cn,part:part.komponen,create:1}} className={btnSecondary}>
+              <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true"/> Buat Backlog Part
+            </Link>
+          ) : null}
           {isAdmin ? (
             <button
               type="button"
