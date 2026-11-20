@@ -1,4 +1,6 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -635,9 +637,12 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter. Tampil di Chat sebagai @username.</p>
         </Field>
         {user ? (
-          <div>
-            <span className="mb-1.5 block text-sm text-muted">Status akun</span>
-            <SegmentedControl label="Status akun" value={aktif} onChange={setAktif} options={[{ value: "ya", label: "Aktif" }, { value: "tidak", label: "Nonaktif" }]} />
+          <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line bg-soft/30 px-3 py-3">
+            <div className="min-w-0">
+              <Label htmlFor="user-active-status" className="font-semibold">Status akun</Label>
+              <p className="mt-0.5 text-xs text-muted">{aktif === "ya" ? "Aktif — pengguna dapat mengakses sesuai izinnya." : "Nonaktif — akses pengguna akan dihentikan setelah disimpan."}</p>
+            </div>
+            <Switch id="user-active-status" aria-label="Aktifkan akun" checked={aktif === "ya"} onCheckedChange={(checked) => setAktif(checked ? "ya" : "tidak")} />
           </div>
         ) : null}
         <div>
