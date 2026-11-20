@@ -133,12 +133,12 @@ export function ExcelBar({
         onClose={() => { setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className={mode === "monitoring" ? "grid min-w-0 grid-cols-2 gap-2 sm:flex sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
-        <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`} onClick={() => void download(parts, events)}>
+      <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
+        <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""} sm:text-sm`} onClick={() => void download(parts, events)}>
           {compactRow && all ? <><span className="sm:hidden">Export tampil</span><span className="hidden sm:inline">Export yang tampil</span></> : all ? "Export tampil" : mode === "monitoring" ? "Export laporan" : "Export riwayat"}
         </button>
         {all ? (
-          <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`} onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""} sm:text-sm`} onClick={() => void download(all.parts, all.events)}>
             {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
           </button>
         ) : null}
