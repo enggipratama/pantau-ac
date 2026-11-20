@@ -325,7 +325,7 @@ function InputForm() {
             <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={`${buttonClass("secondary")} min-h-9 min-w-0 flex-1 gap-1 px-2 text-xs disabled:opacity-40 sm:flex-none sm:px-3`}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Sebelumnya
             </button>
-            <span className="shrink-0 text-center text-xs font-semibold tabular-nums text-ink" aria-live="polite">Hal. {currentPage} / {pageCount}</span>
+            
             <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))} className={`${buttonClass("secondary")} min-h-9 min-w-0 flex-1 gap-1 px-2 text-xs disabled:opacity-40 sm:flex-none sm:px-3`}>
               Berikutnya <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
