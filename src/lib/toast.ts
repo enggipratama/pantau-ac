@@ -1,22 +1,13 @@
-import { toast } from "sonner";
+import { toastManager, siteToastManager } from "@/components/ui/toast";
 
-/** Success toast via Sonner (one at a time, hides itself after 4 seconds). */
+let lastSuccess: string | number | undefined;
 export function showToast(text: string) {
-  toast.dismiss();
-  toast.success(text);
+  if (lastSuccess !== undefined) toastManager.close(lastSuccess);
+  lastSuccess = toastManager.add({ title: text, type: "success", timeout: 4000 });
 }
-
 export function showErrorToast(text: string) {
-  toast.error(text);
+  toastManager.add({ title: text, type: "error", timeout: 5000 });
 }
-
-/** Site switch confirmation is shown at the top, away from the mobile bottom navigation/FAB. */
 export function showSiteSwitchToast(siteName: string) {
-  toast.dismiss();
-  toast.success("Site aktif diperbarui", {
-    id: "site-switch",
-    description: siteName,
-    position: "top-center",
-    duration: 2700,
-  });
+  siteToastManager.add({id: "site-switch", title: "Site aktif diperbarui", description: siteName, type: "success", timeout: 2700});
 }
