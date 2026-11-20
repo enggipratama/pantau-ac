@@ -83,7 +83,7 @@ export function Modal({
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
+    <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent {...describedBy}>
         <DrawerHeader className="flex-row items-center justify-between gap-3">
           <div className="min-w-0">
