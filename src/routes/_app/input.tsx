@@ -1,4 +1,5 @@
-import { ClipboardPenLine as PageIcon, Info, CircleAlert, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { Pagination, PaginationPrevious, PaginationNext } from "@/components/ui/pagination";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Picker } from "@/components/ui";
@@ -321,15 +322,10 @@ function InputForm() {
               </select>
             </label>
           </div>
-          <nav className="flex min-w-0 items-center justify-between gap-2" aria-label="Pagination daftar catatan">
-            <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={`${buttonClass("secondary")} min-h-9 min-w-0 flex-1 gap-1 px-2 text-xs disabled:opacity-40 sm:flex-none sm:px-3`}>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Sebelumnya
-            </button>
-            
-            <button type="button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))} className={`${buttonClass("secondary")} min-h-9 min-w-0 flex-1 gap-1 px-2 text-xs disabled:opacity-40 sm:flex-none sm:px-3`}>
-              Berikutnya <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </nav>
+          <Pagination className="justify-between" aria-label="Pagination daftar catatan">
+            <PaginationPrevious disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="min-w-0 flex-1 disabled:opacity-40 sm:flex-none" />
+            <PaginationNext disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))} className="min-w-0 flex-1 disabled:opacity-40 sm:flex-none" />
+          </Pagination>
         </div>
       </section>
       {editing && (
