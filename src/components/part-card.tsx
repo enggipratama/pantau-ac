@@ -237,22 +237,29 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ["Hasil cek", part.cek],
             ]}
           />
-          {isAdmin && part.aktif ? (
-            <Link to="/backlog" search={{unit:part.cn,part:part.komponen,create:1}} className={btnSecondary}>
-              <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true"/> Buat Backlog Part
-            </Link>
-          ) : null}
           {isAdmin ? (
-            <button
-              type="button"
-              className={btnSecondary}
-              aria-haspopup="dialog"
-              disabled={!canEdit}
-              onClick={onEdit}
-            >
-              <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
-            </button>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3">
+              {part.aktif ? (
+                <Link
+                  to="/backlog"
+                  search={{unit:part.cn,part:part.komponen,create:1}}
+                  className={`${btnSecondary} !min-h-9 min-w-0 flex-1 !gap-1.5 !rounded-lg !px-2.5 !text-xs sm:flex-none sm:!px-3`}
+                >
+                  <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
+                  <span className="truncate">Buat Backlog</span>
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className={`${btnSecondary} !min-h-9 min-w-0 flex-1 !gap-1.5 !rounded-lg !px-2.5 !text-xs sm:flex-none sm:!px-3`}
+                aria-haspopup="dialog"
+                disabled={!canEdit}
+                onClick={onEdit}
+              >
+                <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
+                <span className="truncate">{part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}</span>
+              </button>
+            </div>
           ) : null}
         </div>
   );
