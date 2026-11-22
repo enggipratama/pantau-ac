@@ -6,6 +6,7 @@ import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/r
 import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
 import { Modal, Picker } from "@/components/ui";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
 
 import { buttonClass } from "@/lib/button-style";
@@ -75,7 +76,8 @@ function BacklogPage() {
   const admin = useIsAdmin();
   const router = useRouter();
   const [query,setQuery] = useState(search.unit ?? "");
-  const [scope,setScope] = useState("active");
+  const [scope,setScope] = useState<"active" | "history" | "all">("active");
+  const [lateOnly,setLateOnly] = useState(false);
   const [kind,setKind] = useState("all");
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
@@ -88,14 +90,16 @@ function BacklogPage() {
   const today = data.today;
   const active = items.filter((x) => x.workStatus === "open" || x.workStatus === "scheduled");
   const overdue = active.filter((x) => x.targetDate && x.targetDate < today);
+  const closed = items.filter(x => x.workStatus === "done" || x.workStatus === "cancelled");
+  const completed = items.filter(x => x.workStatus === "done");
   const filtered = useMemo(() => items.filter((x) => {
     if (scope === "active" && (x.workStatus === "done" || x.workStatus === "cancelled")) return false;
-    if (scope === "closed" && x.workStatus !== "done" && x.workStatus !== "cancelled") return false;
-    if (scope === "late" && !(x.targetDate && x.targetDate < today && x.workStatus !== "done" && x.workStatus !== "cancelled")) return false;
+    if (scope === "history" && x.workStatus !== "done" && x.workStatus !== "cancelled") return false;
+    if (lateOnly && !(x.targetDate && x.targetDate < today && x.workStatus !== "done" && x.workStatus !== "cancelled")) return false;
     if (kind !== "all" && x.kind !== kind) return false;
     const q = query.trim().toLowerCase();
     return !q || [x.cn,x.component,x.problem,x.pic,x.model,x.section,x.poNumber,x.requestNumber].join(" ").toLowerCase().includes(q);
-  }),[items,scope,kind,query,today]);
+  }),[items,scope,lateOnly,kind,query,today]);
   const pageCount = Math.max(1,Math.ceil(filtered.length/perPage));
   const currentPage = Math.min(page,pageCount);
   const shown = filtered.slice((currentPage-1)*perPage,currentPage*perPage);
@@ -127,16 +131,29 @@ function BacklogPage() {
       <Summary title="Lewat Target" icon={AlertTriangle} count={overdue.length}/>
     </section>
     <section className="min-w-0 space-y-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-2.5">
+      <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}}>
+        <TabsList className="grid-cols-3" aria-label="Kelompok backlog">
+          <TabsTrigger value="active">Aktif ({active.length})</TabsTrigger>
+          <TabsTrigger value="history">Riwayat ({closed.length})</TabsTrigger>
+          <TabsTrigger value="all">Semua ({items.length})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <p className="text-xs leading-relaxed text-muted">
+        {scope==="history"
+          ? `Riwayat: ${completed.length.toLocaleString("id-ID")} selesai dan ${(closed.length-completed.length).toLocaleString("id-ID")} dibatalkan. Data tetap tersimpan setelah ditutup.`
+          : scope==="active"
+            ? "Backlog yang belum selesai atau sedang dijadwalkan. Buka Riwayat untuk melihat pekerjaan yang sudah ditutup."
+            : "Semua backlog, termasuk yang aktif, selesai, dan dibatalkan."}
+      </p>
+      <div className="flex min-w-0 flex-wrap items-end gap-2 rounded-xl border border-line bg-card p-2.5">
         <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_15rem]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/>
           <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit, part, PO, PIC..." aria-label="Cari backlog" className="pl-9"/>
         </label>
-        <div className="min-w-0 flex-[1_1_9rem]">
-          <DropField label="Status" value={scope} onChange={(v)=>{setScope(v);resetPage();}} options={[
-            {value:"active",label:"Aktif"},{value:"all",label:"Semua"},{value:"late",label:"Lewat target"},{value:"closed",label:"Selesai / Batal"},
-          ]}/>
-        </div>
+        {scope!=="history" ? <label className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-xs font-medium text-muted">
+          <input type="checkbox" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
+          Lewat target saja
+        </label> : null}
         <div className="min-w-0 flex-[1_1_9rem]">
           <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
             {value:"all",label:"Semua jenis"},{value:"corrective",label:"Corrective"},{value:"preventive",label:"Preventive"},
@@ -163,13 +180,18 @@ function BacklogPage() {
             <div><span className="block text-[10px] text-muted">Diterima</span><strong>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</strong></div>
             <div><span className="block text-[10px] text-muted">Target</span><span className={item.targetDate&&item.targetDate<today&&item.workStatus!=="done"&&item.workStatus!=="cancelled"?"font-semibold text-danger":""}>{day(item.targetDate)}</span></div>
             <div><span className="block text-[10px] text-muted">PO / Permintaan</span><span className="block truncate">{item.poNumber || item.requestNumber || "-"}</span></div>
+            {item.workStatus==="done" ? <div className="col-span-2">
+              <span className="block text-[10px] text-muted">Penyelesaian</span>
+              <strong className="block text-xs">Terhubung ke Catat Ganti Part {item.eventId ? `#${item.eventId}` : ""}</strong>
+            </div> : null}
+            {item.workStatus==="cancelled" ? <div className="col-span-2 text-xs text-muted">Ditutup sebagai backlog dibatalkan</div> : null}
           </div>
           <div className="mt-2.5 flex justify-between gap-2">
             <Link to="/unit/$cn" params={{cn:item.cn}} className="self-center text-xs font-medium text-steel hover:underline">Detail unit</Link>
             <button className={btnSecondary+" !min-h-9 !px-3 !text-xs"} onClick={()=>setDetail(item.id)}><Eye className="h-3.5 w-3.5"/> Detail</button>
           </div>
         </li>)}
-      </ul>:<div className="rounded-xl border border-line bg-card p-8 text-center text-sm text-muted">Tidak ada backlog yang sesuai filter.</div>}
+      </ul>:<div className="rounded-xl border border-line bg-card p-8 text-center text-sm text-muted">{scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."}</div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5">
         <span className="text-xs text-muted">{filtered.length.toLocaleString("id-ID")} backlog · halaman {currentPage}/{pageCount}</span>
         <PageControls noun="per halaman" page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
@@ -326,7 +348,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
       </div> : null}
     </div>}
-    {admin ? <div className="border-t border-line pt-3">
+    {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-3">
       {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-3">
         <p className="text-sm font-semibold text-danger">Hapus permanen Backlog #{item.id}?</p>
         <p className="text-xs text-muted">Kebutuhan part, progres pengadaan, dan riwayat backlog ini akan dihapus. Riwayat Ganti Part / HM di Catat tetap aman. Tindakan dicatat di Audit Log.</p>
