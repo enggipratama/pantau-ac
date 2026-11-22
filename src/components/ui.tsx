@@ -85,14 +85,14 @@ export function Modal({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent {...describedBy}>
-        <DrawerHeader className="flex-row items-center justify-between gap-3">
+        <DrawerHeader className="min-w-0 flex-row items-center justify-between gap-3">
           <div className="min-w-0">
             <DrawerTitle className="text-base font-semibold text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
           <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
         </DrawerHeader>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+        <div className="min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5">{children}</div>
       </DrawerContent>
     </Drawer>
   );
