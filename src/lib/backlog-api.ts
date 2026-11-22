@@ -126,11 +126,14 @@ export const updateBacklog = createServerFn({ method: "POST" })
         if (old.work_status === "done" || old.work_status === "cancelled") return fail("Backlog yang sudah selesai atau dibatalkan tidak dapat diubah.");
         const qtyReceived = Number(old.qty_received) + data.receivedDelta;
         if (qtyReceived > Number(old.qty_needed)) return fail("Jumlah diterima melebihi kebutuhan.");
+        // Receiving quantities are the source of truth, never a manually selected status.
+        // A partial receipt cannot exist at zero received, and a fully received item
+        // cannot be marked "in shipping" again by another client.
         let procurementStatus = data.procurementStatus;
         if (qtyReceived === Number(old.qty_needed)) procurementStatus = "available";
-        else if (data.receivedDelta > 0) procurementStatus = "partial";
-        else if (procurementStatus === "available" && qtyReceived < Number(old.qty_needed)) return fail("Part belum seluruhnya diterima.");
-        else if (procurementStatus === "partial" && qtyReceived === 0) return fail("Belum ada penerimaan part.");
+        else if (qtyReceived > 0) procurementStatus = "partial";
+        else if (procurementStatus === "available" || procurementStatus === "partial")
+          return fail("Belum ada part diterima. Catat jumlah penerimaan terlebih dahulu; status Diterima sebagian / Part tersedia akan terisi otomatis.");
         const eventId = data.workStatus === "done" ? data.eventId : null;
         if (data.workStatus === "done") {
           if (eventId == null) return fail("Pilih catatan penggantian aktual untuk menutup backlog.");
