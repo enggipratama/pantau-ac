@@ -10,10 +10,10 @@ export const DrawerDescription = BaseDrawer.Description;
 export function DrawerContent({ className, children, ...props }: React.ComponentProps<typeof BaseDrawer.Popup>) {
   return <BaseDrawer.Portal>
     <BaseDrawer.Backdrop className="fixed inset-0 z-50 bg-ink/55"/>
-    <BaseDrawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
-      <BaseDrawer.Popup data-slot="drawer-content" className={cn("relative flex max-h-[90dvh] w-full min-w-0 flex-col rounded-t-2xl border border-line bg-card text-ink shadow-xl outline-none", className)} {...props}>
+    <BaseDrawer.Viewport className="fixed inset-0 z-50 flex min-w-0 items-end justify-center overflow-x-hidden">
+      <BaseDrawer.Popup data-slot="drawer-content" className={cn("relative flex max-h-[90dvh] w-full min-w-0 max-w-full flex-col overflow-x-clip rounded-t-2xl border border-line bg-card text-ink shadow-xl outline-none", className)} {...props}>
         <div className="mx-auto my-2 h-1.5 w-12 shrink-0 rounded-full bg-field/40" aria-hidden="true"/>
-        <BaseDrawer.Content className="flex min-h-0 flex-1 flex-col">{children}</BaseDrawer.Content>
+        <BaseDrawer.Content className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-x-clip">{children}</BaseDrawer.Content>
       </BaseDrawer.Popup>
     </BaseDrawer.Viewport>
   </BaseDrawer.Portal>;
