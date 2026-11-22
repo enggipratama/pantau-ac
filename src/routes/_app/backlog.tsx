@@ -176,9 +176,9 @@ function BacklogPage() {
       </div>
     </section>
     <Modal open={creating} title="Tambah Backlog Part" onClose={()=>setCreating(false)} size="lg" description="Catat kebutuhan part per unit; bukan catatan penggantian aktual.">
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         {error?<p role="alert" className="rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</p>:null}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <Picker label="Unit" value={draft.cn} options={data.units.filter(u=>u.status==="Aktif").map(u=>({value:u.cn,label:u.cn,hint:u.model}))}
             onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit..."/>
           <Picker label="Part" value={draft.component} options={data.components.filter(c=>c.status==="Aktif").map(c=>({value:c.nama,label:c.nama}))}
@@ -247,13 +247,13 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     } catch(e) {setError(adminErrorMessage(e));showErrorToast("Gagal menghapus backlog.");}
     finally {setBusy(false);}
   }
-  return <div className="space-y-3">
+  return <div className="min-w-0 w-full max-w-full space-y-3 overflow-x-clip">
     <div className="flex flex-wrap gap-2">
       <Badge tone={item.kind==="corrective"?"warning":"info"}>{item.kind==="corrective"?"Corrective":"Preventive"}</Badge>
       <Badge tone={item.workStatus==="done"?"ok":"neutral"}>{workLabels[item.workStatus]}</Badge>
       <Badge tone={item.procurementStatus==="available"?"ok":"info"}>{procurementLabels[item.procurementStatus]}</Badge>
     </div>
-    <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-soft/35 p-3 text-xs">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 rounded-xl border border-line bg-soft/35 p-3 text-xs [&>div]:min-w-0 [&_b]:break-words">
       <div><span className="block text-muted">Kebutuhan</span><b>{item.qtyNeeded} {item.unitName}</b></div>
       <div><span className="block text-muted">Diterima</span><b>{item.qtyReceived} {item.unitName}</b></div>
       <div><span className="block text-muted">Problem</span><b className="break-words">{item.problem||"-"}</b></div>
@@ -262,7 +262,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <div><span className="block text-muted">Dibuat</span><b>{day(item.createdAt)}</b></div>
     </div>
     {error?<p role="alert" className="rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</p>:null}
-    {editable?<div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
+    {editable?<div className="grid min-w-0 grid-cols-1 gap-3 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
       <DropField label="Status pengadaan" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
         options={Object.entries(procurementLabels).map(([value,label])=>({value,label}))}/>
       <DropField label="Status pekerjaan" value={workStatus} onChange={v=>setWorkStatus(v as Item["workStatus"])}
