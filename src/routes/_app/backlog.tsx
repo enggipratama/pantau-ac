@@ -227,10 +227,13 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     .slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);
   const selectedReplacement = matches.find(x=>String(x.id)===eventId) ?? null;
   const editable = admin&&item.workStatus!=="done"&&item.workStatus!=="cancelled";
+  const totalReceived = item.qtyReceived + delta;
+  const effectiveProcurementStatus: Item["procurementStatus"] =
+    totalReceived >= item.qtyNeeded ? "available" : totalReceived > 0 ? "partial" : procurementStatus;
   async function save() {
     if (busy) return;setBusy(true);setError("");
     try {
-      const result=await updateBacklog({data:{site,id:item.id,procurementStatus,workStatus,priority,targetDate:targetDate||null,etaDate:etaDate||null,
+      const result=await updateBacklog({data:{site,id:item.id,procurementStatus:effectiveProcurementStatus,workStatus,priority,targetDate:targetDate||null,etaDate:etaDate||null,
         requestNumber,poNumber,pic,note,receivedDelta:delta,receiptNote,eventId:eventId?Number(eventId):null}});
       if (!result.ok){setError(result.message);return;}
       showToast("Progres backlog diperbarui.");onClose();await router.invalidate();
@@ -263,8 +266,15 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     </div>
     {error?<p role="alert" className="rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</p>:null}
     {editable?<div className="grid min-w-0 grid-cols-1 gap-3 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
-      <DropField label="Status pengadaan" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
-        options={Object.entries(procurementLabels).map(([value,label])=>({value,label}))}/>
+      {totalReceived > 0 ? <div className="min-w-0 space-y-1.5">
+        <span className="block text-xs font-medium text-muted">Status pengadaan</span>
+        <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-line bg-soft/40 px-3">
+          <Badge tone={procurementTone(effectiveProcurementStatus)}>{procurementLabels[effectiveProcurementStatus]}</Badge>
+          <span className="min-w-0 text-xs text-muted">{totalReceived} / {item.qtyNeeded} {item.unitName}</span>
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted">Status ditentukan otomatis dari jumlah part yang diterima.</p>
+      </div> : <DropField label="Status pengadaan" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
+        options={Object.entries(procurementLabels).filter(([value])=>value!=="partial"&&value!=="available").map(([value,label])=>({value,label}))}/>}
       <DropField label="Status pekerjaan" value={workStatus} onChange={v=>setWorkStatus(v as Item["workStatus"])}
         options={Object.entries(workLabels).map(([value,label])=>({value,label}))}/>
       <DropField label="Prioritas" value={priority} onChange={v=>setPriority(v as Item["priority"])}
@@ -274,7 +284,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label="PIC"><Input value={pic} maxLength={120} onChange={e=>setPic(e.target.value)}/></FieldLabel>
       <FieldLabel label="Nomor permintaan"><Input value={requestNumber} maxLength={100} onChange={e=>setRequestNumber(e.target.value)}/></FieldLabel>
       <FieldLabel label="Nomor PO"><Input value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/></FieldLabel>
-      <FieldLabel label={`Terima part baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/></FieldLabel>
+      <FieldLabel label={`Terima part baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-[11px] leading-relaxed text-muted">Isi jumlah part yang benar-benar diterima. Status akan diperbarui otomatis.</span></FieldLabel>
       <FieldLabel label="Catatan penerimaan"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
       <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
       {workStatus==="done" ? <div className="sm:col-span-2 space-y-2 rounded-xl border border-line bg-soft/40 p-3">
