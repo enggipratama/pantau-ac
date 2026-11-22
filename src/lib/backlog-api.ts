@@ -181,6 +181,8 @@ export const deleteBacklog = createServerFn({ method: "POST" })
         const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         if (!rows.length) return fail("Backlog tidak ditemukan di site ini.");
         const previous = rows[0];
+        // Closed maintenance records must remain in history. Use cancellation for records that will not be executed.
+        if (previous.work_status === "done") return fail("Backlog selesai tersimpan sebagai histori dan tidak dapat dihapus.");
         const receipts = await tx<{qty:number;note:string;received_at:string}>`select qty,note,received_at from backlog_receipts where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const history = await tx<{action:string;detail:string;created_at:string}>`select action,detail,created_at from backlog_updates where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const { audit } = await import("@/lib/access.server");
