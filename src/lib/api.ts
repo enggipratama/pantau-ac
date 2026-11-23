@@ -29,14 +29,16 @@ export type Snapshot = Awaited<ReturnType<typeof buildSnapshot>>;
 /** One site's data + report. `siteId` comes from requireSite, never from input. */
 export async function buildSnapshot(sql: Sql, siteId: number) {
   const masters = await readMasters(sql, siteId);
+  const thresholdsRow = await sql<{ prepare_months: number; urgent_months: number }>`select prepare_months, urgent_months from sites where id = ${siteId}`;
+  const thresholds = { prepareMonths: Number(thresholdsRow[0]?.prepare_months ?? 2), urgentMonths: Number(thresholdsRow[0]?.urgent_months ?? 1) };
   const today = todayInWita();
-  const engineReport = buildReport({ today, ...masters });
+  const engineReport = buildReport({ today, ...masters, thresholds });
   // "HM per hari dari catatan" = Excel HM_TERAKHIR (HM_LOG rows only, >= 2
   // readings >= 7 days apart). Informative only; plans use the category.
   const measured = masters.units.map((u) => ({ cn: u.cn, avg: hmLogSummary(masters.events, u.cn).avg }));
   // OFF by default (Excel v6 parity). See STATUS_USES_WORST_CASE.
   const report = applyWorstCase(engineReport, new Map(measured.map((m) => [m.cn, m.avg])), today);
-  return { ...masters, ...report, measured, today };
+  return { ...masters, ...report, measured, today, thresholds };
 }
 
 const fail = (message: string) => ({ ok: false as const, message });
