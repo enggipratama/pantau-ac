@@ -2,7 +2,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
@@ -66,7 +66,7 @@ function MonitoringPage() {
   const [urgentMonths, setUrgentMonths] = useState(String(thresholds.urgentMonths));
   const [planBusy, setPlanBusy] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
-  async function savePlan(event: React.FormEvent<HTMLFormElement>) {
+  async function savePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const prepare = Number(prepareMonths), urgent = Number(urgentMonths);
     if (!Number.isInteger(prepare) || prepare < 1 || prepare > 12 || !Number.isInteger(urgent) || urgent < 0 || urgent > prepare) { setPlanError("Batas segera harus lebih kecil atau sama dengan batas persiapan."); return; }
