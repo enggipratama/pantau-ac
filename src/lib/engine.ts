@@ -137,11 +137,14 @@ function cekBaris(event: EventRec, unit: UnitRec | undefined, knownPart: boolean
   return "OK";
 }
 
-function statusOf(planMs: number, today: string): StatusName {
+export type PlanThresholds = { prepareMonths: number; urgentMonths: number };
+export const DEFAULT_PLAN_THRESHOLDS: PlanThresholds = { prepareMonths: 2, urgentMonths: 1 };
+
+function statusOf(planMs: number, today: string, thresholds: PlanThresholds): StatusName {
   const todayMs = utcMidnight(today);
   if (planMs < todayMs) return "OVERDUE";
-  if (planMs <= utcMidnight(addMonthsISO(today, 1))) return "URGENT PREPARE";
-  if (planMs <= utcMidnight(addMonthsISO(today, 2))) return "PREPARE PART";
+  if (planMs <= utcMidnight(addMonthsISO(today, thresholds.urgentMonths))) return "URGENT PREPARE";
+  if (planMs <= utcMidnight(addMonthsISO(today, thresholds.prepareMonths))) return "PREPARE PART";
   return "AMAN";
 }
 
@@ -169,8 +172,10 @@ export function buildReport(input: {
   components: ComponentRec[];
   categories: CategoryRec[];
   events: EventRec[];
+  thresholds?: PlanThresholds;
 }): { kpis: Kpis; parts: PartRow[]; trend: { month: string; label: string; count: number }[] } {
   const { today, units, components, categories, events } = input;
+  const thresholds = input.thresholds ?? DEFAULT_PLAN_THRESHOLDS;
   const unitMap = new Map(units.map((u) => [u.cn, u]));
   const spoMap = new Map(components.map((c) => [c.nama, c.spoHm]));
   const catMap = new Map(categories.map((c) => [c.nama, c.avgHmHari]));
@@ -231,7 +236,7 @@ export function buildReport(input: {
       sisaHari = sisaHm / avg;
       const planMs = utcMidnight(tglDasar) + sisaHari * 86400000;
       tglPlan = isoFromMs(planMs);
-      status = statusOf(planMs, today);
+      status = statusOf(planMs, today, thresholds);
     }
     const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
     return {
