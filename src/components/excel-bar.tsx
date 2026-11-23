@@ -43,7 +43,15 @@ export function ExcelBar({
   const siteName = useSiteName();
   const brand = useBranding();
   const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[] } | null>(null);
-  const [serverReview, setServerReview] = useState<{ groups: { label: string; total: number; added: number; duplicate: number }[]; errors: string[]; canImport: boolean } | null>(null);
+  type Review = {
+    groups: { label: string; total: number; added: number; updated: number; duplicate: number }[];
+    updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
+    errors: string[];
+    canImport: boolean;
+  };
+  const [serverReview, setServerReview] = useState<Review | null>(null);
+  const [updateMechanics, setUpdateMechanics] = useState(true);
+  const reviewToken = useRef(0);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -65,6 +73,8 @@ export function ExcelBar({
     setMessage(null);
     setOutcome(null);
     setServerReview(null);
+    setUpdateMechanics(true);
+    const token = ++reviewToken.current;
     const name = picked.name;
     try {
       if (picked.size > 20_000_000) throw new Error("File terlalu besar. Maksimal 20 MB.");
@@ -74,10 +84,10 @@ export function ExcelBar({
       setPending({ name, rows: parsed.rows, errors });
       if (!errors.length && parsed.rows.length) {
         try {
-          const review = await previewImportEvents({ data: { site, rows: parsed.rows } });
-          setServerReview(review);
+          const review = await previewImportEvents({ data: { site, rows: parsed.rows, updateMechanics: true } });
+          if (token === reviewToken.current) setServerReview(review);
         } catch (error) {
-          setServerReview({ groups: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba kembali."], canImport: false });
+          if (token === reviewToken.current) setServerReview({ groups: [], updates: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba kembali."], canImport: false });
         }
       }
     } catch (err) {
@@ -88,17 +98,32 @@ export function ExcelBar({
     }
   }
 
+  async function reviewMechanicOption(enabled: boolean) {
+    if (!pending?.rows.length || pending.errors.length || busy) return;
+    setUpdateMechanics(enabled);
+    setServerReview(null);
+    const token = ++reviewToken.current;
+    try {
+      const result = await previewImportEvents({ data: { site, rows: pending.rows, updateMechanics: enabled } });
+      if (token === reviewToken.current) setServerReview(result);
+    } catch(error) {
+      if (token === reviewToken.current) setServerReview({
+        groups: [], updates: [], errors: [adminErrorMessage(error) || "Review gagal, coba lagi."], canImport: false,
+      });
+    }
+  }
+
   async function runImport(name: string, rows: ImportRow[]) {
     if (!rows.length) return;
     setBusy(true);
     try {
-      const result = await importEvents({ data: { site, rows } });
+      const result = await importEvents({ data: { site, rows, updateMechanics } });
       setPending(null);
       if (result.ok) {
         setServerReview(null);
-        setOutcome({ ok: true, title: `Impor selesai: ${result.added.toLocaleString("id-ID")} baris masuk ke ${result.site}`, text: `${result.skipped.toLocaleString("id-ID")} baris sudah ada dan dilewati. Dari ${name}.` });
-        showToast(`Impor selesai. ${result.added.toLocaleString("id-ID")} baris masuk.`);
-        if (result.added > 0) await router.invalidate();
+        setOutcome({ ok: true, title: `Impor selesai di ${result.site}`, text: `${result.added.toLocaleString("id-ID")} aktivitas baru, ${result.updated.toLocaleString("id-ID")} nama mekanik diperbarui, ${result.skipped.toLocaleString("id-ID")} data identik dilewati. File: ${name}.` });
+        showToast(`Impor selesai. ${result.added} baru, ${result.updated} mekanik diperbarui.`);
+        if (result.added + result.updated > 0) await router.invalidate();
       } else {
         const rows = result.errors ?? [];
         setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${result.rejected.toLocaleString("id-ID")} baris ditolak, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : result.message, rows });
@@ -126,11 +151,14 @@ export function ExcelBar({
         fileName={pending?.name ?? ""}
         siteName={siteName}
         groups={serverReview?.groups ?? []}
+        updates={serverReview?.updates ?? []}
+        updateMechanics={updateMechanics}
+        onToggleMechanics={(enabled) => void reviewMechanicOption(enabled)}
         samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
         errors={[...(pending?.errors ?? []), ...(serverReview?.errors ?? [])]}
         busy={busy}
         reviewing={Boolean(pending?.rows.length) && !pending?.errors.length && serverReview === null}
-        onClose={() => { setPending(null); setServerReview(null); }}
+        onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
       <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
@@ -179,7 +207,7 @@ export function ExcelBar({
             : all
             ? "Export data yang tampil mengikuti filter. Export semua mencakup seluruh catatan site aktif."
             : isAdmin
-              ? "Export berisi riwayat aktivitas. Untuk Import, isi sheet INPUT pada template Excel."
+              ? "Export berisi riwayat aktivitas. Nama mekanik dapat diubah pada file export lalu diimpor kembali."
               : "Export berisi riwayat aktivitas."}
         </p>
       )}

@@ -50,7 +50,17 @@ export type PendingRow = {
   mechanicName?: string | null;
 };
 
-export type ImportPlan = { pending: PendingRow[]; errors: string[]; skipped: number; skippedByKind: { hm: number; part: number } };
+export type MechanicUpdate = {
+  id: number; cn: string; tanggal: string; hm: number | null; komponen: string;
+  before: string | null; after: string;
+};
+export type ImportPlan = {
+  pending: PendingRow[];
+  updates: MechanicUpdate[];
+  errors: string[];
+  skipped: number;
+  skippedByKind: { hm: number; part: number };
+};
 
 /**
  * Decide what an Excel import would add. Rows already in the database are
@@ -61,6 +71,7 @@ export function planImport(
   rows: ImportRow[],
   masters: { units: UnitRec[]; components: ComponentRec[]; problems: ProblemRec[]; events: EventRec[] },
   today: string,
+  updateMechanics = false,
 ): ImportPlan {
   const byUnit = new Map<string, EventRec[]>();
   for (const event of masters.events) {
@@ -72,8 +83,9 @@ export function planImport(
   const componentSet = new Set(masters.components.map((c) => c.nama));
   const problemSet = new Set(masters.problems.map((p) => p.nama));
   const pending: PendingRow[] = [];
+  const updates: MechanicUpdate[] = [];
   const errors: string[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, { hm: number | null; mechanic: string; problem: string }>();
   let skipped = 0;
   const skippedByKind = { hm: 0, part: 0 };
 
@@ -115,20 +127,33 @@ export function planImport(
     const existing = list.find(
       (event) => event.jenis === jenis && event.tanggal === tanggal && (jenis === "UPDATE HM" || event.komponen === komponen),
     );
-    if (seen.has(key)) {
-      const previous = list.find((event) => event.jenis === jenis && event.tanggal === tanggal &&
-        (jenis === "UPDATE HM" || event.komponen === komponen));
-      if (previous?.hm !== hm) {
-        errors.push(`${label}: baris lain dalam file memiliki aktivitas sama tetapi HM berbeda.`);
-        continue;
+    const earlier = seen.get(key);
+    if (earlier) {
+      if (earlier.hm !== hm) {
+        errors.push(`${label}: baris aktivitas yang sama dalam file memiliki HM berbeda.`);
+      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName) {
+        errors.push(`${label}: aktivitas berulang dalam file dengan kerusakan atau nama mekanik berbeda.`);
+      } else {
+        skipped += 1;
+        skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
       }
-      skipped += 1;
-      skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
       continue;
     }
+    seen.set(key, { hm, mechanic: mechanicName, problem });
     if (existing && existing.hm === hm) {
-      skipped += 1;
-      skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
+      // Only a nonempty mechanic name on an exact matching replacement may be updated.
+      // Never modify Update HM, unit/date/HM/part/problem, or clear an existing mechanic.
+      if (jenis === "GANTI KOMPONEN" && clean(existing.problem ?? "") !== problem) {
+        errors.push(`${label}: kerusakan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.`);
+        continue;
+      }
+      const oldName = clean(existing.mechanicName ?? "");
+      if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
+        updates.push({ id: existing.id, cn, tanggal, hm, komponen, before: oldName || null, after: mechanicName });
+      } else {
+        skipped += 1;
+        skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
+      }
       continue;
     }
     if (existing) {
@@ -152,10 +177,9 @@ export function planImport(
     };
     list.push(draft);
     byUnit.set(cn, list);
-    seen.add(key);
     pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName });
   }
-  return { pending, errors, skipped, skippedByKind };
+  return { pending, updates, errors, skipped, skippedByKind };
 }
 
 /** Postgres error → short Indonesian message (never the raw driver text). */

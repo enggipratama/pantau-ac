@@ -82,6 +82,7 @@ export const MAX_IMPORT_ROWS = 8000;
 export const importSchema = z.object({
   site: siteKode,
   rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
+  updateMechanics: z.boolean().optional(),
 });
 
 export type UnitInput = z.infer<typeof unitSchema>;

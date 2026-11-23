@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LupaPasswordRouteImport } from './routes/lupa-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppBacklogRouteImport } from './routes/_app/backlog'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppHmRouteImport } from './routes/_app/hm'
 import { Route as AppInputRouteImport } from './routes/_app/input'
@@ -57,6 +58,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBacklogRoute = AppBacklogRouteImport.update({
+  id: '/backlog',
+  path: '/backlog',
   getParentRoute: () => AppRoute,
 } as any)
 const AppChatRoute = AppChatRouteImport.update({
@@ -132,6 +138,7 @@ const ApiBrandKindRoute = ApiBrandKindRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/backlog': typeof AppBacklogRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
   '/lupa-password': typeof LupaPasswordRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesByTo {
+  '/backlog': typeof AppBacklogRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
   '/lupa-password': typeof LupaPasswordRoute
@@ -173,6 +181,7 @@ export interface FileRoutesByTo {
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesById {
+  '/_app/backlog': typeof AppBacklogRoute
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/ganti-password': typeof GantiPasswordRoute
@@ -198,6 +207,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/backlog'
     | '/'
     | '/ganti-password'
     | '/login'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/brand/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/backlog'
     | '/ganti-password'
     | '/login'
     | '/lupa-password'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/brand/$kind'
   id:
+    | '/_app/backlog'
     | '__root__'
     | '/_app'
     | '/ganti-password'
@@ -316,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/backlog': {
+      id: '/_app/backlog'
+      path: '/backlog'
+      fullPath: '/backlog'
+      preLoaderRoute: typeof AppBacklogRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chat': {
@@ -420,6 +439,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppBacklogRoute: typeof AppBacklogRoute
   AppChatRoute: typeof AppChatRoute
   AppHmRoute: typeof AppHmRoute
   AppInputRoute: typeof AppInputRoute
@@ -434,6 +454,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppBacklogRoute: AppBacklogRoute,
   AppChatRoute: AppChatRoute,
   AppHmRoute: AppHmRoute,
   AppInputRoute: AppInputRoute,

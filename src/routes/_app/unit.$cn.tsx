@@ -100,9 +100,14 @@ function UnitPage() {
                 : `${aktif.length} part terpasang. Tidak ada jadwal ganti mendesak dalam 30 hari.`}
           </p>
         </div>
-        <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
+            Backlog Unit
+          </Link>
+          <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part
+          </Link>
+        </div>
       </header>
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part melewati jadwal ganti`}>
