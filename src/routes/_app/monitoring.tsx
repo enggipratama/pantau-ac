@@ -1,9 +1,10 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight } from "lucide-react";
+import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useIsAdmin, useSnapshot } from "@/lib/role";
+import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
+import { savePlanThresholds } from "@/lib/plan-settings-api";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Modal, Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,27 @@ export const Route = createFileRoute("/_app/monitoring")({
 });
 
 function MonitoringPage() {
-  const { parts, components, events, today } = useSnapshot();
+  const { parts, components, events, today, thresholds } = useSnapshot();
+  const site = useSiteKode();
+  const isAdmin = useIsAdmin();
+  const router = useRouter();
+  const [planOpen, setPlanOpen] = useState(false);
+  const [prepareMonths, setPrepareMonths] = useState(String(thresholds.prepareMonths));
+  const [urgentMonths, setUrgentMonths] = useState(String(thresholds.urgentMonths));
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  async function savePlan(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prepare = Number(prepareMonths), urgent = Number(urgentMonths);
+    if (!Number.isInteger(prepare) || prepare < 1 || prepare > 12 || !Number.isInteger(urgent) || urgent < 0 || urgent > prepare) { setPlanError("Batas segera harus lebih kecil atau sama dengan batas persiapan."); return; }
+    setPlanBusy(true); setPlanError(null);
+    try {
+      await savePlanThresholds({ data: { site, prepareMonths: prepare, urgentMonths: urgent } });
+      await router.invalidate();
+      setPlanOpen(false);
+    } catch (error) { setPlanError(adminErrorMessage(error)); }
+    finally { setPlanBusy(false); }
+  }
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/monitoring" });
   const [query, setQuery] = useState("");
@@ -154,10 +175,24 @@ function MonitoringPage() {
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</span>
+          {isAdmin ? <button type="button" className={`${btnSecondary} gap-1.5 px-3 text-xs`} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" /> Atur plan</button> : null}
         <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
           <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}
         </div>
+        </div>
       </header>
+
+      <Modal open={planOpen} size="md" title="Pengaturan plan monitoring" description="Hanya berlaku untuk site aktif. Tidak mengubah HM atau tanggal pergantian." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
+        <form className="space-y-4" onSubmit={(event) => { void savePlan(event); }}>
+          <Picker label="Mulai siapkan part" value={prepareMonths} options={[1,2,3,4,5,6,9,12].map(n => ({value:String(n),label:`${n} bulan`}))} onChange={v=>{setPrepareMonths(v); if(Number(urgentMonths)>Number(v))setUrgentMonths(v);}} />
+          <Picker label="Segera siapkan" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (saat jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
+          <p className="text-xs text-muted">Overdue tetap dihitung ketika tanggal estimasi pergantian sudah terlewati. Perubahan status berlaku untuk semua part di site ini.</p>
+          {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
+          <div className="flex gap-2 border-t border-line pt-3"><button type="button" disabled={planBusy} className={`${btnSecondary} flex-1`} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={`${btnPrimary} flex-1`}>{planBusy?"Menyimpan…":"Simpan plan"}</button></div>
+        </form>
+      </Modal>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
         <BentoGrid className="grid-cols-2 gap-2.5 xl:gap-3" role="group" aria-label="Status cepat">
