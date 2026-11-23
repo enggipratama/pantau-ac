@@ -115,3 +115,19 @@ describe("rules", () => {
       assert.equal(isRealIsoDate(bad), false, bad);
   });
 });
+
+
+describe("per-site plan thresholds", () => {
+  it("preserves the existing 2/1-month defaults", () => {
+    const explicit = buildReport({ today, units: v6.units, components: v6.components, categories: v6.categories, events: v6.events, thresholds: { prepareMonths: 2, urgentMonths: 1 } });
+    assert.deepEqual(explicit.parts.map((p) => p.status), report.parts.map((p) => p.status));
+  });
+  it("changes warning categories without changing plan dates or HM", () => {
+    const short = buildReport({ today, units: v6.units, components: v6.components, categories: v6.categories, events: v6.events, thresholds: { prepareMonths: 1, urgentMonths: 0 } });
+    assert.deepEqual(short.parts.map((p) => p.tglPlan), report.parts.map((p) => p.tglPlan));
+    assert.deepEqual(short.parts.map((p) => p.sisaHm), report.parts.map((p) => p.sisaHm));
+    for (let i = 0; i < short.parts.length; i++) {
+      if (report.parts[i].status === "OVERDUE") assert.equal(short.parts[i].status, "OVERDUE");
+    }
+  });
+});
