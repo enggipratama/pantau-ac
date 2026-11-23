@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
-import { getSql, withTransaction } from "@/lib/db";
+import { withTransaction } from "@/lib/db";
 
 const schema = z.object({
   site: z.string().min(1),
@@ -15,8 +15,7 @@ export const savePlanThresholds = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { requireSite, audit } = await import("@/lib/access.server");
     const a = await requireSite(context.userId, data.site, "write");
-    const sql = await getSql();
-    await withTransaction(sql, async (tx) => {
+    await withTransaction(async (tx) => {
       const previous = await tx<{ prepare_months: number; urgent_months: number }>`select prepare_months, urgent_months from sites where id = ${a.site.id} for update`;
       if (!previous.length) throw new Error("Site tidak ditemukan.");
       await tx`update sites set prepare_months = ${data.prepareMonths}, urgent_months = ${data.urgentMonths} where id = ${a.site.id}`;
