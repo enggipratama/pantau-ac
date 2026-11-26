@@ -175,9 +175,9 @@ function UnitPage() {
           <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
         ) : (
           <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
-              <LineChart data={points} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+              <LineChart data={points} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} padding={{ left: 40, right: 40 }} tickMargin={8} />
                 <YAxis
                   width={56}
                   tick={{ fontSize: 12 }}

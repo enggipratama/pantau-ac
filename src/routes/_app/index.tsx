@@ -395,14 +395,14 @@ function Dashboard() {
 </section>
         <CardGrid cols="md:grid-cols-2 xl:grid-cols-3">
         <Panel compact icon={Truck} title="Unit paling sering ganti part" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
-          <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono />
+          <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={10} />
         </Panel>
         <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="10 kerusakan teratas dari semua catatan ganti.">
-          <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." />
+          <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." slots={10} />
         </Panel>
         <div className="min-w-0 md:col-span-2 xl:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
-            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." />
+            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." slots={10} />
           </Panel>
         </div>
       </CardGrid>

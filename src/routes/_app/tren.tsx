@@ -235,7 +235,7 @@ function TrenPage() {
           {hmShown.every((point) => point.count === 0) ? (
             <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
-            <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
+            <YearChart data={hmShown} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
         </Panel>
       </CardGrid>
@@ -316,11 +316,13 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
+        // Single-letter months only where 12 three-letter labels cannot fit (phones); half-width desktop cards keep "Jan Feb".
+        const tiny = width < 420;
         return (
           <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="short" interval={0} tick={{ fontSize: narrow ? 11 : 12 }} tickFormatter={narrow ? shortTick : undefined} height={24} axisLine={false} tickLine={false} />
+                <XAxis dataKey="short" interval={0} tick={{ fontSize: narrow ? 11 : 12 }} tickFormatter={tiny ? shortTick : undefined} height={24} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--color-soft)" }}
@@ -376,6 +378,9 @@ function LineLegend({ lineName, payload }: { lineName: string; payload?: { value
 }
 
 /** Phones: month initials (J F M …) flat at 11px instead of tilted 10px labels; years stay whole. */
+/** Neutral second series (HM records next to part changes): a tint of the accent, never a status colour. */
+const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, #ffffff)";
+
 function shortTick(value: string) {
   return /^\d{4}$/.test(value) ? value : value.slice(0, 1);
 }

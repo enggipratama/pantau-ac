@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 /**
  * shadcn/ui chart pattern on Recharts: ChartContainer (config -> --color-<key> CSS vars, sized box,
  * shared axis/grid styling), ChartTooltip + ChartTooltipContent, ChartLegend + ChartLegendContent.
- * Legend text is always text-muted (#6f675e, 5.4:1); only the swatch carries the series colour.
+ * Legend text is always text-muted (--color-muted #586978, AA); only the swatch carries the series colour.
  */
 export type ChartConfig = Record<string, { label?: React.ReactNode; color?: string; icon?: React.ComponentType }>;
 
