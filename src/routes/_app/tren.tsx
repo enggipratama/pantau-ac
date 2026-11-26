@@ -268,7 +268,7 @@ function RankingList({
               type="button"
               onClick={() => onPick(active ? "" : row.name)}
               aria-pressed={active}
-              className={`min-h-11 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+              className={`min-h-10 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
@@ -316,13 +316,13 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
-        // Single-letter months only where 12 three-letter labels cannot fit (phones); half-width desktop cards keep "Jan Feb".
+        // Month labels stay whole ("Jan 26"); on phones every other month is labelled instead of shrinking to initials.
         const tiny = width < 420;
         return (
           <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="short" interval={0} tick={{ fontSize: narrow ? 11 : 12 }} tickFormatter={tiny ? shortTick : undefined} height={24} axisLine={false} tickLine={false} />
+                <XAxis dataKey="short" interval={tiny && rows.length > 7 ? 1 : 0} tick={{ fontSize: narrow ? 11 : 12 }} height={24} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--color-soft)" }}
@@ -377,13 +377,8 @@ function LineLegend({ lineName, payload }: { lineName: string; payload?: { value
   );
 }
 
-/** Phones: month initials (J F M …) flat at 11px instead of tilted 10px labels; years stay whole. */
 /** Neutral second series (HM records next to part changes): a tint of the accent, never a status colour. */
 const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, #ffffff)";
-
-function shortTick(value: string) {
-  return /^\d{4}$/.test(value) ? value : value.slice(0, 1);
-}
 
 function formatAvg(value: number): string {
   if (!value) return "0";
