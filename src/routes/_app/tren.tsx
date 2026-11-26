@@ -1,4 +1,5 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
@@ -157,7 +158,7 @@ function TrenPage() {
         <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
         <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
         <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} tone="neutral" unit="kali" />
+        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data belum cukup"} icon={CalendarRange} tone="neutral" unit="kali" />
       </BentoGrid>
 
       <Panel
@@ -316,13 +317,12 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
-        // Month labels stay whole ("Jan 26"); on phones every other month is labelled instead of shrinking to initials.
-        const tiny = width < 420;
+        // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
           <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="short" interval={tiny && rows.length > 7 ? 1 : 0} tick={{ fontSize: narrow ? 11 : 12 }} height={24} axisLine={false} tickLine={false} />
+                <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--color-soft)" }}
