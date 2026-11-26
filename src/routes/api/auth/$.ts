@@ -34,11 +34,33 @@ function blockSocialAuth(request: Request): Response | null {
   );
 }
 
+// Check account status only after Better Auth has processed the request,
+// including its existing database-backed rate limit and origin checks.
+async function handlePost(request: Request): Promise<Response> {
+  const blocked = blockSocialAuth(request) ?? (await guardSignUp(request));
+  if (blocked) return blocked;
+  const reset = new URL(request.url).pathname.endsWith("/request-password-reset");
+  const copy = reset ? request.clone() : null;
+  const response = await auth.handler(request);
+  if (!copy || !response.ok) return response;
+  const body = await copy.json().catch(() => null) as { email?: unknown } | null;
+  if (typeof body?.email !== "string") return response;
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
+  const rows = await sql<{ id: string }>`select id from "user" where lower(email) = ${body.email.trim().toLowerCase()} limit 1`;
+  if (rows.length) return response;
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.set("content-type", "application/json");
+  headers.set("cache-control", "no-store");
+  return new Response(JSON.stringify({ code: "EMAIL_NOT_REGISTERED", message: "Email tidak terdaftar." }), { status: 404, headers });
+}
+
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
       GET: ({ request }) => blockSocialAuth(request) ?? auth.handler(request),
-      POST: async ({ request }) => blockSocialAuth(request) ?? (await guardSignUp(request)) ?? auth.handler(request),
+      POST: ({ request }) => handlePost(request),
     },
   },
 });
