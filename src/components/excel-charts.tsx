@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "@/components/empty-state";
 import { ClipboardCheck, History } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -29,7 +30,7 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
 export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; name: string; empty: string; mono?: boolean }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  if (rows.length === 0) return <EmptyState compact message={empty} />;
   return (
     <FitBox>
       {(width) => {

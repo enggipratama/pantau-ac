@@ -1,4 +1,5 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { EmptyState } from "@/components/empty-state";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -165,7 +166,7 @@ function TrenPage() {
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada ganti part pada bulan ini. Buat catatan di menu Catat.</p>
+            <EmptyState compact message="Belum ada ganti part pada bulan ini. Buat catatan di menu Catat." />
           ) : (
             <FitBox>
               {(width) => (
@@ -191,7 +192,7 @@ function TrenPage() {
             </FitBox>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <p className="text-sm text-muted">Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru.</p>
+          <EmptyState compact message="Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru." />
         ) : (
           <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -203,7 +204,7 @@ function TrenPage() {
           note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh catatan ganti part.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada catatan ganti part.</p>
+            <EmptyState compact message="Belum ada catatan ganti part." />
           ) : (
             <>
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} />
@@ -232,7 +233,7 @@ function TrenPage() {
 
         <Panel title={span === "semua" ? "Kapan angka HM dicatat, semua tahun?" : `Kapan angka HM dicatat pada ${year}?`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Angka ini tidak mengikuti filter komponen.`}>
           {hmShown.every((point) => point.count === 0) ? (
-            <p className="text-sm text-muted">Belum ada catatan HM pada periode ini.</p>
+            <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
             <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}

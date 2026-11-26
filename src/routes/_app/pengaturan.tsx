@@ -1,4 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/empty-state";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -1196,7 +1197,7 @@ function AuditTab({ data }: { data: Data }) {
             ) : null}
           </li>
         ))}
-        {!rows.length && !busy ? <li className="px-3 py-3 text-sm text-muted">Belum ada catatan.</li> : null}
+        {!rows.length && !busy ? <li className="p-2"><EmptyState compact message="Belum ada catatan." /></li> : null}
       </ul>
       {more ? (
         <Button variant="secondary" className="mt-3" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>

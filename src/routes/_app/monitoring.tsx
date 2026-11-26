@@ -367,7 +367,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
               </div>
             </div>
           ))}
-          {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</p> : null}
+          {!visible.length ? <div className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></div> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <Table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
@@ -419,7 +419,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={9} className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>

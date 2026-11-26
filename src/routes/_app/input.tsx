@@ -1,4 +1,5 @@
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
@@ -310,7 +311,7 @@ function InputForm() {
             </li>
           ))}
           {!recent.length ? (
-            <li className="px-4 py-10 text-center text-sm text-muted">Tidak ada catatan yang sesuai pencarian.</li>
+            <li className="p-3"><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">

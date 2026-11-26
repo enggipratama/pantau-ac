@@ -1,4 +1,5 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -206,7 +207,7 @@ function UnitPage() {
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
         </div>
         {aktif.length === 0 ? (
-          <p className="rounded-xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada riwayat ganti part untuk unit ini.</p>
+          <EmptyState message="Belum ada riwayat ganti part untuk unit ini." />
         ) : (
           <div className={`grid min-w-0 items-stretch gap-2.5 sm:gap-3 ${aktif.length > 1 ? "grid-cols-2" : "grid-cols-1"} xl:grid-cols-2`}>
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
@@ -235,7 +236,7 @@ function History({ events }: { events: EventRec[] }) {
   const visible = events.slice(start ? start - 1 : 0, end);
   const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti Part";
 
-  if (!events.length) return <p className="rounded-2xl border border-line bg-card px-4 py-6 text-sm text-muted">Belum ada catatan.</p>;
+  if (!events.length) return <EmptyState message="Belum ada catatan." />;
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">

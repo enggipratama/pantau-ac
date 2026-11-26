@@ -1,4 +1,5 @@
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { KpiCard, KpiCardContent, kpiCardClass } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { useId, useMemo, useState } from "react";
@@ -262,7 +263,7 @@ function Dashboard() {
             </li>
           ))}
         </ul>
-        {slices.length === 0 ? <p className="text-xs text-muted">Belum ada part dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
+        {slices.length === 0 ? <EmptyState compact message="Belum ada part dengan status. Isi angka HM di Catat agar jadwal terhitung." /> : null}
       </section>
         </div>
         <div className="flex min-w-0 flex-col">
@@ -464,7 +465,7 @@ function statusBars(pid: string, totalAt: "top" | "right") {
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
   const pid = usePatternId();
   if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
-    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-soft/50 px-4 text-center text-sm text-muted">Belum ada part pada periode ini.</div>;
+    return <EmptyState compact className="min-h-36" message="Belum ada part pada periode ini." />;
   }
   return (
     <FitBox>
@@ -498,7 +499,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
 function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
   const pid = usePatternId();
   const shown = rows.slice(0, 8);
-  if (shown.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  if (shown.length === 0) return <EmptyState compact message={empty} />;
   return (
     <FitBox>
       {(width) => {
@@ -557,7 +558,7 @@ function RankCard({
     <Panel compact icon={AlertTriangle} title={title} note={note}>
       <StatusKey />
       {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{empty}</p>
+        <EmptyState compact className="mt-3" message={empty} />
       ) : (
         <ol className="mt-3 space-y-3">
           {rows.map((row) => (
@@ -609,7 +610,7 @@ function PartList({
         ) : null}
       </div>
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted">{empty}</p>
+        <div className="p-3"><EmptyState compact message={empty} /></div>
       ) : (
         <ul>
           {rows.map((row) => {

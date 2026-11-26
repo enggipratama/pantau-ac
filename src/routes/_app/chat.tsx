@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/empty-state";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessagesSquare as PageIcon } from "lucide-react";
@@ -461,7 +462,7 @@ function ChatPage() {
                 <div className="flex items-start gap-2"><Skeleton className="h-8 w-8 rounded-full" /><div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-12 w-44 rounded-2xl" /></div></div>
               </div>
             ) : null}
-            {!messagesLoading && filteredMessages.length === 0 ? <div className="m-auto max-w-xs text-center text-sm text-muted">{messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan."}</div> : null}
+            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact className="m-auto w-full max-w-xs" message={messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan."} /> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
@@ -623,7 +624,7 @@ function ChatPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="px-1 py-2 text-sm text-muted">Belum ada percakapan langsung.</p>}
+            ) : <EmptyState compact message="Belum ada percakapan langsung." />}
           </section>
 
           <section className={`rounded-2xl border border-line bg-card p-3 shadow-sm ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">

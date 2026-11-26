@@ -1,15 +1,21 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { cn } from "@/lib/cn";
 
-/** One consistent, accessible empty state across tables, lists and mobile cards. */
-export function EmptyState({ message, action, children }: {
+/**
+ * One consistent, accessible empty state across tables, lists, charts and mobile cards.
+ * Default: a dashed card on its own. `compact`: inside a card, list or chart (no border, light fill).
+ */
+export function EmptyState({ message, action, children, compact = false, className }: {
   message: string;
   action?: { label: string; onClick: () => void };
   children?: ReactNode;
+  compact?: boolean;
+  className?: string;
 }) {
   return (
-    <Empty>
+    <Empty className={cn(compact ? "rounded-xl border-0 bg-soft/60 px-4 py-6 sm:py-6" : "", className)}>
       <EmptyHeader><EmptyDescription>{message}</EmptyDescription></EmptyHeader>
       {action || children ? (
         <EmptyContent>

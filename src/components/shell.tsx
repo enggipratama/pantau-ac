@@ -369,7 +369,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               return (
                 <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex h-[3.3rem] w-full items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
                   <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-bold tabular-nums text-[#19363e] ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
@@ -434,7 +434,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                 <span className="relative flex h-5 items-center justify-center">
                   <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                   {link.to === "/chat" && chatUnread > 0 ? (
-                    <span className="absolute -right-3 -top-2 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
+                    <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
                       {chatUnread > 99 ? "99+" : chatUnread}
                     </span>
                   ) : null}
