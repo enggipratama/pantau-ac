@@ -130,6 +130,8 @@ export const changeOwnPassword = createServerFn({ method: "POST" })
     const sql = await getSql();
     await sql`update "user" set must_change_password = false where id = ${viewer.id}`;
     await audit(sql, { viewer, siteId: null, aksi: "ganti_sandi", entitas: "user", entitasId: viewer.id, ringkasan: "Ganti kata sandi sendiri" });
+    const { notifyPasswordChanged } = await import("@/lib/email.server");
+    await notifyPasswordChanged(viewer.id, "self");
     return { ok: true as const };
   });
 
