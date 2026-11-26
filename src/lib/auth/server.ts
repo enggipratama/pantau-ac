@@ -183,7 +183,7 @@ export const auth = betterAuth({
           // This app: no public sign-up (see account-gate.server.ts); password
           // reset by email is enabled only when mail delivery is configured.
           revokeSessionsOnPasswordReset: true,
-          resetPasswordTokenExpiresIn: 3600,
+          resetPasswordTokenExpiresIn: 30 * 60,
           ...(emailConfigured()
             ? {
                 sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
