@@ -162,10 +162,6 @@ body {
       radial-gradient(ellipse 55rem 30rem at 88% -8%, rgb(221 230 235 / 0.50), transparent 70%),
       var(--color-bg);
   }
-  .app-topbar {
-    background-image: linear-gradient(112deg, #12283f 0%, var(--color-steel) 67%, #264b65 100%);
-    box-shadow: 0 6px 24px rgb(10 29 45 / 0.08);
-  }
   .app-sidebar {
     box-shadow: 8px 0 28px rgb(16 39 59 / 0.025);
   }
@@ -198,7 +194,7 @@ body {
   }
   .app-workspace [data-slot="card"]:hover,
   .app-workspace .rounded-xl.border.border-line.bg-card:hover {
-    border-color: #c7d2dd;
+    border-color: color-mix(in srgb, var(--color-line) 70%, var(--color-steel));
     box-shadow: 0 8px 26px rgb(19 43 64 / 0.07);
   }
   .app-workspace table {
@@ -240,11 +236,12 @@ body {
 /* Mockup-aligned navigation shell. No application state or business logic changes. */
 @layer components {
   .app-icon-rail {
-    background: linear-gradient(180deg, #073d49, #075460 55%, #063b46);
+    /* Built from --color-steel so a custom accent (Pengaturan → Website) also colours the rail. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-steel) 82%, #000), var(--color-steel) 55%, color-mix(in srgb, var(--color-steel) 80%, #000));
     box-shadow: 5px 0 25px rgb(4 51 62 / 0.12);
   }
   .app-topbar {
-    background: linear-gradient(115deg, #063d49, #075d69 72%, #064651);
+    background: linear-gradient(115deg, color-mix(in srgb, var(--color-steel) 82%, #000), color-mix(in srgb, var(--color-steel) 92%, #fff) 72%, color-mix(in srgb, var(--color-steel) 86%, #000));
     box-shadow: none;
   }
   .app-workspace {
@@ -323,9 +320,6 @@ body {
     font-size: clamp(1.45rem, 7vw, 1.85rem);
     line-height: 1.18;
   }
-  .app-workspace :is([data-slot="card"], .app-kpi-card) {
-    border-radius: 1.15rem;
-  }
 }
 
 /* Safe-area and navigation polish: don't blur or shadow content behind the mobile nav. */
@@ -356,7 +350,6 @@ body {
 @media (max-width: 1023.98px) {
   .app-workspace .dashboard-priority-notice {
     gap: 0.5rem;
-    border-radius: 0.95rem;
     padding: 0.65rem 0.75rem;
   }
   .app-workspace .dashboard-priority-notice [data-slot="alert-title"] {

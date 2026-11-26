@@ -24,7 +24,7 @@ import { Card } from "@/components/ui/card";
 import { PageControls } from "@/components/ui/page-controls";
 import { authErrorKind } from "@/lib/app-auth";
 import { pageTitle } from "@/lib/page-title";
-import { accentIssue, contrastRatio } from "@/lib/site-rules";
+import { accentIssue, contrastRatio, DEFAULT_ACCENT, PAGE_BG } from "@/lib/site-rules";
 import { showToast } from "@/lib/toast";
 import {
   changeUserEmail,
@@ -229,10 +229,10 @@ function WebsiteTab({ data }: { data: Data }) {
                 type="color"
                 aria-label="Pilih warna aksen"
                 className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
-                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#1b4f5c"}
+                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
                 onChange={(e) => setAccent(e.target.value)}
               />
-              <Input aria-label="Kode warna aksen" placeholder="#1b4f5c" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
+              <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
               {accent ? (
                 <Button variant="ghost" onClick={() => setAccent("")}>
                   Bawaan
@@ -241,7 +241,7 @@ function WebsiteTab({ data }: { data: Data }) {
             </div>
             {accent && /^#[0-9a-f]{6}$/i.test(accent) ? (
               <p className={`mt-1.5 text-xs ${issue ? "text-danger" : "text-ok"}`}>
-                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, "#f3efe6").toFixed(2)}:1 (minimal 4.5:1).
+                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, PAGE_BG).toFixed(2)}:1 (minimal 4.5:1).
               </p>
             ) : null}
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>

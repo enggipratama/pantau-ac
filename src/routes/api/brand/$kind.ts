@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
+import { DEFAULT_ACCENT, PAGE_BG } from "@/lib/site-rules";
 
 /**
  * Public brand endpoints, all from ONE source (app_settings + app_assets,
@@ -27,8 +28,8 @@ export const Route = createFileRoute("/api/brand/$kind")({
             start_url: "/",
             scope: "/",
             display: "standalone",
-            background_color: "#f3efe6",
-            theme_color: brand.accent ?? "#1b4f5c",
+            background_color: PAGE_BG,
+            theme_color: brand.accent ?? DEFAULT_ACCENT,
             icons: [
               { src: icon, sizes: "192x192", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },
               { src: icon, sizes: "512x512", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
-/** shadcn/ui Card: rounded-xl, line border, cream card fill. */
+/** shadcn/ui Card: rounded-2xl (DESIGN.md radius scale), line border, card fill. */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
   return <section data-slot="card" className={cn("min-w-0 rounded-2xl border border-line bg-card p-3.5 text-ink shadow-sm sm:p-5", className)} {...props} />;
 }

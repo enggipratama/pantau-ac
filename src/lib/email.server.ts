@@ -20,6 +20,9 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
   if (!res.ok) throw new Error(`email provider error ${res.status}`);
 }
 
+import { DEFAULT_ACCENT, INK, PAGE_BG } from "@/lib/site-rules";
+
+const MUTED = "#586978";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export type EmailBrand = { name: string; accent: string | null; footer: string; logo: string | null };
@@ -27,15 +30,15 @@ export type EmailBrand = { name: string; accent: string | null; footer: string; 
 /** Reset-password email, branded from Pengaturan → Website (name, color, logo, footer). */
 export function resetEmail(brand: EmailBrand, url: string) {
   const origin = new URL(url).origin;
-  const color = brand.accent ?? "#1b4f5c";
+  const color = brand.accent ?? DEFAULT_ACCENT;
   const logo = `${origin}${brand.logo ?? "/api/brand/logo"}`;
-  const footer = brand.footer ? `<p style="margin:16px 0 0;font-size:12px;color:#6f675e">${esc(brand.footer)}</p>` : "";
+  const footer = brand.footer ? `<p style="margin:16px 0 0;font-size:12px;color:${MUTED}">${esc(brand.footer)}</p>` : "";
   return {
     subject: `Atur ulang kata sandi ${brand.name}`,
     text: `${brand.name}\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 1 jam):\n${url}\n\nAbaikan email ini bila Anda tidak memintanya.${brand.footer ? `\n\n${brand.footer}` : ""}`,
-    html: `<!doctype html><html lang="id"><body style="margin:0;background:#f3efe6;font-family:Arial,sans-serif;color:#1c1915">
+    html: `<!doctype html><html lang="id"><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fffcf7;border:1px solid #e4dccd;border-radius:12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #dce4e5;border-radius:12px">
 <tr><td style="background:${esc(color)};border-radius:12px 12px 0 0;padding:14px 20px">
 <img src="${esc(logo)}" alt="" height="36" style="height:36px;width:auto;max-width:160px;max-height:36px;object-fit:contain;vertical-align:middle;border-radius:6px;background:#ffffff;padding:4px;border:1px solid rgba(0,0,0,0.1);box-sizing:content-box">
 <span style="vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}</span></td></tr>
@@ -43,7 +46,7 @@ export function resetEmail(brand: EmailBrand, url: string) {
 <h1 style="margin:0 0 8px;font-size:18px">Atur ulang kata sandi</h1>
 <p style="margin:0 0 16px;font-size:14px;line-height:1.5">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 1 jam dan hanya bisa dipakai sekali.</p>
 <p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:${esc(color)};color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;font-size:14px">Buat kata sandi baru</a></p>
-<p style="margin:0;font-size:12px;color:#6f675e">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
+<p style="margin:0;font-size:12px;color:${MUTED}">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
 </td></tr></table></td></tr></table></body></html>`,
   };
 }

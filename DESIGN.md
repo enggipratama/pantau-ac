@@ -8,9 +8,12 @@ Kertas bengkel, bukan dashboard teknologi. Latar hangat, tinta gelap, satu aksen
 
 ## Palet
 
-- Latar `#f3efe6`, kartu `#fffcf7`, garis `#e3d9cc`. Alasan: kertas kerja, bukan putih steril. Garis kontrol isian `#8a7d6c` supaya kotak isian terlihat (kontras minimal 3:1).
-- Baja `#1b4f5c` dengan tinta `#f3f7f8`. Alasan: satu aksen untuk menu, tautan, dan tombol utama.
-- Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#a9d6bb`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA.
+Sumber tunggal: token di `src/styles.css` (`@theme`). Nilai default merek di `src/lib/site-rules.ts` (`DEFAULT_ACCENT`, `PAGE_BG`, `INK`) harus sama dengan token ini; email reset, manifest PWA, favicon dan pemilih warna Pengaturan memakainya.
+
+- Latar `#f6f3ee`, kartu `#ffffff`, garis `#dce4e5`. Garis kontrol isian `#7a8a91` supaya kotak isian terlihat (kontras minimal 3:1). Tinta `#172b3b`, teks redup `#586978`.
+- Baja `#07515c` dengan tinta `#f7f9fd`. Alasan: satu aksen untuk menu, tautan, dan tombol utama. Warna aksen custom (Pengaturan → Website) menggantikan `--color-steel`; gradien rail dan header dibangun dari variabel itu (`color-mix`), jadi tidak ada hex aksen yang ditulis langsung.
+- Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#5fa57e`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA. Warna status tidak dipakai untuk data netral.
+- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token.
 
 ## Huruf
 
@@ -18,7 +21,7 @@ IBM Plex Sans untuk teks. Alasan: terbaca di lapangan, karakter industri, bukan 
 
 ## Radius dan jarak
 
-Kontrol memakai `rounded-md`. Kartu memakai `rounded-xl`. Tidak ada bentuk pil. Target sentuh minimal 44px.
+Skala tetap: kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; badge `rounded-md`; kartu, panel, dialog dan popover besar `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar dan titik status. Target sentuh minimal 44px.
 
 ## Navigasi
 
@@ -30,7 +33,7 @@ Tabel data memakai kotak gulir berbatas: judul kolom dan kolom pertama (unit/kom
 
 ## Tombol
 
-Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Semua tombol tinggi minimal 44px, padding 16px, huruf 16px, sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed.
+Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Semua tombol tinggi minimal 44px, padding 16px, huruf 16px di HP dan 14px mulai md, sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed.
 - Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah. Di HP aksi utama form selebar layar.
 - Sekunder (garis steel, latar kartu, teks steel): Batal, Ubah, Unduh Excel, Impor Excel, Tampilkan lagi. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
 - Ghost: Tutup, Semua indikator, tautan aksi ringan.
