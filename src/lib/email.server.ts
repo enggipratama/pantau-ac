@@ -58,7 +58,7 @@ export function resetEmail(brand: EmailBrand, url: string) {
   const footer = brand.footer ? `<p style="margin:16px 0 0;font-size:12px;color:${MUTED}">${esc(brand.footer)}</p>` : "";
   return {
     subject: `Atur ulang kata sandi ${brand.name}`,
-    text: `${brand.name}\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 1 jam):\n${url}\n\nAbaikan email ini bila Anda tidak memintanya.${brand.footer ? `\n\n${brand.footer}` : ""}`,
+    text: `${brand.name}\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 30 menit):\n${url}\n\nAbaikan email ini bila Anda tidak memintanya.${brand.footer ? `\n\n${brand.footer}` : ""}`,
     html: `<!doctype html><html lang="id"><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #dce4e5;border-radius:12px">
@@ -67,7 +67,7 @@ export function resetEmail(brand: EmailBrand, url: string) {
 <span style="vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}</span></td></tr>
 <tr><td style="padding:20px">
 <h1 style="margin:0 0 8px;font-size:18px">Atur ulang kata sandi</h1>
-<p style="margin:0 0 16px;font-size:14px;line-height:1.5">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 1 jam dan hanya bisa dipakai sekali.</p>
+<p style="margin:0 0 16px;font-size:14px;line-height:1.5">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.</p>
 <p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:${esc(color)};color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;font-size:14px">Buat kata sandi baru</a></p>
 <p style="margin:0;font-size:12px;color:${MUTED}">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
 </td></tr></table></td></tr></table></body></html>`,
