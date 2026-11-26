@@ -17,7 +17,30 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to: [input.to], subject: input.subject, text: input.text, html: input.html }),
   });
-  if (!res.ok) throw new Error(`email provider error ${res.status}`);
+  const result: unknown = await res.json().catch(() => null);
+  const data = result && typeof result === "object" ? result as Record<string, unknown> : {};
+  if (!res.ok) {
+    // Log only recognized provider error codes, never raw messages or request data.
+    const knownErrors = new Set([
+      "validation_error", "invalid_from_address", "invalid_to_address",
+      "missing_required_field", "invalid_parameter", "invalid_api_key",
+      "missing_api_key", "restricted_api_key", "invalid_access",
+      "not_found", "rate_limit_exceeded", "daily_quota_exceeded",
+      "monthly_quota_exceeded", "application_error", "internal_server_error",
+    ]);
+    const code = typeof data.name === "string" && knownErrors.has(data.name) ? data.name : "unknown";
+    const message = typeof data.message === "string" ? data.message.toLowerCase() : "";
+    // Classify provider text without logging addresses, tokens or arbitrary content.
+    const reason = /only send testing emails|testing email/.test(message) ? "test_recipient_restricted"
+      : /domain.*(not verified|not been verified|verify)|verify.*domain/.test(message) ? "sender_domain_unverified"
+      : /api key.*(restricted|permission|access)|permission.*send/.test(message) ? "api_key_permission"
+      : /from.*(invalid|format)|invalid.*from/.test(message) ? "sender_format_invalid"
+      : "see_resend_logs";
+    console.error("[Resend] email rejected", { status: res.status, code, reason });
+    throw new Error(`email provider error ${res.status} (${code}; ${reason})`);
+  }
+  const id = typeof data.id === "string" && /^[0-9a-f-]{36}$/i.test(data.id) ? data.id : null;
+  console.info("[Resend] email accepted", { id });
 }
 
 import { DEFAULT_ACCENT, INK, PAGE_BG } from "@/lib/site-rules";
