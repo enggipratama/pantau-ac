@@ -376,6 +376,10 @@ export const updateEvent = createServerFn({ method: "POST" })
         const komponen = clean(data.komponen ?? "");
         const problem = clean(data.problem ?? "");
         const mechanicName = clean(data.mechanicName ?? "");
+        if (komponen !== current.komponen) {
+          const linked = await tx`select 1 from part_backlogs where site_id = ${siteId} and completed_event_id = ${data.id}`;
+          if (linked.length) throw new Reject("Part tidak bisa diubah karena catatan ini menjadi bukti penyelesaian backlog. Ubah keterkaitan backlog terlebih dahulu.");
+        }
         const comp = await tx`select 1 from components where site_id = ${siteId} and nama = ${komponen}`;
         if (!comp.length) throw new Reject("Komponen belum ada di data master.");
         const prob = await tx`select 1 from problems where site_id = ${siteId} and nama = ${problem}`;
@@ -389,6 +393,7 @@ export const updateEvent = createServerFn({ method: "POST" })
       return { ok: true as const };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
+      if (typeof err === "object" && err && "code" in err && err.code === "23503") return fail("Perubahan tidak dapat disimpan karena relasi unit, part, atau kerusakan tidak valid. Periksa Data Master.");
       return fail(dbMessage(err));
     }
   });
@@ -400,6 +405,8 @@ export const deleteEvent = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     try {
       await withTransaction(async (tx) => {
+        const linked = await tx<{ id: number }>`select id from part_backlogs where site_id = ${a.site.id} and completed_event_id = ${data.id}`;
+        if (linked.length) throw new Reject(`Catatan ini menjadi bukti penyelesaian backlog #${linked[0].id}. Ubah keterkaitan backlog terlebih dahulu sebelum menghapus catatan.`);
         const removed = await tx<EventRow>`delete from events where site_id = ${a.site.id} and id = ${data.id} returning id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name`;
         if (!removed.length) throw new Reject("Baris tidak ditemukan.");
         const ev = mapEvent(removed[0]);
