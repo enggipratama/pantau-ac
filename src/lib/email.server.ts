@@ -43,6 +43,7 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
   console.info("[Resend] email accepted", { id });
 }
 
+import { randomUUID } from "node:crypto";
 import { DEFAULT_ACCENT, INK, PAGE_BG } from "@/lib/site-rules";
 
 const MUTED = "#586978";
@@ -50,27 +51,36 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export type EmailBrand = { name: string; accent: string | null; footer: string; logo: string | null };
 
-/** Reset-password email, branded from Pengaturan → Website (name, color, logo, footer). */
-export function resetEmail(brand: EmailBrand, url: string) {
-  const origin = new URL(url).origin;
+function emailCard(brand: EmailBrand, origin: string | null, subtitle: string, body: string) {
   const color = brand.accent ?? DEFAULT_ACCENT;
-  const logo = `${origin}${brand.logo ?? "/api/brand/logo"}`;
+  const logo = origin ? new URL(brand.logo ?? "/api/brand/logo", origin).href : null;
   const footer = brand.footer ? `<p style="margin:16px 0 0;font-size:12px;color:${MUTED}">${esc(brand.footer)}</p>` : "";
-  return {
-    subject: `Atur ulang kata sandi ${brand.name}`,
-    text: `${brand.name}\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 30 menit):\n${url}\n\nAbaikan email ini bila Anda tidak memintanya.${brand.footer ? `\n\n${brand.footer}` : ""}`,
-    html: `<!doctype html><html lang="id"><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+  return `<!doctype html><html lang="id"><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"></head><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #dce4e5;border-radius:12px">
-<tr><td style="background:${esc(color)};border-radius:12px 12px 0 0;padding:14px 20px">
-<img src="${esc(logo)}" alt="" height="36" style="height:36px;width:auto;max-width:160px;max-height:36px;object-fit:contain;vertical-align:middle;border-radius:6px;background:#ffffff;padding:4px;border:1px solid rgba(0,0,0,0.1);box-sizing:content-box">
-<span style="vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}</span></td></tr>
-<tr><td style="padding:20px">
-<h1 style="margin:0 0 8px;font-size:18px">Atur ulang kata sandi</h1>
-<p style="margin:0 0 16px;font-size:14px;line-height:1.5">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.</p>
-<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:${esc(color)};color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;font-size:14px">Buat kata sandi baru</a></p>
-<p style="margin:0;font-size:12px;color:${MUTED}">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
-</td></tr></table></td></tr></table></body></html>`,
+<tr><td bgcolor="${esc(color)}" style="background:${esc(color)};color:#ffffff;border-radius:12px 12px 0 0;padding:16px 20px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>${logo ? `<td style="padding-right:12px"><img src="${esc(logo)}" alt="" height="36" style="display:block;height:36px;width:auto;max-width:100px;background:#ffffff;border-radius:6px;padding:4px"></td>` : ""}<td style="color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}<br><span style="font-size:12px;font-weight:normal">${esc(subtitle)}</span></td></tr></table></td></tr>
+<tr><td style="padding:20px;font-size:14px;line-height:1.5">${body}${footer}</td></tr></table></td></tr></table></body></html>`;
+}
+
+function emailReference() {
+  return randomUUID().slice(0, 12).toUpperCase();
+}
+
+/** Unique subject and visible reference reduce conversation grouping and quote trimming. */
+export function resetEmail(brand: EmailBrand, url: string) {
+  const reference = emailReference();
+  const color = brand.accent ?? DEFAULT_ACCENT;
+  const warning = "Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.";
+  return {
+    subject: `Atur ulang kata sandi ${brand.name} [${reference}]`,
+    text: `${brand.name}\nReferensi: ${reference}\nBuka tautan ini untuk membuat kata sandi baru (berlaku 30 menit):\n${url}\n\n${warning}${brand.footer ? "\n\n" + brand.footer : ""}`,
+    html: emailCard(brand, new URL(url).origin, "Keamanan akun", `
+<h1 style="margin:0 0 12px;font-size:18px">Atur ulang kata sandi</h1>
+<p style="margin:0 0 16px">Ada permintaan membuat kata sandi baru untuk akun Anda. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:16px"><tr><td bgcolor="${esc(color)}" style="background:${esc(color)};border-radius:8px"><a href="${esc(url)}" style="display:inline-block;color:#ffffff;text-decoration:none;padding:12px 18px;font-weight:bold">Buat kata sandi baru</a></td></tr></table>
+<p style="margin:0 0 12px;font-size:12px;color:${MUTED}">${esc(warning)}</p>
+<p style="margin:0;font-size:11px;color:${MUTED}">Referensi: ${reference}</p>`),
   };
 }
 
@@ -87,12 +97,14 @@ export async function notifyPasswordChanged(userId: string, activity: "reset" | 
     const label = activity === "admin" ? "Reset oleh Superadmin (kata sandi sementara)" : activity === "reset" ? "Reset melalui email" : "Perubahan kata sandi sendiri";
     const time = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Makassar" }).format(new Date()) + " WITA";
     const warning = "Jika Anda tidak mengenali aktivitas ini, segera hubungi Superadmin untuk mengamankan akun Anda.";
-    const color = brand.accent ?? DEFAULT_ACCENT;
+    const reference = emailReference();
+    const configuredOrigin = process.env.BETTER_AUTH_URL?.trim();
+    const origin = configuredOrigin ? new URL(configuredOrigin).origin : null;
     await sendEmail({
       to: user.email,
-      subject: `Notifikasi keamanan ${brand.name}: kata sandi berhasil diubah`,
-      text: `${brand.name}\nKata sandi akun Anda telah berhasil diperbarui.\nAktivitas: ${label}\nWaktu: ${time}\nStatus: Berhasil\n\n${warning}\n\nEmail otomatis dari sistem.`,
-      html: `<!doctype html><html lang="id"><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" style="max-width:480px;background:#fff;border:1px solid #dce4e5;border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="background:${esc(color)};color:#fff;padding:18px;border-radius:12px 12px 0 0"><strong>${esc(brand.name)}</strong><br>Notifikasi keamanan akun</td></tr><tr><td style="padding:20px"><h1 style="font-size:18px">Kata sandi berhasil diubah</h1><p>Kata sandi akun Anda telah berhasil diperbarui.</p><hr><p>Aktivitas: ${esc(label)}<br>Waktu: ${esc(time)}<br>Status: Berhasil</p><hr><p><strong>Bukan Anda yang melakukan perubahan ini?</strong></p><p>${esc(warning)}</p><p style="font-size:12px;color:${MUTED}">Email ini dikirim secara otomatis oleh sistem ${esc(brand.name)}.</p></td></tr></table></td></tr></table></body></html>`,
+      subject: `Notifikasi keamanan ${brand.name}: kata sandi berhasil diubah [${reference}]`,
+      text: `${brand.name}\nKata sandi akun Anda telah berhasil diperbarui.\nAktivitas: ${label}\nWaktu: ${time}\nStatus: Berhasil\nReferensi: ${reference}\n\n${warning}\n\nEmail otomatis dari sistem.`,
+      html: emailCard(brand, origin, "Notifikasi keamanan akun", `<h1 style="margin:0 0 12px;font-size:18px">Kata sandi berhasil diubah</h1><p>Kata sandi akun Anda telah berhasil diperbarui.</p><p>Aktivitas: ${esc(label)}<br>Waktu: ${esc(time)}<br>Status: Berhasil</p><p><strong>Bukan Anda yang melakukan perubahan ini?</strong></p><p>${esc(warning)}</p><p style="font-size:12px;color:${MUTED}">Email ini dikirim secara otomatis oleh sistem ${esc(brand.name)}.</p><p style="font-size:11px;color:${MUTED}">Referensi: ${reference}</p>`),
     });
   } catch {
     console.error("[security] password change notification failed");
