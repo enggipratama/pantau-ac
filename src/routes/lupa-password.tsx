@@ -33,7 +33,10 @@ function ForgotPassword() {
       setMessage("Terlalu banyak permintaan. Tunggu beberapa menit.");
       return;
     }
-    // Same answer whether or not the email exists (no account probing).
+    if (result.error) {
+      setMessage(result.error.status === 404 ? "Email tidak terdaftar. Pastikan alamat email benar atau hubungi Superadmin." : "Permintaan reset gagal. Coba lagi nanti.");
+      return;
+    }
     setSent(true);
   }
 
@@ -44,9 +47,8 @@ function ForgotPassword() {
           Minta super admin membuat kata sandi sementara untuk akun Anda.
         </Alert>
       ) : sent ? (
-        <Alert tone="success" title="Cek email Anda">
-          <p>Jika email Anda terdaftar, tautan reset akan dikirim dan berlaku selama 1 jam.</p>
-          <p className="mt-2">Jika email tidak terdaftar, tautan tidak akan dikirim. Pastikan alamat email sudah benar atau hubungi Superadmin.</p>
+        <Alert tone="success" title="Email terdaftar">
+          Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 1 jam.
         </Alert>
       ) : (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
@@ -54,7 +56,7 @@ function ForgotPassword() {
           <Field label="Email">
             <Input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </Field>
-          {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
+          {message ? <Alert tone="danger" title={message.startsWith("Email tidak terdaftar") ? "Email tidak terdaftar" : "Belum terkirim"}>{message}</Alert> : null}
           <Button type="submit" variant="primary" full loading={busy} loadingText="Mengirim…">
             Kirim tautan reset
           </Button>
