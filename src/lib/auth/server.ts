@@ -196,6 +196,8 @@ export const auth = betterAuth({
             const { getSql } = await import("../db");
             const sql = await getSql();
             await sql`update "user" set must_change_password = false where id = ${user.id}`;
+            const { notifyPasswordChanged } = await import("@/lib/email.server");
+    await notifyPasswordChanged(user.id, "reset");
           },
         },
       }
