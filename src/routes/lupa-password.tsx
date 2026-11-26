@@ -59,7 +59,7 @@ function ForgotPassword() {
           </Button>
         </form>
       )}
-      <Link to="/login" className="mt-4 inline-flex min-h-11 items-center text-sm text-steel underline underline-offset-4">
+      <Link to="/login" className="mt-4 inline-flex min-h-10 items-center text-sm text-steel underline underline-offset-4">
         Kembali ke Masuk
       </Link>
     </AuthFrame>

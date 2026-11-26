@@ -31,10 +31,10 @@ export function ConfirmDialog({
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <AlertDialogCancel className={`${buttonClass("secondary")} !h-auto min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug`} disabled={busy}>
+          <AlertDialogCancel className={`${buttonClass("secondary")} !h-auto min-h-10 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug`} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="!h-auto min-h-11 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug">
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="!h-auto min-h-10 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug">
             {confirmLabel}
           </Button>
         </div>
@@ -43,12 +43,12 @@ export function ConfirmDialog({
   );
 }
 
-/** Red-text entry point to a delete; the real Hapus waits in the confirm dialog. */
+/** Framed soft-red entry point to a delete; the real Hapus waits in the confirm dialog. */
 export function DeleteButton({ label = "Hapus", title, description, onConfirm }: { label?: string; title: string; description?: string; onConfirm: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="dangerText" onClick={() => setOpen(true)}>
+      <Button variant="dangerSoft" size="sm" onClick={() => setOpen(true)}>
         {label}
       </Button>
       <ConfirmDialog

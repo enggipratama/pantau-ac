@@ -90,8 +90,8 @@ export function ImportReviewDialog({
       {!errors.length && duplicate > 0 ? <p className="mt-3 text-xs text-muted">{duplicate.toLocaleString("id-ID")} data tanpa perubahan dilewati; tidak dibuat duplikat.</p> : null}
       {!errors.length && !added && !updated && !reviewing ? <p className="mt-3 text-xs text-muted">Tidak ada data baru atau perubahan nama mekanik untuk disimpan.</p> : null}
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-11 w-full`}>Batal</AlertDialogCancel>
-        <Button variant="primary" className="min-h-11 w-full" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
+        <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-10 w-full`}>Batal</AlertDialogCancel>
+        <Button variant="primary" className="min-h-10 w-full" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
           {updated > 0 ? `Impor ${added} · Update ${updated}` : `Import ${added} data`}
         </Button>
       </div>

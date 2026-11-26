@@ -139,7 +139,7 @@ function BackupTab() {
       <div className="mt-4 space-y-2 rounded-xl border border-line p-3">
         <h3 className="text-sm font-semibold">Backup manual dan riwayat</h3>
         <p className="text-xs leading-relaxed text-muted">Buka GitHub Actions dan jalankan workflow secara manual melalui Run workflow. Cadangan terenkripsi bisa diunduh lewat Artifacts setelah workflow berhasil.</p>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
       </div>
       <div className="grid min-w-0 gap-3 sm:gap-4" aria-label="Status backup">
       <Alert tone="success" title="Backup manual sudah berhasil">
@@ -221,7 +221,7 @@ function WebsiteTab({ data }: { data: Data }) {
               <input
                 type="color"
                 aria-label="Pilih warna aksen"
-                className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
+                className="h-10 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
                 value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
                 onChange={(e) => setAccent(e.target.value)}
               />
@@ -302,7 +302,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
             <img src={shown} alt={`${label} sekarang`} className="h-full w-auto max-h-full max-w-full object-contain" />
           </span>
         )}
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
+        <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
           Pilih gambar
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
@@ -457,7 +457,7 @@ function UsersTab({ data }: { data: Data }) {
                       {roleSummary(u, data.sites)}
                     </p>
                   </div>
-                  <Button variant="secondary" className="!min-h-11 shrink-0 px-3 text-xs" onClick={() => setEditing(u)}
+                  <Button variant="secondary" className="!min-h-10 shrink-0 px-3 text-xs" onClick={() => setEditing(u)}
                     aria-label={`Ubah pengguna ${u.name}`}>Ubah</Button>
                 </div>
                 {(u.globalRole === "superadmin" || !u.aktif || u.mustChangePassword || u.badgeIds.length > 0) ? (
@@ -738,7 +738,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
                   Kirim link reset ke email
                 </Button>
               ) : null}
-              <Button variant="dangerText" disabled={busy} onClick={() => setConfirm("revoke")}>
+              <Button variant="dangerSoft" size="sm" disabled={busy} onClick={() => setConfirm("revoke")}>
                 Paksa logout
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => setDialog("email")}>
@@ -963,7 +963,7 @@ function SitesTab({ data }: { data: Data }) {
                     </p>
                     {!s.aktif ? <div className="mt-1"><Badge tone="danger">Nonaktif</Badge></div> : null}
                   </div>
-                  <Button variant="secondary" className="!min-h-11 shrink-0 px-3 text-xs"
+                  <Button variant="secondary" className="!min-h-10 shrink-0 px-3 text-xs"
                     aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)}>Ubah</Button>
                 </div>
               </Card>

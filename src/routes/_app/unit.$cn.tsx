@@ -67,7 +67,7 @@ function UnitPage() {
     return (
       <div>
         <h1 className="text-2xl font-semibold">Unit tidak ditemukan</h1>
-        <Link to="/master" className="mt-3 inline-flex min-h-11 items-center text-sm text-steel">
+        <Link to="/master" className="mt-3 inline-flex min-h-10 items-center text-sm text-steel">
           Tambah di master
         </Link>
       </div>

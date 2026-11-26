@@ -17,7 +17,7 @@ function Frame({ code, title, text }: { code: string; title: string; text: strin
           <p className="font-mono text-sm text-muted">{code}</p>
           <h1 className="mt-1 text-xl font-semibold">{title}</h1>
           <p className="mt-2 text-sm text-pretty text-muted">{text}</p>
-          <Link to="/" className="mt-4 inline-flex min-h-11 items-center font-medium text-steel underline underline-offset-4">
+          <Link to="/" className="mt-4 inline-flex min-h-10 items-center font-medium text-steel underline underline-offset-4">
             Kembali ke beranda
           </Link>
         </section>

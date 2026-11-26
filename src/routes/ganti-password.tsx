@@ -50,7 +50,7 @@ function ChangePassword() {
   return (
     <AuthFrame subtitle="Ganti kata sandi">
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        {!forced ? <Link to="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-steel">← Kembali ke aplikasi</Link> : null}
+        {!forced ? <Link to="/" className="inline-flex min-h-10 items-center text-sm font-semibold text-steel">← Kembali ke aplikasi</Link> : null}
         <h2 className="text-base font-semibold">{forced ? "Wajib ganti kata sandi" : "Ganti kata sandi"}</h2>
         {forced ? (
           <Alert tone="info" title="Kata sandi sementara">

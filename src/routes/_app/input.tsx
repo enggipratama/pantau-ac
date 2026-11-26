@@ -239,7 +239,7 @@ function InputForm() {
                     onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)))}
                   />
                   {lines.length > 1 && (
-                    <Button variant="dangerText" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
+                    <Button variant="dangerSoft" size="sm" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
                       Hapus baris ini
                     </Button>
                   )}
@@ -255,7 +255,7 @@ function InputForm() {
           </p>
           <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-relaxed text-muted">Periksa HM dan part sebelum menyimpan.</p>
-            <Button variant="primary" fullOnMobile className="min-h-11" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
+            <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
               Simpan catatan
             </Button>
           </div>

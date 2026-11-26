@@ -231,8 +231,8 @@ function MonitoringPage() {
         </div>
         <div className="flex min-w-0 items-center justify-end">
           <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-            <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
-            <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+            <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+            <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
           </div>
         </div>
       </section>
@@ -358,8 +358,8 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                 <div className="mt-0.5 text-[11px] text-muted">{part.section || part.site || "-"}</div>
               </div>
               <div className="flex items-start gap-1">
-                <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} className={buttonVariants({ variant: "secondary", size: "icon" })}><Eye className="h-4 w-4" /></button>
-                {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} className={buttonVariants({ variant: "secondary", size: "icon" })}><ClipboardPenLine className="h-4 w-4" /></button> : null}
+                <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} className={buttonVariants({ variant: "secondary", size: "iconSm" })}><Eye className="h-4 w-4" /></button>
+                {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} className={buttonVariants({ variant: "secondary", size: "iconSm" })}><ClipboardPenLine className="h-4 w-4" /></button> : null}
               </div>
               <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
@@ -409,11 +409,11 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                     <div className="flex flex-wrap items-center justify-center gap-1">
                       <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} title="Lihat detail"
                         onClick={() => setSelected(part)}
-                        className={buttonClass("secondary", { className: "px-3" })}
+                        className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 2xl:px-3" })}
                       ><Eye className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">Lihat</span></button>
                       {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} title="Ubah catatan" onClick={() => setEditing(part)}
                         disabled={!snapshot.events.some((event) => event.id === part.id)}
-                        className={buttonVariants({ variant: "secondary", size: "icon" })}
+                        className={buttonVariants({ variant: "secondary", size: "iconSm" })}
                       ><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></button> : null}
                     </div>
                   </TableCell>

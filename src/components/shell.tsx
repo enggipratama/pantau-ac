@@ -67,7 +67,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-11 md:max-w-[14rem] md:gap-2 md:rounded-xl lg:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-10 md:max-w-[14rem] md:gap-2 md:rounded-xl lg:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -97,7 +97,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:h-11 lg:min-h-11 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:h-10 lg:min-h-10 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -126,11 +126,11 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
+  const item = "flex min-h-10 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
   const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </PopoverTrigger>
       
@@ -201,7 +201,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
@@ -475,7 +475,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
+                      className={"flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
                       <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                       <span className="flex-1">{link.label}</span>
                       <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />

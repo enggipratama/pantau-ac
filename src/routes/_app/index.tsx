@@ -563,7 +563,7 @@ function RankCard({
         <ol className="mt-3 space-y-3">
           {rows.map((row) => (
             <li key={row.name}>
-              <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-11 rounded-md py-1 hover:bg-soft">
+              <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-10 rounded-md py-1 hover:bg-soft">
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
@@ -604,7 +604,7 @@ function PartList({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><ListChecks className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />{title}</h2>
         {more > 0 ? (
-          <Link to={href} search={search} className="-my-2 inline-flex min-h-11 items-center text-sm text-steel">
+          <Link to={href} search={search} className="-my-2 inline-flex min-h-10 items-center text-sm text-steel">
             {more} lainnya
           </Link>
         ) : null}

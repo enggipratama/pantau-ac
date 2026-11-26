@@ -20,7 +20,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
             {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null} {eyebrow}
           </div>
         ) : null}
-        <h1 className={cn("text-xl font-bold tracking-tight text-ink sm:text-2xl", titleClassName)}>{title}</h1>
+        <h1 className={cn("text-lg font-bold tracking-tight text-ink sm:text-2xl", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">{description}</div> : null}
       </div>
       {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -30,5 +30,5 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
 
 /** Small read-only chip beside a page title ("495 unit terdaftar"). */
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted", className)}><span>{children}</span></span>;
+  return <span className={cn("inline-flex min-h-8 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted", className)}><span>{children}</span></span>;
 }

@@ -80,7 +80,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
   }
 
   return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit profil saya" : "Ganti kata sandi"}>
-    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-2/3" /></div> : mode === "profile" ? (
+    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
           <UserAvatar image={image} name={name} size="lg"/>
@@ -89,7 +89,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
               <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto profil
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
-            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerText", { className: "justify-start px-2" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
+            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { size: "sm" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>
         </div>
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>

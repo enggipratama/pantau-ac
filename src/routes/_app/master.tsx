@@ -181,7 +181,7 @@ function MasterPage() {
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
-            <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1.5 overflow-visible sm:grid-cols-4">
+            <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
                 <TabsTrigger key={id} value={id} className="min-w-0 whitespace-normal break-words text-center">{TAB_META[id].label}</TabsTrigger>
               ))}
@@ -294,7 +294,7 @@ function MasterPage() {
                 <p className="mt-1 text-xs text-muted">Target {formatHm(item.spoHm)} HM · {item.status}</p>
                 {item.brand ? <p className="mt-0.5 break-words text-xs text-muted">Merek: {item.brand}</p> : null}
               </div>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setComponent(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setComponent(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -307,7 +307,7 @@ function MasterPage() {
           <PagedMasterList key="problem" items={problems} noun="kerusakan" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <p className="min-w-0 break-words text-sm font-semibold text-ink">{item.nama}</p>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setProblem(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setProblem(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -323,7 +323,7 @@ function MasterPage() {
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
                 <p className="mt-1 text-xs text-muted">{item.avgHmHari} HM/hari</p>
               </div>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setCategory(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setCategory(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -464,9 +464,9 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
-                  className={buttonClass("secondary", { className: "px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                  className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 sm:px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Lihat</span></button>
                 {isAdmin ? <button type="button" onClick={() => onEdit(item)}
-                  className={buttonClass("secondary", { className: "px-3" })}>Ubah</button> : null}
+                  className={buttonClass("secondary", { size: "sm" })}>Ubah</button> : null}
               </div>
             </div>
           ))}
@@ -486,9 +486,9 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               { id: "action", header: "Aksi", cell: ({ row }) => (
                 <div className="flex items-center gap-1">
                   <button type="button" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)}
-                    className={buttonClass("secondary", { className: "px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                    className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 sm:px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Lihat</span></button>
                   {isAdmin ? <button type="button" onClick={() => onEdit(row.original)}
-                    className={buttonClass("secondary", { className: "px-3" })}>Ubah</button> : null}
+                    className={buttonClass("secondary", { size: "sm" })}>Ubah</button> : null}
                 </div>
               ) },
             ]}

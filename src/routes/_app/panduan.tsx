@@ -110,7 +110,7 @@ function Panduan() {
               <span className="font-mono text-xs text-muted">Langkah {index + 1}</span>
               <span className="mt-1 text-sm font-semibold">{step.title}</span>
               <span className="mt-1 flex-1 text-xs text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-steel underline-offset-4 hover:underline">
+              <Link to={step.to} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-steel underline-offset-4 hover:underline">
                 {step.link} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </li>
