@@ -45,7 +45,8 @@ function ForgotPassword() {
         </Alert>
       ) : sent ? (
         <Alert tone="success" title="Cek email Anda">
-          Bila email itu terdaftar, tautan reset sudah dikirim. Tautan berlaku 1 jam.
+          <p>Jika email Anda terdaftar, tautan reset akan dikirim dan berlaku selama 1 jam.</p>
+          <p className="mt-2">Jika email tidak terdaftar, tautan tidak akan dikirim. Pastikan alamat email sudah benar atau hubungi Superadmin.</p>
         </Alert>
       ) : (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
