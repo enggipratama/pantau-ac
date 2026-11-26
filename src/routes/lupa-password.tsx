@@ -48,7 +48,7 @@ function ForgotPassword() {
         </Alert>
       ) : sent ? (
         <Alert tone="success" title="Email terdaftar">
-          Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 1 jam.
+          Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
