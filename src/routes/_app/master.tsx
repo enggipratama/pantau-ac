@@ -12,7 +12,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { Field, Modal } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
-import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { ImportReviewDialog } from "@/components/import-review-dialog";
@@ -195,7 +195,7 @@ function MasterPage() {
             </label>
             {tab === "unit" ? (
               <button type="button" aria-pressed={search.catatan === "belum"}
-                className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 text-xs`}
+                className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`}
                 onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
                 <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat
               </button>
@@ -207,7 +207,7 @@ function MasterPage() {
               </button>
             ) : null}
             {isAdmin ? (
-              <button type="button" className={`${btnPrimary} min-w-0 gap-1.5 px-3 text-xs sm:text-sm`} onClick={() => {
+              <button type="button" className={`${btnPrimary} min-w-0 gap-1.5 px-3`} onClick={() => {
                 setNotice(null);
                 if (tab === "unit") setUnit("new");
                 if (tab === "komponen") setComponent("new");
@@ -229,15 +229,15 @@ function MasterPage() {
           <span className="text-[11px] text-muted">Maks. 2.000 baris / file · 20 MB</span>
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
+          <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Export Master Data gagal dibuat."))}>
             Export Semua Data
           </button>
-          <button type="button" className={`${btnSecondary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
+          <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
             Unduh Template
           </button>
-          {isAdmin ? <button type="button" className={`${btnPrimary} min-h-10 w-full min-w-0 justify-center text-xs sm:text-sm`}
+          {isAdmin ? <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
             disabled={masterBusy} onClick={() => masterFile.current?.click()}>
             {masterBusy ? "Memproses File…" : "Import Excel"}
           </button> : null}
@@ -294,7 +294,7 @@ function MasterPage() {
                 <p className="mt-1 text-xs text-muted">Target {formatHm(item.spoHm)} HM · {item.status}</p>
                 {item.brand ? <p className="mt-0.5 break-words text-xs text-muted">Merek: {item.brand}</p> : null}
               </div>
-              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setComponent(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setComponent(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -307,7 +307,7 @@ function MasterPage() {
           <PagedMasterList key="problem" items={problems} noun="kerusakan" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <p className="min-w-0 break-words text-sm font-semibold text-ink">{item.nama}</p>
-              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setProblem(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setProblem(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -323,7 +323,7 @@ function MasterPage() {
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
                 <p className="mt-1 text-xs text-muted">{item.avgHmHari} HM/hari</p>
               </div>
-              {isAdmin ? <button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold text-steel hover:bg-soft" onClick={() => setCategory(item)}>Ubah</button> : null}
+              {isAdmin ? <button type="button" className={buttonClass("secondary", { className: "px-3" })} onClick={() => setCategory(item)}>Ubah</button> : null}
             </div>
           )} />
         )
@@ -464,9 +464,9 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                  className={buttonClass("secondary", { className: "px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
                 {isAdmin ? <button type="button" onClick={() => onEdit(item)}
-                  className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel">Ubah</button> : null}
+                  className={buttonClass("secondary", { className: "px-3" })}>Ubah</button> : null}
               </div>
             </div>
           ))}
@@ -486,9 +486,9 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               { id: "action", header: "Aksi", cell: ({ row }) => (
                 <div className="flex items-center gap-1">
                   <button type="button" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel"><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
+                    className={buttonClass("secondary", { className: "px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</button>
                   {isAdmin ? <button type="button" onClick={() => onEdit(row.original)}
-                    className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel">Ubah</button> : null}
+                    className={buttonClass("secondary", { className: "px-3" })}>Ubah</button> : null}
                 </div>
               ) },
             ]}

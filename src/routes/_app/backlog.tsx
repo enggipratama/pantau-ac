@@ -185,7 +185,7 @@ function BacklogPage() {
           </div>
           <div className="mt-2.5 flex justify-between gap-2">
             <Link to="/unit/$cn" params={{cn:item.cn}} className="self-center text-xs font-medium text-steel hover:underline">Detail unit</Link>
-            <button className={btnSecondary+" !min-h-9 !px-3 !text-xs"} onClick={()=>setDetail(item.id)}><Eye className="h-3.5 w-3.5"/> Detail</button>
+            <button className={btnSecondary+"  !px-3"} onClick={()=>setDetail(item.id)}><Eye className="h-3.5 w-3.5"/> Detail</button>
           </div>
         </li>)}
       </ul>:<div className="rounded-xl border border-line bg-card p-8 text-center text-sm text-muted">{scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."}</div>}
@@ -335,11 +335,11 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           <p className="font-semibold text-ink">Riwayat terpilih</p>
           <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.problem||"Tanpa kerusakan"}</p>
           <p className="mt-0.5 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
-          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
+          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
             Lihat catatan di menu Catat
           </Link>
         </div> : null}
-        {admin ? <Link to="/input" search={{edit:undefined}} className="inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
+        {admin ? <Link to="/input" search={{edit:undefined}} className="inline-flex min-h-11 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
           Buka Catat untuk mencatat penggantian baru
         </Link> : null}
         <p className="text-[11px] text-muted">Pastikan tanggal, HM, dan mekanik sesuai pekerjaan aktual sebelum menutup backlog.</p>
@@ -352,7 +352,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         {selectedReplacement ? <>
           <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.komponen}</p>
           <p className="mt-1 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
-          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-9 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat riwayat di Catat</Link>
+          <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-11 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat riwayat di Catat</Link>
         </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
       </div> : null}
     </div>}
@@ -380,7 +380,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
             {busy ? "Menghapus..." : "Ya, Hapus Permanen"}
           </button>
         </div>
-      </div> : <button type="button" className={buttonClass("dangerText",{className:"!min-h-9 !px-2 !text-xs"})} onClick={()=>setDeleting(true)}>
+      </div> : <button type="button" className={buttonClass("dangerText",{className:"!px-2"})} onClick={()=>setDeleting(true)}>
         <Trash2 className="h-3.5 w-3.5"/> Hapus Backlog
       </button>}
     </div> : null}

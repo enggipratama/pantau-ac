@@ -170,7 +170,7 @@ export function ExcelBar({
             {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={`${btnSecondary} min-h-11 w-full min-w-0 justify-center px-2.5 text-[13px] font-semibold leading-tight sm:text-sm`}
+        {mode === "activity" ? <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center px-2.5`}
           onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
         </button> : null}

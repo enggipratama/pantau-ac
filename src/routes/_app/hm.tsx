@@ -11,7 +11,7 @@ import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { Modal, Picker } from "@/components/ui";
-import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
 import { EmptyState } from "@/components/empty-state";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
@@ -176,7 +176,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
                 <button type="button" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`}
-                  className="mt-1.5 inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                  className={buttonClass("secondary", { className: "px-3 mt-1.5" })}>
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Lihat
                 </button>
               </div>
@@ -215,7 +215,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={`${td} text-center`}>
                     <button type="button" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                      className={buttonClass("secondary", { className: "px-3" })}>
                       <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
                     </button>
                   </TableCell>

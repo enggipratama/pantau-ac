@@ -8,7 +8,7 @@ import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
 import { Modal, Picker } from "@/components/ui";
 import { Input } from "@/components/ui/input";
-import { btnSecondary } from "@/lib/button-style";
+import { btnSecondary, buttonVariants } from "@/lib/button-style";
 import { getCompare, type CompareRow } from "@/lib/session-api";
 import { authErrorKind } from "@/lib/app-auth";
 
@@ -145,7 +145,7 @@ function CompareSites() {
                   <MetricMini label="Aman" value={n(row.aman)} color="text-ok" />
                 </div>
                 <div className="mt-auto border-t border-line p-2.5 sm:p-3">
-                  <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center gap-2 text-xs sm:text-sm`} onClick={() => setSelected(row)} aria-haspopup="dialog">
+                  <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center gap-2`} onClick={() => setSelected(row)} aria-haspopup="dialog">
                     <Eye className="h-4 w-4" aria-hidden="true" /> Lihat semua indikator
                   </button>
                 </div>
@@ -170,10 +170,10 @@ function CompareSites() {
                 </select>
               </label>
               <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-steel disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+                className={buttonVariants({ variant: "secondary", size: "icon" })}><ChevronLeft className="h-4 w-4" /></button>
               <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{currentPage} / {pageCount}</span>
               <button type="button" aria-label="Halaman selanjutnya" disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-steel disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+                className={buttonVariants({ variant: "secondary", size: "icon" })}><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         ) : null}

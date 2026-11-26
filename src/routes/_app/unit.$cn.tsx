@@ -1,6 +1,6 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { PageHeader } from "@/components/page-header";
-import { btnSecondary } from "@/lib/button-style";
+import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -248,7 +248,7 @@ function History({ events }: { events: EventRec[] }) {
                 <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan hour meter" : "Tanpa keterangan")}</p>
               </div>
               <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                className={buttonClass("secondary", { className: "px-3" })}>
                 <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
               </button>
             </div>
@@ -275,7 +275,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">
                     <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
+                      className={buttonClass("secondary", { className: "px-3" })}>
                       <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
                     </button>
                   </TableCell>

@@ -23,7 +23,7 @@ export function PageControls({
       <div className="flex items-center gap-2">
         <Label htmlFor={id} className="whitespace-nowrap text-xs font-normal text-muted">{noun}</Label>
         <Select value={String(perPage)} onValueChange={(value) => onPerPage(Number(value))}>
-          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-9 !min-h-9 !w-[4.5rem] !min-w-0 !rounded-lg !px-2 !py-1 !text-xs">
+          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-11 !min-h-11 !w-[4.5rem] !min-w-0 !rounded-lg !px-2 !py-1 !text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
