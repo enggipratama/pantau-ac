@@ -1,53 +1,143 @@
-# Pantau AC / MEKTEK — Monitoring Komponen AC
+# MEKTEK — Monitoring Komponen AC
 
-Aplikasi monitoring umur pakai komponen AC alat berat, riwayat penggantian, HM, pengingat jadwal, Master, Tren, dan Chat. Nama, logo, warna aksen, serta footer yang tampil berasal dari **Pengaturan > Website**, bukan judul repository. Perhitungan status dan jadwal merujuk workbook `MONITORING_AC_v6.xlsx`, dengan tes paritas pada `src/lib/engine.test.ts`.
+Sistem monitoring maintenance AC alat berat untuk PT MEKTEK Tanjung Lestari. Pantau umur pakai part, Hour Meter (HM), jadwal penggantian, backlog kebutuhan part dan riwayat pekerjaan dalam satu aplikasi multi-site.
 
-## Akses pengguna yang berlaku sekarang
+![React](https://img.shields.io/badge/React-19-07515c) ![TypeScript](https://img.shields.io/badge/TypeScript-5-07515c) ![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-07515c) ![Vercel](https://img.shields.io/badge/Deploy-Vercel-172b3b)
 
-**Seluruh halaman aplikasi memerlukan akun aktif yang sudah login**. `/_app` mengarahkan pengunjung tanpa sesi ke `/login`. Login memakai Better Auth (email/password); akses data di server selalu diperiksa untuk site yang diminta, bukan sekadar disembunyikan di UI.
+**[Production](https://mektek.site)** · **[Development](https://dev.mektek.site)** · [Panduan desain](DESIGN.md)
 
-| Peran | Akses |
+> Aplikasi internal. Akun aktif dan izin site diperlukan untuk mengakses data.
+
+## Preview antarmuka
+
+![Ilustrasi dashboard desktop MEKTEK](docs/images/dashboard-preview.svg)
+
+<img src="docs/images/mobile-preview.svg" alt="Ilustrasi monitoring part pada mobile" width="320">
+
+*Ilustrasi dokumentasi berdasarkan palet dan komponen aplikasi. Angka dan unit merupakan contoh; bukan screenshot live atau data produksi.*
+
+## Fitur aplikasi
+
+| Menu | Fitur |
 | --- | --- |
-| **Super admin** | Pengaturan, akun, seluruh site, serta baca/tulis data site sesuai kebijakan `site-rules.ts` |
-| **Admin site** | Baca/tulis data untuk site yang diizinkan |
-| **Viewer** | Baca saja pada site yang diizinkan |
-| **Viewer semua site** | Baca saja pada semua site dan tampilan lintas site |
+| Hari ini | Ringkasan KPI, status part, tindak lanjut, jadwal terdekat, catatan yang perlu diperiksa dan aktivitas terbaru. |
+| Catat | Input penggantian beberapa part, tanggal, HM, mekanik dan kerusakan; update HM; pencarian dan koreksi riwayat. |
+| Daftar Part | Monitoring part terpasang, aktual/estimasi HM, sisa HM, SPO, status dan jadwal; filter part, section, status; tampilan kartu atau daftar; pengaturan ambang plan per site. |
+| Backlog Part | Kebutuhan part per unit, prioritas, jumlah kebutuhan/penerimaan, PIC, request, PO, ETA, target pekerjaan, status pengadaan dan pekerjaan, bukti penggantian, riwayat progres dan pembatalan penyelesaian. |
+| Tren | Statistik penggantian menurut bulan/tahun, ranking part, grafik jumlah dan rata-rata, filter part dan tren pencatatan HM. |
+| HM | HM terakhir setiap unit, status kelengkapan/pembaruan, pencarian, pengurutan dan detail HM. |
+| Detail unit | Informasi unit, part terpasang, kondisi dan riwayat terkait. |
+| Data Master | Unit, part, kerusakan dan kategori; ekspor/impor Excel dengan review sebelum penyimpanan. |
+| Chat | Ruang umum, ruang site, pesan langsung, pencarian, mention, balasan, reaksi, status online dan notifikasi pesan. |
+| Semua site | Ringkasan dan perbandingan indikator monitoring lintas site sesuai hak akses. |
+| Panduan | Penjelasan penggunaan dan perhitungan monitoring. |
+| Pengaturan | User dan akses, site, branding, backup PostgreSQL dan pengelolaan sistem. |
 
-Role sebenarnya diverifikasi lewat `requireSite`, `requireSuperAdmin`, `requireCompare`, atau `requireViewer` di server. Jangan memakai dokumentasi lama mengenai tamu publik, `adminAuth`, atau `ALLOWED_EMAILS`: aturan itu tidak digunakan lagi.
+### Fitur pendukung
 
-## Pembuatan akun
+- Pencarian global unit dan part pada site aktif.
+- Notifikasi operasional untuk part yang memerlukan tindakan dan pemeriksaan data.
+- Profil, username, avatar, perubahan dan reset kata sandi.
+- Tampilan responsif desktop, tablet dan mobile; komponen UI konsisten dengan token warna aplikasi.
+- Export/import Excel pada modul yang mendukungnya, validasi data dan transaksi server.
+- Branding dinamis: nama, logo, aksen warna, footer dan identitas aplikasi terpasang.
 
-- Akun selanjutnya dibuat oleh **super admin** melalui Pengaturan.
-- Pendaftaran mandiri hanya tersedia ketika database belum memiliki pengguna **dan** email terdaftar di `SUPER_ADMIN_EMAILS`; jika tidak, tertutup.
-- Akun nonaktif dan akun yang wajib mengganti sandi diblokir oleh pemeriksaan server.
-- Pengaturan dan reset sandi sementara dijelaskan lebih lanjut dalam `docs/MULTISITE.md`.
+## Alur maintenance
 
-## Environment (jangan menaruh nilainya di Git)
+```mermaid
+flowchart LR
+    A[Data Master] --> B[Catat penggantian / HM]
+    B --> C[Mesin monitoring]
+    C --> D[Daftar Part]
+    C --> E[Hari ini dan Tren]
+    D --> F[Backlog kebutuhan]
+    F --> G[Pengadaan dan pekerjaan]
+    G --> H[Bukti penggantian]
+    H --> B
+```
 
-| Variabel | Kegunaan |
+### Status monitoring
+
+| Status | Arti |
 | --- | --- |
-| `DATABASE_URL` | Postgres untuk aplikasi terdeploy. Tanpa ini, pengembangan lokal memakai PGLite |
-| `BETTER_AUTH_SECRET` | Rahasia penandatanganan sesi, harus aman dan stabil per lingkungan |
-| `BETTER_AUTH_URL` | Origin autentikasi yang tepat untuk tiap domain/lingkungan |
-| `SUPER_ADMIN_EMAILS` | Daftar email yang boleh mendaftar sebagai akun pertama saat DB kosong |
-| `PGLITE_DATA_DIR` | Lokasi PGLite lokal saat pengujian |
-| `RESEND_API_KEY` dan `EMAIL_FROM` | Opsional: pengiriman email reset kata sandi |
-| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | Kredensial pengujian E2E lokal, bukan data production |
+| Aman | Belum memasuki ambang persiapan. |
+| Siapkan | Masuk periode persiapan part. |
+| Segera | Mendekati jadwal penggantian. |
+| Lewat jadwal | Melewati batas jadwal. |
 
-**Penting:** `npm run build` menjalankan `npm run db:migrate` setelah build. Jangan menautkan Preview ke database production tanpa tinjauan karena build preview dapat mengeksekusi migrasi. Gunakan database development/preview tersendiri dan backup sebelum operasi migrasi data.
+Ambang persiapan dapat disesuaikan per site. Perhitungan status, lifetime dan jadwal mengacu pada mesin monitoring yang merujuk workbook `MONITORING_AC_v6.xlsx`; tes paritas berada di `src/lib/engine.test.ts`.
 
-## Multi-site dan data
+### Alur backlog
 
-- Site aktif disimpan sebagai preferensi cookie `pac_site`, tetapi hak akses selalu divalidasi ulang di server.
-- Server menggunakan `sites.id` yang terverifikasi untuk membatasi query.
-- Simpan/ubah/hapus dan impor Excel memiliki validasi serta transaksi.
-- Informasi Chat mempunyai ruang umum, ruang per site, dan pesan langsung; chat dan peringatan operasional adalah dua fitur yang berbeda.
-- Aturan status HM/plan/sisa HM ditentukan di `src/lib/engine.ts` dan `src/lib/part-display.ts`.
+Kebutuhan part → pengadaan → pekerjaan → bukti penggantian → selesai dan tersimpan dalam riwayat.
 
-## Jalankan pemeriksaan kualitas
+Jika penyelesaian salah, admin dapat membatalkan penyelesaian untuk membuka kembali backlog dan melepaskan hubungan bukti, tanpa menghapus riwayat progres. Catatan penggantian yang masih menjadi bukti backlog dilindungi dari penghapusan.
+
+## Hak akses
+
+| Role | Hak akses |
+| --- | --- |
+| Super admin | Pengaturan, akun, seluruh site, baca/tulis sesuai kebijakan site. |
+| Admin site | Baca/tulis pada site yang diizinkan. |
+| Viewer | Baca saja pada site yang diizinkan. |
+| Viewer semua site | Baca saja seluruh site dan perbandingan lintas site. |
+
+Seluruh halaman aplikasi membutuhkan login Better Auth. Otorisasi site diverifikasi di server melalui `requireSite`, `requireSuperAdmin`, `requireCompare` atau `requireViewer`. Site aktif disimpan dalam cookie `pac_site`, bukan sebagai bukti otorisasi.
+
+Akun dibuat oleh super admin. Pendaftaran mandiri hanya tersedia saat database belum memiliki pengguna dan email termasuk `SUPER_ADMIN_EMAILS`. Akun nonaktif dan akun yang wajib mengganti sandi dibatasi oleh server. Lihat [dokumentasi multi-site](docs/MULTISITE.md).
+
+## Teknologi
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Frontend | React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Base UI, Lucide |
+| Routing & server | TanStack Start, TanStack Router, Vite, Nitro |
+| Data & tabel | TanStack Query, TanStack Table |
+| Grafik | Recharts |
+| Database | PostgreSQL / Neon; PGLite untuk lokal |
+| Autentikasi | Better Auth |
+| Validasi & Excel | Zod, SheetJS |
+| Deployment & CI | Vercel, GitHub Actions |
+
+## Struktur proyek
+
+```text
+src/
+  components/        Komponen aplikasi dan UI
+  lib/               Engine, API, auth, aturan site, validasi
+  routes/            Halaman dan endpoint
+  styles.css         Token desain
+scripts/             Migrasi, pengujian dan utilitas
+docs/                Dokumentasi teknis dan ilustrasi
+.github/workflows/   Pemeriksaan kualitas dan otomasi
+```
+
+## Pengembangan lokal
+
+Gunakan Node.js yang mendukung experimental strip types (Node 22+ direkomendasikan) dan npm.
 
 ```bash
 npm ci
+npm run dev
+```
+
+Buka http://localhost:8080. Konfigurasikan environment lokal sebelum membuat akun pertama.
+
+| Environment | Kegunaan |
+| --- | --- |
+| DATABASE_URL | PostgreSQL; jika kosong, pengembangan lokal menggunakan PGLite. |
+| BETTER_AUTH_SECRET | Rahasia sesi yang aman dan stabil. |
+| BETTER_AUTH_URL | Origin autentikasi sesuai lingkungan. |
+| SUPER_ADMIN_EMAILS | Email yang diizinkan membuat akun pertama. |
+| PGLITE_DATA_DIR | Lokasi data PGLite lokal. |
+| RESEND_API_KEY, EMAIL_FROM | Opsional, email reset sandi. |
+| E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD | Kredensial khusus pengujian lokal. |
+
+Jangan menyimpan nilai rahasia di Git. Gunakan database terpisah untuk development dan production.
+
+## Pemeriksaan kualitas
+
+```bash
 npm run typecheck
 npm run lint
 node scripts/check-site-scope.mjs
@@ -55,13 +145,25 @@ npm test
 npm run build:dev
 ```
 
-`npm run build:dev` membuat bundle tanpa migrasi database. `npm run test:e2e` memerlukan server berjalan dan database tes terisolasi; bukan bagian dari CI standar saat ini. `npm run build` berbeda karena **menjalankan migrasi database**.
+`npm run test:e2e` membutuhkan server berjalan dan database tes terisolasi. Workflow `.github/workflows/quality-audit.yml` menjalankan pemeriksaan kualitas aplikasi.
+
+**Perhatian:** `npm run build` juga menjalankan migrasi database. Gunakan `npm run build:dev` untuk build tanpa migrasi. Jangan menghubungkan preview ke database production tanpa tinjauan dan backup.
 
 ## Branch dan deployment
 
-- `main`: versi production.
-- `development`: integrasi dan pengujian, domain `https://dev.mektek.site`.
-- Branch fitur/audit: dibuat dari `development`, diuji melalui PR sebelum di-merge kembali.
-- `.github/workflows/quality-audit.yml`: TypeScript, ESLint, tes autentikasi, tes aplikasi, bundle Vite, serta pemeriksaan pembatasan query per site.
+| Branch | Lingkungan |
+| --- | --- |
+| main | Production — https://mektek.site |
+| development | Pengembangan dan pengujian — https://dev.mektek.site |
 
-Catatan audit terperinci: `docs/AUDIT-2026-11-18.md`.
+Perubahan diuji di development sebelum digabungkan ke main melalui pull request.
+
+## Dokumentasi
+
+- [Design system](DESIGN.md)
+- [Multi-site dan autentikasi](docs/MULTISITE.md)
+- [Catatan audit](docs/AUDIT-2026-11-18.md)
+
+---
+
+MEKTEK · Monitoring Komponen AC · PT MEKTEK Tanjung Lestari
