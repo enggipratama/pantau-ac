@@ -1,4 +1,5 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState, type Ref } from "react";
+import { useFloatingBars } from "@/lib/use-floating-bars";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { fieldTriggerClass } from "@/lib/button-style";
@@ -22,12 +23,15 @@ export function Combobox({
     getLabel: (option) => `${option.label} ${option.hint ?? ""}`,
   }), [options]);
 
-  return <BaseCombobox.Root items={items} value={value || null} onValueChange={(next) => {
+  const [open, setOpen] = useState(false);
+  const bars = useFloatingBars(open, () => setOpen(false));
+
+  return <BaseCombobox.Root items={items} open={open} onOpenChange={(next) => setOpen(next)} value={value || null} onValueChange={(next) => {
     if (typeof next === "string") onChange(next);
   }}>
     <Field>
       <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
-      <BaseCombobox.Trigger id={id} className={cn(fieldTriggerClass, "w-full")}>
+      <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} className={cn(fieldTriggerClass, "w-full")}>
         <span className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
           {selected?.label ?? placeholder}
         </span>
@@ -35,7 +39,7 @@ export function Combobox({
       </BaseCombobox.Trigger>
     </Field>
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner sideOffset={5} align="start" className="app-popup-layer w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(16rem,calc(100vw-1rem))]">
+      <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(16rem,calc(100vw-1rem))]">
         <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>

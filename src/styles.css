@@ -363,7 +363,3 @@ body {
   }
 }
 
-/* Floating popups (Select, Combobox, Popover, DatePicker) sit under the sticky topbar and bottom nav (z-40)
-   so a list never bleeds over them while the page scrolls; inside a dialog/sheet they rise above it. */
-.app-popup-layer { z-index: 30; }
-body:has([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"], [data-slot="alert-dialog-content"]) .app-popup-layer { z-index: 80; }
