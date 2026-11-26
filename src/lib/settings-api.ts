@@ -525,6 +525,8 @@ export const createUser = createServerFn({ method: "POST" })
       throw err;
     }
     // Shown ONCE in the dialog; never stored in plain text or logged.
+    const { notifyPasswordChanged } = await import("@/lib/email.server");
+    await notifyPasswordChanged(data.id, "admin");
     return { ok: true as const, tempPassword: password };
   });
 
