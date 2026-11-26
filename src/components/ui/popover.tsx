@@ -12,8 +12,8 @@ export function PopoverContent({ className, align = "start", sideOffset = 4, sid
   React.ComponentProps<typeof BasePopover.Popup> &
   Pick<React.ComponentProps<typeof BasePopover.Positioner>, "align"|"sideOffset"|"side"|"collisionPadding">) {
   return <BasePopover.Portal>
-    <BasePopover.Positioner align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding} className="z-[80]">
-      <BasePopover.Popup data-slot="popover-content" className={cn("z-[80] overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
+    <BasePopover.Positioner align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding} className="app-popup-layer">
+      <BasePopover.Popup data-slot="popover-content" className={cn("overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
     </BasePopover.Positioner>
   </BasePopover.Portal>;
 }
