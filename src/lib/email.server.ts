@@ -1,5 +1,5 @@
 /**
- * Outgoing email (server-only), used for "lupa kata sandi" links only.
+ * Outgoing email (server-only), used for password reset links and security notifications.
  * Provider: Resend HTTP API, configured by env RESEND_API_KEY + EMAIL_FROM.
  * When either is missing, email reset is OFF: the UI hides it and a super admin
  * resets with a temporary password instead.
@@ -72,4 +72,29 @@ export function resetEmail(brand: EmailBrand, url: string) {
 <p style="margin:0;font-size:12px;color:${MUTED}">Abaikan email ini bila Anda tidak memintanya. Kata sandi lama tetap berlaku.</p>${footer}
 </td></tr></table></td></tr></table></body></html>`,
   };
+}
+
+/** Best-effort security notice; never include passwords or reset tokens. */
+export async function notifyPasswordChanged(userId: string, activity: "reset" | "self" | "admin"): Promise<void> {
+  if (!emailConfigured()) return;
+  try {
+    const { getSql } = await import("./db");
+    const { readBranding } = await import("./session-api");
+    const sql = await getSql();
+    const [user] = await sql<{ email: string }>`select email from "user" where id = ${userId}`;
+    if (!user?.email) return;
+    const brand = await readBranding();
+    const label = activity === "admin" ? "Reset oleh Superadmin (kata sandi sementara)" : activity === "reset" ? "Reset melalui email" : "Perubahan kata sandi sendiri";
+    const time = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Makassar" }).format(new Date()) + " WITA";
+    const warning = "Jika Anda tidak mengenali aktivitas ini, segera hubungi Superadmin untuk mengamankan akun Anda.";
+    const color = brand.accent ?? DEFAULT_ACCENT;
+    await sendEmail({
+      to: user.email,
+      subject: `Notifikasi keamanan ${brand.name}: kata sandi berhasil diubah`,
+      text: `${brand.name}\nKata sandi akun Anda telah berhasil diperbarui.\nAktivitas: ${label}\nWaktu: ${time}\nStatus: Berhasil\n\n${warning}\n\nEmail otomatis dari sistem.`,
+      html: `<!doctype html><html lang="id"><body style="margin:0;background:${PAGE_BG};font-family:Arial,sans-serif;color:${INK}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" style="max-width:480px;background:#fff;border:1px solid #dce4e5;border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="background:${esc(color)};color:#fff;padding:18px;border-radius:12px 12px 0 0"><strong>${esc(brand.name)}</strong><br>Notifikasi keamanan akun</td></tr><tr><td style="padding:20px"><h1 style="font-size:18px">Kata sandi berhasil diubah</h1><p>Kata sandi akun Anda telah berhasil diperbarui.</p><hr><p>Aktivitas: ${esc(label)}<br>Waktu: ${esc(time)}<br>Status: Berhasil</p><hr><p><strong>Bukan Anda yang melakukan perubahan ini?</strong></p><p>${esc(warning)}</p><p style="font-size:12px;color:${MUTED}">Email ini dikirim secara otomatis oleh sistem ${esc(brand.name)}.</p></td></tr></table></td></tr></table></body></html>`,
+    });
+  } catch {
+    console.error("[security] password change notification failed");
+  }
 }
