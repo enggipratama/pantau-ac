@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Eye, Trash2 } from "lucide-react";
-import { listBacklogs, createBacklog, updateBacklog, deleteBacklog } from "@/lib/backlog-api";
+import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklog } from "@/lib/backlog-api";
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
@@ -241,6 +241,8 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const [delta,setDelta]=useState(0);
   const [receiptNote,setReceiptNote]=useState("");
   const [eventId,setEventId]=useState(item.eventId?.toString()||"");
+  const [reopening,setReopening]=useState(false);
+  const [reason,setReason]=useState("");
   const [deleting,setDeleting]=useState(false);
   const [deleteConfirm,setDeleteConfirm]=useState("");
   const [error,setError]=useState("");
@@ -261,6 +263,15 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       showToast("Progres backlog diperbarui.");onClose();await router.invalidate();
     } catch(e){setError(adminErrorMessage(e));showErrorToast("Gagal memperbarui backlog.");}
     finally{setBusy(false);}
+  }
+  async function reopen() {
+    if(busy||reason.trim().length<3)return;
+    setBusy(true);setError("");
+    try {
+      const result=await reopenBacklog({data:{site,id:item.id,reason:reason.trim()}});
+      if(!result.ok){setError(result.message);return;}
+      showToast("Penyelesaian dibatalkan. Backlog kembali aktif.");onClose();await router.invalidate();
+    }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   async function remove() {
     if (busy || deleteConfirm !== `HAPUS ${item.id}`) return;
@@ -348,6 +359,17 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
       </div> : null}
     </div>}
+    {admin && item.workStatus==="done" ? <div className="border-t border-line pt-3">
+      {reopening ? <div className="space-y-2 rounded-xl border border-line bg-soft/35 p-3">
+        <p className="text-sm font-semibold">Batalkan penyelesaian backlog?</p>
+        <p className="text-xs text-muted">Backlog kembali aktif dan bukti penggantian dilepas. PO, penerimaan part dan seluruh riwayat tetap tersimpan. Catatan penggantian tidak dihapus.</p>
+        <FieldLabel label="Alasan pembatalan"><textarea className={textareaClass} value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah memilih catatan penggantian"/></FieldLabel>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setReopening(false);setReason("");}}>Batal</button>
+          <button type="button" className={btnPrimary} disabled={busy||reason.trim().length<3} onClick={()=>void reopen()}>{busy?"Memproses...":"Ya, Batalkan Penyelesaian"}</button>
+        </div>
+      </div>:<button type="button" className={btnSecondary} onClick={()=>setReopening(true)}>Batalkan Penyelesaian</button>}
+    </div>:null}
     {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-3">
       {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-3">
         <p className="text-sm font-semibold text-danger">Hapus permanen Backlog #{item.id}?</p>
