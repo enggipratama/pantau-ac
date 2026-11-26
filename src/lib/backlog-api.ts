@@ -197,3 +197,28 @@ export const deleteBacklog = createServerFn({ method: "POST" })
       });
     } catch { return fail("Gagal menghapus backlog. Coba lagi."); }
   });
+
+export const reopenBacklog = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({site:siteKode,id,reason:z.string().trim().min(3).max(500)}))
+  .handler(async ({data,context})=>{
+    const a=await authorize(context.userId,data.site,"write");
+    try {
+      return await withTransaction(async tx=>{
+        const rows=await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
+        const old=rows[0];
+        if(!old || old.work_status!=="done") return fail("Hanya backlog selesai yang dapat dibuka kembali.");
+        const duplicate=await tx<{id:number}>`select id from part_backlogs where site_id=${a.site.id} and cn_unit=${old.cn_unit} and component_name=${old.component_name} and kind=${old.kind} and work_status in ('open','scheduled')`;
+        if(duplicate.length) return fail(`Backlog aktif #${duplicate[0].id} sudah ada untuk unit dan part ini. Selesaikan konflik terlebih dahulu.`);
+        await tx`update part_backlogs set work_status='open',completed_event_id=null,updated_by=${context.userId},updated_at=now() where site_id=${a.site.id} and id=${data.id}`;
+        const after={...old,work_status:"open",completed_event_id:null,reason:data.reason};
+        await tx`insert into backlog_updates (site_id,backlog_id,action,detail,before_data,after_data,actor_id) values (${a.site.id},${data.id},'dibuka kembali',${"Pembatalan penyelesaian (bukti #"+old.completed_event_id+"): "+data.reason},${JSON.stringify(old)}::jsonb,${JSON.stringify(after)}::jsonb,${context.userId})`;
+        const {audit}=await import("@/lib/access.server");
+        await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"backlog",entitasId:data.id,ringkasan:"Batalkan penyelesaian backlog #"+data.id,before:old,after});
+        return {ok:true as const};
+      });
+    } catch(err) {
+      if(typeof err==="object" && err && "code" in err && err.code==="23505") return fail("Sudah ada backlog aktif untuk unit dan part ini.");
+      return fail("Gagal membatalkan penyelesaian. Silakan ulangi.");
+    }
+  });
