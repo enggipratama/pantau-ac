@@ -1,8 +1,9 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Building2 as PageIcon, ChevronLeft, ChevronRight, Eye, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, Building2 as PageIcon, Eye, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
@@ -161,20 +162,8 @@ function CompareSites() {
         {filtered.length > perPage ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
             <p className="text-xs tabular-nums text-muted">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted">
-                <span className="sr-only">Site per halaman</span>
-                <select aria-label="Site per halaman" className="h-9 rounded-lg border border-line bg-card px-2 text-xs text-ink"
-                  value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}>
-                  <option value={5}>5</option><option value={10}>10</option><option value={20}>20</option>
-                </select>
-              </label>
-              <button type="button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className={buttonVariants({ variant: "secondary", size: "icon" })}><ChevronLeft className="h-4 w-4" /></button>
-              <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{currentPage} / {pageCount}</span>
-              <button type="button" aria-label="Halaman selanjutnya" disabled={currentPage === pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                className={buttonVariants({ variant: "secondary", size: "icon" })}><ChevronRight className="h-4 w-4" /></button>
-            </div>
+            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[5, 10, 20]}
+              onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
           </div>
         ) : null}
       </section>

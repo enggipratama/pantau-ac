@@ -639,7 +639,7 @@ function ChatPage() {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
                 return (
                   <li key={person.id} className="flex min-h-12 items-center gap-2 rounded-lg px-2 hover:bg-soft">
-                    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-slate-400"}`} /></span>
+                    <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-field"}`} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{person.name}</span>
                       <span className="block truncate text-xs text-muted">{person.role}</span>
@@ -701,7 +701,7 @@ function RoleTag({ role }: { role: string }) {
     : "Viewer";
   const tone = label === "Superadmin" ? "bg-danger-bg text-danger"
     : label === "Admin Site" ? "bg-amber-bg text-amber"
-    : label === "Viewer All" ? "bg-sky-50 text-sky-700"
+    : label === "Viewer All" ? "bg-steel/10 text-steel"
     : "bg-soft text-steel";
   return <Badge className={`max-w-full ${tone}`}>{label}</Badge>;
 }
@@ -713,7 +713,7 @@ function HighlightedText({ body, people, ownName }: { body: string; people: Chat
   const pattern = new RegExp(`@(${escaped.join("|")})(?=$|[\\s.,!?;:])`, "gi");
   return <>{body.split(pattern).map((part, index) => {
     const matched = names.find((name) => name.toLocaleLowerCase("id-ID") === part.toLocaleLowerCase("id-ID"));
-    return index % 2 === 1 && matched ? <mark key={index} className="rounded bg-sky-300/30 px-0.5 font-semibold text-inherit">@{part}</mark> : <span key={index}>{part}</span>;
+    return index % 2 === 1 && matched ? <mark key={index} className="rounded bg-steel/15 px-0.5 font-semibold text-inherit">@{part}</mark> : <span key={index}>{part}</span>;
   })}</>;
 }
 
@@ -726,7 +726,7 @@ function formatDay(value: string) {
 function ConversationButton({ conversation, active, onClick, online }: { conversation: ChatConversation; active: boolean; onClick: () => void; online: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}>
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={conversation.peerName} image={conversation.peerImage} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${online ? "bg-ok" : "bg-slate-400"}`} /></span>
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={conversation.peerName} image={conversation.peerImage} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${online ? "bg-ok" : "bg-field"}`} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{conversation.peerName}</span>
         <span className="block truncate text-xs text-muted">{conversation.lastMessage ?? "Mulai percakapan"}</span>

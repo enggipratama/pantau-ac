@@ -4,7 +4,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
@@ -15,7 +15,9 @@ import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
 import type { Snapshot } from "@/lib/api";
-import { operationalNotices } from "@/lib/ui-notifications";
+import { operationalNotices, type OperationalNotice } from "@/lib/ui-notifications";
+import { STATUS_ICON } from "@/lib/status-style";
+import { formatDate } from "@/lib/format";
 
 type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
@@ -179,6 +181,18 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
 }
 
 
+/** Tone per notice: lewat jadwal and segera use the status ladder (with the same icons as the badges); data checks use amber/neutral. */
+const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; className: string }> = {
+  overdue: { icon: STATUS_ICON.OVERDUE, className: "bg-s-overdue text-white" },
+  urgent: { icon: STATUS_ICON["URGENT PREPARE"], className: "bg-s-urgent text-white" },
+  check: { icon: ClipboardCheck, className: "bg-amber-bg text-amber" },
+  "missing-hm": { icon: Gauge, className: "bg-soft text-steel" },
+};
+function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
+  const { icon: Icon, className } = NOTICE_STYLE[id];
+  return <span className={`mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
+}
+
 function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
@@ -190,7 +204,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
         className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
+        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
         <PopoverContent align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
@@ -204,13 +218,13 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
                 <li key={notice.id}>
                   {notice.hash ? (
                     <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
-                      <span className="mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg bg-amber-bg text-amber"><Bell className="h-4 w-4" aria-hidden="true" /></span>
+                      <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </a>
                   ) : (
                     <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
-                      <span className="mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg bg-amber-bg text-amber"><Bell className="h-4 w-4" aria-hidden="true" /></span>
+                      <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </Link>
@@ -224,7 +238,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
             </p>
           )}
           <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">
-            {snapshot ? `Data per ${snapshot.today}` : "Belum ada data site"}
+            {snapshot ? `Data per ${formatDate(snapshot.today)}` : "Belum ada data site"}
           </div>
         </PopoverContent>
       
@@ -367,39 +381,39 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex h-[3.3rem] w-full items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
-                  <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-bold tabular-nums text-[#19363e] ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[3.4rem] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                  <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                  <span className={"w-full truncate text-center text-[11px] leading-none " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
           <div className="mt-3 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-4">
             <AccountMenu app={app} rail />
-            {app.isSuperAdmin ? <Link to="/pengaturan" title="Pengaturan" aria-label="Pengaturan" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/15"><Settings className="h-6 w-6" aria-hidden="true" /></Link> : null}
           </div>
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
-          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:px-6 lg:py-3 lg:px-8">
+          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:py-3 lg:px-8">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
-                <span className="block truncate text-[10px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span>
+                {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block truncate text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
               </span>
             </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
-              {app ? <AccountMenu app={app} /> : null}
+              {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
           {app ? <div className="px-4 pb-2 lg:hidden"><SitePicker app={app} compact /></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-7 lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}>{children}</main>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}>{children}</main>
         <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 lg:px-8 lg:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
@@ -434,7 +448,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                 <span className="relative flex h-5 items-center justify-center">
                   <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                   {link.to === "/chat" && chatUnread > 0 ? (
-                    <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-bold tabular-nums text-[#19363e] ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
+                    <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
                       {chatUnread > 99 ? "99+" : chatUnread}
                     </span>
                   ) : null}

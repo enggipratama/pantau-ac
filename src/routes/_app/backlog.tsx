@@ -148,7 +148,7 @@ function BacklogPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/>
           <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit, part, PO, PIC..." aria-label="Cari backlog" className="pl-9"/>
         </label>
-        {scope!=="history" ? <label className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-xs font-medium text-muted">
+        {scope!=="history" ? <label className="flex min-h-11 shrink-0 items-center self-end gap-2 rounded-lg border border-line px-3 text-xs font-medium text-muted">
           <input type="checkbox" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
           Lewat target saja
         </label> : null}
@@ -191,8 +191,8 @@ function BacklogPage() {
         </li>)}
       </ul>:<EmptyState message={scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."} />}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5">
-        <span className="text-xs text-muted">{filtered.length.toLocaleString("id-ID")} backlog · halaman {currentPage}/{pageCount}</span>
-        <PageControls noun="per halaman" page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
+        <span className="text-xs tabular-nums text-muted">{(filtered.length ? (currentPage-1)*perPage+1 : 0).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")} backlog</span>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div>
     </section>
     <Modal open={creating} title="Tambah backlog part" onClose={()=>setCreating(false)} size="lg" description="Catat kebutuhan part per unit; bukan catatan penggantian aktual.">

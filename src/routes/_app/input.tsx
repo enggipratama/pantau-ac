@@ -71,7 +71,7 @@ function InputForm() {
   const [editing, setEditing] = useState<EventRec | null>(null);
   const [find, setFind] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(12);
+  const [perPage, setPerPage] = useState(10);
 
   useEffect(() => {
     if (search.edit == null) return;
@@ -317,8 +317,7 @@ function InputForm() {
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
-            onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }}
-            sizes={[8, 12, 20, 50]} noun="Per halaman" showPageCount={false} />
+            onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </section>
       {editing && (

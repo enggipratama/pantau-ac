@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { buttonClass } from "@/lib/button-style";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Camera, KeyRound, Trash2 } from "lucide-react";
@@ -84,11 +85,11 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
           <UserAvatar image={image} name={name} size="lg"/>
           <div className="flex min-w-0 flex-col gap-2">
-            <label className="cursor-pointer rounded-lg border border-field bg-card px-3 py-2 text-xs font-semibold text-steel hover:bg-soft">
-              <Camera className="mr-1 inline h-4 w-4"/> Unggah foto profil
+            <label className={buttonClass("secondary", { className: "cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
+              <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto profil
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
-            {image ? <button type="button" onClick={() => setImage(null)} className="text-left text-xs text-danger"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Hapus foto</button> : null}
+            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerText", { className: "justify-start px-2" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>
         </div>
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>
