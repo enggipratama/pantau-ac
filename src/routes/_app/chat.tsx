@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessagesSquare as PageIcon } from "lucide-react";
 import { Message } from "@/components/ui/message";
-import { Bubble, BubbleContent, BubbleReactions } from "@/components/ui/bubble";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { ReactionRow } from "@/components/chat-reactions";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/alert";
@@ -489,18 +490,18 @@ function ChatPage() {
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="block truncate opacity-80">{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
                       </BubbleContent>
-                      {message.reactions?.length ? <BubbleReactions align={mine ? "end" : "start"} aria-label="Reaksi pesan">{message.reactions.map((reaction) => <button key={reaction.emoji} type="button" aria-label={`Reaksi ${reaction.emoji}, ${reaction.count} pengguna`} aria-pressed={reaction.mine} disabled={messageBusy} onClick={() => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji: reaction.emoji as "👍" | "❤️" | "👏" | "✅" | "😂" } }), "Reaksi diperbarui."); }} className={`inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs leading-none shadow-sm transition-colors hover:border-steel/50 ${reaction.mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink"}`}><span className="text-[13px] leading-none">{reaction.emoji}</span><span className="text-[11px] font-semibold tabular-nums">{reaction.count}</span></button>)}</BubbleReactions> : null}
                     </Bubble>
-                    <div className={`mt-0.5 flex flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`}>
-                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
+                      {message.reactions?.length ? <ReactionRow reactions={message.reactions} align={mine ? "end" : "start"} disabled={messageBusy} onToggle={(emoji) => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }} /> : null}
+                    <div className={`flex items-center gap-0.5 ${mine ? "justify-end" : ""}`}>
+                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
                         <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="flex w-auto max-w-[calc(100vw-2rem)] gap-0.5 p-1.5">
                           {(["👍","❤️","👏","✅","😂"] as const).map((emoji) => <button type="button" key={emoji} disabled={messageBusy} aria-label={`Reaksi ${emoji}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-lg hover:bg-soft" onClick={() => { setReactionMenu(null); if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }}>{emoji}</button>)}
                         </PopoverContent>
                       </Popover>
                       <Popover open={messageMenu === message.id} onOpenChange={(open) => { setMessageMenu(open ? message.id : null); if (open) setReactionMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="rounded-lg px-2 py-1 text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
                         <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="w-48 max-w-[calc(100vw-2rem)] space-y-0.5 p-1.5 text-xs">
                           <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { void navigator.clipboard.writeText(message.body).then(() => showToast("Pesan disalin.")).catch(() => showErrorToast("Gagal menyalin.")); setMessageMenu(null); }}><Copy className="h-3.5 w-3.5 shrink-0"/>Salin pesan</button>
                           <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { setReplyingTo(message); setEditing(null); setMessageMenu(null); textareaRef.current?.focus(); }}><CornerUpLeft className="h-3.5 w-3.5 shrink-0"/>Balas</button>
