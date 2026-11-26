@@ -1,4 +1,8 @@
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
+import { monthAxisProps } from "@/lib/chart-axis";
+import { EmptyState } from "@/components/empty-state";
+import { KpiCard, KpiCardContent, kpiCardClass } from "@/components/ui/kpi-card";
+import { PageHeader } from "@/components/page-header";
 import { useId, useMemo, useState } from "react";
 import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -11,7 +15,7 @@ import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { StatusBadge, StatusIcon } from "@/components/ui";
-import { btnSecondary } from "@/lib/button-style";
+import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
@@ -120,14 +124,9 @@ function Dashboard() {
 
   return (
     <div className="min-w-0 space-y-4 pb-4 sm:space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-        <p className="mb-2 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel md:flex"><LayoutDashboard className="h-3.5 w-3.5" /> Overview / Monitoring AC</p>
-        <h1 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink sm:text-2xl"><CalendarDays className="h-6 w-6 shrink-0 text-steel" aria-hidden="true" />Hari ini</h1>
-        <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</p>
-        </div>
-        <Link to="/monitoring" className="hidden min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-steel shadow-sm hover:border-steel sm:inline-flex">Lihat monitoring <ArrowUpRight className="h-4 w-4" /></Link>
-      </div>
+      <PageHeader icon={LayoutDashboard} eyebrow="Overview / Monitoring AC" title="Hari ini"
+        description={<>Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</>}
+        actions={<Link to="/monitoring" className={buttonClass("secondary", { size: "sm", className: "hidden sm:inline-flex" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-3 xl:grid-cols-12 xl:gap-4">
         <div className="min-w-0 xl:col-span-7">
@@ -187,26 +186,19 @@ function Dashboard() {
           </section>
           <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
-          <a href="#catatan-dicek" className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{perluDicek.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">catatan</small></span></span>
-            
+          <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Periksa catatan" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
           </a>
         ) : (
-          <div className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5" aria-label="Semua catatan OK">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-50 text-ok"><ClipboardCheck className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Periksa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">0 <small className="text-xs font-medium text-muted">catatan</small></span><span className="block text-[11px] text-ok">Semua OK</span></span>
+          <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan OK">
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Periksa catatan" value="0" unit="catatan" hint="Semua OK" />
           </div>
         )}
-        <Link to="/monitoring" search={{ month: nextKey }} className="group flex min-w-0 flex-col items-start justify-start gap-1.5 rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 w-full"><span className="block text-xs font-medium text-muted">Jadwal {kpis.bulanDepanLabel}</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{kpis.bulanDepan.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">komponen</small></span></span>
-          
+        <Link to="/monitoring" search={{ month: nextKey }} className={kpiCardClass({ interactive: true, className: QUICK })}>
+          <KpiCardContent icon={CalendarClock} tone="steel" label={`Jadwal ${kpis.bulanDepanLabel}`} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className="col-span-2 group flex min-w-0 flex-row items-center justify-start gap-2.5 xl:col-span-1 xl:flex-col xl:items-start rounded-2xl border border-line bg-card p-3 shadow-sm transition-colors hover:border-steel/35 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-3.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Layers3 className="h-6 w-6" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-muted">Unit tanpa catatan</span><span className="mt-1 block text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{belum.toLocaleString("id-ID")} <small className="text-xs font-medium text-muted">unit</small></span></span>
-          
+        <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: `col-span-2 xl:col-span-1 ${QUICK}` })}>
+          <KpiCardContent icon={Layers3} tone="neutral" label="Unit tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" />
         </Link>
       </section>
         </div>
@@ -272,7 +264,7 @@ function Dashboard() {
             </li>
           ))}
         </ul>
-        {slices.length === 0 ? <p className="text-xs text-muted">Belum ada part dengan status. Isi angka HM di Catat agar jadwal terhitung.</p> : null}
+        {slices.length === 0 ? <EmptyState compact message="Belum ada part dengan status. Isi angka HM di Catat agar jadwal terhitung." /> : null}
       </section>
         </div>
         <div className="flex min-w-0 flex-col">
@@ -280,12 +272,12 @@ function Dashboard() {
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><ChartColumnIncreasing className="h-4 w-4 text-steel" aria-hidden="true" />Statistik operasional</h2>
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
-          <dl aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
+          <div role="group" aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
-        <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="dari seluruh riwayat" />
-        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat icon={Timer} label="Rata-rata umur pakai" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="berdasarkan riwayat ganti" />
-      </dl>
+        <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="Seluruh riwayat" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} ada riwayat`} />
+        <MiniStat icon={Timer} label="Rata-rata umur pakai" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="Dari riwayat ganti" />
+      </div>
         </div>
       </section>
 
@@ -404,14 +396,14 @@ function Dashboard() {
 </section>
         <CardGrid cols="md:grid-cols-2 xl:grid-cols-3">
         <Panel compact icon={Truck} title="Unit paling sering ganti part" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
-          <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono />
+          <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={10} />
         </Panel>
         <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="10 kerusakan teratas dari semua catatan ganti.">
-          <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." />
+          <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." slots={10} />
         </Panel>
         <div className="min-w-0 md:col-span-2 xl:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
-            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." />
+            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." slots={10} />
           </Panel>
         </div>
       </CardGrid>
@@ -474,7 +466,7 @@ function statusBars(pid: string, totalAt: "top" | "right") {
 function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
   const pid = usePatternId();
   if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
-    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-soft/50 px-4 text-center text-sm text-muted">Belum ada part pada periode ini.</div>;
+    return <EmptyState compact className="min-h-36" message="Belum ada part pada periode ini." />;
   }
   return (
     <FitBox>
@@ -483,15 +475,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
         return (
           <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  interval={0}
-                  tick={{ fontSize: narrow ? 10 : 12 }}
-                  tickFormatter={undefined}
-                  height={30}
-                  axisLine={false}
-                  tickLine={false}
-                />
+                <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                 <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
@@ -508,7 +492,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
 function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
   const pid = usePatternId();
   const shown = rows.slice(0, 8);
-  if (shown.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  if (shown.length === 0) return <EmptyState compact message={empty} />;
   return (
     <FitBox>
       {(width) => {
@@ -543,22 +527,12 @@ function pickRanks(rows: ReturnType<typeof rankGroups>) {
   return (risky.length > 0 ? risky : rows).slice(0, 6);
 }
 
-function MiniStat({ label, value, unit, hint, icon: Icon }: { label: string; value: string; unit: string; hint: string; icon?: LucideIcon }) {
-  return (
-    <div className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
-      <dt className="flex min-w-0 items-start gap-1.5 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">
-        {Icon ? <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}{label}
-      </dt>
-      <dd className="mt-auto min-w-0 pt-1.5">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong>
-          {value !== "-" ? <span className="text-[11px] font-medium leading-tight text-muted sm:text-xs">{unit}</span> : null}
-        </span>
-        <span className="mt-1 block break-words font-sans text-[11px] font-normal leading-snug text-muted sm:text-xs">{hint}</span>
-      </dd>
-    </div>
-  );
+function MiniStat({ label, value, unit, hint, icon }: { label: string; value: string; unit: string; hint: string; icon: LucideIcon }) {
+  return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone="neutral" className="h-full" />;
 }
+
+/** Quick cards in the narrow right column: stack icon over text from xl so labels don't wrap. */
+const QUICK = "xl:flex-col xl:items-start xl:justify-center xl:gap-2";
 
 function RankCard({
   title,
@@ -577,12 +551,12 @@ function RankCard({
     <Panel compact icon={AlertTriangle} title={title} note={note}>
       <StatusKey />
       {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{empty}</p>
+        <EmptyState compact className="mt-3" message={empty} />
       ) : (
         <ol className="mt-3 space-y-3">
           {rows.map((row) => (
             <li key={row.name}>
-              <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-11 rounded-md py-1 hover:bg-soft">
+              <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-10 rounded-md py-1 hover:bg-soft">
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
@@ -623,13 +597,13 @@ function PartList({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><ListChecks className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />{title}</h2>
         {more > 0 ? (
-          <Link to={href} search={search} className="-my-2 inline-flex min-h-11 items-center text-sm text-steel">
+          <Link to={href} search={search} className="-my-2 inline-flex min-h-10 items-center text-sm text-steel">
             {more} lainnya
           </Link>
         ) : null}
       </div>
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted">{empty}</p>
+        <div className="p-3"><EmptyState compact message={empty} /></div>
       ) : (
         <ul>
           {rows.map((row) => {

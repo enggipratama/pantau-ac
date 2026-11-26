@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ClipboardPenLine, Info, UserRound } from "lucide-react";
+import { RowAction } from "@/components/row-action";
+import { ClipboardPenLine, UserRound } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"} ${denseMobile ? "!gap-1.5 !p-2.5 !pb-0 sm:!p-3.5 sm:!pb-0" : ""}`}>
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-11 items-center font-mono text-xs font-medium text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-10 items-center font-mono text-xs font-medium text-steel">
               {part.cn}
             </Link>
           ) : null}
@@ -129,9 +130,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         <DueAlert part={part} days={days} className={compact ? "mx-3.5 mt-2" : undefined} />
       </div>
       {avgCheck?.suspect ? (
-        <p className="mx-4 mt-2">
+        <p className={denseMobile ? "mx-2.5 mt-2 sm:mx-3.5" : "mx-4 mt-2"}>
           <Badge
             tone="warning"
+            className="max-w-full !whitespace-normal"
             title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
           >
             Rata-rata HM/hari unit ini perlu dicek
@@ -150,23 +152,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className={`grid grid-cols-1 gap-2 border-t border-line p-3 min-[390px]:grid-cols-2 ${compact ? "sm:p-3 xl:grid-cols-1 2xl:grid-cols-2" : "sm:p-4"} ${denseMobile ? "!grid-cols-2 !gap-1 !p-1.5 sm:!p-2.5 lg:!gap-2 lg:!p-3" : ""}`}>
+      <div className={`grid gap-2 border-t border-line p-2.5 ${isAdmin ? "grid-cols-2" : "grid-cols-1"} ${compact ? "sm:p-3" : "sm:p-4"} ${denseMobile ? "!gap-1.5 !p-2 sm:!p-2.5 lg:!gap-2 lg:!p-3" : ""}`}>
         {isAdmin ? (
-          <button
-            type="button"
-            className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)] ${denseMobile ? "!gap-1 !px-1 !text-[10px] lg:!px-2 lg:!text-sm" : ""}` }
-            aria-haspopup="dialog"
-            onClick={() => setEditing(true)}
-            disabled={!editRecord}
-            title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined}
-          >
-            <ClipboardPenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {denseMobile ? <><span className="lg:hidden">Ubah</span><span className="hidden lg:inline">{part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}</span></> : part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}
-          </button>
+          <RowAction kind="edit" className="w-full min-w-0" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+            aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
+            title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <button type="button" className={`${btnSecondary} min-w-0 justify-center gap-2 text-center text-[clamp(0.78rem,3vw,0.9rem)] ${denseMobile ? "!gap-1 !px-1 !text-[10px] lg:!px-2 lg:!text-sm" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <Info className="h-4 w-4 shrink-0" aria-hidden="true" /> {denseMobile ? <><span className="lg:hidden">Detail</span><span className="hidden lg:inline">Semua indikator</span></> : "Semua indikator"}
-        </button>
+        <RowAction kind="view" className="w-full min-w-0" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </div>
       <Modal
         open={open}
@@ -243,7 +235,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={`${btnSecondary} !min-h-9 min-w-0 flex-1 !gap-1.5 !rounded-lg !px-2.5 !text-xs sm:flex-none sm:!px-3`}
+                  className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
                   <span className="truncate">Buat Backlog</span>
@@ -251,7 +243,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ) : null}
               <button
                 type="button"
-                className={`${btnSecondary} !min-h-9 min-w-0 flex-1 !gap-1.5 !rounded-lg !px-2.5 !text-xs sm:flex-none sm:!px-3`}
+                className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}

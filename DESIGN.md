@@ -8,9 +8,12 @@ Kertas bengkel, bukan dashboard teknologi. Latar hangat, tinta gelap, satu aksen
 
 ## Palet
 
-- Latar `#f3efe6`, kartu `#fffcf7`, garis `#e3d9cc`. Alasan: kertas kerja, bukan putih steril. Garis kontrol isian `#8a7d6c` supaya kotak isian terlihat (kontras minimal 3:1).
-- Baja `#1b4f5c` dengan tinta `#f3f7f8`. Alasan: satu aksen untuk menu, tautan, dan tombol utama.
-- Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#a9d6bb`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA.
+Sumber tunggal: token di `src/styles.css` (`@theme`). Nilai default merek di `src/lib/site-rules.ts` (`DEFAULT_ACCENT`, `PAGE_BG`, `INK`) harus sama dengan token ini; email reset, manifest PWA, favicon dan pemilih warna Pengaturan memakainya.
+
+- Latar `#f6f3ee`, kartu `#ffffff`, garis `#dce4e5`. Garis kontrol isian `#7a8a91` supaya kotak isian terlihat (kontras minimal 3:1). Tinta `#172b3b`, teks redup `#586978`.
+- Baja `#07515c` dengan tinta `#f7f9fd`. Alasan: satu aksen untuk menu, tautan, dan tombol utama. Warna aksen custom (Pengaturan → Website) menggantikan `--color-steel`; gradien rail dan header dibangun dari variabel itu (`color-mix`), jadi tidak ada hex aksen yang ditulis langsung.
+- Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#5fa57e`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA. Warna status tidak dipakai untuk data netral.
+- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token. Kartu KPI ringkas: tile 32px, angka text-lg (xl dari sm). Keterangan 2-3 kata dalam satu baris (truncate hanya pengaman), semua kartu dalam satu baris sama tinggi.
 
 ## Huruf
 
@@ -18,7 +21,7 @@ IBM Plex Sans untuk teks. Alasan: terbaca di lapangan, karakter industri, bukan 
 
 ## Radius dan jarak
 
-Kontrol memakai `rounded-md`. Kartu memakai `rounded-xl`. Tidak ada bentuk pil. Target sentuh minimal 44px.
+Skala tetap: kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; badge `rounded-md`; kartu, panel, dialog dan popover besar `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar, titik status, chip online dan reaksi chat. Kontrol standar 40px; aksi baris 36px.
 
 ## Navigasi
 
@@ -30,11 +33,13 @@ Tabel data memakai kotak gulir berbatas: judul kolom dan kolom pertama (unit/kom
 
 ## Tombol
 
-Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Semua tombol tinggi minimal 44px, padding 16px, huruf 16px, sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed.
+Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Ukuran `default` 40px (padding 14px), `sm` 36px untuk aksi di baris daftar (Lihat/Ubah/Detail; di HP cukup ikon + aria-label), `icon`/`iconSm` persegi 40/36px. Huruf 14px semibold di semua layar; jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
 - Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah. Di HP aksi utama form selebar layar.
 - Sekunder (garis steel, latar kartu, teks steel): Batal, Ubah, Unduh Excel, Impor Excel, Tampilkan lagi. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
 - Ghost: Tutup, Semua indikator, tautan aksi ringan.
-- Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Di luar itu hapus berupa teks merah tanpa latar.
+- Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Pintu masuk hapus di form/dialog berupa tombol `dangerSoft` berbingkai; teks merah polos hanya untuk ikon hapus di header chat.
+- Aksi baris (Lihat/Ubah) di semua daftar, kartu dan tabel memakai `RowAction` (`src/components/row-action.tsx`): tombol sekunder 36px, ikon + teks pendek "Lihat" / "Ubah", sama di HP dan desktop. Tidak ada versi ikon saja per halaman.
+- Aksi di header halaman (Atur plan, Backlog Unit, Tambah Backlog, Lihat monitoring) ukuran `sm`, sejajar dengan chip header 36px.
 - Saat menyimpan: spinner + "Menyimpan…", tombol terkunci supaya tidak terkirim dua kali.
 - Pilihan jenis catatan memakai segmented control (radio).
 
@@ -53,3 +58,11 @@ Dialog dan daftar pilih memakai Radix (sudah terpasang) supaya fokus dan Escape 
 
 
 ENERGY 1 / RHYTHM 1 / MOTION 1. Halaman seragam karena pemakai memindai status, bukan karena template. Gerak hanya hover dan fokus.
+
+## Lapisan (z-index)
+
+Topbar dan nav bawah HP `z-40`, dialog/sheet/drawer `z-50`, alert dialog `z-[70]`, semua popup (Select, Combobox, Popover, DatePicker, menu) `z-[80]` lewat portal ke body, toast `z-[100]`. Popup halaman memakai `useFloatingBars` (`src/lib/use-floating-bars.ts`): collisionPadding setinggi topbar/nav sehingga popup membalik arah alih-alih menutupi bar, dan menutup sendiri bila pemicunya tergulir ke bawah bar. Kartu dan kontainer tidak boleh memberi z-index yang menjebak popup.
+
+## Grafik
+
+Sumbu bulan memakai `monthAxisProps` (`src/lib/chart-axis.ts`) di Hari ini dan Tren: semua bulan tampil sebagai "Jan", "Feb", ... 10px di HP, 12px mulai 640px.

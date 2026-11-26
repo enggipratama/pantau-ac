@@ -1,19 +1,30 @@
 import * as React from "react";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cn } from "@/lib/cn";
+import { FloatingBarsCtx, useFloatingBars } from "@/lib/use-floating-bars";
 
-export const Popover = BasePopover.Root;
+/** Base UI Popover.Root that keeps its popup clear of the sticky app bars (lib/use-floating-bars). */
+export function Popover<Payload = unknown>({ open: openProp, onOpenChange, ...props }: BasePopover.Root.Props<Payload>) {
+  const [openState, setOpenState] = React.useState(false);
+  const open = openProp ?? openState;
+  const bars = useFloatingBars(open, () => { setOpenState(false); onOpenChange?.(false, undefined as never); });
+  return <FloatingBarsCtx.Provider value={bars}>
+    <BasePopover.Root<Payload> {...props} open={open} onOpenChange={(next, details) => { setOpenState(next); onOpenChange?.(next, details); }}/>
+  </FloatingBarsCtx.Provider>;
+}
 export function PopoverTrigger({ asChild, children, ...props }: React.ComponentProps<typeof BasePopover.Trigger> & {asChild?: boolean}) {
-  return <BasePopover.Trigger {...props} render={asChild && React.isValidElement(children) ? children : undefined}>
+  const bars = React.useContext(FloatingBarsCtx);
+  return <BasePopover.Trigger ref={bars?.triggerRef as React.Ref<HTMLButtonElement> | undefined} {...props} render={asChild && React.isValidElement(children) ? children : undefined}>
     {asChild ? undefined : children}
   </BasePopover.Trigger>;
 }
-export function PopoverContent({ className, align = "start", sideOffset = 4, side = "bottom", collisionPadding = 8, ...props }:
+export function PopoverContent({ className, align = "start", sideOffset = 4, side = "bottom", collisionPadding, ...props }:
   React.ComponentProps<typeof BasePopover.Popup> &
   Pick<React.ComponentProps<typeof BasePopover.Positioner>, "align"|"sideOffset"|"side"|"collisionPadding">) {
+  const bars = React.useContext(FloatingBarsCtx);
   return <BasePopover.Portal>
-    <BasePopover.Positioner align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding} className="z-[80]">
-      <BasePopover.Popup data-slot="popover-content" className={cn("z-[80] overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
+    <BasePopover.Positioner align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding ?? bars?.collisionPadding ?? 8} className="z-[80]">
+      <BasePopover.Popup data-slot="popover-content" className={cn("overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
     </BasePopover.Positioner>
   </BasePopover.Portal>;
 }

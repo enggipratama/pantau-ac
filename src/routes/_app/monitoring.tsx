@@ -1,7 +1,11 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
+import { DialogFooter } from "@/components/ui/dialog";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
+import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
@@ -9,7 +13,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { Modal, Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
-import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
 import { PartCard, PartDetailContent } from "@/components/part-card";
 import { EditEvent } from "@/components/edit-event";
 
@@ -163,26 +167,17 @@ function MonitoringPage() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <ListFilter className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Daftar Part</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
-            {ordered.length.toLocaleString("id-ID")} part ditampilkan
+      <PageHeader icon={ListFilter} eyebrow="Asset monitoring" title="Daftar Part"
+        description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
-            {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
-          </p>
+            {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
+        actions={<>
+          <div className="flex flex-wrap items-center gap-2">
+          <HeaderChip>Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</HeaderChip>
+          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" aria-hidden="true" /> Atur plan</button> : null}
+        <HeaderChip><span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</span>
-          {isAdmin ? <button type="button" className={`${btnSecondary} gap-1.5 px-3 text-xs`} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" /> Atur plan</button> : null}
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}
-        </div>
-        </div>
-      </header>
+        </>} />
 
       <Modal open={planOpen} size="md" title="Pengaturan plan monitoring" description="Hanya berlaku untuk site aktif. Tidak mengubah HM atau tanggal pergantian." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
         <form className="space-y-4" onSubmit={(event) => { void savePlan(event); }}>
@@ -190,32 +185,22 @@ function MonitoringPage() {
           <Picker label="Segera siapkan" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (saat jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
           <p className="text-xs text-muted">Overdue tetap dihitung ketika tanggal estimasi pergantian sudah terlewati. Perubahan status berlaku untuk semua part di site ini.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
-          <div className="flex gap-2 border-t border-line pt-3"><button type="button" disabled={planBusy} className={`${btnSecondary} flex-1`} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={`${btnPrimary} flex-1`}>{planBusy?"Menyimpan…":"Simpan plan"}</button></div>
+          <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan plan"}</button></DialogFooter>
         </form>
       </Modal>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
         <BentoGrid className="grid-cols-2 gap-2.5 xl:gap-3" role="group" aria-label="Status cepat">
           {([
-            { id: "", title: "Total Part", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh part" },
-            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
-            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan part sebelum jadwal" },
-            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, bg: "bg-card", iconColor: "bg-danger-bg text-danger", change: "Lewat jadwal" },
+            { id: "", title: "Total Part", value: scoped.length, icon: Layers3, tone: "steel", change: "Seluruh part" },
+            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: "Status aman" },
+            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan part" },
+            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Segera ganti" },
           ] as const).map((card) => {
-            const Icon = card.icon;
             const active = (search.status ?? "") === card.id;
             return (
-              <button key={card.title} type="button" aria-pressed={active}
-                onClick={() => patch({ status: active ? undefined : card.id || undefined })}
-                className={`relative flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border p-3 text-left shadow-sm transition-colors sm:min-h-[7.25rem] sm:gap-3 sm:p-4 ${card.bg} ${active ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}
-              >
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${card.iconColor}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold leading-tight text-ink sm:text-xs">{card.title}</span>
-                  <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">part</span></span>
-                  <span className="mt-1.5 block text-[10px] leading-tight text-muted sm:text-[11px]">{card.change}</span>
-                </span>
-              </button>
+              <KpiCard key={card.title} pressed={active} onClick={() => patch({ status: active ? undefined : card.id || undefined })}
+                icon={card.icon} tone={card.tone} label={card.title} value={card.value.toLocaleString("id-ID")} unit="part" hint={card.change} />
             );
           })}
         </BentoGrid>
@@ -247,8 +232,8 @@ function MonitoringPage() {
         </div>
         <div className="flex min-w-0 items-center justify-end">
           <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-            <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
-            <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+            <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+            <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
           </div>
         </div>
       </section>
@@ -269,10 +254,10 @@ function MonitoringPage() {
             </span>
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.aktifOnly} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
           </label>
-          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
-            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
-          </div>
+          <DialogFooter>
+            <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
+            <button type="submit" className={btnPrimary}>Terapkan filter</button>
+          </DialogFooter>
         </form>
       </Modal>
 
@@ -322,12 +307,12 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3 xl:grid-cols-3">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
           return (
-            <PartCard key={part.id} part={part} today={today} compact avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
+            <PartCard key={part.id} part={part} today={today} compact denseMobile avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
           );
         })}
       </div>
@@ -374,8 +359,8 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                 <div className="mt-0.5 text-[11px] text-muted">{part.section || part.site || "-"}</div>
               </div>
               <div className="flex items-start gap-1">
-                <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel"><Eye className="h-4 w-4" /></button>
-                {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-steel disabled:opacity-40"><ClipboardPenLine className="h-4 w-4" /></button> : null}
+                <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
+                {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
               </div>
               <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
@@ -383,7 +368,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
               </div>
             </div>
           ))}
-          {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</p> : null}
+          {!visible.length ? <div className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></div> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <Table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
@@ -422,20 +407,15 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
                   <TableCell className={`${cell} text-center`}>
-                    <div className="flex flex-wrap items-center justify-center gap-1">
-                      <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} title="Lihat detail"
-                        onClick={() => setSelected(part)}
-                        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-steel hover:bg-soft"
-                      ><Eye className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">Lihat</span></button>
-                      {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} title="Ubah catatan" onClick={() => setEditing(part)}
-                        disabled={!snapshot.events.some((event) => event.id === part.id)}
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-card px-2 text-steel hover:bg-soft disabled:opacity-40"
-                      ><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></button> : null}
+                    <div className="flex flex-nowrap items-center justify-center gap-1">
+                      <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
+                      {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)}
+                        disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
                     </div>
                   </TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={9} className="px-3 py-8 text-center text-sm text-muted">Tidak ada part yang sesuai filter.</TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={9} className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>

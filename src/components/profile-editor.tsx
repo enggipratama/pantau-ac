@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { buttonClass } from "@/lib/button-style";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Camera, KeyRound, Trash2 } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
@@ -77,17 +79,17 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
     finally { setBusy(false); }
   }
 
-  return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit Profil Saya" : "Ganti Kata Sandi"}>
-    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-2/3" /></div> : mode === "profile" ? (
+  return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit profil saya" : "Ganti kata sandi"}>
+    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
           <UserAvatar image={image} name={name} size="lg"/>
           <div className="flex min-w-0 flex-col gap-2">
-            <label className="cursor-pointer rounded-lg border border-field bg-card px-3 py-2 text-xs font-semibold text-steel hover:bg-soft">
-              <Camera className="mr-1 inline h-4 w-4"/> Unggah foto profil
+            <label className={buttonClass("secondary", { className: "cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
+              <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto profil
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
-            {image ? <button type="button" onClick={() => setImage(null)} className="text-left text-xs text-danger"><Trash2 className="mr-1 inline h-3.5 w-3.5"/>Hapus foto</button> : null}
+            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { size: "sm" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>
         </div>
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>
@@ -95,8 +97,10 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         <Field label="Email akun (hanya Superadmin yang dapat mengganti)"><Input disabled value={email}/></Field>
         <p className="text-xs leading-relaxed text-muted">Role, akses site, status akun, dan reset password pengguna lain tetap dikelola Superadmin.</p>
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
-        <Button type="submit" variant="primary" full loading={busy}>Simpan profil</Button>
-        <button type="button" className="flex w-full min-h-10 items-center justify-center gap-2 text-xs font-semibold text-steel" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4"/>Ganti kata sandi</button>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
+          <Button type="submit" variant="primary" loading={busy}>Simpan profil</Button>
+        </DialogFooter>
       </form>
     ) : <form onSubmit={(event) => void savePassword(event)} className="space-y-3">
       <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="text-sm font-medium text-steel">← Kembali ke profil</button>
@@ -104,7 +108,10 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
       <Field label="Kata sandi baru (minimal 8 karakter)"><Input required type="password" minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}/></Field>
       <Field label="Konfirmasi kata sandi baru"><Input required type="password" minLength={8} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)}/></Field>
       {error ? <Alert tone="danger" title="Belum tersimpan">{error}</Alert> : null}
-      <Button type="submit" variant="primary" full loading={busy}>Simpan kata sandi</Button>
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={() => { setMode("profile"); setError(""); }}>Kembali</Button>
+        <Button type="submit" variant="primary" loading={busy}>Simpan kata sandi</Button>
+      </DialogFooter>
     </form>}
   </Modal>;
 }

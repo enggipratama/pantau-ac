@@ -1,4 +1,7 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RowAction } from "@/components/row-action";
+import { EmptyState } from "@/components/empty-state";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
@@ -24,7 +27,7 @@ import { Card } from "@/components/ui/card";
 import { PageControls } from "@/components/ui/page-controls";
 import { authErrorKind } from "@/lib/app-auth";
 import { pageTitle } from "@/lib/page-title";
-import { accentIssue, contrastRatio } from "@/lib/site-rules";
+import { accentIssue, contrastRatio, DEFAULT_ACCENT, PAGE_BG } from "@/lib/site-rules";
 import { showToast } from "@/lib/toast";
 import {
   changeUserEmail,
@@ -97,20 +100,11 @@ function Settings() {
   ];
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> System / Pengaturan
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Pengaturan</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Kelola tampilan website, akun, akses site, dan log aktivitas sistem.
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold text-ink">Superadmin</span> · Akses terbatas
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="System / Pengaturan" title="Pengaturan"
+        description={<>Kelola tampilan website, akun, akses site, dan log aktivitas sistem.</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold text-ink">Superadmin</span> · Akses terbatas</HeaderChip>
+        </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
         <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-2 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-5">
           {tabs.map((item) => {
@@ -228,11 +222,11 @@ function WebsiteTab({ data }: { data: Data }) {
               <input
                 type="color"
                 aria-label="Pilih warna aksen"
-                className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
-                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#1b4f5c"}
+                className="h-10 w-14 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1"
+                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
                 onChange={(e) => setAccent(e.target.value)}
               />
-              <Input aria-label="Kode warna aksen" placeholder="#1b4f5c" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
+              <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
               {accent ? (
                 <Button variant="ghost" onClick={() => setAccent("")}>
                   Bawaan
@@ -241,7 +235,7 @@ function WebsiteTab({ data }: { data: Data }) {
             </div>
             {accent && /^#[0-9a-f]{6}$/i.test(accent) ? (
               <p className={`mt-1.5 text-xs ${issue ? "text-danger" : "text-ok"}`}>
-                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, "#f3efe6").toFixed(2)}:1 (minimal 4.5:1).
+                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, PAGE_BG).toFixed(2)}:1 (minimal 4.5:1).
               </p>
             ) : null}
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
@@ -309,7 +303,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
             <img src={shown} alt={`${label} sekarang`} className="h-full w-auto max-h-full max-w-full object-contain" />
           </span>
         )}
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
+        <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-steel bg-card px-4 text-sm font-medium text-steel hover:bg-[#e6eff1]">
           Pilih gambar
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
@@ -464,8 +458,7 @@ function UsersTab({ data }: { data: Data }) {
                       {roleSummary(u, data.sites)}
                     </p>
                   </div>
-                  <Button variant="secondary" className="!min-h-9 shrink-0 px-3 text-xs" onClick={() => setEditing(u)}
-                    aria-label={`Ubah pengguna ${u.name}`}>Ubah</Button>
+                  <RowAction kind="edit" className="shrink-0" onClick={() => setEditing(u)} aria-label={`Ubah pengguna ${u.name}`} />
                 </div>
                 {(u.globalRole === "superadmin" || !u.aktif || u.mustChangePassword || u.badgeIds.length > 0) ? (
                   <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-10">
@@ -745,7 +738,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
                   Kirim link reset ke email
                 </Button>
               ) : null}
-              <Button variant="dangerText" disabled={busy} onClick={() => setConfirm("revoke")}>
+              <Button variant="dangerSoft" size="sm" disabled={busy} onClick={() => setConfirm("revoke")}>
                 Paksa logout
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => setDialog("email")}>
@@ -970,8 +963,7 @@ function SitesTab({ data }: { data: Data }) {
                     </p>
                     {!s.aktif ? <div className="mt-1"><Badge tone="danger">Nonaktif</Badge></div> : null}
                   </div>
-                  <Button variant="secondary" className="!min-h-9 shrink-0 px-3 text-xs"
-                    aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)}>Ubah</Button>
+                  <RowAction kind="edit" className="shrink-0" aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)} />
                 </div>
               </Card>
             </li>
@@ -1204,7 +1196,7 @@ function AuditTab({ data }: { data: Data }) {
             ) : null}
           </li>
         ))}
-        {!rows.length && !busy ? <li className="px-3 py-3 text-sm text-muted">Belum ada catatan.</li> : null}
+        {!rows.length && !busy ? <li className="p-2"><EmptyState compact message="Belum ada catatan." /></li> : null}
       </ul>
       {more ? (
         <Button variant="secondary" className="mt-3" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>

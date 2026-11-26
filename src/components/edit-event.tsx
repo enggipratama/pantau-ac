@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Field, Modal, Picker } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/date-picker";
@@ -119,9 +120,9 @@ export function EditEvent({
           </Button>
         </div>
       </form>
-      <div className="mt-5 border-t border-line pt-2">
-        <Button variant="dangerText" className="-ml-2" onClick={() => setConfirming(true)}>
-          Hapus catatan ini
+      <div className="mt-4 border-t border-line pt-3">
+        <Button variant="dangerSoft" size="sm" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan ini
         </Button>
       </div>
       <ConfirmDialog

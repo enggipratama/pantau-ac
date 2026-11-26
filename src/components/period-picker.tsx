@@ -27,7 +27,7 @@ export function PeriodPicker({
         <SelectField
           className="min-w-0"
           labelClassName="!mb-1 text-xs font-medium leading-4"
-          triggerClassName="h-11 rounded-lg px-2.5 text-sm font-medium shadow-none"
+          triggerClassName="h-10 rounded-lg px-2.5 text-sm font-medium shadow-none"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -43,7 +43,7 @@ export function PeriodPicker({
         <SelectField
           className="min-w-0"
           labelClassName="!mb-1 text-xs font-medium leading-4"
-          triggerClassName="h-11 rounded-lg px-2.5 text-sm font-medium shadow-none"
+          triggerClassName="h-10 rounded-lg px-2.5 text-sm font-medium shadow-none"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {

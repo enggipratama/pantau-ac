@@ -1,4 +1,7 @@
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { RowAction } from "@/components/row-action";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -8,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
-import { buttonClass } from "@/lib/button-style";
+
 import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
@@ -43,10 +46,9 @@ function InputPage() {
 
 function GuestInput() {
   return (
-    <div className="max-w-xl space-y-3">
-      <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Data entry / Maintenance</p>
-        <h1 className="text-xl font-bold tracking-tight sm:text-[1.35rem]">Catat</h1>
-      <p className="text-sm text-pretty text-muted">Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site.</p>
+    <div className="max-w-xl">
+      <PageHeader icon={PageIcon} eyebrow="Data entry / Maintenance" title="Catat"
+        description="Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site." />
     </div>
   );
 }
@@ -70,7 +72,7 @@ function InputForm() {
   const [editing, setEditing] = useState<EventRec | null>(null);
   const [find, setFind] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(12);
+  const [perPage, setPerPage] = useState(10);
 
   useEffect(() => {
     if (search.edit == null) return;
@@ -140,8 +142,9 @@ function InputForm() {
     <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-3">
-          <h1 className="text-xl font-bold tracking-tight">Catat</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
+          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel"><PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Data entry / Maintenance</div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Catat</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
         </div>
         <div className="min-w-0 flex-1 space-y-4 pt-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
         {failure ? (
@@ -237,7 +240,7 @@ function InputForm() {
                     onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)))}
                   />
                   {lines.length > 1 && (
-                    <Button variant="dangerText" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
+                    <Button variant="dangerSoft" size="sm" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
                       Hapus baris ini
                     </Button>
                   )}
@@ -253,7 +256,7 @@ function InputForm() {
           </p>
           <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-relaxed text-muted">Periksa HM dan part sebelum menyimpan.</p>
-            <Button variant="primary" fullOnMobile className="min-h-11" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
+            <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
               Simpan catatan
             </Button>
           </div>
@@ -295,28 +298,25 @@ function InputForm() {
                   {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
                 </p>
               </div>
-              <button
-                type="button"
+              <RowAction
+                kind="edit"
+                className="shrink-0"
                 aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
-                className={`${buttonClass("secondary")} min-h-9 shrink-0 px-3 text-xs sm:min-h-10 sm:text-sm`}
                 onClick={(click) => {
                   click.stopPropagation();
                   setEditing(event);
                 }}
-              >
-                Ubah
-              </button>
+              />
             </li>
           ))}
           {!recent.length ? (
-            <li className="px-4 py-10 text-center text-sm text-muted">Tidak ada catatan yang sesuai pencarian.</li>
+            <li className="p-3"><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
-            onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }}
-            sizes={[8, 12, 20, 50]} noun="Per halaman" showPageCount={false} />
+            onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </section>
       {editing && (

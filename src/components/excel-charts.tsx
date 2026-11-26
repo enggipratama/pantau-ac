@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { EmptyState } from "@/components/empty-state";
 import { ClipboardCheck, History } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -28,13 +29,14 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
 }
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
-export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; name: string; empty: string; mono?: boolean }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+/** `slots`: reserve height for this many rows so side-by-side charts share one plot height and their axes line up. */
+export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number }) {
+  if (rows.length === 0) return <EmptyState compact message={empty} />;
   return (
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
-        const height = Math.max(180, rows.length * 18 + lineCount * 13 + 24);
+        const height = slots ? Math.max(180, Math.max(rows.length, slots) * 26 + 24) : Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
           <ChartContainer config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }}>
               <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
@@ -50,7 +52,7 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
                 />
                 <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                 <Bar dataKey="n" name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={10} fill="var(--color-muted)" />
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                 </Bar>
               </BarChart>
           </ChartContainer>
@@ -61,7 +63,7 @@ export function RankBars({ rows, name, empty, mono = false }: { rows: Ranked[]; 
 }
 
 const LIFE_SERIES = [
-  { key: "riwayat", label: "Umur riwayat", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-prepare" },
+  { key: "riwayat", label: "Umur riwayat", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-steel/45" },
   { key: "aktual", label: "Umur terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
 ] as const;
 

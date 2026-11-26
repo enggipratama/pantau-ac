@@ -7,11 +7,14 @@ import { cn } from "@/lib/cn";
  * secondary: everything else that is a button (Batal, Ubah, Unduh Excel).
  * ghost: quiet text actions (Tutup, Lihat semua).
  * danger: only the final Hapus inside a confirm dialog.
- * dangerText: the entry point to a delete (red text, no fill).
- * Controls share one token: 44px tall, rounded-lg, 16px text on phones and 14px from md.
+ * dangerText: quiet delete link inside a list row (red text, no fill).
+ * dangerSoft: the delete entry point in a form or dialog (Hapus catatan ini): framed soft red.
+ * Controls share one token: 40px tall (sm: 36px for row actions), rounded-lg, 14px semibold text on every screen.
+ * Never override the text size per button: every button in a group must read the same.
+ * Radius scale (DESIGN.md): controls rounded-lg, badges rounded-md, cards/panels rounded-2xl.
  */
 export const buttonVariants = cva(
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold leading-tight whitespace-nowrap transition-[background-color,box-shadow,border-color,transform] duration-150 md:text-sm " +
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold leading-tight whitespace-nowrap transition-[background-color,box-shadow,border-color,transform] duration-150 " +
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-wait [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
@@ -19,15 +22,19 @@ export const buttonVariants = cva(
       variant: {
         primary: "border border-steel bg-steel text-white shadow-sm hover:brightness-110 hover:shadow-md active:brightness-90",
         secondary:
-          "border border-line bg-card text-steel shadow-sm hover:border-steel/60 hover:bg-soft active:bg-[#d3e3e7] " +
-          "aria-pressed:border-steel aria-pressed:bg-[#d3e3e7] aria-pressed:font-semibold aria-pressed:text-ink",
+          "border border-line bg-card text-steel shadow-sm hover:border-steel/60 hover:bg-soft active:bg-steel/15 " +
+          "aria-pressed:border-steel aria-pressed:bg-steel/15 aria-pressed:font-semibold aria-pressed:text-ink",
         ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
-        danger: "border border-danger bg-danger text-white hover:bg-[#8a261d] active:bg-[#6e1e17]",
+        danger: "border border-danger bg-danger text-white hover:brightness-90 active:brightness-75",
         dangerText: "border border-transparent text-danger hover:bg-danger-bg/60 active:bg-danger-bg",
+        /** Delete entry point inside a form or dialog footer: soft red button with a frame. */
+        dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "",
-        icon: "min-w-11 px-0",
+        default: "min-h-10 px-3.5",
+        sm: "min-h-9 px-3 text-[13px]",
+        icon: "min-h-10 min-w-10 px-0",
+        iconSm: "min-h-9 min-w-9 px-0",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -36,9 +43,11 @@ export const buttonVariants = cva(
 
 export type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>;
 
-export function buttonClass(variant: ButtonVariant = "secondary", opts: { full?: boolean; fullOnMobile?: boolean; className?: string } = {}): string {
+export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
+
+export function buttonClass(variant: ButtonVariant = "secondary", opts: { full?: boolean; fullOnMobile?: boolean; size?: ButtonSize; className?: string } = {}): string {
   const width = opts.full ? "w-full" : opts.fullOnMobile ? "w-full sm:w-auto" : "";
-  return cn(buttonVariants({ variant }), width, opts.className);
+  return cn(buttonVariants({ variant, size: opts.size }), width, opts.className);
 }
 
 export const btnPrimary = buttonClass("primary");
@@ -47,11 +56,11 @@ export const btnGhost = buttonClass("ghost");
 export const btnDangerText = buttonClass("dangerText");
 
 /**
- * Field token shared by Input, Select, Combobox and the DatePicker trigger: 44px from padding + line-height
+ * Field token shared by Input, Select, Combobox and the DatePicker trigger: 40px from padding + line-height
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-11 w-full min-w-0 rounded-xl border border-field bg-card px-3 py-[9px] font-sans text-base leading-6 tabular-nums text-ink md:text-sm " +
+  "block h-10 w-full min-w-0 rounded-lg border border-field bg-card px-3 py-[7px] font-sans text-base leading-6 tabular-nums text-ink md:text-sm " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 
@@ -59,7 +68,7 @@ export const fieldClass =
 export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left");
 
 /** Badges: one size, rounded-md, icon and text centred. */
-export const badgeVariants = cva("inline-flex min-h-[18px] shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3 [&_svg]:w-3 [&_svg]:shrink-0", {
+export const badgeVariants = cva("inline-flex min-h-5 shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
   variants: {
     tone: {
       neutral: "bg-soft text-muted",
@@ -69,7 +78,7 @@ export const badgeVariants = cva("inline-flex min-h-[18px] shrink-0 items-center
       overdue: "bg-s-overdue text-white",
       warning: "bg-amber-bg text-amber",
       danger: "bg-danger-bg text-danger",
-      info: "bg-[#e4eef1] text-steel",
+      info: "bg-steel/10 text-steel",
     },
   },
   defaultVariants: { tone: "neutral" },

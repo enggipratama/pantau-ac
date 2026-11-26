@@ -1,4 +1,9 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { monthAxisProps } from "@/lib/chart-axis";
+import { EmptyState } from "@/components/empty-state";
+import { DialogFooter } from "@/components/ui/dialog";
+import { HeaderChip, PageHeader } from "@/components/page-header";
+import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Activity, CalendarRange, Layers3, RotateCcw, SlidersHorizontal, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSnapshot } from "@/lib/role";
@@ -93,20 +98,11 @@ function TrenPage() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Analisis part
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Tren ganti part</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            {trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
+        description={<>{trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
+        </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
@@ -151,18 +147,18 @@ function TrenPage() {
               options={["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map((label, index) => ({ value: String(index + 1), label }))}
               onChange={(value) => setDraftMonth(Number(value))} />
           ) : null}
-          <div className="flex gap-2 border-t border-line pt-3">
-            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Reset</button>
-            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
-          </div>
+          <DialogFooter>
+            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Reset</button>
+            <button type="submit" className={btnPrimary}>Terapkan filter</button>
+          </DialogFooter>
         </form>
       </Modal>
 
       <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 xl:gap-3">
-        <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} iconClass="bg-[#e7f0fa] text-[#165d8a]" unit="kali" />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} iconClass="bg-ok-bg text-ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} iconClass="bg-amber-bg text-amber" unit="kali" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Belum cukup untuk dibanding"} icon={CalendarRange} iconClass="bg-[#eae8f7] text-[#6252a0]" unit="kali" />
+        <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
+        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
+        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data belum cukup"} icon={CalendarRange} tone="neutral" unit="kali" />
       </BentoGrid>
 
       <Panel
@@ -171,7 +167,7 @@ function TrenPage() {
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada ganti part pada bulan ini. Buat catatan di menu Catat.</p>
+            <EmptyState compact message="Belum ada ganti part pada bulan ini. Buat catatan di menu Catat." />
           ) : (
             <FitBox>
               {(width) => (
@@ -197,7 +193,7 @@ function TrenPage() {
             </FitBox>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <p className="text-sm text-muted">Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru.</p>
+          <EmptyState compact message="Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru." />
         ) : (
           <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -209,7 +205,7 @@ function TrenPage() {
           note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh catatan ganti part.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
-            <p className="text-sm text-muted">Belum ada catatan ganti part.</p>
+            <EmptyState compact message="Belum ada catatan ganti part." />
           ) : (
             <>
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} />
@@ -238,9 +234,9 @@ function TrenPage() {
 
         <Panel title={span === "semua" ? "Kapan angka HM dicatat, semua tahun?" : `Kapan angka HM dicatat pada ${year}?`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Angka ini tidak mengikuti filter komponen.`}>
           {hmShown.every((point) => point.count === 0) ? (
-            <p className="text-sm text-muted">Belum ada catatan HM pada periode ini.</p>
+            <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
-            <YearChart data={hmShown} barName="Catatan HM" barColor="var(--color-prepare)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
+            <YearChart data={hmShown} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
         </Panel>
       </CardGrid>
@@ -273,7 +269,7 @@ function RankingList({
               type="button"
               onClick={() => onPick(active ? "" : row.name)}
               aria-pressed={active}
-              className={`min-h-11 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+              className={`min-h-10 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
@@ -321,11 +317,12 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
+        // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
           <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="short" interval={0} tick={{ fontSize: narrow ? 11 : 12 }} tickFormatter={narrow ? shortTick : undefined} height={24} axisLine={false} tickLine={false} />
+                <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--color-soft)" }}
@@ -380,27 +377,14 @@ function LineLegend({ lineName, payload }: { lineName: string; payload?: { value
   );
 }
 
-/** Phones: month initials (J F M …) flat at 11px instead of tilted 10px labels; years stay whole. */
-function shortTick(value: string) {
-  return /^\d{4}$/.test(value) ? value : value.slice(0, 1);
-}
+/** Neutral second series (HM records next to part changes): a tint of the accent, never a status colour. */
+const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, #ffffff)";
 
 function formatAvg(value: number): string {
   if (!value) return "0";
   return Number.isInteger(value) ? String(value) : value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 }
 
-function Stat({ label, value, hint, unit, icon: Icon, iconClass }: { label: string; value: string; hint: string; unit: string; icon: typeof Layers3; iconClass: string }) {
-  return (
-    <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong>{value !== "-" ? <span className="text-[11px] font-medium leading-tight text-muted">{unit}</span> : null}</p>
-        <p className="mt-1 truncate text-[10px] text-muted sm:text-xs" title={hint}>{hint}</p>
-      </div>
-    </div>
-  );
+function Stat({ label, value, hint, unit, icon, tone }: { label: string; value: string; hint: string; unit: string; icon: typeof Layers3; tone: KpiTone }) {
+  return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone={tone} />;
 }

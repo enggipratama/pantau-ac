@@ -1,7 +1,11 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
+import { DialogFooter } from "@/components/ui/dialog";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Eye, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
@@ -58,11 +62,11 @@ function HmPage() {
       return sort.desc && !nullLast ? -result : result;
     });
 
-  const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: string }[] = [
-    { id: "semua", label: "Total Unit", hint: "Seluruh unit", icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
-    { id: "ada", label: "Sudah Ada HM", hint: "Sudah ada pembacaan HM", icon: CheckCircle2, tone: "bg-ok-bg text-ok" },
-    { id: "belum", label: "Belum Ada HM", hint: "Belum ada pembacaan HM", icon: TriangleAlert, tone: "bg-amber-bg text-amber" },
-    { id: "syarat", label: "Data HM Cukup", hint: "Cukup untuk analisis", icon: Activity, tone: "bg-[#eae8f7] text-[#6252a0]" },
+  const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
+    { id: "semua", label: "Total Unit", hint: "Seluruh unit", icon: Layers3, tone: "steel" },
+    { id: "ada", label: "Sudah Ada HM", hint: "HM tercatat", icon: CheckCircle2, tone: "ok" },
+    { id: "belum", label: "Belum Ada HM", hint: "HM belum dicatat", icon: TriangleAlert, tone: "prepare" },
+    { id: "syarat", label: "Data HM Cukup", hint: "Siap dianalisis", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -80,37 +84,18 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Hour meter / Fleet
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">HM terakhir</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Ringkasan HM terbaru, tanggal pencatatan, dan rata-rata penggunaan tiap unit.
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="Hour meter / Fleet" title="HM terakhir"
+        description={<>Ringkasan HM terbaru, tanggal pencatatan, dan rata-rata penggunaan tiap unit.</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
+        </>} />
 
       <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 xl:gap-3">
         {stats.map((stat) => {
-          const Icon = stat.icon;
           const active = filter === stat.id;
           return (
-            <button key={stat.id} type="button" aria-pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
-              className={`flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors sm:min-h-[7.25rem] sm:gap-3 sm:p-4 ${active ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-semibold leading-tight text-muted sm:text-xs">{stat.label}</span>
-                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{counts[stat.id].toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">unit</span></span>
-                <span className="mt-1 block truncate text-[10px] text-muted sm:text-xs">{stat.hint}</span>
-              </span>
-            </button>
+            <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
+              icon={stat.icon} tone={stat.tone} label={stat.label} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
           );
         })}
       </BentoGrid>
@@ -146,10 +131,10 @@ function HmPage() {
       <Modal open={filterOpen} size="md" title="Filter lanjutan" description="Atur urutan data HM yang ditampilkan." onClose={() => setFilterOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applySort(); }}>
           <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
-          <div className="flex gap-2 border-t border-line pt-3">
-            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => setDraftSort("cn:asc")}>Reset</button>
-            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
-          </div>
+          <DialogFooter>
+            <button type="button" className={btnSecondary} onClick={() => setDraftSort("cn:asc")}>Reset</button>
+            <button type="submit" className={btnPrimary}>Terapkan filter</button>
+          </DialogFooter>
         </form>
       </Modal>
 
@@ -191,10 +176,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
-                <button type="button" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`}
-                  className="mt-1.5 inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Lihat
-                </button>
+                <RowAction kind="view" className="mt-1.5" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />
               </div>
             </article>
           ))}
@@ -230,10 +212,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgUsed)}</TableCell>
                   <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={`${td} text-center`}>
-                    <button type="button" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-steel hover:bg-soft">
-                      <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
-                    </button>
+                    <RowAction kind="view" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
                   </TableCell>
                 </TableRow>
               ))}

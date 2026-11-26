@@ -2,6 +2,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import type { CSSProperties } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { DEFAULT_ACCENT } from "@/lib/site-rules";
 import { DEFAULT_BRAND, getBranding, type Branding } from "@/lib/session-api";
 import { NotFoundPage } from "@/components/error-pages";
 import appCss from "../styles.css?url";
@@ -22,7 +23,7 @@ export const Route = createRootRoute({
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
         { title: brand.name },
         { name: "description", content: brand.subtitle || `${brand.name}: umur pakai komponen AC alat berat` },
-        { name: "theme-color", content: brand.accent ?? "#07515c" },
+        { name: "theme-color", content: brand.accent ?? DEFAULT_ACCENT },
         { name: "apple-mobile-web-app-title", content: brand.shortName },
         { name: "application-name", content: brand.name },
       ],

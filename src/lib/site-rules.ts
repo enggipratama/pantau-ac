@@ -82,8 +82,13 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Brand defaults: the same values as the CSS tokens in src/styles.css (--color-steel, --color-bg, --color-ink). */
+export const DEFAULT_ACCENT = "#07515c";
+export const PAGE_BG = "#f6f3ee";
+export const INK = "#172b3b";
+
 /** Accent must carry white text (buttons, header) and read on the cream page: >= 4.5:1 each. */
-export function accentIssue(hex: string, page = "#f3efe6"): string | null {
+export function accentIssue(hex: string, page = PAGE_BG): string | null {
   if (!/^#[0-9a-f]{6}$/i.test(hex.trim())) return "Warna harus format #RRGGBB.";
   const onWhite = contrastRatio(hex, "#ffffff");
   const onPage = contrastRatio(hex, page);
