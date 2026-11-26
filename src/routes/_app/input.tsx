@@ -1,4 +1,5 @@
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -43,10 +44,9 @@ function InputPage() {
 
 function GuestInput() {
   return (
-    <div className="max-w-xl space-y-3">
-      <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-steel"><PageIcon className="h-4 w-4" aria-hidden="true" /> Data entry / Maintenance</p>
-        <h1 className="text-xl font-bold tracking-tight sm:text-[1.35rem]">Catat</h1>
-      <p className="text-sm text-pretty text-muted">Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site.</p>
+    <div className="max-w-xl">
+      <PageHeader icon={PageIcon} eyebrow="Data entry / Maintenance" title="Catat"
+        description="Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site." />
     </div>
   );
 }
@@ -140,8 +140,9 @@ function InputForm() {
     <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-3">
-          <h1 className="text-xl font-bold tracking-tight">Catat</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
+          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel"><PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Data entry / Maintenance</div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Catat</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
         </div>
         <div className="min-w-0 flex-1 space-y-4 pt-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
         {failure ? (

@@ -1,5 +1,8 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { DialogFooter } from "@/components/ui/dialog";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -163,26 +166,17 @@ function MonitoringPage() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <ListFilter className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Daftar Part</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
-            {ordered.length.toLocaleString("id-ID")} part ditampilkan
+      <PageHeader icon={ListFilter} eyebrow="Asset monitoring" title="Daftar Part"
+        description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
-            {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</span>
+            {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
+        actions={<>
+          <div className="flex flex-wrap items-center gap-2">
+          <HeaderChip>Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</HeaderChip>
           {isAdmin ? <button type="button" className={`${btnSecondary} gap-1.5 px-3 text-xs`} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" /> Atur plan</button> : null}
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}
+        <HeaderChip><span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
         </div>
-        </div>
-      </header>
+        </>} />
 
       <Modal open={planOpen} size="md" title="Pengaturan plan monitoring" description="Hanya berlaku untuk site aktif. Tidak mengubah HM atau tanggal pergantian." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
         <form className="space-y-4" onSubmit={(event) => { void savePlan(event); }}>
@@ -190,32 +184,22 @@ function MonitoringPage() {
           <Picker label="Segera siapkan" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (saat jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
           <p className="text-xs text-muted">Overdue tetap dihitung ketika tanggal estimasi pergantian sudah terlewati. Perubahan status berlaku untuk semua part di site ini.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
-          <div className="flex gap-2 border-t border-line pt-3"><button type="button" disabled={planBusy} className={`${btnSecondary} flex-1`} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={`${btnPrimary} flex-1`}>{planBusy?"Menyimpan…":"Simpan plan"}</button></div>
+          <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan plan"}</button></DialogFooter>
         </form>
       </Modal>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
         <BentoGrid className="grid-cols-2 gap-2.5 xl:gap-3" role="group" aria-label="Status cepat">
           {([
-            { id: "", title: "Total Part", value: scoped.length, icon: Layers3, bg: "bg-card", iconColor: "bg-[#e7f0fa] text-[#165d8a]", change: "Seluruh part" },
-            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, bg: "bg-card", iconColor: "bg-ok-bg text-ok", change: "Status aman" },
-            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, bg: "bg-card", iconColor: "bg-amber-bg text-amber", change: "Siapkan part sebelum jadwal" },
-            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, bg: "bg-card", iconColor: "bg-danger-bg text-danger", change: "Lewat jadwal" },
+            { id: "", title: "Total Part", value: scoped.length, icon: Layers3, tone: "steel", change: "Seluruh part" },
+            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: "Status aman" },
+            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan part sebelum jadwal" },
+            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Lewat jadwal" },
           ] as const).map((card) => {
-            const Icon = card.icon;
             const active = (search.status ?? "") === card.id;
             return (
-              <button key={card.title} type="button" aria-pressed={active}
-                onClick={() => patch({ status: active ? undefined : card.id || undefined })}
-                className={`relative flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border p-3 text-left shadow-sm transition-colors sm:min-h-[7.25rem] sm:gap-3 sm:p-4 ${card.bg} ${active ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}
-              >
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${card.iconColor}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold leading-tight text-ink sm:text-xs">{card.title}</span>
-                  <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-[1.4rem] font-bold leading-none tabular-nums text-ink sm:text-[1.75rem]">{card.value.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">part</span></span>
-                  <span className="mt-1.5 block text-[10px] leading-tight text-muted sm:text-[11px]">{card.change}</span>
-                </span>
-              </button>
+              <KpiCard key={card.title} pressed={active} onClick={() => patch({ status: active ? undefined : card.id || undefined })}
+                icon={card.icon} tone={card.tone} label={card.title} value={card.value.toLocaleString("id-ID")} unit="part" hint={card.change} />
             );
           })}
         </BentoGrid>
@@ -269,10 +253,10 @@ function MonitoringPage() {
             </span>
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.aktifOnly} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
           </label>
-          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-            <button type="button" className={`${btnSecondary} min-w-0 flex-1 px-3 text-sm`} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
-            <button type="submit" className={`${btnPrimary} min-w-0 flex-[2] px-3 text-sm`}>Terapkan filter</button>
-          </div>
+          <DialogFooter>
+            <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
+            <button type="submit" className={btnPrimary}>Terapkan filter</button>
+          </DialogFooter>
         </form>
       </Modal>
 

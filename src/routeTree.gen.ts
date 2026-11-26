@@ -25,8 +25,8 @@ import { Route as AppPanduanRouteImport } from './routes/_app/panduan'
 import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
 import { Route as AppSemuaSiteRouteImport } from './routes/_app/semua-site'
 import { Route as AppTrenRouteImport } from './routes/_app/tren'
-import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiBackupCronRouteImport } from './routes/api/backup-cron'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppUnitCnRouteImport } from './routes/_app/unit.$cn'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBrandKindRouteImport } from './routes/api/brand/$kind'
@@ -110,14 +110,14 @@ const AppTrenRoute = AppTrenRouteImport.update({
   path: '/tren',
   getParentRoute: () => AppRoute,
 } as any)
-const ApiHealthRoute = ApiHealthRouteImport.update({
-  id: '/api/health',
-  path: '/api/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiBackupCronRoute = ApiBackupCronRouteImport.update({
   id: '/api/backup-cron',
   path: '/api/backup-cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppUnitCnRoute = AppUnitCnRouteImport.update({
@@ -138,11 +138,11 @@ const ApiBrandKindRoute = ApiBrandKindRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/backlog': typeof AppBacklogRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/backlog': typeof AppBacklogRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
@@ -152,18 +152,18 @@ export interface FileRoutesByFullPath {
   '/pengaturan': typeof AppPengaturanRoute
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
-  '/api/health': typeof ApiHealthRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
+  '/api/health': typeof ApiHealthRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesByTo {
-  '/backlog': typeof AppBacklogRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/backlog': typeof AppBacklogRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
@@ -173,21 +173,21 @@ export interface FileRoutesByTo {
   '/pengaturan': typeof AppPengaturanRoute
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
-  '/api/health': typeof ApiHealthRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
+  '/api/health': typeof ApiHealthRoute
   '/': typeof AppIndexRoute
   '/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesById {
-  '/_app/backlog': typeof AppBacklogRoute
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_app/backlog': typeof AppBacklogRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/hm': typeof AppHmRoute
   '/_app/input': typeof AppInputRoute
@@ -197,8 +197,8 @@ export interface FileRoutesById {
   '/_app/pengaturan': typeof AppPengaturanRoute
   '/_app/semua-site': typeof AppSemuaSiteRoute
   '/_app/tren': typeof AppTrenRoute
-  '/api/health': typeof ApiHealthRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
+  '/api/health': typeof ApiHealthRoute
   '/_app/': typeof AppIndexRoute
   '/_app/unit/$cn': typeof AppUnitCnRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -207,12 +207,12 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/backlog'
     | '/'
     | '/ganti-password'
     | '/login'
     | '/lupa-password'
     | '/reset-password'
+    | '/backlog'
     | '/chat'
     | '/hm'
     | '/input'
@@ -222,18 +222,18 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/semua-site'
     | '/tren'
-    | '/api/health'
     | '/api/backup-cron'
+    | '/api/health'
     | '/unit/$cn'
     | '/api/auth/$'
     | '/api/brand/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/backlog'
     | '/ganti-password'
     | '/login'
     | '/lupa-password'
     | '/reset-password'
+    | '/backlog'
     | '/chat'
     | '/hm'
     | '/input'
@@ -243,20 +243,20 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/semua-site'
     | '/tren'
-    | '/api/health'
     | '/api/backup-cron'
+    | '/api/health'
     | '/'
     | '/unit/$cn'
     | '/api/auth/$'
     | '/api/brand/$kind'
   id:
-    | '/_app/backlog'
     | '__root__'
     | '/_app'
     | '/ganti-password'
     | '/login'
     | '/lupa-password'
     | '/reset-password'
+    | '/_app/backlog'
     | '/_app/chat'
     | '/_app/hm'
     | '/_app/input'
@@ -266,8 +266,8 @@ export interface FileRouteTypes {
     | '/_app/pengaturan'
     | '/_app/semua-site'
     | '/_app/tren'
-    | '/api/health'
     | '/api/backup-cron'
+    | '/api/health'
     | '/_app/'
     | '/_app/unit/$cn'
     | '/api/auth/$'
@@ -280,8 +280,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   LupaPasswordRoute: typeof LupaPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  ApiHealthRoute: typeof ApiHealthRoute
   ApiBackupCronRoute: typeof ApiBackupCronRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBrandKindRoute: typeof ApiBrandKindRoute
 }
@@ -400,18 +400,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrenRouteImport
       parentRoute: typeof AppRoute
     }
-    '/api/health': {
-      id: '/api/health'
-      path: '/api/health'
-      fullPath: '/api/health'
-      preLoaderRoute: typeof ApiHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/backup-cron': {
       id: '/api/backup-cron'
       path: '/api/backup-cron'
       fullPath: '/api/backup-cron'
       preLoaderRoute: typeof ApiBackupCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/unit/$cn': {
@@ -476,8 +476,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   LupaPasswordRoute: LupaPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  ApiHealthRoute: ApiHealthRoute,
   ApiBackupCronRoute: ApiBackupCronRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBrandKindRoute: ApiBrandKindRoute,
 }

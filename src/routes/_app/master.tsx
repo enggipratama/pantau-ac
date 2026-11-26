@@ -1,7 +1,10 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { DialogFooter } from "@/components/ui/dialog";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { KpiCard } from "@/components/ui/kpi-card";
 import { DataTable } from "@/components/ui/data-table";
 import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -153,48 +156,26 @@ function MasterPage() {
     categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
   };
   const cards = [
-    { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "bg-[#e7f0fa] text-[#165d8a]" },
-    { id: "komponen" as const, label: "Part", count: data.components.length, icon: Wrench, tone: "bg-ok-bg text-ok" },
-    { id: "problem" as const, label: "Jenis Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "bg-amber-bg text-amber" },
-    { id: "kategori" as const, label: "Kategori", count: data.categories.length, icon: Tags, tone: "bg-[#eae8f7] text-[#6252a0]" },
+    { id: "unit" as const, label: "Total Unit", count: data.units.length, icon: Layers3, tone: "steel" as const },
+    { id: "komponen" as const, label: "Part", count: data.components.length, icon: Wrench, tone: "ok" as const },
+    { id: "problem" as const, label: "Jenis Kerusakan", count: data.problems.length, icon: AlertTriangle, tone: "prepare" as const },
+    { id: "kategori" as const, label: "Kategori", count: data.categories.length, icon: Tags, tone: "neutral" as const },
   ];
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Asset registry / Master data
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Data master</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Kelola data unit, part, jenis kerusakan, dan kategori alat.
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit terdaftar
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="Asset registry / Master data" title="Data master"
+        description={<>Kelola data unit, part, jenis kerusakan, dan kategori alat.</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit terdaftar</HeaderChip>
+        </>} />
 
       <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 gap-2.5 xl:gap-3">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <button key={card.id} type="button" aria-pressed={tab === card.id}
-              onClick={() => { setTab(card.id); setQuery(""); }}
-              className={`flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border bg-card p-3 text-left shadow-sm transition-colors sm:min-h-[7.25rem] sm:gap-3 sm:p-4 ${tab === card.id ? "border-steel ring-1 ring-steel/40" : "border-line hover:border-steel/50"}`}>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-semibold leading-tight text-muted sm:text-xs">{card.label}</span>
-                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{card.count.toLocaleString("id-ID")}</strong><span className="text-[11px] font-medium text-muted">{TAB_META[card.id].noun}</span></span>
-                <span className="mt-1 block truncate text-[10px] text-muted sm:text-xs">Data {TAB_META[card.id].noun}</span>
-              </span>
-            </button>
-          );
-        })}
+        {cards.map((card) => (
+          <KpiCard key={card.id} pressed={tab === card.id} onClick={() => { setTab(card.id); setQuery(""); }}
+            icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={TAB_META[card.id].noun} hint={`Data ${TAB_META[card.id].noun}`} />
+        ))}
       </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
@@ -264,10 +245,10 @@ function MasterPage() {
             onChange={(event) => void pickMaster(event.target.files)}/>
         </div>
       </section>
-      {masterError ? <Alert tone="danger" title="Impor Master Data belum berhasil">{masterError}</Alert> : null}
+      {masterError ? <Alert tone="danger" title="Impor data master belum berhasil">{masterError}</Alert> : null}
       <ImportReviewDialog
         open={pendingMaster !== null}
-        title="Review Import Master Data"
+        title="Review impor data master"
         fileName={pendingMaster?.fileName ?? ""}
         siteName={site}
         groups={masterReview?.groups ?? []}
@@ -516,7 +497,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
         <PaginationBar total={units.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun="unit" onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
       </div>
-      <Modal open={selected !== null} size="lg" title={selected ? `Detail Unit · ${selected.cn}` : "Detail Unit"}
+      <Modal open={selected !== null} size="lg" title={selected ? `Detail unit · ${selected.cn}` : "Detail unit"}
         description={selected ? [selected.model, selected.kategori].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
           <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
@@ -654,14 +635,14 @@ function UnitModal({
             Dari catatan unit ini: {measuredAvg.toFixed(1)} HM/hari. Gunakan sebagai rata-rata khusus jika sesuai.
           </p>
         )}
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Button type="submit" variant="primary" fullOnMobile loading={busy}>
-            Simpan
-          </Button>
+        <DialogFooter>
           {source && (
             <DeleteButton title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} />
           )}
-        </div>
+          <Button type="submit" variant="primary" loading={busy}>
+            Simpan
+          </Button>
+        </DialogFooter>
       </form>
     </Modal>
   );
@@ -716,14 +697,14 @@ function ComponentModal({
           ]}
         />
         <p className="text-xs text-pretty text-muted">Target HM adalah perkiraan jam pakai sebelum part perlu diganti. Mengubah nama part juga memperbarui nama dalam catatan lama.</p>
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" fullOnMobile loading={busy}>
-            Simpan
-          </Button>
+        <DialogFooter>
           {source && (
             <DeleteButton title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} />
           )}
-        </div>
+          <Button type="submit" variant="primary" loading={busy}>
+            Simpan
+          </Button>
+        </DialogFooter>
       </form>
     </Modal>
   );
@@ -761,14 +742,14 @@ function NameModal({
         <Field label="Nama">
           <Input value={nama} onChange={(event) => setNama(event.target.value)} />
         </Field>
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" fullOnMobile loading={busy}>
-            Simpan
-          </Button>
+        <DialogFooter>
           {source && (
             <DeleteButton title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} />
           )}
-        </div>
+          <Button type="submit" variant="primary" loading={busy}>
+            Simpan
+          </Button>
+        </DialogFooter>
       </form>
     </Modal>
   );
@@ -809,14 +790,14 @@ function CategoryModal({
           <Input inputMode="decimal" value={avg} onChange={(event) => setAvg(event.target.value)} />
         </Field>
         <p className="text-xs text-pretty text-muted">Dipakai untuk menghitung jadwal ganti bila unit tidak punya angka HM per hari sendiri.</p>
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" fullOnMobile loading={busy}>
-            Simpan
-          </Button>
+        <DialogFooter>
           {source && (
             <DeleteButton title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} />
           )}
-        </div>
+          <Button type="submit" variant="primary" loading={busy}>
+            Simpan
+          </Button>
+        </DialogFooter>
       </form>
     </Modal>
   );

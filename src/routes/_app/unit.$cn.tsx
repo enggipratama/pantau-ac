@@ -1,4 +1,7 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { PageHeader } from "@/components/page-header";
+import { btnSecondary } from "@/lib/button-style";
+import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -83,32 +86,21 @@ function UnitPage() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <Gauge className="h-3.5 w-3.5" aria-hidden="true" /> Asset monitoring / Detail unit
-          </p>
-          <h1 className="break-all font-mono text-xl font-bold tracking-tight text-ink sm:text-2xl">{unit.cn}</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
-            {[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}
-          </p>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
+      <PageHeader icon={Gauge} eyebrow="Asset monitoring / Detail unit" title={unit.cn} titleClassName="break-all font-mono"
+        description={<>
+          <p>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
+          <p className="mt-1 text-xs">
             {aktif.length === 0
               ? "Belum ada part yang tercatat pada unit ini."
               : attention > 0
                 ? `${attention} dari ${aktif.length} part terpasang perlu diperiksa.`
                 : `${aktif.length} part terpasang. Tidak ada jadwal ganti mendesak dalam 30 hari.`}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
-            Backlog Unit
-          </Link>
-          <Link to="/monitoring" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-steel shadow-sm hover:bg-soft">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part
-          </Link>
-        </div>
-      </header>
+        </>}
+        actions={<>
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className={btnSecondary}>Backlog Unit</Link>
+          <Link to="/monitoring" className={btnSecondary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part</Link>
+        </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part melewati jadwal ganti`}>
           {overdue.map((part) => part.komponen).join(", ")}. Paling lama lewat {maxLate.toLocaleString("id-ID")} hari.
@@ -120,10 +112,10 @@ function UnitPage() {
         </Alert>
       ) : null}
       <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 xl:gap-3">
-        <Info icon={Gauge} iconClass="bg-[#e7f0fa] text-[#165d8a]" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
-        <Info icon={CalendarDays} iconClass="bg-ok-bg text-ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
-        <Info icon={TrendingUp} iconClass="bg-amber-bg text-amber" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
-        <Info icon={Layers3} iconClass="bg-[#eae8f7] text-[#6252a0]" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
+        <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
+        <Info icon={CalendarDays} tone="ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
       </BentoGrid>
       {last?.hm != null ? (
         <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
@@ -321,17 +313,6 @@ function History({ events }: { events: EventRec[] }) {
   );
 }
 
-function Info({ label, value, hint, icon: Icon, iconClass }: { label: string; value: string; hint: string; icon: typeof Gauge; iconClass: string }) {
-  return (
-    <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
-        <p className="mt-1 break-words text-lg font-bold leading-tight tabular-nums text-ink sm:text-xl">{value}</p>
-        <p className="mt-1 truncate text-[10px] text-muted sm:text-xs" title={hint}>{hint}</p>
-      </div>
-    </div>
-  );
+function Info({ label, value, hint, icon, tone }: { label: string; value: string; hint: string; icon: typeof Gauge; tone: KpiTone }) {
+  return <KpiCard label={label} value={value} hint={hint} icon={icon} tone={tone} compact />;
 }

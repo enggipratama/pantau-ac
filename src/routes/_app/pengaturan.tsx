@@ -1,4 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
@@ -97,20 +98,11 @@ function Settings() {
   ];
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> System / Pengaturan
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Pengaturan</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Kelola tampilan website, akun, akses site, dan log aktivitas sistem.
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold text-ink">Superadmin</span> · Akses terbatas
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="System / Pengaturan" title="Pengaturan"
+        description={<>Kelola tampilan website, akun, akses site, dan log aktivitas sistem.</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold text-ink">Superadmin</span> · Akses terbatas</HeaderChip>
+        </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
         <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-2 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-5">
           {tabs.map((item) => {

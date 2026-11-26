@@ -12,7 +12,7 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof BaseDialog.Popup>) {
   return <BaseDialog.Portal>
     <DialogOverlay/>
-    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-card text-ink shadow-xl sm:max-w-md", className)} {...props}>
+    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-xl sm:max-w-md", className)} {...props}>
       {children}
     </BaseDialog.Popup>
   </BaseDialog.Portal>;
@@ -31,4 +31,9 @@ export function DialogTitle({ className, ...props }: React.ComponentProps<typeof
 }
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
   return <BaseDialog.Description data-slot="dialog-description" className={cn("text-xs text-muted", className)} {...props}/>;
+}
+
+/** One dialog/drawer footer: equal-width buttons on phones (drawer), right-aligned from lg (dialog). Put Batal first, the primary last. */
+export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="dialog-footer" className={cn("mt-1 grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-3 lg:flex lg:justify-end [&>*]:min-w-0", className)} {...props}/>;
 }

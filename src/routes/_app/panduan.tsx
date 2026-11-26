@@ -1,4 +1,5 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
@@ -77,20 +78,11 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 function Panduan() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Dokumentasi / Panduan
-          </p>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Panduan penggunaan</h1>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted sm:text-sm">
-            Alur pencatatan, perhitungan umur pakai, status komponen, dan cara menangani pesan pemeriksaan data.
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <span className="font-semibold text-ink">6 bagian</span> · Panduan MEKTEK
-        </div>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="Dokumentasi / Panduan" title="Panduan penggunaan"
+        description={<>Alur pencatatan, perhitungan umur pakai, status komponen, dan cara menangani pesan pemeriksaan data.</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold text-ink">6 bagian</span> · Panduan MEKTEK</HeaderChip>
+        </>} />
 
       <nav aria-label="Navigasi panduan" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {([

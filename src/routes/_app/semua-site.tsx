@@ -1,4 +1,6 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { HeaderChip, PageHeader } from "@/components/page-header";
+import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Building2 as PageIcon, ChevronLeft, ChevronRight, Eye, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -71,26 +73,17 @@ function CompareSites() {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-steel">
-            <PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Site management / Overview
-          </p>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Semua site</h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-            Ringkasan operasional lintas site. Data hanya-baca dan mengikuti angka pada masing-masing site.
-          </p>
-        </div>
-        <span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">
-          <strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · Lihat saja
-        </span>
-      </header>
+      <PageHeader icon={PageIcon} eyebrow="Site management / Overview" title="Semua site"
+        description={<>Ringkasan operasional lintas site. Data hanya-baca dan mengikuti angka pada masing-masing site.</>}
+        actions={<>
+          <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · Lihat saja</HeaderChip>
+        </>} />
 
       <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-2.5 xl:gap-3">
-        <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="bg-[#e7f0fa] text-[#165d8a]" />
-        <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="bg-ok-bg text-ok" />
-        <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat jadwal" icon={Activity} tone="bg-amber-bg text-amber" />
-        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="bg-danger-bg text-danger" />
+        <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
+        <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
+        <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat jadwal" icon={Activity} tone="prepare" />
+        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
       <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
@@ -216,17 +209,8 @@ function CompareSites() {
   );
 }
 
-function Stat({ label, value, hint, icon: Icon, tone }: { label: string; value: string; hint: string; icon: typeof Layers3; tone: string }) {
-  return (
-    <div className="flex min-h-[6.5rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:min-h-[7.25rem] sm:gap-3 sm:p-4">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold leading-tight text-muted sm:text-xs">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><strong className="text-xl font-bold leading-none tabular-nums text-ink sm:text-2xl">{value}</strong><span className="text-[11px] font-medium text-muted">{label === "Total unit" ? "unit" : "part"}</span></p>
-        <p className="mt-1 truncate text-[10px] text-muted sm:text-xs">{hint}</p>
-      </div>
-    </div>
-  );
+function Stat({ label, value, hint, icon, tone }: { label: string; value: string; hint: string; icon: typeof Layers3; tone: KpiTone }) {
+  return <KpiCard label={label} value={value} unit={label === "Total unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[10px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
