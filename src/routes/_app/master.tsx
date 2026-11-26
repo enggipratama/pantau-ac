@@ -1,4 +1,5 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
@@ -6,13 +7,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { DataTable } from "@/components/ui/data-table";
-import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
+import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
-import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
+import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { ImportReviewDialog } from "@/components/import-review-dialog";
@@ -36,6 +37,9 @@ import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/r
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
 type Tab = "unit" | "komponen" | "problem" | "kategori";
+
+/** KPI captions: 2-3 words so every card stays one line tall. */
+const KPI_HINT: Record<Tab, string> = { unit: "Unit terdaftar", komponen: "Master part", problem: "Master kerusakan", kategori: "Master kategori" };
 
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
@@ -174,7 +178,7 @@ function MasterPage() {
       <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 gap-2.5 xl:gap-3">
         {cards.map((card) => (
           <KpiCard key={card.id} pressed={tab === card.id} onClick={() => { setTab(card.id); setQuery(""); }}
-            icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={TAB_META[card.id].noun} hint={`Data ${TAB_META[card.id].noun}`} />
+            icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={card.id === "problem" ? "jenis" : TAB_META[card.id].noun} hint={KPI_HINT[card.id]} />
         ))}
       </BentoGrid>
 
@@ -294,7 +298,7 @@ function MasterPage() {
                 <p className="mt-1 text-xs text-muted">Target {formatHm(item.spoHm)} HM · {item.status}</p>
                 {item.brand ? <p className="mt-0.5 break-words text-xs text-muted">Merek: {item.brand}</p> : null}
               </div>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setComponent(item)}>Ubah</button> : null}
+              {isAdmin ? <RowAction kind="edit" aria-label={`Ubah part ${item.nama}`} onClick={() => setComponent(item)} /> : null}
             </div>
           )} />
         )
@@ -307,7 +311,7 @@ function MasterPage() {
           <PagedMasterList key="problem" items={problems} noun="kerusakan" render={(item) => (
             <div className="flex min-w-0 items-center justify-between gap-3">
               <p className="min-w-0 break-words text-sm font-semibold text-ink">{item.nama}</p>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setProblem(item)}>Ubah</button> : null}
+              {isAdmin ? <RowAction kind="edit" aria-label={`Ubah kerusakan ${item.nama}`} onClick={() => setProblem(item)} /> : null}
             </div>
           )} />
         )
@@ -323,7 +327,7 @@ function MasterPage() {
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
                 <p className="mt-1 text-xs text-muted">{item.avgHmHari} HM/hari</p>
               </div>
-              {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => setCategory(item)}>Ubah</button> : null}
+              {isAdmin ? <RowAction kind="edit" aria-label={`Ubah kategori ${item.nama}`} onClick={() => setCategory(item)} /> : null}
             </div>
           )} />
         )
@@ -463,10 +467,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <p className="mt-1 text-[11px] text-muted">{catatan(item)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <button type="button" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)}
-                  className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 sm:px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Lihat</span></button>
-                {isAdmin ? <button type="button" onClick={() => onEdit(item)}
-                  className={buttonClass("secondary", { size: "sm" })}>Ubah</button> : null}
+                <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
+                {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${item.cn}`} onClick={() => onEdit(item)} /> : null}
               </div>
             </div>
           ))}
@@ -485,10 +487,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               { id: "note", header: "Catatan", cell: ({ row }) => catatan(row.original) },
               { id: "action", header: "Aksi", cell: ({ row }) => (
                 <div className="flex items-center gap-1">
-                  <button type="button" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)}
-                    className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 sm:px-3" })}><Eye className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Lihat</span></button>
-                  {isAdmin ? <button type="button" onClick={() => onEdit(row.original)}
-                    className={buttonClass("secondary", { size: "sm" })}>Ubah</button> : null}
+                  <RowAction kind="view" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)} />
+                  {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${row.original.cn}`} onClick={() => onEdit(row.original)} /> : null}
                 </div>
               ) },
             ]}

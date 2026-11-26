@@ -1,13 +1,14 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { btnSecondary, buttonClass } from "@/lib/button-style";
+import { buttonClass } from "@/lib/button-style";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -99,8 +100,8 @@ function UnitPage() {
           </p>
         </>}
         actions={<>
-          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className={btnSecondary}>Backlog Unit</Link>
-          <Link to="/monitoring" className={btnSecondary}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part</Link>
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className={buttonClass("secondary", { size: "sm" })}>Backlog Unit</Link>
+          <Link to="/monitoring" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part</Link>
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part melewati jadwal ganti`}>
@@ -116,7 +117,7 @@ function UnitPage() {
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Catatan belum cukup" : "Dari riwayat unit"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data belum cukup" : "Dari riwayat"} />
       </BentoGrid>
       {last?.hm != null ? (
         <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
@@ -248,10 +249,7 @@ function History({ events }: { events: EventRec[] }) {
                 <p className="mt-1 text-xs text-muted">{formatDate(event.tanggal)} · HM {formatHm(event.hm)}</p>
                 <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan hour meter" : "Tanpa keterangan")}</p>
               </div>
-              <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
-                className={buttonClass("secondary", { className: "px-3" })}>
-                <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
-              </button>
+              <RowAction kind="view" className="shrink-0" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />
             </div>
           ))}
         </div>
@@ -275,10 +273,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">
-                    <button type="button" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`}
-                      className={buttonClass("secondary", { className: "px-3" })}>
-                      <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
-                    </button>
+                    <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
                   </TableCell>
                 </TableRow>
               ))}

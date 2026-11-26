@@ -1,10 +1,11 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, Eye, ClipboardPenLine, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
+import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
@@ -12,7 +13,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { Modal, Picker, StatusBadge } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
-import { btnPrimary, btnSecondary, buttonVariants, buttonClass } from "@/lib/button-style";
+import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
 import { PartCard, PartDetailContent } from "@/components/part-card";
 import { EditEvent } from "@/components/edit-event";
 
@@ -173,7 +174,7 @@ function MonitoringPage() {
         actions={<>
           <div className="flex flex-wrap items-center gap-2">
           <HeaderChip>Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</HeaderChip>
-          {isAdmin ? <button type="button" className={`${btnSecondary} gap-1.5 px-3`} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" /> Atur plan</button> : null}
+          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4" aria-hidden="true" /> Atur plan</button> : null}
         <HeaderChip><span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
         </div>
         </>} />
@@ -193,8 +194,8 @@ function MonitoringPage() {
           {([
             { id: "", title: "Total Part", value: scoped.length, icon: Layers3, tone: "steel", change: "Seluruh part" },
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: "Status aman" },
-            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan part sebelum jadwal" },
-            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Lewat jadwal" },
+            { id: "perawatan", title: "Perlu disiapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan part" },
+            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Segera ganti" },
           ] as const).map((card) => {
             const active = (search.status ?? "") === card.id;
             return (
@@ -306,12 +307,12 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3 xl:grid-cols-3">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
           return (
-            <PartCard key={part.id} part={part} today={today} compact avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
+            <PartCard key={part.id} part={part} today={today} compact denseMobile avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
           );
         })}
       </div>
@@ -358,8 +359,8 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                 <div className="mt-0.5 text-[11px] text-muted">{part.section || part.site || "-"}</div>
               </div>
               <div className="flex items-start gap-1">
-                <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} className={buttonVariants({ variant: "secondary", size: "iconSm" })}><Eye className="h-4 w-4" /></button>
-                {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} className={buttonVariants({ variant: "secondary", size: "iconSm" })}><ClipboardPenLine className="h-4 w-4" /></button> : null}
+                <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
+                {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
               </div>
               <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
@@ -406,15 +407,10 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
                   <TableCell className={`${cell} text-center`}>
-                    <div className="flex flex-wrap items-center justify-center gap-1">
-                      <button type="button" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} title="Lihat detail"
-                        onClick={() => setSelected(part)}
-                        className={buttonClass("secondary", { size: "sm", className: "min-w-9 px-2 2xl:px-3" })}
-                      ><Eye className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">Lihat</span></button>
-                      {isAdmin ? <button type="button" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} title="Ubah catatan" onClick={() => setEditing(part)}
-                        disabled={!snapshot.events.some((event) => event.id === part.id)}
-                        className={buttonVariants({ variant: "secondary", size: "iconSm" })}
-                      ><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></button> : null}
+                    <div className="flex flex-nowrap items-center justify-center gap-1">
+                      <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
+                      {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)}
+                        disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
                     </div>
                   </TableCell>
                 </TableRow>

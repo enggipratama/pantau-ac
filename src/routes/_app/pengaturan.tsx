@@ -1,4 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
@@ -457,8 +458,7 @@ function UsersTab({ data }: { data: Data }) {
                       {roleSummary(u, data.sites)}
                     </p>
                   </div>
-                  <Button variant="secondary" className="!min-h-10 shrink-0 px-3 text-xs" onClick={() => setEditing(u)}
-                    aria-label={`Ubah pengguna ${u.name}`}>Ubah</Button>
+                  <RowAction kind="edit" className="shrink-0" onClick={() => setEditing(u)} aria-label={`Ubah pengguna ${u.name}`} />
                 </div>
                 {(u.globalRole === "superadmin" || !u.aktif || u.mustChangePassword || u.badgeIds.length > 0) ? (
                   <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-10">
@@ -963,8 +963,7 @@ function SitesTab({ data }: { data: Data }) {
                     </p>
                     {!s.aktif ? <div className="mt-1"><Badge tone="danger">Nonaktif</Badge></div> : null}
                   </div>
-                  <Button variant="secondary" className="!min-h-10 shrink-0 px-3 text-xs"
-                    aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)}>Ubah</Button>
+                  <RowAction kind="edit" className="shrink-0" aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)} />
                 </div>
               </Card>
             </li>

@@ -1,4 +1,5 @@
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
-import { buttonClass } from "@/lib/button-style";
+
 import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
@@ -297,17 +298,15 @@ function InputForm() {
                   {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
                 </p>
               </div>
-              <button
-                type="button"
+              <RowAction
+                kind="edit"
+                className="shrink-0"
                 aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
-                className={`${buttonClass("secondary")} min-h-9 shrink-0 px-3 text-xs sm:min-h-10 sm:text-sm`}
                 onClick={(click) => {
                   click.stopPropagation();
                   setEditing(event);
                 }}
-              >
-                Ubah
-              </button>
+              />
             </li>
           ))}
           {!recent.length ? (

@@ -1,4 +1,5 @@
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
+import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCard, KpiCardContent, kpiCardClass } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/page-header";
@@ -125,7 +126,7 @@ function Dashboard() {
     <div className="min-w-0 space-y-4 pb-4 sm:space-y-5">
       <PageHeader icon={LayoutDashboard} eyebrow="Overview / Monitoring AC" title="Hari ini"
         description={<>Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</>}
-        actions={<Link to="/monitoring" className={buttonClass("secondary", { className: "hidden sm:inline-flex" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
+        actions={<Link to="/monitoring" className={buttonClass("secondary", { size: "sm", className: "hidden sm:inline-flex" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-3 xl:grid-cols-12 xl:gap-4">
         <div className="min-w-0 xl:col-span-7">
@@ -273,9 +274,9 @@ function Dashboard() {
           </div>
           <div role="group" aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 lg:grid-cols-4">
         <MiniStat icon={PackageCheck} label="Masih terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
-        <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="dari seluruh riwayat" />
-        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} punya data ganti`} />
-        <MiniStat icon={Timer} label="Rata-rata umur pakai" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="berdasarkan riwayat ganti" />
+        <MiniStat icon={ClipboardList} label="Total ganti part" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="Seluruh riwayat" />
+        <MiniStat icon={Truck} label="Jumlah unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} ada riwayat`} />
+        <MiniStat icon={Timer} label="Rata-rata umur pakai" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="Dari riwayat ganti" />
       </div>
         </div>
       </section>
@@ -474,15 +475,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
         return (
           <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  interval={0}
-                  tick={{ fontSize: narrow ? 10 : 12 }}
-                  tickFormatter={undefined}
-                  height={30}
-                  axisLine={false}
-                  tickLine={false}
-                />
+                <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                 <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />

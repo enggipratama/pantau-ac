@@ -1,15 +1,16 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
+import { RowAction } from "@/components/row-action";
 import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Building2 as PageIcon, Eye, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, Building2 as PageIcon, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
 import { Modal, Picker } from "@/components/ui";
 import { Input } from "@/components/ui/input";
-import { btnSecondary, buttonVariants } from "@/lib/button-style";
+import { btnSecondary } from "@/lib/button-style";
 import { getCompare, type CompareRow } from "@/lib/session-api";
 import { authErrorKind } from "@/lib/app-auth";
 
@@ -83,7 +84,7 @@ function CompareSites() {
       <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-2.5 xl:gap-3">
         <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
-        <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat jadwal" icon={Activity} tone="prepare" />
+        <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
@@ -145,10 +146,8 @@ function CompareSites() {
                   <MetricMini label="Segera" value={n(row.urgent)} color="text-amber" />
                   <MetricMini label="Aman" value={n(row.aman)} color="text-ok" />
                 </div>
-                <div className="mt-auto border-t border-line p-2.5 sm:p-3">
-                  <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center gap-2`} onClick={() => setSelected(row)} aria-haspopup="dialog">
-                    <Eye className="h-4 w-4" aria-hidden="true" /> Lihat semua indikator
-                  </button>
+                <div className="mt-auto flex justify-end border-t border-line p-2.5 sm:p-3">
+                  <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
                 </div>
               </article>
             ))}

@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Eye, Trash2 } from "lucide-react";
+import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Trash2 } from "lucide-react";
 import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklog } from "@/lib/backlog-api";
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
@@ -120,13 +121,13 @@ function BacklogPage() {
     <PageHeader icon={ClipboardList} eyebrow="Maintenance / Kebutuhan Part" title="Backlog Part"
       description={<>Pantau kebutuhan part Corrective dan Preventive pada setiap unit, dari permintaan hingga pekerjaan selesai.</>}
       actions={<>
-        {admin ? <button className={btnPrimary} onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="h-4 w-4"/> Tambah Backlog</button> : null}
+        {admin ? <button type="button" className={buttonClass("primary", { size: "sm" })} onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="h-4 w-4"/> Tambah Backlog</button> : null}
       </>} />
     <section className="grid grid-cols-2 gap-2.5 xl:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog Aktif" icon={ClipboardList} hint="Belum selesai" count={active.length}/>
-      <Summary title="Menunggu Part" icon={Truck} tone="prepare" hint="Part belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
+      <Summary title="Menunggu Part" icon={Truck} tone="prepare" hint="Belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Part Tersedia" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
-      <Summary title="Lewat Target" icon={AlertTriangle} tone="danger" hint="Melewati target" count={overdue.length}/>
+      <Summary title="Lewat Target" icon={AlertTriangle} tone="danger" hint="Perlu dikejar" count={overdue.length}/>
     </section>
     <section className="min-w-0 space-y-3">
       <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}}>
@@ -186,7 +187,7 @@ function BacklogPage() {
           </div>
           <div className="mt-2.5 flex justify-between gap-2">
             <Link to="/unit/$cn" params={{cn:item.cn}} className="self-center text-xs font-medium text-steel hover:underline">Detail unit</Link>
-            <button className={buttonClass("secondary", { size: "sm" })} onClick={()=>setDetail(item.id)}><Eye className="h-3.5 w-3.5"/> Detail</button>
+            <RowAction kind="view" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} />
           </div>
         </li>)}
       </ul>:<EmptyState message={scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."} />}

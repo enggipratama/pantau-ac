@@ -30,5 +30,5 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
 
 /** Small read-only chip beside a page title ("495 unit terdaftar"). */
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex min-h-8 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted", className)}><span>{children}</span></span>;
+  return <span className={cn("inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted", className)}><span>{children}</span></span>;
 }

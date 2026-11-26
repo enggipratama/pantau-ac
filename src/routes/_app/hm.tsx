@@ -1,17 +1,18 @@
 import { PageControls } from "@/components/ui/page-controls";
+import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Eye, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { Modal, Picker } from "@/components/ui";
-import { btnPrimary, btnSecondary, buttonClass } from "@/lib/button-style";
+import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { EmptyState } from "@/components/empty-state";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
@@ -63,9 +64,9 @@ function HmPage() {
 
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
     { id: "semua", label: "Total Unit", hint: "Seluruh unit", icon: Layers3, tone: "steel" },
-    { id: "ada", label: "Sudah Ada HM", hint: "Sudah ada pembacaan HM", icon: CheckCircle2, tone: "ok" },
-    { id: "belum", label: "Belum Ada HM", hint: "Belum ada pembacaan HM", icon: TriangleAlert, tone: "prepare" },
-    { id: "syarat", label: "Data HM Cukup", hint: "Cukup untuk analisis", icon: Activity, tone: "neutral" },
+    { id: "ada", label: "Sudah Ada HM", hint: "HM tercatat", icon: CheckCircle2, tone: "ok" },
+    { id: "belum", label: "Belum Ada HM", hint: "HM belum dicatat", icon: TriangleAlert, tone: "prepare" },
+    { id: "syarat", label: "Data HM Cukup", hint: "Siap dianalisis", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -175,10 +176,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
-                <button type="button" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`}
-                  className={buttonClass("secondary", { className: "px-3 mt-1.5" })}>
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Lihat
-                </button>
+                <RowAction kind="view" className="mt-1.5" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />
               </div>
             </article>
           ))}
@@ -214,10 +212,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgUsed)}</TableCell>
                   <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={`${td} text-center`}>
-                    <button type="button" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)}
-                      className={buttonClass("secondary", { className: "px-3" })}>
-                      <Eye className="h-4 w-4" aria-hidden="true" /> Lihat
-                    </button>
+                    <RowAction kind="view" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
                   </TableCell>
                 </TableRow>
               ))}
