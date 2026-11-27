@@ -111,13 +111,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       {denseMobile ? (
         <div className="mx-2.5 mt-2 space-y-1 rounded-lg bg-soft/60 px-2 py-2 text-[10px] leading-snug lg:hidden">
           <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig ? fig.sisaHm : nums.sisaHm)} <small className="font-normal text-muted">HM</small></strong></div>
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)} <small className="font-normal text-muted">hari</small></strong></div>
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</strong></div>
           <div className="flex items-start justify-between gap-1"><span className="shrink-0 text-muted">Jadwal</span><strong className="break-words text-right text-ink">{days == null ? formatDate(part.tglPlan) : relativeDay(days)}</strong></div>
         </div>
       ) : null}
       <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""} ${denseMobile ? "hidden lg:grid" : ""}`}>
         <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={`${signedHm(fig ? fig.sisaHm : nums.sisaHm)} HM`} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
-        <Meter label="Sisa hari" value={`${signedDays(nums.sisaHari)} hari`} danger={late} />
+        <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
 
@@ -152,13 +152,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className={`grid gap-2 border-t border-line p-2.5 ${isAdmin ? "grid-cols-2" : "grid-cols-1"} ${compact ? "sm:p-3" : "sm:p-4"} ${denseMobile ? "!gap-1.5 !p-2 sm:!p-2.5 lg:!gap-2 lg:!p-3" : ""}`}>
+      <div className="flex min-w-0 items-center justify-end gap-0.5 border-t border-line px-2.5 py-0.5 sm:gap-1.5 sm:px-3 sm:py-1.5">
         {isAdmin ? (
-          <RowAction kind="edit" className="w-full min-w-0" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+          <RowAction kind="edit" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" className="w-full min-w-0" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
+        <RowAction kind="view" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </div>
       <Modal
         open={open}
