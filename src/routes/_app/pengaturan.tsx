@@ -1149,14 +1149,21 @@ function AuditTab({ data }: { data: Data }) {
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [query,setQuery]=useState("");
+  const [entity,setEntity]=useState("");
+  const [error,setError]=useState("");
+  const [selected,setSelected]=useState<AuditRow|null>(null);
+  const [exporting,setExporting]=useState(false);
   const filters = { user: user || undefined, site: site || undefined, aksi: aksi || undefined, from: from || undefined, to: to || undefined };
 
   async function load(before?: number) {
     setBusy(true);
-    const result = await listAudit({ data: { ...filters, before } }).catch(() => ({ rows: [] as AuditRow[], retentionDays: 365 }));
-    setBusy(false);
-    setRows(before ? [...rows, ...result.rows] : result.rows);
-    setMore(result.rows.length === 50);
+    setError("");
+    try{
+      const result=await listAudit({data:{...filters,before}});
+      setRows(old=>before?[...old,...result.rows]:result.rows);
+      setMore(result.rows.length===50);
+    }catch{setError("Log gagal dimuat. Coba lagi.");}finally{setBusy(false);}
   }
 
   useEffect(() => {
@@ -1164,6 +1171,23 @@ function AuditTab({ data }: { data: Data }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, site, aksi, from, to]);
 
+  const entities=[...new Set(rows.map(r=>r.entitas))].sort();
+  const visible=rows.filter(r=>(!entity||r.entitas===entity)&&[r.ringkasan,r.user_email,r.site,r.entitas,r.entitas_id,r.aksi].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  function parse(raw:string|null):Record<string,unknown>{
+    if(!raw)return {};
+    try{const v=JSON.parse(raw);return v&&typeof v==="object"&&!Array.isArray(v)?v:{nilai:v};}catch{return {nilai:raw};}
+  }
+  const before=parse(selected?.before??null),after=parse(selected?.after??null);
+  const changes=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]));
+  const display=(v:unknown)=>v===undefined?"—":typeof v==="string"?v:JSON.stringify(v,null,2);
+  async function exportLog(){
+    setExporting(true);setError("");
+    try{
+      const X=await import("xlsx");const book=X.utils.book_new();
+      const sheet=X.utils.aoa_to_sheet([["WAKTU WITA","USER","SITE","AKSI","ENTITAS","ID ENTITAS","RINGKASAN"],...visible.map(r=>[r.at,r.user_email,r.site,r.aksi,r.entitas,r.entitas_id,r.ringkasan])]);
+      X.utils.book_append_sheet(book,sheet,"AUDIT LOG");X.writeFile(book,"audit-log.xlsx");
+    }catch{setError("Export log gagal.");}finally{setExporting(false);}
+  }
   return (
     <Section title="Log aktivitas" note="Siapa mengubah apa, di site mana, kapan (WITA). Disimpan 365 hari.">
       <div className="mb-3 grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -1173,8 +1197,11 @@ function AuditTab({ data }: { data: Data }) {
         <DatePicker label="Dari tanggal" value={from} onChange={setFrom} />
         <DatePicker label="Sampai tanggal" value={to} onChange={setTo} />
       </div>
+      <div className="mb-3 flex flex-wrap items-end gap-2"><div className="min-w-0 flex-1"><Input value={query} placeholder="Cari aktivitas, user, unit atau ID..." onChange={e=>setQuery(e.target.value)}/></div><SelectField label="Entitas (log dimuat)" value={entity} onChange={setEntity} options={[{value:"",label:"Semua entitas"},...entities.map(v=>({value:v,label:v}))]}/><Button variant="secondary" onClick={()=>{setUser("");setSite("");setAksi("");setFrom("");setTo("");setQuery("");setEntity("");}}>Reset</Button><Button variant="secondary" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}>Export log dimuat</Button></div>
+      <p className="mb-2 text-xs text-muted">{visible.length} dari {rows.length} log dimuat. Pencarian dan export hanya mencakup log yang sudah dimuat.</p>
+      {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
       <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Log aktivitas">
-        {rows.map((r) => (
+        {visible.map((r) => (
           <li key={r.id} className="px-3 py-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <span className="font-mono text-xs text-muted tabular-nums">{r.at}</span>
@@ -1186,18 +1213,17 @@ function AuditTab({ data }: { data: Data }) {
               {r.site ? ` · ${r.site}` : " · global"}
             </p>
             {r.before || r.after ? (
-              <details className="mt-1 text-xs">
-                <summary className="cursor-pointer text-steel">Detail</summary>
-                <pre className="mt-1 max-h-48 overflow-auto rounded bg-soft p-2 whitespace-pre-wrap">
-                  {r.before ? `Sebelum: ${r.before}\n` : ""}
-                  {r.after ? `Sesudah: ${r.after}` : ""}
-                </pre>
-              </details>
+              <button type="button" className="mt-1 text-xs text-steel underline" onClick={()=>setSelected(r)}>Lihat perubahan</button>
             ) : null}
           </li>
         ))}
-        {!rows.length && !busy ? <li className="p-2"><EmptyState compact message="Belum ada catatan." /></li> : null}
+        {!visible.length && !busy ? <li className="p-2"><EmptyState compact message="Belum ada catatan." /></li> : null}
       </ul>
+      <Modal open={selected!==null} title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
+        <div className="max-h-[60vh] space-y-2 overflow-auto"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"Global"} · {selected?.entitas} #{selected?.entitas_id}</p>
+        {changes.map(k=><div key={k} className="rounded-lg border border-line p-2"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="whitespace-pre-wrap break-all text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
+        {!changes.length?<p className="text-xs text-muted">Tidak ada perubahan nilai yang tercatat.</p>:null}</div>
+      </Modal>
       {more ? (
         <Button variant="secondary" className="mt-3" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>
           Muat lebih lama
