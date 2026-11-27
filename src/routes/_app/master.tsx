@@ -466,7 +466,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <p className="mt-0.5 break-words text-xs text-muted">{[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}</p>
                 <p className="mt-1 text-[11px] text-muted">{catatan(item)}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-0.5 lg:gap-1.5">
                 <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
                 {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${item.cn}`} onClick={() => onEdit(item)} /> : null}
               </div>
@@ -486,7 +486,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               { id: "status", header: "Status", cell: ({ row }) => row.original.status },
               { id: "note", header: "Catatan", cell: ({ row }) => catatan(row.original) },
               { id: "action", header: "Aksi", cell: ({ row }) => (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5 lg:gap-1.5">
                   <RowAction kind="view" aria-label={`Lihat detail unit ${row.original.cn}`} onClick={() => setSelected(row.original)} />
                   {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${row.original.cn}`} onClick={() => onEdit(row.original)} /> : null}
                 </div>
