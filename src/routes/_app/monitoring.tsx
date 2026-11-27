@@ -62,7 +62,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-4"><div role="group" aria-label="Menu monitoring" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1">{([["parts","Daftar Part"],["history","Riwayat Pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm ${tab === key ? "bg-card text-steel shadow-sm" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-4"><div role="group" aria-label="Menu monitoring" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 lg:w-fit lg:min-w-96">{([["parts","Daftar Part"],["history","Riwayat Pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm ${tab === key ? "bg-card text-steel shadow-sm" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -171,7 +171,7 @@ function MonitoringParts() {
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5 lg:space-y-3">
       <PageHeader icon={ListFilter} eyebrow="Asset monitoring" title="Daftar Part"
         description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
@@ -195,7 +195,7 @@ function MonitoringParts() {
       </Modal>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
-        <BentoGrid className="grid-cols-2 gap-2.5 xl:gap-3" role="group" aria-label="Status cepat">
+        <BentoGrid className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3" role="group" aria-label="Status cepat">
           {([
             { id: "", title: "Total Part", value: scoped.length, icon: Layers3, tone: "steel", change: "Seluruh part" },
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: "Status aman" },
@@ -312,7 +312,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-3">
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3 xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4 lg:max-h-[55vh] lg:overflow-y-auto">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
@@ -348,14 +348,14 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, rows.length);
   const editRecord = editing ? snapshot.events.find((event) => event.id === editing.id) : null;
-  const head = "whitespace-normal border-b border-line bg-soft/70 px-2.5 py-3 text-left text-[11px] font-semibold text-ink";
-  const cell = "border-b border-line px-2.5 py-2.5 align-middle text-xs";
-  const desktop = "hidden xl:table-cell";
+  const head = "sticky top-0 z-10 whitespace-normal border-b border-line bg-soft/70 px-2 py-2 text-left text-[11px] font-semibold text-ink";
+  const cell = "border-b border-line px-2 py-1.5 align-middle text-xs";
+  const desktop = "hidden lg:table-cell";
 
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
-        <div className="divide-y divide-line xl:hidden" aria-label="Daftar monitoring part">
+        <div className="divide-y divide-line lg:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => (
             <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-3 py-3 even:bg-soft/30">
               <div className="min-w-0">
@@ -375,19 +375,19 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           ))}
           {!visible.length ? <div className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></div> : null}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
-          <Table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs xl:table-auto">
+        <div className="hidden min-w-0 overflow-auto lg:block lg:max-h-[48vh]" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
+          <Table className="w-full table-fixed border-separate border-spacing-0 text-left text-xs lg:table-auto">
             <TableHeader>
               <TableRow>
-                <TableHead scope="col" className={`${head} hidden w-10 text-center xl:table-cell`}>No</TableHead>
-                <TableHead scope="col" className={`${head} w-[43%] xl:w-auto`}>Unit / Part</TableHead>
+                <TableHead scope="col" className={`${head} hidden w-10 text-center lg:table-cell`}>No</TableHead>
+                <TableHead scope="col" className={`${head} w-[43%] lg:w-auto`}>Unit / Part</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop}`}>Model / Section</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>HM Terakhir</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>Target HM</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>Sisa HM</TableHead>
-                <TableHead scope="col" className={`${head} w-[34%] xl:w-auto`}>Status / Jadwal</TableHead>
+                <TableHead scope="col" className={`${head} w-[34%] lg:w-auto`}>Status / Jadwal</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal Ganti</TableHead>
-                <TableHead scope="col" className={`${head} w-[23%] text-center xl:w-auto`}>Aksi</TableHead>
+                <TableHead scope="col" className={`${head} w-[23%] text-center lg:w-auto`}>Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -397,7 +397,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableHead scope="row" className={`${cell} min-w-0 text-left font-normal`}>
                     <Link to="/unit/$cn" params={{ cn: part.cn }} className="block break-words font-mono text-[11px] font-bold text-steel hover:underline">{part.cn}</Link>
                     <span className="mt-0.5 block break-words font-semibold leading-snug text-ink">{part.komponen}</span>
-                    <span className="mt-0.5 block break-words text-[10px] leading-snug text-muted xl:hidden">{part.section || part.site || "-"}</span>
+                    <span className="mt-0.5 block break-words text-[10px] leading-snug text-muted lg:hidden">{part.section || part.site || "-"}</span>
                   </TableHead>
                   <TableCell className={`${cell} ${desktop} text-ink`}>
                     <span className="block max-w-48 break-words font-medium">{part.eqType || part.kategori || "-"}</span>
@@ -408,7 +408,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${part.sisaHm != null && part.sisaHm < 0 ? "text-danger" : part.sisaHm != null && part.sisaHm < 1000 ? "text-amber" : "text-ok"}`}>{part.sisaHm == null ? "-" : formatHm(part.sisaHm)}</TableCell>
                   <TableCell className={`${cell} min-w-0`}>
                     {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-[11px] text-muted">Sudah diganti</span>}
-                    <span className="mt-1 block text-[10px] tabular-nums text-muted xl:hidden">{formatDate(part.tglPlan)}</span>
+                    <span className="mt-1 block text-[10px] tabular-nums text-muted lg:hidden">{formatDate(part.tglPlan)}</span>
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
                   <TableCell className={`${cell} text-center`}>
@@ -543,7 +543,7 @@ function ReplacementHistory() {
   }
   return <div className="min-w-0 space-y-4">
     <PageHeader icon={Wrench} eyebrow="Asset monitoring" title="Riwayat Pergantian" description={`${rows.length.toLocaleString("id-ID")} part · ${new Set(rows.map(e=>e.cn)).size.toLocaleString("id-ID")} unit`} />
-    <BentoGrid className="grid-cols-2 gap-2.5">
+    <BentoGrid className="grid-cols-2 gap-2.5 lg:grid-cols-4">
       {([{label:"Total Pergantian",value:scoped.length,unit:"kali",filter:"",icon:Wrench,tone:"steel"},{label:"Unit Pernah Ganti",value:new Set(scoped.map(e=>e.cn)).size,unit:"unit",filter:"",icon:Layers3,tone:"steel"},{label:"Pergantian Pertama",value:scoped.filter(e=>e.sequence===1).length,unit:"kali",filter:"1",icon:ShieldCheck,tone:"ok"},{label:"Pergantian Berulang",value:scoped.filter(e=>e.sequence>=2).length,unit:"kali",filter:"repeat",icon:RotateCcw,tone:"prepare"}] as const).map(c=><KpiCard key={c.label} label={c.label} value={c.value.toLocaleString("id-ID")} unit={c.unit} icon={c.icon} tone={c.tone} pressed={sequence===c.filter && c.label!=="Unit Pernah Ganti"} onClick={()=>{setSequence(c.filter);setPage(1);}} hint="Sesuai filter" />)}
     </BentoGrid>
     <p className="text-xs text-muted">Urutan berdasarkan riwayat tercatat per unit dan part. Pencapaian memakai standar SPO master saat ini, bukan standar historis. Lifetime adalah selisih HM dari pergantian sebelumnya; kosong jika HM tidak valid atau tanggal sama.</p>
@@ -551,18 +551,18 @@ function ReplacementHistory() {
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
         <h3 className="text-sm font-semibold">Pencapaian SPO keseluruhan part</h3>
         <p className="text-xs text-muted">Rata-rata seluruh lifetime valid · klik part untuk detail unit</p>
-        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
+        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto lg:h-40 lg:space-y-2">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
         <p className="mt-3 text-[11px] text-muted">Merah: &lt;50% · Kuning: 50–&lt;100% · Hijau: ≥100%</p>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
         <h3 className="text-sm font-semibold">Frekuensi pergantian per part</h3>
         <p className="text-xs text-muted">Pergantian ke-2 dan seterusnya</p>
-        <div className="mt-2 max-h-80 overflow-y-auto"><Table><TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Frekuensi</TableHead><TableHead>SPO</TableHead></TableRow></TableHeader><TableBody>{ranking.map(g=><TableRow key={g.part}><TableCell><button type="button" className="text-left font-semibold text-steel" onClick={()=>openAnalysis(g.part)}>{g.part}</button><p className="text-xs text-muted">{g.units.size} unit</p></TableCell><TableCell>{g.count} kali</TableCell><TableCell>{pct(g)==null?"-":pct(g)?.toFixed(1)+"%"}</TableCell></TableRow>)}</TableBody></Table>{!ranking.length?<p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
+        <div className="mt-2 max-h-80 overflow-y-auto lg:h-40"><Table><TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Frekuensi</TableHead><TableHead>SPO</TableHead></TableRow></TableHeader><TableBody>{ranking.map(g=><TableRow key={g.part}><TableCell><button type="button" className="text-left font-semibold text-steel" onClick={()=>openAnalysis(g.part)}>{g.part}</button><p className="text-xs text-muted">{g.units.size} unit</p></TableCell><TableCell>{g.count} kali</TableCell><TableCell>{pct(g)==null?"-":pct(g)?.toFixed(1)+"%"}</TableCell></TableRow>)}</TableBody></Table>{!ranking.length?<p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3 lg:col-span-2">
         <h3 className="text-sm font-semibold">Validasi kualitas data</h3>
         <p className="text-xs text-muted">Indikasi untuk ditinjau, bukan konfirmasi kesalahan.</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">{["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(q=><button key={q} type="button" aria-pressed={quality===q} className={"rounded-xl border p-2 text-left text-xs "+(quality===q?"border-steel":"border-line")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className="block text-lg font-semibold">{scoped.filter(e=>e.issues.includes(q)).length}</span>{q}</button>)}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">{["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(q=><button key={q} type="button" aria-pressed={quality===q} className={"rounded-xl border p-2 text-left text-xs "+(quality===q?"border-steel":"border-line")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className="block text-lg font-semibold">{scoped.filter(e=>e.issues.includes(q)).length}</span>{q}</button>)}</div>
       </div>
     </section>
     <section aria-label="Pencarian dan filter riwayat" className="min-w-0 space-y-2.5">
@@ -589,8 +589,8 @@ function ReplacementHistory() {
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-      <div className="divide-y divide-line xl:hidden">{visible.map(e=><div key={e.id} className="flex items-start justify-between gap-2 p-3"><div className="min-w-0"><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono text-xs font-bold text-steel">{e.cn}</Link><p className="break-words text-sm font-semibold">{e.komponen || "-"}</p><p className="text-xs text-muted">{formatDate(e.tanggal)} · {formatHm(e.hm)} HM · Ke-{e.sequence}</p><p className="text-xs text-muted">Lifetime: {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? ` · ${e.achievement.toFixed(1)}% SPO` : ""}</p><p className="break-words text-xs text-muted">{e.problem || "-"} · {e.mechanicName || "Mekanik belum diisi"}</p></div><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></div>)}</div>
-      <div className="hidden min-w-0 overflow-x-auto xl:block"><Table><TableHeader><TableRow>{["Tanggal","Unit","Part","HM Ganti","Ke-","Lifetime (HM)","Problem","Mekanik","Aksi"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id}><TableCell>{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-semibold text-steel">{e.cn}</Link></TableCell><TableCell>{e.komponen || "-"}</TableCell><TableCell>{formatHm(e.hm)}</TableCell><TableCell>{e.sequence}</TableCell><TableCell>{formatHm(e.lifetime)}{e.achievement != null ? <span className="block text-xs text-muted">{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell>{e.problem || "-"}</TableCell><TableCell>{e.mechanicName || "Belum diisi"}</TableCell><TableCell><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></TableCell></TableRow>)}</TableBody></Table></div>
+      <div className="divide-y divide-line lg:hidden">{visible.map(e=><div key={e.id} className="flex items-start justify-between gap-2 p-3"><div className="min-w-0"><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono text-xs font-bold text-steel">{e.cn}</Link><p className="break-words text-sm font-semibold">{e.komponen || "-"}</p><p className="text-xs text-muted">{formatDate(e.tanggal)} · {formatHm(e.hm)} HM · Ke-{e.sequence}</p><p className="text-xs text-muted">Lifetime: {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? ` · ${e.achievement.toFixed(1)}% SPO` : ""}</p><p className="break-words text-xs text-muted">{e.problem || "-"} · {e.mechanicName || "Mekanik belum diisi"}</p></div><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></div>)}</div>
+      <div className="hidden min-w-0 overflow-auto lg:block lg:max-h-[48vh]"><Table className="text-xs [&_td]:py-1.5 [&_th]:py-2"><TableHeader className="sticky top-0 z-10 bg-card"><TableRow>{["Tanggal","Unit","Part","HM Ganti","Ke-","Lifetime (HM)","Problem","Mekanik","Aksi"].map(label=><TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id}><TableCell>{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-semibold text-steel">{e.cn}</Link></TableCell><TableCell>{e.komponen || "-"}</TableCell><TableCell>{formatHm(e.hm)}</TableCell><TableCell>{e.sequence}</TableCell><TableCell>{formatHm(e.lifetime)}{e.achievement != null ? <span className="block text-xs text-muted">{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell>{e.problem || "-"}</TableCell><TableCell>{e.mechanicName || "Belum diisi"}</TableCell><TableCell><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></TableCell></TableRow>)}</TableBody></Table></div>
       {!rows.length ? <EmptyState message="Tidak ada riwayat pergantian sesuai filter." /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3"><p className="text-xs text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
