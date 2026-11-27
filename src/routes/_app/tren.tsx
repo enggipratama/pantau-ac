@@ -399,14 +399,19 @@ function OperationalReport() {
   const [error,setError]=useState("");
   const months=[...new Set([today.slice(0,7),...events.map(e=>e.tanggal.slice(0,7))])].sort().reverse();
   const replacements=events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.tanggal.slice(0,7)===month);
-  const groups=new Map<string,{name:string;count:number;units:Set<string>;parts:Set<string>}>();
+  const splitNames=(raw:string|null|undefined)=>[...new Map((raw??"").split(",").map(n=>n.trim().replace(/\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id"),n])).values()];
+  const groups=new Map<string,{name:string;count:number;units:Set<string>;parts:Set<string>;missing:boolean}>();
   for(const e of replacements){
-    const name=e.mechanicName?.trim()||"Belum tercatat";
-    const key=name.toLowerCase();
-    const g=groups.get(key)??{name,count:0,units:new Set<string>(),parts:new Set<string>()};
-    g.count++;g.units.add(e.cn);if(e.komponen)g.parts.add(e.komponen);groups.set(key,g);
+    const names=splitNames(e.mechanicName);
+    for(const name of names.length?names:["Belum tercatat"]){
+      const key=names.length?"name:"+name.toLocaleLowerCase("id"):"missing";
+      const g=groups.get(key)??{name,count:0,units:new Set<string>(),parts:new Set<string>(),missing:!names.length};
+      g.count++;g.units.add(e.cn);if(e.komponen)g.parts.add(e.komponen);groups.set(key,g);
+    }
   }
-  const mechanics=[...groups.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  const mechanics=[...groups.values()].sort((a,b)=>Number(a.missing)-Number(b.missing)||b.count-a.count||a.name.localeCompare(b.name));
+  const knownMechanics=mechanics.filter(g=>!g.missing);
+  const involvement=knownMechanics.reduce((n,g)=>n+g.count,0);
   const standards=new Map(components.map(c=>[c.nama,c.spoHm]));
   const previous=new Map<string,typeof events[number]>();
   const seen=new Set<string>();
@@ -417,7 +422,7 @@ function OperationalReport() {
     const p=previous.get(key);previous.set(key,e);
     const spo=standards.get(e.komponen!)??0;
     if(e.tanggal.slice(0,7)!==month||!p||p.tanggal===e.tanggal||p.hm==null||e.hm==null||!Number.isFinite(p.hm)||!Number.isFinite(e.hm)||p.hm<0||e.hm<p.hm||spo<=0)continue;
-    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:p.mechanicName?.trim()||"Belum tercatat",date:e.tanggal});
+    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicName).join(", ")||"Belum tercatat",date:e.tanggal});
   }
   const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
@@ -427,9 +432,9 @@ function OperationalReport() {
     try{
       const X=await import("xlsx");const book=X.utils.book_new();
       function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
-      sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER SAAT INI","PERGANTIAN","UNIT DITANGANI","LIFETIME VALID","RATA RATA SPO (%)"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg]]);
+      sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER SAAT INI","PERGANTIAN","UNIT DITANGANI","LIFETIME VALID","RATA RATA SPO (%)","MEKANIK UNIK","KETERLIBATAN MEKANIK"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
       sheet("PERGANTIAN",[["UNIT","TANGGAL","HM","PART","PROBLEM","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicName??""])]);
-      sheet("MEKANIK",[["MEKANIK","PERGANTIAN","UNIT","JENIS PART"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
+      sheet("MEKANIK",[["MEKANIK","KETERLIBATAN PERGANTIAN","UNIT","JENIS PART"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
       sheet("LIFETIME",[["PART","UNIT","TANGGAL GANTI","LIFETIME HM","SPO MASTER HM","PENCAPAIAN (%)","MEKANIK PEMASANG SEBELUMNYA"],...lifetimes.map(r=>[r.part,r.cn,r.date,r.hm,r.spo,r.pct,r.installer])]);
       sheet("PLAN BULAN DEPAN",[["UNIT","PART","TANGGAL PLAN SAAT INI","STATUS"],...plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status])]);
       X.writeFile(book,"laporan-"+site+"-"+month+".xlsx");
@@ -438,10 +443,10 @@ function OperationalReport() {
   return <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
     <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-semibold">Dashboard Mekanik & Laporan Bulanan</h2><p className="text-xs text-muted">Aktivitas pergantian per site · periode laporan independen</p></div><button type="button" className={btnSecondary} disabled={busy} onClick={download}>{busy?"Memproses...":"Export laporan Excel"}</button></div>
     <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[["Mekanik tercatat",mechanics.filter(g=>g.name!=="Belum tercatat").length+" mekanik"],["Pergantian",replacements.length+" kali"],["Unit ditangani",new Set(replacements.map(e=>e.cn)).size+" unit"],["Rata-rata SPO",avg==null?"-":avg.toFixed(1)+"%"]].map(([label,value])=><div key={label} className="rounded-xl border border-line p-3"><p className="text-xs text-muted">{label}</p><p className="text-sm font-semibold">{value}</p></div>)}</div>
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[["Mekanik tercatat",knownMechanics.length+" orang"],["Pergantian",replacements.length+" kali"],["Unit ditangani",new Set(replacements.map(e=>e.cn)).size+" unit"],["Rata-rata SPO",avg==null?"-":avg.toFixed(1)+"%"]].map(([label,value])=><div key={label} className="rounded-xl border border-line p-3"><p className="text-xs text-muted">{label}</p><p className="text-sm font-semibold">{value}</p></div>)}</div>
     <input className="w-full rounded-lg border border-field bg-card px-3 py-2 text-sm" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/>
-    <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Pergantian</th><th className="p-2">Unit</th><th className="p-2">Jenis part</th></tr></thead><tbody>{mechanics.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())).map(g=><tr key={g.name} className="border-b border-line"><td className="p-2 font-medium">{g.name}</td><td className="p-2">{g.count} kali</td><td className="p-2">{g.units.size} unit</td><td className="p-2">{g.parts.size} part</td></tr>)}</tbody></table>{!mechanics.length?<p className="p-3 text-xs text-muted">Belum ada pergantian pada periode ini.</p>:null}</div>
-    <p className="text-xs text-muted">SPO dihitung dari {lifetimes.length} interval valid menggunakan master saat ini; bukan penilaian kualitas mekanik. Plan menggunakan estimasi terkini, bukan snapshot historis.</p>
+    <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Keterlibatan</th><th className="p-2">Unit</th><th className="p-2">Jenis part</th></tr></thead><tbody>{mechanics.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())).map(g=><tr key={g.name} className="border-b border-line"><td className="p-2 font-medium">{g.name}</td><td className="p-2">{g.count} kali</td><td className="p-2">{g.units.size} unit</td><td className="p-2">{g.parts.size} part</td></tr>)}</tbody></table>{!mechanics.length?<p className="p-3 text-xs text-muted">Belum ada pergantian pada periode ini.</p>:null}</div>
+    <p className="text-xs text-muted">Total keterlibatan: {involvement} kali. Satu pergantian dapat melibatkan beberapa mekanik; total pergantian aktual tidak digandakan. SPO dihitung dari {lifetimes.length} interval valid menggunakan master saat ini; bukan penilaian kualitas mekanik. Plan menggunakan estimasi terkini, bukan snapshot historis.</p>
     {error?<p role="alert" className="text-xs text-red-600">{error}</p>:null}
   </section>;
 }
