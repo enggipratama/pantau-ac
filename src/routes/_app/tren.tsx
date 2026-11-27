@@ -1,3 +1,8 @@
+import { UsersRound, Truck, Search, Download, Printer } from "lucide-react";
+import { Button } from "@/components/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { RowAction } from "@/components/row-action";
 import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { monthAxisProps } from "@/lib/chart-axis";
@@ -476,17 +481,48 @@ function OperationalReport() {
       popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:#172b43}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd2d9;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:#eef1f4}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
-  return <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
-    <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-semibold">Dashboard Mekanik & Laporan Bulanan</h2><p className="text-xs text-muted">Aktivitas pergantian per site · periode laporan independen</p></div><button type="button" className={btnSecondary} disabled={busy} onClick={download}>{busy?"Memproses...":"Export laporan Excel"}</button><button type="button" className={btnSecondary} disabled={busy} onClick={printReport}>Cetak / Simpan PDF</button></div>
-    <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[["Mekanik tercatat",knownMechanics.length+" orang"],["Pergantian",replacements.length+" kali"],["Unit ditangani",new Set(replacements.map(e=>e.cn)).size+" unit"],["Rata-rata SPO",avg==null?"-":avg.toFixed(1)+"%"]].map(([label,value])=><div key={label} className="rounded-xl border border-line p-3"><p className="text-xs text-muted">{label}</p><p className="text-sm font-semibold">{value}</p></div>)}</div>
-    <input className="w-full rounded-lg border border-field bg-card px-3 py-2 text-sm" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/>
-    <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Keterlibatan</th><th className="p-2">Unit</th><th className="p-2">Jenis part</th></tr></thead><tbody>{mechanics.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())).map(g=><tr key={g.name} className="border-b border-line"><td className="p-2 font-medium">{g.name}</td><td className="p-2">{g.count} kali</td><td className="p-2">{g.units.size} unit</td><td className="p-2">{g.parts.size} part</td></tr>)}</tbody></table>{!mechanics.length?<p className="p-3 text-xs text-muted">Belum ada pergantian pada periode ini.</p>:null}</div>
-    <div className="space-y-2"><h3 className="text-sm font-semibold">Lifetime per mekanik pemasang</h3><p className="text-xs text-muted">Interval berakhir pada bulan laporan. Mekanik pemasang sebelumnya dapat berbeda dari mekanik pergantian saat ini.</p><div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Interval</th><th className="p-2">Rata-rata HM</th><th className="p-2">SPO</th></tr></thead><tbody>{individualRows.filter(r=>r.name.toLowerCase().includes(query.toLowerCase())).map(r=><tr key={r.key} className="border-b border-line"><td className="p-2"><button type="button" className="font-medium underline" onClick={()=>setSelectedMechanic(r.key)}>{r.name}</button></td><td className="p-2">{r.lifetime?.count??0}</td><td className="p-2">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</td><td className="p-2">{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</td></tr>)}</tbody></table></div></div>
+  const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="min-w-0 space-y-3">
+    <Panel compact title="Dashboard Mekanik & Laporan Bulanan" note="Aktivitas pergantian per site · periode laporan independen" icon={UsersRound}>
+      <div className="grid min-w-0 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
+        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Excel</Button>
+        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak / PDF</Button>
+      </div>
+      {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
+      {error?<div role="alert" className="mt-2 rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</div>:null}
+    </Panel>
+    <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <KpiCard label="Mekanik tercatat" value={knownMechanics.length} unit="orang" icon={UsersRound}/>
+      <KpiCard label="Pergantian" value={replacements.length} unit="kali" icon={Activity}/>
+      <KpiCard label="Unit ditangani" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" icon={Truck}/>
+      <KpiCard label="Rata-rata SPO" value={avg==null?"-":avg.toFixed(1)} unit="%" icon={BarChart3} compact/>
+    </div>
+    <div className="relative min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></div>
+    <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
+      <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
+        <div className="h-64 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
+          {activityRows.map(g=><div key={g.name} className="min-w-0 space-y-2 p-2.5">
+            <div className="flex min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-semibold">{g.name}</span>{!g.missing?<RowAction kind="view" onClick={()=>setSelectedMechanic(identity(g.name))}/>:<Badge tone="neutral">Belum tercatat</Badge>}</div>
+            <div className="grid grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Keterlibatan</p><strong>{g.count} kali</strong></div><div><p className="text-muted">Unit</p><strong>{g.units.size} unit</strong></div><div><p className="text-muted">Jenis part</p><strong>{g.parts.size} part</strong></div></div>
+          </div>)}
+          {!activityRows.length?<EmptyState compact message="Tidak ada aktivitas yang cocok."/>:null}
+        </div>
+      </Panel>
+      <Panel compact title="Lifetime mekanik pemasang" note="Interval yang berakhir pada bulan laporan" icon={BarChart3}>
+        <div className="h-64 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
+          {lifetimeRows.map(r=><div key={r.key} className="min-w-0 space-y-2 p-2.5"><div className="flex min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><RowAction kind="view" onClick={()=>setSelectedMechanic(r.key)}/></div><div className="grid grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
+          {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
+        </div>
+      </Panel>
+    </div>
     <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
-      <div className="space-y-3 max-h-[60vh] overflow-auto"><h3 className="text-sm font-semibold">Aktivitas ({selectedJobs.length} kali)</h3>{selectedJobs.map(e=><div key={e.id} className="rounded-lg border border-line p-2 text-xs"><strong>{e.cn} · {e.komponen}</strong><p>{e.tanggal} · {e.hm??"—"} HM</p><p>{e.mechanicName}</p></div>)}<h3 className="text-sm font-semibold">Lifetime pemasangan sebelumnya ({selectedLifetime.length} interval)</h3>{selectedLifetime.map((r,i)=><div key={i} className="rounded-lg border border-line p-2 text-xs"><strong>{r.cn} · {r.part}</strong><p>{r.date} · {r.hm} HM · {r.pct.toFixed(1)}% SPO</p><p>Tim pemasang: {r.installer}</p></div>)}</div>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <Panel compact title="Aktivitas" note={selectedJobs.length+" kali"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm">{e.cn} · {e.komponen}</strong><p className="text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words">{e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
+        <Panel compact title="Lifetime pemasangan" note={selectedLifetime.length+" interval"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm">{r.cn} · {r.part}</strong><p className="text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":"neutral"}>{r.pct.toFixed(1)}% SPO</Badge><p className="break-words">Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></Panel>
+      </div>
     </Modal>
-    <p className="text-xs text-muted">Total keterlibatan: {involvement} kali. Satu pergantian dapat melibatkan beberapa mekanik; total pergantian aktual tidak digandakan. SPO dihitung dari {lifetimes.length} interval valid menggunakan master saat ini; bukan penilaian kualitas mekanik. Plan menggunakan estimasi terkini, bukan snapshot historis.</p>
-    {error?<p role="alert" className="text-xs text-red-600">{error}</p>:null}
+    <p className="text-xs leading-relaxed text-muted">Satu pergantian dapat melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dihitung dari {lifetimes.length} interval valid memakai master saat ini, bukan penilaian kualitas mekanik. Plan memakai estimasi terkini.</p>
   </section>;
 }
