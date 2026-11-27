@@ -1154,6 +1154,13 @@ function AuditTab({ data }: { data: Data }) {
   const [error,setError]=useState("");
   const [selected,setSelected]=useState<AuditRow|null>(null);
   const [exporting,setExporting]=useState(false);
+  const [filterOpen,setFilterOpen]=useState(false);
+  const [draft,setDraft]=useState({user:"",site:"",aksi:"",entity:"",from:"",to:""});
+  const activeCount=[user,site,aksi,entity,from,to].filter(Boolean).length;
+  const invalidDates=Boolean(draft.from&&draft.to&&draft.from>draft.to);
+  function resetFilters(){setUser("");setSite("");setAksi("");setFrom("");setTo("");setEntity("");setQuery("");}
+  function openFilters(){setDraft({user,site,aksi,entity,from,to});setFilterOpen(true);}
+
   const filters = { user: user || undefined, site: site || undefined, aksi: aksi || undefined, from: from || undefined, to: to || undefined };
 
   async function load(before?: number) {
@@ -1190,14 +1197,35 @@ function AuditTab({ data }: { data: Data }) {
   }
   return (
     <Section title="Log aktivitas" note="Siapa mengubah apa, di site mana, kapan (WITA). Disimpan 365 hari.">
-      <div className="mb-3 grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <SelectField label="User" value={user} onChange={setUser} options={[{ value: "", label: "Semua user" }, ...data.users.map((u) => ({ value: u.id, label: u.email }))]} />
-        <SelectField label="Site" value={site} onChange={setSite} options={[{ value: "", label: "Semua site" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]} />
-        <SelectField label="Aksi" value={aksi} onChange={setAksi} options={[{ value: "", label: "Semua aksi" }, ...AKSI.map((a) => ({ value: a, label: a.replace("_", " ") }))]} />
-        <DatePicker label="Dari tanggal" value={from} onChange={setFrom} />
-        <DatePicker label="Sampai tanggal" value={to} onChange={setTo} />
+      <div className="mb-3 space-y-2 rounded-xl border border-line bg-card p-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_14rem]"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input className="pl-9" aria-label="Cari log" value={query} placeholder="Cari aktivitas, user, unit atau ID..." onChange={e=>setQuery(e.target.value)}/></div>
+          <div className="grid min-w-0 flex-[1_1_100%] grid-cols-2 gap-2 sm:flex sm:flex-[0_0_auto]">
+            <Button type="button" variant="secondary" onClick={openFilters}><PageIcon className="size-4"/> Filter{activeCount?" ("+activeCount+")":""}</Button>
+            <Button type="button" variant="secondary" disabled={!activeCount&&!query} onClick={resetFilters}><RotateCcw className="size-4"/> Reset</Button>
+            <Button type="button" variant="secondary" className="col-span-2" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}><Download className="size-4"/> Export Excel</Button>
+          </div>
+        </div>
+        {activeCount>0?<div className="flex min-w-0 flex-wrap gap-1.5">{[
+          user?["User: "+(data.users.find(u=>u.id===user)?.email??user),()=>setUser("")]:null,
+          site?["Site: "+(data.sites.find(s=>s.kode===site)?.nama??site),()=>setSite("")]:null,
+          aksi?["Aksi: "+aksi.replaceAll("_"," "),()=>setAksi("")]:null,
+          entity?["Entitas: "+entity,()=>setEntity("")]:null,
+          from?["Dari: "+from,()=>setFrom("")]:null,
+          to?["Sampai: "+to,()=>setTo("")]:null
+        ].filter((v):v is [string,()=>void]=>v!==null).map(([label,clear])=><button type="button" key={label} onClick={clear} aria-label={"Hapus filter "+label} className="max-w-full rounded-lg border border-line bg-soft px-2 py-1 text-left text-xs break-all">{label} ×</button>)}</div>:null}
       </div>
-      <div className="mb-3 grid min-w-0 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]"><div className="min-w-0"><Input aria-label="Cari log" value={query} placeholder="Cari aktivitas, user, unit atau ID..." onChange={e=>setQuery(e.target.value)}/></div><SelectField label="Entitas (log dimuat)" value={entity} onChange={setEntity} options={[{value:"",label:"Semua entitas"},...entities.map(v=>({value:v,label:v}))]}/><Button variant="secondary" className="w-full" onClick={()=>{setUser("");setSite("");setAksi("");setFrom("");setTo("");setQuery("");setEntity("");}}><RotateCcw className="size-4"/> Reset</Button><Button variant="secondary" className="w-full" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}><Download className="size-4"/> Export log dimuat</Button></div>
+      <Modal open={filterOpen} title="Filter Audit Log" description="Pilih filter, lalu terapkan." onClose={()=>setFilterOpen(false)}>
+        <div className="min-w-0 space-y-3">
+          <SelectField label="User" value={draft.user} onChange={v=>setDraft(d=>({...d,user:v}))} options={[{value:"",label:"Semua user"},...data.users.map(u=>({value:u.id,label:u.email}))]}/>
+          <SelectField label="Site" value={draft.site} onChange={v=>setDraft(d=>({...d,site:v}))} options={[{value:"",label:"Semua site"},...data.sites.map(s=>({value:s.kode,label:s.nama}))]}/>
+          <SelectField label="Aksi" value={draft.aksi} onChange={v=>setDraft(d=>({...d,aksi:v}))} options={[{value:"",label:"Semua aksi"},...AKSI.map(a=>({value:a,label:a.replaceAll("_"," ")}))]}/>
+          <SelectField label="Entitas (log dimuat)" value={draft.entity} onChange={v=>setDraft(d=>({...d,entity:v}))} options={[{value:"",label:"Semua entitas"},...[...new Set([...entities,...(draft.entity?[draft.entity]:[])])].map(v=>({value:v,label:v}))]}/>
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2"><DatePicker label="Dari tanggal" value={draft.from} onChange={v=>setDraft(d=>({...d,from:v}))}/><DatePicker label="Sampai tanggal" value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/></div>
+          {invalidDates?<p role="alert" className="text-xs text-danger">Tanggal akhir tidak boleh sebelum tanggal awal.</p>:null}
+          <div className="grid grid-cols-2 gap-2"><Button type="button" variant="secondary" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Reset filter</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></div>
+        </div>
+      </Modal>
       <p className="mb-2 text-xs text-muted">{visible.length} dari {rows.length} log dimuat. Pencarian dan export hanya mencakup log yang sudah dimuat.</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
       <ul className="min-w-0 max-h-[55vh] overflow-y-auto overflow-x-hidden divide-y divide-line rounded-xl border border-line" aria-label="Log aktivitas">
