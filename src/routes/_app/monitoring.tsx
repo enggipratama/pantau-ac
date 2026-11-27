@@ -461,6 +461,9 @@ function ReplacementHistory() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [selected, setSelected] = useState<(EventRec & { sequence: number; lifetime: number | null; spo: number | null; achievement: number | null; issues: string[] }) | null>(null);
+  const [analysisPart,setAnalysisPart] = useState<string|null>(null);
+  const [unitQuery,setUnitQuery] = useState("");
+  const [unitStatus,setUnitStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const history = useMemo(() => {
@@ -487,17 +490,35 @@ function ReplacementHistory() {
   const options = (values: string[], label: string) => [{value:"",label}, ...[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id")).map(value=>({value,label:value}))];
   const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!part || e.komponen === part) && (!problem || e.problem === problem) && (!mechanic || (mechanic === "__empty" ? !e.mechanicName?.trim() : e.mechanicName === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const rows = scoped.filter(e => (!sequence || (sequence === "repeat" ? e.sequence >= 2 : e.sequence === Number(sequence))) && (!quality || e.issues.includes(quality)));
-  const groups = new Map<string,{cn:string;part:string;count:number;sum:number;valid:number;spo:number|null;achievementSum:number}>();
-  for(const e of scoped) {
-    if(e.sequence < 2) continue;
-    const key=JSON.stringify([e.cn,e.komponen]);
-    const group=groups.get(key) ?? {cn:e.cn,part:e.komponen ?? "",count:0,sum:0,valid:0,spo:e.spo,achievementSum:0};
-    group.count++;
-    if(e.lifetime != null && e.achievement != null && Number.isFinite(e.achievement) && !e.issues.includes("HM tidak wajar") && !e.issues.includes("Potensi duplikasi")) { group.sum+=e.lifetime; group.valid++; group.achievementSum+=e.achievement; }
-    groups.set(key,group);
+  type Analysis = {cn:string;part:string;count:number;sum:number;valid:number;spo:number|null;achievementSum:number;hit:number;critical:number;units:Set<string>};
+  function aggregate(byUnit:boolean) {
+    const groups = new Map<string,Analysis>();
+    for(const e of rows) {
+      if(!e.komponen) continue;
+      const key=JSON.stringify([byUnit?e.cn:"",e.komponen]);
+      const g=groups.get(key) ?? {cn:byUnit?e.cn:"",part:e.komponen,count:0,sum:0,valid:0,spo:e.spo,achievementSum:0,hit:0,critical:0,units:new Set<string>()};
+      g.units.add(e.cn);
+      if(e.sequence>=2) g.count++;
+      if(e.lifetime != null && e.achievement != null && Number.isFinite(e.achievement) && !e.issues.includes("HM tidak wajar") && !e.issues.includes("Potensi duplikasi")) {
+        g.sum+=e.lifetime; g.valid++; g.achievementSum+=e.achievement;
+        if(e.achievement>=100) g.hit++;
+        if(e.achievement<50) g.critical++;
+      }
+      groups.set(key,g);
+    }
+    return [...groups.values()];
   }
-  const ranking=[...groups.values()].sort((a,b)=>b.count-a.count || a.cn.localeCompare(b.cn)).slice(0,10);
-  const lifetimeRanking=[...groups.values()].filter(g=>g.valid>0).sort((a,b)=>a.achievementSum/a.valid-b.achievementSum/b.valid || a.cn.localeCompare(b.cn)).slice(0,10);
+  const pct=(g:Analysis)=>g.valid?g.achievementSum/g.valid:null;
+  const sortSpo=(a:Analysis,b:Analysis)=>(pct(a)??Infinity)-(pct(b)??Infinity)||a.part.localeCompare(b.part)||a.cn.localeCompare(b.cn);
+  const partAnalysis=aggregate(false).sort(sortSpo);
+  const unitAnalysis=aggregate(true).sort(sortSpo);
+  const ranking=[...partAnalysis].filter(g=>g.count>0).sort((a,b)=>b.count-a.count||a.part.localeCompare(b.part));
+  const activeAnalysis=partAnalysis.find(g=>g.part===analysisPart);
+  const openAnalysis=(name:string)=>{setAnalysisPart(name);setUnitQuery("");setUnitStatus("");};
+  function analysisBar(g:Analysis) {
+    const p=pct(g);
+    return <div className="space-y-1"><div className="flex justify-between gap-2 text-xs"><span className="font-semibold break-words">{g.cn||g.part}</span><span className="shrink-0 font-semibold">{p==null?"Belum ada data":p.toFixed(1)+"%"}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className={"h-full rounded-full "+(p==null?"bg-soft":p<50?"bg-red-500":p<100?"bg-amber-500":"bg-emerald-600")} style={{width:Math.min(100,Math.max(0,p??0))+"%"}}/></div><div className="flex flex-wrap justify-between gap-1 text-xs text-muted"><span>Aktual: {g.valid?formatHm(g.sum/g.valid)+" HM":"-"}</span><span>SPO: {g.spo==null?"-":formatHm(g.spo)+" HM"}</span></div><p className="text-xs text-muted">{g.units.size} unit · {g.valid} lifetime valid · {g.valid?(g.hit/g.valid*100).toFixed(1)+"% mencapai SPO":"Belum dapat dievaluasi"}</p></div>;
+  }
   const pageCount = Math.max(1,Math.ceil(rows.length/perPage));
   const current = Math.min(page,pageCount);
   const visible = rows.slice((current-1)*perPage,current*perPage);
@@ -510,6 +531,11 @@ function ReplacementHistory() {
       sheet["!cols"] = headers.map(h=>({wch:Math.max(18,h.length+3)}));
       if(sheet["!ref"]) sheet["!autofilter"]={ref:sheet["!ref"]};
       const book=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book,sheet,"RIWAYAT_PERGANTIAN");
+      const analysisHeaders=["PART","UNIT","JUMLAH_UNIT","PERGANTIAN_BERULANG","LIFETIME_VALID","RATA_RATA_HM","SPO_HM","PENCAPAIAN_PERSEN","MENCAPAI_SPO","TINGKAT_KEBERHASILAN_PERSEN"];
+      for(const [name,data] of [["ANALISIS_PART",partAnalysis],["ANALISIS_UNIT",unitAnalysis]] as const) {
+        const sh=XLSX.utils.aoa_to_sheet([analysisHeaders,...data.map(g=>[g.part,g.cn,g.units.size,g.count,g.valid,g.valid?g.sum/g.valid:null,g.spo,pct(g),g.hit,g.valid?g.hit/g.valid*100:null])]);
+        sh["!cols"]=analysisHeaders.map(h=>({wch:Math.max(18,h.length+2)})); if(sh["!ref"])sh["!autofilter"]={ref:sh["!ref"]}; XLSX.utils.book_append_sheet(book,sh,name);
+      }
       XLSX.writeFile(book,`riwayat-pergantian-${site}-${today}.xlsx`);
     }
     catch { setError("Excel tidak bisa dibuat. Coba lagi."); }
@@ -523,22 +549,15 @@ function ReplacementHistory() {
     <p className="text-xs text-muted">Urutan berdasarkan riwayat tercatat per unit dan part. Pencapaian memakai standar SPO master saat ini, bukan standar historis. Lifetime adalah selisih HM dari pergantian sebelumnya; kosong jika HM tidak valid atau tanggal sama.</p>
     <section className="grid min-w-0 gap-3 lg:grid-cols-2">
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
-        <h3 className="text-sm font-semibold">Ranking pencapaian SPO HM</h3>
-        <p className="text-xs text-muted">10 rata-rata pencapaian terendah · standar master saat ini</p>
-        <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">{lifetimeRanking.map((r,i)=>{
-          const pct=r.achievementSum/r.valid;
-          return <button key={JSON.stringify([r.cn,r.part])} type="button" className="block w-full space-y-1 text-left text-xs" onClick={()=>{setQuery(r.cn);setPart(r.part);setSequence("repeat");setQuality("");setPage(1);}}>
-            <span className="flex justify-between gap-2"><span className="min-w-0 break-words font-semibold">{i+1}. {r.cn} · {r.part}</span><span className="shrink-0 font-semibold">{pct.toFixed(1)}%</span></span>
-            <span className="block h-2.5 overflow-hidden rounded-full bg-soft"><span className={"block h-full rounded-full "+(pct<50?"bg-red-500":pct<100?"bg-amber-500":"bg-emerald-600")} style={{width:Math.min(100,Math.max(0,pct))+"%"}} /></span>
-            <span className="flex flex-wrap justify-between gap-1 text-muted"><span>Aktual: {formatHm(r.sum/r.valid)} HM</span><span>SPO: {formatHm(r.spo)} HM · {r.valid} data</span></span>
-          </button>;
-        })}{!lifetimeRanking.length ? <p className="text-xs text-muted">Belum ada lifetime valid dengan SPO.</p>:null}</div>
-        <p className="mt-3 text-[11px] text-muted">Merah: di bawah 50% · Kuning: 50–99% · Hijau: ≥100%</p>
+        <h3 className="text-sm font-semibold">Pencapaian SPO keseluruhan part</h3>
+        <p className="text-xs text-muted">Rata-rata seluruh lifetime valid · klik part untuk detail unit</p>
+        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
+        <p className="mt-3 text-[11px] text-muted">Merah: &lt;50% · Kuning: 50–&lt;100% · Hijau: ≥100%</p>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
-        <h3 className="text-sm font-semibold">Ranking frekuensi pergantian</h3>
-        <p className="text-xs text-muted">10 kombinasi unit dan part · pergantian ke-2 dan seterusnya</p>
-        <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">{ranking.map((r,i)=><button key={JSON.stringify([r.cn,r.part])} type="button" className="block w-full space-y-1 text-left text-xs" onClick={()=>{setQuery(r.cn);setPart(r.part);setSequence("repeat");setQuality("");setPage(1);}}><span className="flex justify-between gap-2"><span className="min-w-0 break-words font-semibold">{i+1}. {r.cn} · {r.part}</span><span className="shrink-0 font-semibold">{r.count} kali</span></span><span className="block h-2.5 overflow-hidden rounded-full bg-soft"><span className="block h-full rounded-full bg-steel" style={{width:(r.count/(ranking[0]?.count||1)*100)+"%"}} /></span><span className="block text-muted">Rata-rata lifetime dengan SPO: {r.valid?formatHm(r.sum/r.valid)+" HM":"-"} · {r.valid} data</span></button>)}{!ranking.length ? <p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
+        <h3 className="text-sm font-semibold">Frekuensi pergantian per part</h3>
+        <p className="text-xs text-muted">Pergantian ke-2 dan seterusnya</p>
+        <div className="mt-2 max-h-80 overflow-y-auto"><Table><TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Frekuensi</TableHead><TableHead>SPO</TableHead></TableRow></TableHeader><TableBody>{ranking.map(g=><TableRow key={g.part}><TableCell><button type="button" className="text-left font-semibold text-steel" onClick={()=>openAnalysis(g.part)}>{g.part}</button><p className="text-xs text-muted">{g.units.size} unit</p></TableCell><TableCell>{g.count} kali</TableCell><TableCell>{pct(g)==null?"-":pct(g)?.toFixed(1)+"%"}</TableCell></TableRow>)}</TableBody></Table>{!ranking.length?<p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3 lg:col-span-2">
         <h3 className="text-sm font-semibold">Validasi kualitas data</h3>
@@ -575,6 +594,13 @@ function ReplacementHistory() {
       {!rows.length ? <EmptyState message="Tidak ada riwayat pergantian sesuai filter." /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3"><p className="text-xs text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
+    <Modal open={analysisPart!==null} size="md" title={analysisPart||"Analisis part"} onClose={()=>setAnalysisPart(null)}>
+      {activeAnalysis?<div className="space-y-3">{analysisBar(activeAnalysis)}
+      <div className="grid grid-cols-3 gap-2 text-xs">{[["Mencapai SPO",activeAnalysis.hit],["Di bawah SPO",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["Kritis",activeAnalysis.critical]].map(([label,n])=><div key={label} className="rounded-xl border border-line p-2"><p className="text-muted">{label}</p><p className="font-semibold">{n} kali</p></div>)}</div>
+      <Input type="search" placeholder="Cari kode unit..." value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
+      <Picker label="Pencapaian unit" value={unitStatus} options={[{value:"",label:"Semua unit"},{value:"below",label:"Di bawah SPO"},{value:"hit",label:"Mencapai SPO"},{value:"unknown",label:"Belum ada lifetime valid"}]} onChange={setUnitStatus}/>
+      <div className="max-h-80 space-y-3 overflow-y-auto">{unitAnalysis.filter(g=>g.part===analysisPart&&g.cn.toLowerCase().includes(unitQuery.toLowerCase())&&(!unitStatus||(unitStatus==="unknown"?pct(g)==null:unitStatus==="hit"?(pct(g)??-1)>=100:pct(g)!=null&&(pct(g)??100)<100))).map(g=><button key={g.cn} type="button" className="block w-full rounded-xl border border-line p-3 text-left" onClick={()=>{const e=history.find(e=>e.cn===g.cn&&e.komponen===g.part);if(e){setAnalysisPart(null);setSelected(e);}}}>{analysisBar(g)}</button>)}</div></div>:null}
+    </Modal>
     <Modal open={selected !== null} size="md" title="Detail pergantian part" onClose={()=>setSelected(null)}>{selected ? <div className="space-y-4"><dl className="grid grid-cols-2 gap-3 text-sm">{[["Unit",selected.cn],["Tanggal",formatDate(selected.tanggal)],["Part",selected.komponen || "-"],["HM Ganti",formatHm(selected.hm)],["Pergantian ke-",String(selected.sequence)],["Lifetime aktual",selected.lifetime == null ? "-" : `${formatHm(selected.lifetime)} HM`],["SPO saat ini",selected.spo == null ? "-" : `${formatHm(selected.spo)} HM`],["Pencapaian SPO",selected.achievement == null ? "-" : `${selected.achievement.toFixed(1)}%`],["Problem",selected.problem || "-"],["Nama mekanik",selected.mechanicName || "Belum diisi"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line p-3"><dt className="text-xs text-muted">{label}</dt><dd className="break-words font-semibold">{value}</dd></div>)}</dl><p className="text-xs text-muted">{selected.issues.length ? selected.issues.join(" · ") : "Tidak ada indikasi masalah pada pemeriksaan ini."}</p><h3 className="text-sm font-semibold">Timeline unit dan part</h3><div className="max-h-64 space-y-2 overflow-y-auto">{history.filter(e=>e.cn===selected.cn && e.komponen===selected.komponen).map(e=><div key={e.id} className="rounded-xl border border-line p-3 text-xs"><p className="font-semibold">Ke-{e.sequence} · {formatDate(e.tanggal)} · {formatHm(e.hm)} HM</p><p className="break-words text-muted">{e.problem || "-"} · {e.mechanicName || "Mekanik belum diisi"}</p><p>Lifetime: {e.lifetime==null?"-":formatHm(e.lifetime)+" HM"}{e.achievement==null?"":" · "+e.achievement.toFixed(1)+"% SPO"}</p></div>)}</div></div> : null}</Modal>
   </div>;
 }
