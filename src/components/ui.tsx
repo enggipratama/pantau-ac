@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_ICON } from "@/lib/status-style";
 import { buttonClass, type BadgeTone } from "@/lib/button-style";
@@ -41,11 +41,18 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  const items = Children.toArray(children);
+  const child = items.length === 1 && isValidElement(items[0]) ? items[0] as ReactElement<{id?:string; "aria-labelledby"?:string}> : null;
+  // Only native controls can safely receive an implicit field association.
+  // Composite widgets may contain multiple buttons; never wrap them in a label.
+  const native = child && typeof child.type === "string" && ["input","select","textarea"].includes(child.type);
+  const controlId = child?.props.id ?? id;
   return (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-sm text-muted">{label}</span>
-      {children}
-    </label>
+    <div className="block min-w-0" role={native ? undefined : "group"} aria-labelledby={native ? undefined : id+"-label"}>
+      {native ? <label htmlFor={controlId} className="mb-1.5 block text-sm text-muted">{label}</label> : <span id={id+"-label"} className="mb-1.5 block text-sm text-muted">{label}</span>}
+      {native && child ? cloneElement(child,{id:controlId}) : children}
+    </div>
   );
 }
 
