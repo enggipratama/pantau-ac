@@ -363,3 +363,15 @@ body {
   }
 }
 
+
+/* Hide scrollbar chrome only. Preserve overflow, scrolling and touch gestures,
+   including portaled dialogs, drawers and nested scroll containers. */
+html, body, * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
