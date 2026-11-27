@@ -1,4 +1,5 @@
-import { UsersRound, Truck, Search, Download, Printer, Eye } from "lucide-react";
+import { RowAction } from "@/components/row-action";
+import { UsersRound, Truck, Search, Download, Printer } from "lucide-react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -503,7 +504,7 @@ function OperationalReport() {
       <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
         <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
           {activityRows.map(g=><div key={g.name} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2">
-            <span className="min-w-0 break-words text-sm font-semibold">{g.name}</span>{!g.missing?<Button type="button" variant="ghost" className="row-span-2 size-10 shrink-0 p-0 shadow-none" aria-label={"Lihat detail "+g.name} title="Lihat detail" onClick={()=>setSelectedMechanic(identity(g.name))}><Eye className="size-4"/></Button>:<span className="row-span-2"/>}
+            <span className="min-w-0 break-words text-sm font-semibold">{g.name}</span>{!g.missing?<RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} />:<span className="row-span-2"/>}
             <div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Keterlibatan</p><strong>{g.count} kali</strong></div><div><p className="text-muted">Unit</p><strong>{g.units.size} unit</strong></div><div><p className="text-muted">Jenis part</p><strong>{g.parts.size} part</strong></div></div>
           </div>)}
           {!activityRows.length?<EmptyState compact message="Tidak ada aktivitas yang cocok."/>:null}
@@ -511,7 +512,7 @@ function OperationalReport() {
       </Panel>
       <Panel compact title="Lifetime mekanik pemasang" note="Interval yang berakhir pada bulan laporan" icon={BarChart3}>
         <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
-          {lifetimeRows.map(r=><div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><Button type="button" variant="ghost" className="row-span-2 size-10 shrink-0 p-0 shadow-none" aria-label={"Lihat detail "+r.name} title="Lihat detail" onClick={()=>setSelectedMechanic(r.key)}><Eye className="size-4"/></Button><div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
+          {lifetimeRows.map(r=><div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} /><div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
           {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
         </div>
       </Panel>
