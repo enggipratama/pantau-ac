@@ -17,6 +17,8 @@ export type ImportRow = {
 
 const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM", "NAMA_MEKANIK"] as const;
 
+const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT"] as const;
+
 function blank(value: number | string | null | undefined): string | number {
   if (value == null || value === "") return "";
   return value;
@@ -74,22 +76,16 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     HM: blank(event.hm),
       KOMPONEN: event.komponen ?? "",
       PROBLEM: event.problem ?? "",
-      NAMA_MEKANIK: event.mechanicName ?? "",
+      NAMA_MEKANIK: event.jenis === "GANTI KOMPONEN" ? event.mechanicName ?? "" : "",
     }));
   const book = XLSX.utils.book_new();
-  if (report === "monitoring") {
-    const sheet = XLSX.utils.json_to_sheet(monitoring.length ? monitoring : [{ CN_UNIT: "", KOMPONEN: "", HM_SISA: "", STATUS: "" }]);
-    XLSX.utils.book_append_sheet(book, sheet, "MONITORING");
-  }
-  const inputSheet = XLSX.utils.json_to_sheet(input.length ? input : [{ JENIS: "", CN_UNIT: "", TANGGAL: "", HM: "", KOMPONEN: "", PROBLEM: "", NAMA_MEKANIK: "" }]);
-  if (!input.length) {
-    inputSheet["!ref"] = "A1:G1";
-    INPUT_HEADERS.forEach((header, index) => {
-      const cell = XLSX.utils.encode_cell({ r: 0, c: index });
-      inputSheet[cell] = { t: "s", v: header };
-    });
-  }
-  if (report === "activity") XLSX.utils.book_append_sheet(book, inputSheet, "RIWAYAT_AKTIVITAS");
+  const headers = report === "monitoring" ? MONITORING_HEADERS : INPUT_HEADERS;
+  const rows = report === "monitoring" ? monitoring : input;
+  const sheet = XLSX.utils.aoa_to_sheet([Array.from(headers)]);
+  if (rows.length) XLSX.utils.sheet_add_json(sheet, rows, { header: Array.from(headers), skipHeader: true, origin: "A2" });
+  sheet["!cols"] = headers.map((header) => ({ wch: header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
+  if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
+  XLSX.utils.book_append_sheet(book, sheet, report === "monitoring" ? "MONITORING" : "RIWAYAT_AKTIVITAS");
   XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${report === "monitoring" ? "laporan-monitoring" : "riwayat-aktivitas"}-${today}.xlsx`);
 }
 
@@ -106,6 +102,7 @@ export async function downloadActivityTemplate() {
     ["2. JENIS harus UPDATE HM atau GANTI KOMPONEN."],
     ["3. CN_UNIT harus sudah terdaftar pada site aktif."],
     ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa angka tanpa pemisah ribuan."],
+    ["Nama mekanik diisi untuk GANTI KOMPONEN; kosongkan untuk UPDATE HM."],
     ["5. Baris contoh di bawah hanya panduan dan TIDAK akan diimpor."],
     [],
     Array.from(INPUT_HEADERS),
