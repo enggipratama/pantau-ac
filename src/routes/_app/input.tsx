@@ -220,9 +220,10 @@ function InputForm() {
           </div>
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-2.5">
-              <Field label="Nama mekanik *">
+              <div className="min-w-0" role="group" aria-label="Nama mekanik *">
+                <span className="mb-1.5 block text-sm text-muted">Nama mekanik *</span>
                 <MechanicPicker value={mechanicName} onChange={setMechanicName} />
-              </Field>
+              </div>
               <p className="text-xs text-muted">Nama mekanik berlaku untuk semua part dalam satu pencatatan.</p>
               {lines.map((line, index) => (
                 <div key={index} className="grid min-w-0 gap-3 rounded-xl border border-line bg-soft/40 p-3 min-[460px]:grid-cols-2">
