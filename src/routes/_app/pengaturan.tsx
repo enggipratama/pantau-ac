@@ -1197,31 +1197,31 @@ function AuditTab({ data }: { data: Data }) {
         <DatePicker label="Dari tanggal" value={from} onChange={setFrom} />
         <DatePicker label="Sampai tanggal" value={to} onChange={setTo} />
       </div>
-      <div className="mb-3 flex flex-wrap items-end gap-2"><div className="min-w-0 flex-1"><Input value={query} placeholder="Cari aktivitas, user, unit atau ID..." onChange={e=>setQuery(e.target.value)}/></div><SelectField label="Entitas (log dimuat)" value={entity} onChange={setEntity} options={[{value:"",label:"Semua entitas"},...entities.map(v=>({value:v,label:v}))]}/><Button variant="secondary" onClick={()=>{setUser("");setSite("");setAksi("");setFrom("");setTo("");setQuery("");setEntity("");}}>Reset</Button><Button variant="secondary" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}>Export log dimuat</Button></div>
+      <div className="mb-3 grid min-w-0 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]"><div className="min-w-0"><Input aria-label="Cari log" value={query} placeholder="Cari aktivitas, user, unit atau ID..." onChange={e=>setQuery(e.target.value)}/></div><SelectField label="Entitas (log dimuat)" value={entity} onChange={setEntity} options={[{value:"",label:"Semua entitas"},...entities.map(v=>({value:v,label:v}))]}/><Button variant="secondary" className="w-full" onClick={()=>{setUser("");setSite("");setAksi("");setFrom("");setTo("");setQuery("");setEntity("");}}><RotateCcw className="size-4"/> Reset</Button><Button variant="secondary" className="w-full" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}><Download className="size-4"/> Export log dimuat</Button></div>
       <p className="mb-2 text-xs text-muted">{visible.length} dari {rows.length} log dimuat. Pencarian dan export hanya mencakup log yang sudah dimuat.</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Log aktivitas">
+      <ul className="min-w-0 max-h-[55vh] overflow-y-auto overflow-x-hidden divide-y divide-line rounded-xl border border-line" aria-label="Log aktivitas">
         {visible.map((r) => (
-          <li key={r.id} className="px-3 py-2.5">
+          <li key={r.id} className="min-w-0 px-3 py-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <span className="font-mono text-xs text-muted tabular-nums">{r.at}</span>
               <Badge tone="neutral">{r.aksi.replace("_", " ")}</Badge>
-              <span className="font-medium">{r.ringkasan}</span>
+              <span className="min-w-0 break-words font-medium">{r.ringkasan}</span>
             </div>
             <p className="text-xs text-muted">
               {r.user_email ?? "-"}
               {r.site ? ` · ${r.site}` : " · global"}
             </p>
             {r.before || r.after ? (
-              <button type="button" className="mt-1 text-xs text-steel underline" onClick={()=>setSelected(r)}>Lihat perubahan</button>
+              <RowAction kind="view" className="mt-2" onClick={()=>setSelected(r)}/>
             ) : null}
           </li>
         ))}
         {!visible.length && !busy ? <li className="p-2"><EmptyState compact message="Belum ada catatan." /></li> : null}
       </ul>
-      <Modal open={selected!==null} title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
-        <div className="max-h-[60vh] space-y-2 overflow-auto"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"Global"} · {selected?.entitas} #{selected?.entitas_id}</p>
-        {changes.map(k=><div key={k} className="rounded-lg border border-line p-2"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="whitespace-pre-wrap break-all text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
+      <Modal open={selected!==null} size="lg" title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
+        <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"Global"} · {selected?.entitas} #{selected?.entitas_id}</p>
+        {changes.map(k=><div key={k} className="rounded-xl border border-line bg-card p-3"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-soft p-2 text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
         {!changes.length?<p className="text-xs text-muted">Tidak ada perubahan nilai yang tercatat.</p>:null}</div>
       </Modal>
       {more ? (
