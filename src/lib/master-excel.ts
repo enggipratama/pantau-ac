@@ -29,7 +29,8 @@ export async function downloadMasterWorkbook(data: MasterUpload, site: string) {
   };
   for (const name of Object.keys(SCHEMAS) as Sheet[]) {
     const sheet = XLSX.utils.aoa_to_sheet([Array.from(SCHEMAS[name]), ...rows[name]]);
-    sheet["!cols"] = SCHEMAS[name].map(() => ({ wch: 22 }));
+    sheet["!cols"] = SCHEMAS[name].map((header) => ({ wch: header.startsWith("NAMA_") || header === "EQ_MODEL" ? 32 : Math.max(18, header.length + 3) }));
+    if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
     XLSX.utils.book_append_sheet(book, sheet, name);
   }
   XLSX.writeFile(book, `MEKTEK-Master-${site.replace(/[^a-z0-9-]/gi, "-").slice(0, 24)}-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -40,7 +41,8 @@ export async function downloadMasterTemplate() {
   const book = XLSX.utils.book_new();
   for (const [name, headers] of Object.entries(SCHEMAS)) {
     const sheet = XLSX.utils.aoa_to_sheet([Array.from(headers)]);
-    sheet["!cols"] = headers.map(() => ({ wch: 22 }));
+    sheet["!cols"] = headers.map((header) => ({ wch: header.startsWith("NAMA_") || header === "EQ_MODEL" ? 32 : Math.max(18, header.length + 3) }));
+    if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
     XLSX.utils.book_append_sheet(book, sheet, name);
   }
   const notes = XLSX.utils.aoa_to_sheet([
