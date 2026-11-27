@@ -14,13 +14,13 @@ const actions = {
 };
 export type RowActionKind = keyof typeof actions;
 
-/** 28px visual frame; larger non-overlapping touch target on narrow screens. */
+/** 28px visual frame; compact non-overlapping touch target on narrow screens. */
 export function RowAction({ kind, label, className, type = "button", title, "aria-label": ariaLabel, ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { kind: RowActionKind; label?: string }) {
   const { Icon, label: fallback, tone } = actions[kind];
   const name = ariaLabel ?? label ?? fallback;
   return (
-    <button type={type} aria-label={name} title={title ?? name} className={cn("group inline-flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:cursor-not-allowed disabled:opacity-50 lg:size-7", className)} {...props}>
+    <button type={type} aria-label={name} title={title ?? name} className={cn("group inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:cursor-not-allowed disabled:opacity-50 lg:size-7", className)} {...props}>
       <span className={cn("pointer-events-none inline-flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors group-active:brightness-90",tone)}>
         <Icon className="size-3.5" aria-hidden="true" />
       </span>
