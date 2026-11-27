@@ -395,6 +395,7 @@ function OperationalReport() {
   const site=useSiteKode();
   const [month,setMonth]=useState(today.slice(0,7));
   const [query,setQuery]=useState("");
+  const [selectedMechanic,setSelectedMechanic]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const months=[...new Set([today.slice(0,7),...events.map(e=>e.tanggal.slice(0,7))])].sort().reverse();
@@ -415,15 +416,26 @@ function OperationalReport() {
   const standards=new Map(components.map(c=>[c.nama,c.spoHm]));
   const previous=new Map<string,typeof events[number]>();
   const seen=new Set<string>();
-  const lifetimes:{part:string;cn:string;hm:number;spo:number;pct:number;installer:string;date:string}[]=[];
+  const lifetimes:{part:string;cn:string;hm:number;spo:number;pct:number;installer:string;names:string[];date:string}[]=[];
   for(const e of [...events].filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.id-b.id)){
     const key=JSON.stringify([e.cn,e.komponen]), signature=JSON.stringify([key,e.tanggal,e.hm]);
     if(seen.has(signature))continue;seen.add(signature);
     const p=previous.get(key);previous.set(key,e);
     const spo=standards.get(e.komponen!)??0;
     if(e.tanggal.slice(0,7)!==month||!p||p.tanggal===e.tanggal||p.hm==null||e.hm==null||!Number.isFinite(p.hm)||!Number.isFinite(e.hm)||p.hm<0||e.hm<p.hm||spo<=0)continue;
-    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicName).join(", ")||"Belum tercatat",date:e.tanggal});
+    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicName).join(", ")||"Belum tercatat",names:splitNames(p.mechanicName),date:e.tanggal});
   }
+  const identity=(name:string)=>name.toLocaleLowerCase("id");
+  const lifetimeGroups=new Map<string,{name:string;count:number;hm:number;pct:number;hit:number}>();
+  for(const r of lifetimes)for(const name of r.names){
+    const key=identity(name), g=lifetimeGroups.get(key)??{name,count:0,hm:0,pct:0,hit:0};
+    g.count++;g.hm+=r.hm;g.pct+=r.pct;if(r.pct>=100)g.hit++;lifetimeGroups.set(key,g);
+  }
+  const individualNames=new Map(knownMechanics.map(g=>[identity(g.name),g.name]));
+  for(const [key,g] of lifetimeGroups)if(!individualNames.has(key))individualNames.set(key,g.name);
+  const individualRows=[...individualNames].map(([key,name])=>({key,name,activity:knownMechanics.find(g=>identity(g.name)===key),lifetime:lifetimeGroups.get(key)})).sort((a,b)=>(b.activity?.count??0)-(a.activity?.count??0)||a.name.localeCompare(b.name));
+  const selectedJobs=replacements.filter(e=>splitNames(e.mechanicName).some(n=>identity(n)===selectedMechanic));
+  const selectedLifetime=lifetimes.filter(r=>r.names.some(n=>identity(n)===selectedMechanic));
   const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
   const plans=parts.filter(p=>p.aktif&&p.tglPlan?.slice(0,7)===next);
@@ -435,6 +447,7 @@ function OperationalReport() {
       sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER SAAT INI","PERGANTIAN","UNIT DITANGANI","LIFETIME VALID","RATA RATA SPO (%)","MEKANIK UNIK","KETERLIBATAN MEKANIK"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
       sheet("PERGANTIAN",[["UNIT","TANGGAL","HM","PART","PROBLEM","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicName??""])]);
       sheet("MEKANIK",[["MEKANIK","KETERLIBATAN PERGANTIAN","UNIT","JENIS PART"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
+      sheet("LIFETIME MEKANIK",[["MEKANIK","INTERVAL VALID","RATA RATA HM","RATA RATA SPO (%)","MENCAPAI SPO"],...individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?r.lifetime.pct/r.lifetime.count:null,r.lifetime?.hit??0])]);
       sheet("LIFETIME",[["PART","UNIT","TANGGAL GANTI","LIFETIME HM","SPO MASTER HM","PENCAPAIAN (%)","MEKANIK PEMASANG SEBELUMNYA"],...lifetimes.map(r=>[r.part,r.cn,r.date,r.hm,r.spo,r.pct,r.installer])]);
       sheet("PLAN BULAN DEPAN",[["UNIT","PART","TANGGAL PLAN SAAT INI","STATUS"],...plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status])]);
       X.writeFile(book,"laporan-"+site+"-"+month+".xlsx");
@@ -446,6 +459,10 @@ function OperationalReport() {
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[["Mekanik tercatat",knownMechanics.length+" orang"],["Pergantian",replacements.length+" kali"],["Unit ditangani",new Set(replacements.map(e=>e.cn)).size+" unit"],["Rata-rata SPO",avg==null?"-":avg.toFixed(1)+"%"]].map(([label,value])=><div key={label} className="rounded-xl border border-line p-3"><p className="text-xs text-muted">{label}</p><p className="text-sm font-semibold">{value}</p></div>)}</div>
     <input className="w-full rounded-lg border border-field bg-card px-3 py-2 text-sm" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/>
     <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Keterlibatan</th><th className="p-2">Unit</th><th className="p-2">Jenis part</th></tr></thead><tbody>{mechanics.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())).map(g=><tr key={g.name} className="border-b border-line"><td className="p-2 font-medium">{g.name}</td><td className="p-2">{g.count} kali</td><td className="p-2">{g.units.size} unit</td><td className="p-2">{g.parts.size} part</td></tr>)}</tbody></table>{!mechanics.length?<p className="p-3 text-xs text-muted">Belum ada pergantian pada periode ini.</p>:null}</div>
+    <div className="space-y-2"><h3 className="text-sm font-semibold">Lifetime per mekanik pemasang</h3><p className="text-xs text-muted">Interval berakhir pada bulan laporan. Mekanik pemasang sebelumnya dapat berbeda dari mekanik pergantian saat ini.</p><div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-line"><th className="p-2">Mekanik</th><th className="p-2">Interval</th><th className="p-2">Rata-rata HM</th><th className="p-2">SPO</th></tr></thead><tbody>{individualRows.filter(r=>r.name.toLowerCase().includes(query.toLowerCase())).map(r=><tr key={r.key} className="border-b border-line"><td className="p-2"><button type="button" className="font-medium underline" onClick={()=>setSelectedMechanic(r.key)}>{r.name}</button></td><td className="p-2">{r.lifetime?.count??0}</td><td className="p-2">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</td><td className="p-2">{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</td></tr>)}</tbody></table></div></div>
+    <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
+      <div className="space-y-3 max-h-[60vh] overflow-auto"><h3 className="text-sm font-semibold">Aktivitas ({selectedJobs.length} kali)</h3>{selectedJobs.map(e=><div key={e.id} className="rounded-lg border border-line p-2 text-xs"><strong>{e.cn} · {e.komponen}</strong><p>{e.tanggal} · {e.hm??"—"} HM</p><p>{e.mechanicName}</p></div>)}<h3 className="text-sm font-semibold">Lifetime pemasangan sebelumnya ({selectedLifetime.length} interval)</h3>{selectedLifetime.map((r,i)=><div key={i} className="rounded-lg border border-line p-2 text-xs"><strong>{r.cn} · {r.part}</strong><p>{r.date} · {r.hm} HM · {r.pct.toFixed(1)}% SPO</p><p>Tim pemasang: {r.installer}</p></div>)}</div>
+    </Modal>
     <p className="text-xs text-muted">Total keterlibatan: {involvement} kali. Satu pergantian dapat melibatkan beberapa mekanik; total pergantian aktual tidak digandakan. SPO dihitung dari {lifetimes.length} interval valid menggunakan master saat ini; bukan penilaian kualitas mekanik. Plan menggunakan estimasi terkini, bukan snapshot historis.</p>
     {error?<p role="alert" className="text-xs text-red-600">{error}</p>:null}
   </section>;
