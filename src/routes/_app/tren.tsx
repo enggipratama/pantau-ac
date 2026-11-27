@@ -1,3 +1,4 @@
+import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
@@ -439,9 +440,14 @@ function OperationalReport() {
   const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
   const plans=parts.filter(p=>p.aktif&&p.tglPlan?.slice(0,7)===next);
+  const backlogMonth=(iso:string)=>new Date(iso).toLocaleDateString("sv-SE",{timeZone:"Asia/Makassar"}).slice(0,7);
   async function download(){
+
     setBusy(true);setError("");
     try{
+      const backlog=await listBacklogs({data:{site}});
+      const created=backlog.items.filter(b=>backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
       const X=await import("xlsx");const book=X.utils.book_new();
       function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
       sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER SAAT INI","PERGANTIAN","UNIT DITANGANI","LIFETIME VALID","RATA RATA SPO (%)","MEKANIK UNIK","KETERLIBATAN MEKANIK"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
@@ -450,11 +456,28 @@ function OperationalReport() {
       sheet("LIFETIME MEKANIK",[["MEKANIK","INTERVAL VALID","RATA RATA HM","RATA RATA SPO (%)","MENCAPAI SPO"],...individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?r.lifetime.pct/r.lifetime.count:null,r.lifetime?.hit??0])]);
       sheet("LIFETIME",[["PART","UNIT","TANGGAL GANTI","LIFETIME HM","SPO MASTER HM","PENCAPAIAN (%)","MEKANIK PEMASANG SEBELUMNYA"],...lifetimes.map(r=>[r.part,r.cn,r.date,r.hm,r.spo,r.pct,r.installer])]);
       sheet("PLAN BULAN DEPAN",[["UNIT","PART","TANGGAL PLAN SAAT INI","STATUS"],...plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status])]);
+      const backlogRows=(items:typeof backlog.items)=>[["UNIT","PART","SECTION","DIBUAT (WITA)","STATUS PEKERJAAN SAAT INI","STATUS PART SAAT INI","KEBUTUHAN","DITERIMA","SATUAN","TARGET","PIC"],...items.map(b=>[b.cn,b.component,b.section,new Date(b.createdAt).toLocaleDateString("sv-SE",{timeZone:"Asia/Makassar"}),b.workStatus,b.procurementStatus,b.qtyNeeded,b.qtyReceived,b.unitName,b.targetDate,b.pic])];
+      sheet("BACKLOG BULAN LAPORAN",backlogRows(created));
+      sheet("BACKLOG AKTIF TERKINI",backlogRows(active));
       X.writeFile(book,"laporan-"+site+"-"+month+".xlsx");
     }catch{setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
+  async function printReport(){
+    const popup=window.open("","_blank");
+    if(!popup){setError("Izinkan popup browser untuk mencetak laporan.");return;}
+    setBusy(true);setError("");
+    try{
+      const backlog=await listBacklogs({data:{site}});
+      const created=backlog.items.filter(b=>backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
+      const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+      const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini",units.length],["Pergantian aktual",replacements.length],["Mekanik unik",knownMechanics.length],["Keterlibatan",involvement],["Interval valid",lifetimes.length],["Rata-rata SPO",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini",created.length],["Backlog aktif terkini",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan","Unit","Jenis part"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit","Part","HM","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit","Part","Status pekerjaan terkini","Kebutuhan","Diterima"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
+      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:#172b43}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd2d9;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:#eef1f4}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
+    }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
+  }
   return <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
-    <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-semibold">Dashboard Mekanik & Laporan Bulanan</h2><p className="text-xs text-muted">Aktivitas pergantian per site · periode laporan independen</p></div><button type="button" className={btnSecondary} disabled={busy} onClick={download}>{busy?"Memproses...":"Export laporan Excel"}</button></div>
+    <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-sm font-semibold">Dashboard Mekanik & Laporan Bulanan</h2><p className="text-xs text-muted">Aktivitas pergantian per site · periode laporan independen</p></div><button type="button" className={btnSecondary} disabled={busy} onClick={download}>{busy?"Memproses...":"Export laporan Excel"}</button><button type="button" className={btnSecondary} disabled={busy} onClick={printReport}>Cetak / Simpan PDF</button></div>
     <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{[["Mekanik tercatat",knownMechanics.length+" orang"],["Pergantian",replacements.length+" kali"],["Unit ditangani",new Set(replacements.map(e=>e.cn)).size+" unit"],["Rata-rata SPO",avg==null?"-":avg.toFixed(1)+"%"]].map(([label,value])=><div key={label} className="rounded-xl border border-line p-3"><p className="text-xs text-muted">{label}</p><p className="text-sm font-semibold">{value}</p></div>)}</div>
     <input className="w-full rounded-lg border border-field bg-card px-3 py-2 text-sm" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/>
