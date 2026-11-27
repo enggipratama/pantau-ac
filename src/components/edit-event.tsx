@@ -1,3 +1,4 @@
+import { MechanicPicker } from "@/components/mechanic-picker";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Field, Modal, Picker } from "@/components/ui";
@@ -93,7 +94,7 @@ export function EditEvent({
         {event.jenis === "GANTI KOMPONEN" && (
           <>
             <Field label="Nama mekanik">
-              <Input maxLength={120} value={mechanicName} placeholder="Nama mekanik yang mengganti komponen" onChange={(e) => setMechanicName(e.target.value)} />
+              <MechanicPicker value={mechanicName} onChange={setMechanicName} />
             </Field>
             <Picker
               label="Komponen"
