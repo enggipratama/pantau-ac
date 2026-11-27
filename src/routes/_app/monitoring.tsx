@@ -551,13 +551,13 @@ function ReplacementHistory() {
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
         <h3 className="text-sm font-semibold">Pencapaian SPO keseluruhan part</h3>
         <p className="text-xs text-muted">Rata-rata seluruh lifetime valid · klik part untuk detail unit</p>
-        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto lg:h-40 lg:space-y-2">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
+        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto lg:h-[clamp(280px,40vh,400px)] lg:max-h-none lg:space-y-2">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
         <p className="mt-3 text-[11px] text-muted">Merah: &lt;50% · Kuning: 50–&lt;100% · Hijau: ≥100%</p>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
         <h3 className="text-sm font-semibold">Frekuensi pergantian per part</h3>
         <p className="text-xs text-muted">Pergantian ke-2 dan seterusnya</p>
-        <div className="mt-2 max-h-80 overflow-y-auto lg:h-40"><Table><TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Frekuensi</TableHead><TableHead>SPO</TableHead></TableRow></TableHeader><TableBody>{ranking.map(g=><TableRow key={g.part}><TableCell><button type="button" className="text-left font-semibold text-steel" onClick={()=>openAnalysis(g.part)}>{g.part}</button><p className="text-xs text-muted">{g.units.size} unit</p></TableCell><TableCell>{g.count} kali</TableCell><TableCell>{pct(g)==null?"-":pct(g)?.toFixed(1)+"%"}</TableCell></TableRow>)}</TableBody></Table>{!ranking.length?<p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
+        <div className="mt-2 max-h-80 overflow-y-auto lg:h-[clamp(280px,40vh,400px)] lg:max-h-none"><Table><TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Frekuensi</TableHead><TableHead>SPO</TableHead></TableRow></TableHeader><TableBody>{ranking.map(g=><TableRow key={g.part}><TableCell><button type="button" className="text-left font-semibold text-steel" onClick={()=>openAnalysis(g.part)}>{g.part}</button><p className="text-xs text-muted">{g.units.size} unit</p></TableCell><TableCell>{g.count} kali</TableCell><TableCell>{pct(g)==null?"-":pct(g)?.toFixed(1)+"%"}</TableCell></TableRow>)}</TableBody></Table>{!ranking.length?<p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3 lg:col-span-2">
         <h3 className="text-sm font-semibold">Validasi kualitas data</h3>
