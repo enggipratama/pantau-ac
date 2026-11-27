@@ -1,3 +1,4 @@
+import { MechanicPicker } from "@/components/mechanic-picker";
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -220,7 +221,7 @@ function InputForm() {
           {jenis === "GANTI KOMPONEN" && (
             <div className="space-y-2.5">
               <Field label="Nama mekanik *">
-                <Input value={mechanicName} maxLength={120} autoComplete="name" placeholder="Nama mekanik yang mengganti part" required onChange={(event) => setMechanicName(event.target.value)} />
+                <MechanicPicker value={mechanicName} onChange={setMechanicName} />
               </Field>
               <p className="text-xs text-muted">Nama mekanik berlaku untuk semua part dalam satu pencatatan.</p>
               {lines.map((line, index) => (
