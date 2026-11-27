@@ -93,9 +93,10 @@ export function EditEvent({
         </Field>
         {event.jenis === "GANTI KOMPONEN" && (
           <>
-            <Field label="Nama mekanik">
-              <MechanicPicker value={mechanicName} onChange={setMechanicName} />
-            </Field>
+            <div className="min-w-0" role="group" aria-label="Nama mekanik">
+                <span className="mb-1.5 block text-sm text-muted">Nama mekanik</span>
+                <MechanicPicker value={mechanicName} onChange={setMechanicName} />
+              </div>
             <Picker
               label="Komponen"
               value={komponen}
