@@ -485,14 +485,17 @@ function ReplacementHistory() {
   const options = (values: string[], label: string) => [{value:"",label}, ...[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id")).map(value=>({value,label:value}))];
   const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!part || e.komponen === part) && (!problem || e.problem === problem) && (!mechanic || (mechanic === "__empty" ? !e.mechanicName?.trim() : e.mechanicName === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const rows = scoped.filter(e => (!sequence || (sequence === "repeat" ? e.sequence >= 2 : e.sequence === Number(sequence))) && (!quality || e.issues.includes(quality)));
-  const groups = new Map<string,{cn:string;part:string;count:number}>();
+  const groups = new Map<string,{cn:string;part:string;count:number;sum:number;valid:number;spo:number|null;achievementSum:number}>();
   for(const e of scoped) {
     if(e.sequence < 2) continue;
     const key=JSON.stringify([e.cn,e.komponen]);
-    const group=groups.get(key) ?? {cn:e.cn,part:e.komponen ?? "",count:0};
-    group.count++; groups.set(key,group);
+    const group=groups.get(key) ?? {cn:e.cn,part:e.komponen ?? "",count:0,sum:0,valid:0,spo:e.spo,achievementSum:0};
+    group.count++;
+    if(e.lifetime != null && e.achievement != null && Number.isFinite(e.achievement) && !e.issues.includes("HM tidak wajar") && !e.issues.includes("Potensi duplikasi")) { group.sum+=e.lifetime; group.valid++; group.achievementSum+=e.achievement; }
+    groups.set(key,group);
   }
   const ranking=[...groups.values()].sort((a,b)=>b.count-a.count || a.cn.localeCompare(b.cn)).slice(0,10);
+  const lifetimeRanking=[...groups.values()].filter(g=>g.valid>0).sort((a,b)=>a.achievementSum/a.valid-b.achievementSum/b.valid || a.cn.localeCompare(b.cn)).slice(0,10);
   const pageCount = Math.max(1,Math.ceil(rows.length/perPage));
   const current = Math.min(page,pageCount);
   const visible = rows.slice((current-1)*perPage,current*perPage);
@@ -518,11 +521,24 @@ function ReplacementHistory() {
     <p className="text-xs text-muted">Urutan berdasarkan riwayat tercatat per unit dan part. Pencapaian memakai standar SPO master saat ini, bukan standar historis. Lifetime adalah selisih HM dari pergantian sebelumnya; kosong jika HM tidak valid atau tanggal sama.</p>
     <section className="grid min-w-0 gap-3 lg:grid-cols-2">
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
-        <h3 className="text-sm font-semibold">Ranking pergantian berulang</h3>
-        <p className="text-xs text-muted">10 kombinasi unit dan part terbanyak sesuai filter.</p>
-        <div className="mt-2 max-h-56 divide-y divide-line overflow-y-auto">{ranking.map((r,i)=><button key={JSON.stringify([r.cn,r.part])} type="button" className="flex w-full items-center justify-between gap-2 py-2 text-left text-xs" onClick={()=>{setQuery(r.cn);setPart(r.part);setSequence("repeat");setQuality("");setPage(1);}}><span className="min-w-0 break-words">{i+1}. {r.cn} · {r.part}</span><span className="shrink-0 font-semibold">{r.count} kali</span></button>)}{!ranking.length ? <p className="py-2 text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
+        <h3 className="text-sm font-semibold">Ranking pencapaian SPO HM</h3>
+        <p className="text-xs text-muted">10 rata-rata pencapaian terendah · standar master saat ini</p>
+        <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">{lifetimeRanking.map((r,i)=>{
+          const pct=r.achievementSum/r.valid;
+          return <button key={JSON.stringify([r.cn,r.part])} type="button" className="block w-full space-y-1 text-left text-xs" onClick={()=>{setQuery(r.cn);setPart(r.part);setSequence("repeat");setQuality("");setPage(1);}}>
+            <span className="flex justify-between gap-2"><span className="min-w-0 break-words font-semibold">{i+1}. {r.cn} · {r.part}</span><span className="shrink-0 font-semibold">{pct.toFixed(1)}%</span></span>
+            <span className="block h-2.5 overflow-hidden rounded-full bg-soft"><span className={"block h-full rounded-full "+(pct<50?"bg-red-500":pct<100?"bg-amber-500":"bg-emerald-600")} style={{width:Math.min(100,Math.max(0,pct))+"%"}} /></span>
+            <span className="flex flex-wrap justify-between gap-1 text-muted"><span>Aktual: {formatHm(r.sum/r.valid)} HM</span><span>SPO: {formatHm(r.spo)} HM · {r.valid} data</span></span>
+          </button>;
+        })}{!lifetimeRanking.length ? <p className="text-xs text-muted">Belum ada lifetime valid dengan SPO.</p>:null}</div>
+        <p className="mt-3 text-[11px] text-muted">Merah: di bawah 50% · Kuning: 50–99% · Hijau: ≥100%</p>
       </div>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
+        <h3 className="text-sm font-semibold">Ranking frekuensi pergantian</h3>
+        <p className="text-xs text-muted">10 kombinasi unit dan part · pergantian ke-2 dan seterusnya</p>
+        <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">{ranking.map((r,i)=><button key={JSON.stringify([r.cn,r.part])} type="button" className="block w-full space-y-1 text-left text-xs" onClick={()=>{setQuery(r.cn);setPart(r.part);setSequence("repeat");setQuality("");setPage(1);}}><span className="flex justify-between gap-2"><span className="min-w-0 break-words font-semibold">{i+1}. {r.cn} · {r.part}</span><span className="shrink-0 font-semibold">{r.count} kali</span></span><span className="block h-2.5 overflow-hidden rounded-full bg-soft"><span className="block h-full rounded-full bg-steel" style={{width:(r.count/(ranking[0]?.count||1)*100)+"%"}} /></span><span className="block text-muted">Rata-rata lifetime dengan SPO: {r.valid?formatHm(r.sum/r.valid)+" HM":"-"} · {r.valid} data</span></button>)}{!ranking.length ? <p className="text-xs text-muted">Belum ada pergantian berulang.</p>:null}</div>
+      </div>
+      <div className="min-w-0 rounded-2xl border border-line bg-card p-3 lg:col-span-2">
         <h3 className="text-sm font-semibold">Validasi kualitas data</h3>
         <p className="text-xs text-muted">Indikasi untuk ditinjau, bukan konfirmasi kesalahan.</p>
         <div className="mt-2 grid grid-cols-2 gap-2">{["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(q=><button key={q} type="button" aria-pressed={quality===q} className={"rounded-xl border p-2 text-left text-xs "+(quality===q?"border-steel":"border-line")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className="block text-lg font-semibold">{scoped.filter(e=>e.issues.includes(q)).length}</span>{q}</button>)}</div>
