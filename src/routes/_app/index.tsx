@@ -178,7 +178,7 @@ function Dashboard() {
           <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-2.5 shadow-sm">
             <div className="flex min-w-0 items-start justify-between gap-2">
               <h2 className="min-w-0 text-base font-bold leading-tight text-ink sm:text-lg">Selamat datang</h2>
-              <Badge tone={roleName === "Superadmin" ? "danger" : roleName === "Admin Site" ? "warning" : roleName === "Viewer All" ? "info" : "neutral"}>{roleName}</Badge>
+              <Badge tone={roleName === "Superadmin" ? "danger" : roleName === "Admin Site" ? "warning" : roleName === "Viewer All" ? "info" : "neutral"} className={roleName === "Viewer" ? "text-steel" : undefined}>{roleName}</Badge>
             </div>
             <div className="mt-1.5 flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
