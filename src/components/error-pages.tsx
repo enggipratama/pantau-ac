@@ -1,6 +1,6 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { createContext, useContext } from "react";
-import { ShieldAlert, FileQuestion, House, Wrench, RefreshCw } from "lucide-react";
+import { createContext, useContext, type ReactNode } from "react";
+import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/button";
@@ -10,49 +10,49 @@ import type { Branding } from "@/lib/session-api";
 const rootRoute = getRouteApi("__root__");
 export const InsideShell = createContext(false);
 
-function Frame({ code, title, text }: { code: string; title: string; text: string }) {
+function StatusLayout({kind,title,description,children,footer}:{kind:"403"|"404"|"maintenance";title:string;description:string;children:ReactNode;footer?:ReactNode}) {
   const brand = rootRoute.useLoaderData() as Branding | undefined;
   const embedded = useContext(InsideShell);
-  const Icon = code === "403" ? ShieldAlert : FileQuestion;
+  const maintenance=kind==="maintenance";
+  const Icon=maintenance?Wrench:kind==="403"?ShieldAlert:FileQuestion;
   return (
-    <div className={embedded ? "mx-auto flex w-full max-w-md justify-center py-4 sm:py-8" : "flex min-h-dvh w-full items-center justify-center px-4 py-6 sm:px-6"}>
-      <div className="w-full min-w-0 max-w-md space-y-4">
-        {!embedded && <div className="flex items-center justify-center gap-3"><BrandLogo logo={brand?.logo} name={brand?.name} size="md"/><p className="min-w-0 text-sm font-semibold break-words">{brand?.name}</p></div>}
-        <section className="rounded-2xl border border-line bg-card p-5 text-center sm:p-8">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-6 w-6" aria-hidden="true"/></div>
-          <Badge tone="neutral">{code}</Badge>
-          <h1 className="mt-3 text-xl font-semibold leading-tight sm:text-2xl">{title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
-          <Link to="/" className={buttonClass("primary")+" mt-5 min-h-10 w-full justify-center gap-2 sm:w-auto"}><House className="h-4 w-4"/>Kembali ke beranda</Link>
-        </section>
-        {!embedded && brand?.footer && <p className="text-center text-xs text-muted">{brand.footer}</p>}
-      </div>
+    <div className={embedded?"mx-auto w-full max-w-lg py-4 sm:py-8":"flex min-h-dvh w-full items-center justify-center bg-bg px-4 py-6 sm:px-6"}>
+      <section className="w-full min-w-0 max-w-lg overflow-hidden rounded-2xl border border-line bg-card">
+        {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
+          <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
+          <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
+        </div>}
+        <div className="p-5 sm:p-7">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true"/></div>
+            <Badge tone={maintenance?"warning":"neutral"} className="shrink-0">{maintenance?"Maintenance":`Error ${kind}`}</Badge>
+          </div>
+          <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h1>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div>
+        </div>
+        {footer&&<div className="flex items-center gap-2 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer}</div>}
+      </section>
     </div>
   );
 }
 
+function Frame({code,title,text}:{code:"403"|"404";title:string;text:string}) {
+  return <StatusLayout kind={code} title={title} description={text}>
+    <Link to="/" className={buttonClass("primary")+" min-h-10 justify-center gap-2"}><ArrowLeft className="h-4 w-4"/>Kembali ke beranda</Link>
+  </StatusLayout>;
+}
+
 export function NotFoundPage() {
-  return <Frame code="404" title="Halaman tidak ditemukan" text="Periksa alamat halaman atau kembali ke beranda." />;
+  return <Frame code="404" title="Halaman tidak ditemukan" text="Alamat halaman mungkin berubah atau tidak tersedia. Kembali ke beranda untuk melanjutkan." />;
 }
 
 export function ForbiddenPage() {
-  return <Frame code="403" title="Tidak punya akses" text="Akun ini tidak memiliki izin membuka halaman tersebut. Hubungi Superadmin jika memerlukan akses." />;
+  return <Frame code="403" title="Akses dibatasi" text="Akun Anda tidak memiliki izin untuk membuka halaman ini. Hubungi Superadmin jika memerlukan akses." />;
 }
 
 export function MaintenancePage({checking,onRetry}:{checking:boolean;onRetry:()=>void}) {
-  const brand = rootRoute.useLoaderData() as Branding | undefined;
-  return <div className="flex min-h-dvh w-full items-center justify-center bg-bg px-4 py-6 sm:px-6">
-    <div className="w-full min-w-0 max-w-md space-y-4">
-      <div className="flex items-center justify-center gap-3"><BrandLogo logo={brand?.logo} name={brand?.name} size="md"/><p className="min-w-0 break-words text-sm font-semibold">{brand?.name}</p></div>
-      <section className="rounded-2xl border border-line bg-card p-5 text-center sm:p-8">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-soft text-steel"><Wrench className="h-7 w-7" aria-hidden="true"/></div>
-        <Badge tone="warning"><Wrench className="h-3.5 w-3.5" aria-hidden="true"/>Maintenance</Badge>
-        <h1 className="mt-3 text-xl font-semibold leading-tight sm:text-2xl">Website sedang maintenance</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">Akses sementara dihentikan selama pemeliharaan sistem. Silakan kembali setelah pemeliharaan selesai.</p>
-        <Button variant="primary" className="mt-5 min-h-10 w-full justify-center" loading={checking} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
-        <p role="status" className="mt-3 text-xs text-muted">Status diperiksa otomatis setiap 10 detik.</p>
-      </section>
-      {brand?.footer && <p className="text-center text-xs text-muted">{brand.footer}</p>}
-    </div>
-  </div>;
+  return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
+    <Button variant="primary" className="min-h-10 justify-center" loading={checking} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
+  </StatusLayout>;
 }
