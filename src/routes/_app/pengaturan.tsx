@@ -133,11 +133,11 @@ function Settings() {
 
 function BackupTab({maintenance}:{maintenance:boolean}) {
   const router=useRouter();
+  const [confirm,setConfirm]=useState<{kind:"maintenance";enabled:boolean}|{kind:"backup"}|{kind:"restore";id:number}|null>(null);
   const [maintenanceBusy,setMaintenanceBusy]=useState(false);
-  async function toggleMaintenance(){
-    if(!window.confirm(maintenance?"Akhiri maintenance dan buka akses semua user?":"Aktifkan maintenance untuk semua site? Hanya Superadmin tetap dapat mengakses data."))return;
+  async function toggleMaintenance(enabled:boolean){
     setMaintenanceBusy(true);
-    try{await saveMaintenance({data:!maintenance});await router.invalidate();showToast(maintenance?"Maintenance berakhir.":"Maintenance aktif.");}catch{setMessage("Status maintenance gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
+    try{await saveMaintenance({data:enabled});await router.invalidate();showToast(enabled?"Maintenance aktif.":"Maintenance berakhir.");}catch{setMessage("Status maintenance gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
   }
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
@@ -173,22 +173,20 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
   const pages=Math.max(1,Math.ceil(runs.length/perPage));
   const current=Math.min(page,pages);
   async function dispatch(){
-    if(!window.confirm("Jalankan backup database production sekarang?"))return;
     setSending(true);setMessage("");
-    try{const result=await dispatchGithubBackup();setMessage(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
+    try{const result=await dispatchGithubBackup();setMessage(result.message);if(result.ok)showToast(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
   }
   async function testRestore(id:number){
-    if(!window.confirm("Uji arsip ini pada database sementara? Production tidak berubah."))return;
     setTesting(true);setMessage("");
-    try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");}finally{setTesting(false);}
+    try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok)showToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
-  return <Section title="Backup & Recovery" note="Production · pg_dump terenkripsi · retensi arsip baru 30 hari">
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><Badge tone={maintenance?"warning":"ok"}>{maintenance?"Aktif":"Normal"}</Badge></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className="w-full shrink-0 sm:w-auto" variant="secondary" disabled={maintenanceBusy} onClick={()=>void toggleMaintenance()}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
+  return <Section title="Backup & Recovery" note="Backup production terenkripsi · Retensi 30 hari">
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><Badge tone={maintenance?"warning":"ok"}>{maintenance?"Aktif":"Normal"}</Badge></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className="w-full shrink-0 sm:w-auto" variant="secondary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-2.5"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-      <Button className="col-span-2 min-h-10 w-full sm:col-span-1" variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>void dispatch()}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button className="col-span-2 min-h-10 w-full sm:col-span-1" variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
       <Button className="min-h-10 w-full" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
       <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-10 w-full justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
     </div>
@@ -216,7 +214,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
       {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 p-2.5">
         <p className="text-xs font-semibold">{date(r.created_at)}</p>
         <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):r.status==="in_progress"?"warning":"neutral"}>{r.status==="completed"?(r.conclusion==="success"?"Berhasil":r.conclusion==="cancelled"?"Dibatalkan":r.conclusion==="failure"?"Gagal":r.conclusion||"Tidak berhasil"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
-        <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/60000))+" menit":""}</p>
+        <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
         <button type="button" className="text-right text-xs font-semibold text-steel" onClick={()=>setDetailId(r.id)}>Lihat detail</button>
       </div>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
@@ -228,27 +226,36 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
       <Button className="w-full sm:w-auto" variant="secondary" onClick={()=>setRecoveryOpen(true)}>Panduan pemulihan database</Button>
     </div>
     <Modal open={recoveryOpen} title="Prosedur pemulihan database" onClose={()=>setRecoveryOpen(false)}>
-      <ol className="list-decimal space-y-2 pl-5 text-sm">
-        <li>Pilih arsip backup yang sesuai dan jalankan uji restore.</li>
-        <li>Verifikasi data dan fungsi aplikasi pada lingkungan terisolasi.</li>
-        <li>Jadwalkan maintenance dan hentikan penulisan data production.</li>
-        <li>Cadangkan kondisi production terkini sebelum pemulihan.</li>
-        <li>Pulihkan ke branch Neon baru melalui prosedur administrator.</li>
-        <li>Verifikasi ulang, autentikasi dan setujui pengalihan koneksi secara terpisah. Simpan branch lama untuk rollback.</li>
-        <li>Catat tindakan dan hasil pemulihan dalam audit operasional.</li>
-      </ol>
-      <p className="mt-3 text-xs text-danger">Panduan saja. Tidak menjalankan perubahan database atau koneksi.</p>
+      <div className="space-y-2">
+        {[
+          ["Pilih & uji arsip","Pilih backup yang sesuai, lalu jalankan uji restore."],
+          ["Verifikasi data","Periksa data dan fungsi aplikasi di lingkungan terisolasi."],
+          ["Siapkan maintenance","Hentikan penulisan data, termasuk oleh Superadmin, dan cadangkan production terkini."],
+          ["Pulihkan database","Restore ke branch Neon baru melalui administrator."],
+          ["Validasi & alihkan","Verifikasi ulang, autentikasi, setujui pengalihan koneksi dan simpan branch lama untuk rollback."],
+          ["Catat hasil","Dokumentasikan tindakan dan hasil pada audit operasional."]
+        ].map(([title,desc],i)=><div key={title} className="flex items-start gap-3 rounded-lg border border-line p-2.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
+        <Alert tone="warning" title="Panduan saja">Tidak mengubah database atau koneksi.</Alert>
+      </div>
     </Modal>
     <Modal open={detailId!==null} title="Detail backup" onClose={()=>setDetailId(null)}>
       {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<p className="text-xs text-muted">Memuat detail…</p>:<div className="space-y-3">
         <h3 className="text-sm font-semibold">Arsip terenkripsi</h3>
-        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="break-all text-xs font-medium">{a.name}</p><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB · {a.expired?"Kedaluwarsa":"Tersedia"}</p></div>)}
+        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{a.name}</p><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB · {a.expired?"Kedaluwarsa":"Tersedia"}</p></div>)}
         <h3 className="text-sm font-semibold">Langkah gagal</h3>
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
-      {detailId!==null&&runs.some(r=>r.id===detailId&&r.conclusion==="success")&&detail?.artifacts?.some(a=>!a.expired&&a.name.endsWith(".dump.enc"))?<Button variant="secondary" disabled={testing||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>void testRestore(detailId)}>Uji restore arsip ini</Button>:null}
-      <a className={buttonClass("secondary",{size:"sm"})} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer">Buka log dan unduh arsip di GitHub</a>
+      <div className="mt-4 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
+      {detailId!==null&&runs.some(r=>r.id===detailId&&r.conclusion==="success")&&detail?.artifacts?.some(a=>!a.expired&&a.name.endsWith(".dump.enc"))?<Button className="min-h-10 w-full min-w-0" variant="primary" disabled={testing||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
+      <a className={buttonClass("secondary")+" min-h-10 w-full min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
+      </div>
     </Modal>
+    <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
+      title={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan maintenance?":"Akhiri maintenance?"):confirm?.kind==="restore"?"Uji restore arsip?":"Jalankan backup?"}
+      description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses dan input seluruh site dihentikan untuk user selain Superadmin.":"Akses seluruh pengguna akan dibuka kembali."):confirm?.kind==="restore"?"Arsip dipulihkan ke database sementara. Data production tidak berubah.":"Database production akan dicadangkan dan arsip dienkripsi."}
+      confirmLabel={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan":"Akhiri"):confirm?.kind==="restore"?"Uji restore":"Jalankan backup"}
+      tone={confirm?.kind==="maintenance"&&confirm.enabled?"danger":"primary"} busy={maintenanceBusy||sending||testing} loadingText="Memproses…"
+      onConfirm={()=>{if(!confirm)return;const action=confirm;void (async()=>{try{if(action.kind==="maintenance")await toggleMaintenance(action.enabled);else if(action.kind==="backup")await dispatch();else await testRestore(action.id);}finally{setConfirm(null);}})();}}/>
     <p className="mt-3 text-xs text-muted">Jadwal GitHub dapat terlambat. Restore menggunakan PostgreSQL 18 dan kata sandi dekripsi yang disimpan terpisah.</p>
   </Section>;
 }
