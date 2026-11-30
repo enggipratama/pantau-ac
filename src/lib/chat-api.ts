@@ -93,6 +93,8 @@ async function activePeople(sql: Sql, siteId: number, global: boolean): Promise<
       (select to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
        from chat_presence p where p.user_id = u.id and p.site_id = ${siteId} limit 1) as "lastSeenAt",
       case when u.share_activity_location then (select p.city from chat_presence p where p.user_id=u.id and p.site_id=${siteId} limit 1) else null end as city,
+      (select to_char(max(l.at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from audit_log l where l.user_id=u.id and l.aksi='login_berhasil') as "lastLoginAt",
+      case when u.share_activity_location then (select p.city from chat_presence p where p.user_id=u.id and p.site_id=${siteId} limit 1) else null end as city,
       (select to_char(max(l.at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from audit_log l where l.user_id=u.id and l.aksi='login_berhasil') as "lastLoginAt"
     from "user" u
     left join user_sites us on us.user_id = u.id and us.site_id = ${siteId}
