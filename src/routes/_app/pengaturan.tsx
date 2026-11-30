@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Wrench, ShieldCheck, ExternalLink, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
+import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Wrench, ShieldCheck, ExternalLink, Clock, CheckCircle2, AlertTriangle, LoaderCircle, CircleX, Ban, MinusCircle } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -131,6 +131,23 @@ function Settings() {
   );
 }
 
+function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"|"queued"|"running"|"success"|"failure"|"cancelled"|"skipped"|"expired"|"available";restore?:boolean}) {
+  const styles = {
+    normal: {tone:"ok",label:"Normal",Icon:CheckCircle2},
+    maintenance: {tone:"warning",label:"Aktif",Icon:Wrench},
+    queued: {tone:"neutral",label:"Menunggu",Icon:Clock},
+    running: {tone:"warning",label:"Berjalan",Icon:LoaderCircle},
+    success: {tone:"ok",label:restore?"Lulus":"Berhasil",Icon:CheckCircle2},
+    failure: {tone:"danger",label:"Gagal",Icon:CircleX},
+    cancelled: {tone:"neutral",label:"Dibatalkan",Icon:Ban},
+    skipped: {tone:"neutral",label:"Dilewati",Icon:MinusCircle},
+    expired: {tone:"warning",label:"Kedaluwarsa",Icon:Clock},
+    available: {tone:"ok",label:"Tersedia",Icon:ShieldCheck},
+  } as const;
+  const {tone,label,Icon}=styles[status];
+  return <Badge tone={tone} className="shrink-0 whitespace-nowrap"><Icon aria-hidden="true" strokeWidth={2.25} className={`h-3.5 w-3.5 shrink-0 ${status==="running"?"motion-safe:animate-spin":""}`}/>{label}</Badge>;
+}
+
 function BackupTab({maintenance}:{maintenance:boolean}) {
   const router=useRouter();
   const [confirm,setConfirm]=useState<{kind:"maintenance";enabled:boolean}|{kind:"backup"}|{kind:"restore";id:number}|null>(null);
@@ -185,7 +202,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");showErrorToast("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
   return <Section title="Backup & Recovery" note="Backup production terenkripsi · Retensi 30 hari">
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><Badge tone={maintenance?"warning":"ok"}>{maintenance?"Aktif":"Normal"}</Badge></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
@@ -200,14 +217,14 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     <div className="mt-4 rounded-xl border border-line p-3">
       <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-steel"/>Uji restore otomatis</h3>
       <p className="mt-1 text-xs text-muted">Senin, 05.00 WITA · PostgreSQL sementara · Tidak mengubah database production.</p>
-      {submitted?<div role="status" className="mt-2 flex items-center gap-2 rounded-lg border border-line p-2"><Badge tone="warning">Menunggu</Badge><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat GitHub diperbarui.</p></div>:null}
+      {submitted?<div role="status" className="mt-2 flex items-center gap-2 rounded-lg border border-line p-2"><BackupStatusBadge status="queued"/><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat GitHub diperbarui.</p></div>:null}
       {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
       {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji restore terakhir tidak berhasil. Periksa log GitHub.</p>:null}
       {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Backup terakhir tidak berhasil. Periksa detail backup.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 py-2">
         <p className="text-xs font-semibold">{date(r.created_at)}</p>
-        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):"warning"}>{r.status==="completed"?(r.conclusion==="success"?"Lulus":"Gagal"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
+        <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"} restore/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
         <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Lihat log</a>
       </div>)}
@@ -219,7 +236,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     <div className="divide-y divide-line rounded-xl border border-line">
       {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-3">
         <p className="text-xs font-semibold">{date(r.created_at)}</p>
-        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):r.status==="in_progress"?"warning":"neutral"}>{r.status==="completed"?(r.conclusion==="success"?"Berhasil":r.conclusion==="cancelled"?"Dibatalkan":r.conclusion==="failure"?"Gagal":r.conclusion||"Tidak berhasil"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
+        <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
         <button type="button" className="min-h-8 rounded-md px-2 text-right text-xs font-semibold text-steel hover:bg-soft" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}}>Lihat detail</button>
       </div>)}
@@ -247,7 +264,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     <Modal open={detailId!==null} title="Detail backup" onClose={()=>setDetailId(null)}>
       {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<div role="status" className="space-y-2 py-2"><div className="h-4 w-32 animate-pulse rounded bg-soft"/><div className="h-14 animate-pulse rounded-lg bg-soft"/><p className="text-xs text-muted">Memuat detail backup…</p></div>:<div className="space-y-3">
         <h3 className="text-sm font-semibold">Arsip terenkripsi</h3>
-        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{a.name}</p><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB · {a.expired?"Kedaluwarsa":"Tersedia"}</p></div>)}
+        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{a.name}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB</p><BackupStatusBadge status={a.expired?"expired":"available"}/></div></div>)}
         <h3 className="text-sm font-semibold">Langkah gagal</h3>
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
