@@ -104,6 +104,7 @@ export const getSettings = createServerFn({ method: "GET" })
     for (const g of grants)
       byUser.set(g.user_id, [...(byUser.get(g.user_id) ?? []), { site: g.kode, role: g.role }]);
     return {
+      maintenance: (await sql<{value:string}>`select value from app_settings where key='maintenance.enabled'`)[0]?.value==="true",
       sessionSecurity: (await sql<{enabled:boolean;admin_minutes:number;viewer_minutes:number;warning_minutes:number}>`select enabled,admin_minutes,viewer_minutes,warning_minutes from session_security where id=1`)[0],
       me: me.id,
       customBadges: badgeList.map((b) => ({ ...b, id: Number(b.id) })),
@@ -862,4 +863,15 @@ export const saveSessionSecurity = createServerFn({method:"POST"}).middleware([s
  await tx`update session_security set enabled=${data.enabled},admin_minutes=${data.admin_minutes},viewer_minutes=${data.viewer_minutes},warning_minutes=${data.warning_minutes} where id=1`;
  await auditLog(tx,me,"ubah","keamanan_sesi",null,"Ubah kebijakan keamanan sesi",null,before[0],data);
  });return {ok:true as const};
+});
+
+export const saveMaintenance = createServerFn({method:"POST"}).middleware([signedIn]).validator(z.boolean()).handler(async({data,context})=>{
+ const me=await superAdmin(context.userId);
+ await withTransaction(async tx=>{
+  await tx`select pg_advisory_xact_lock(4207313)`;
+  const before=(await tx<{value:string}>`select value from app_settings where key='maintenance.enabled'`)[0]?.value==="true";
+  await tx`insert into app_settings(key,value) values ('maintenance.enabled',${String(data)}) on conflict(key) do update set value=excluded.value`;
+  await auditLog(tx,me,data?"aktifkan":"nonaktifkan","maintenance",null,data?"Aktifkan maintenance mode":"Nonaktifkan maintenance mode",null,{enabled:before},{enabled:data});
+ });
+ return {ok:true as const};
 });
