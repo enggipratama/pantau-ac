@@ -21,7 +21,7 @@ jobs:
     env:
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
     steps:
-      - name: Find latest successful production backup
+      - name: Validate selected or latest successful production backup
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +38,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -e '.head_branch == "main" and .conclusion == "success" and (.path | split("@")[0]) == ".github/workflows/production-database-backup.yml"' >/dev/null
           name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" --jq '[.artifacts[] | select(.expired == false and (.name | startswith("mektek-production-")) and (.name | endswith(".dump.enc")))][0].name // empty')
           [[ "$name" =~ ^mektek-production-[0-9]{8}T[0-9]{6}Z\.dump\.enc$ ]]
+          echo "Testing production backup run $run_id ($name)"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: Download exact production backup
@@ -63,6 +64,7 @@ jobs:
             if docker exec mektek-restore-test pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
             sleep 2
           done
+          docker exec mektek-restore-test pg_isready -h 127.0.0.1 -U postgres
           docker exec mektek-restore-test createdb -U postgres restore_test
           docker exec -i mektek-restore-test pg_restore -U postgres -d restore_test --exit-on-error --single-transaction --no-owner --no-acl < "$dir/database.dump"
           docker exec -i mektek-restore-test psql -U postgres -d restore_test -v ON_ERROR_STOP=1 <<'SQL'
@@ -72,6 +74,7 @@ jobs:
           BEGIN
             FOR t IN SELECT schemaname,tablename FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') LOOP
               EXECUTE format('SELECT count(*) FROM %I.%I',t.schemaname,t.tablename) INTO n;
+              RAISE NOTICE 'Table %.%: % rows',t.schemaname,t.tablename,n;
               total := total+n; tables := tables+1;
             END LOOP;
             IF tables=0 OR total=0 THEN RAISE EXCEPTION 'Restored database is empty'; END IF;
