@@ -34,6 +34,32 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Verify production database endpoint
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, parse_qs
+          try:
+              u = urlsplit(os.environ["BACKUP_DATABASE_URL"])
+              allowed = {
+                  "ep-rough-morning-bc0me9px.c-16.us-east-1.aws.neon.tech",
+                  "ep-rough-morning-bc0me9px-pooler.c-16.us-east-1.aws.neon.tech",
+              }
+              q = parse_qs(u.query, keep_blank_values=True)
+              safe = (u.scheme in ("postgres", "postgresql")
+                      and u.hostname in allowed
+                      and u.port in (None, 5432)
+                      and u.path == "/neondb"
+                      and set(q).issubset({"sslmode", "channel_binding", "connect_timeout"})
+                      and q.get("sslmode") in (["require"], ["verify-full"], ["verify-ca"]))
+          except Exception:
+              safe = False
+          if not safe:
+              raise SystemExit("Backup rejected: source is not the approved production database.")
+          print("Verified production endpoint and database name.")
+          PY
+
       - name: Dump production PostgreSQL (client v18)
         if: steps.prerequisites.outputs.configured == 'true'
         id: dump
