@@ -1,3 +1,4 @@
+import { LoadingScreen } from "@/components/app-loading";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Field } from "@/components/ui";
@@ -70,6 +71,7 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [welcome, setWelcome] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const target = search.next ?? "/";
   const submitting = useRef(false);
@@ -91,6 +93,7 @@ function Login() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setMessage(null);
@@ -106,6 +109,8 @@ function Login() {
         setMessage(authError(result.error));
         return;
       }
+      setWelcome(true);
+      await new Promise<void>(resolve => window.setTimeout(resolve, 3000));
       window.location.href = target;
     } catch {
       submitting.current = false;
@@ -115,6 +120,7 @@ function Login() {
     }
   }
 
+  if (welcome) return <LoadingScreen />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
