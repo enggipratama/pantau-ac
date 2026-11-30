@@ -42,3 +42,13 @@ export const getGithubBackupDetail=createServerFn({method:"GET"}).middleware([si
  const j=jobs.ok?await jobs.json() as {jobs:{name:string;conclusion:string|null;steps?:{name:string;conclusion:string|null}[]}[]}:null;
  return {artifacts:a?.artifacts.map(x=>({id:x.id,name:x.name,size:x.size_in_bytes,expired:x.expired}))??null,failures:j?.jobs.flatMap(x=>x.steps?.filter(s=>s.conclusion==="failure").map(s=>s.name)??(x.conclusion==="failure"?[x.name]:[]))??null};
 });
+
+export const getGithubRestoreTests=createServerFn({method:"GET"}).middleware([signedIn]).handler(async({context})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ try{
+ const response=await request("/actions/workflows/backup-restore-test.yml/runs?branch=main&per_page=20");
+ if(!response.ok)throw new Error("GitHub API HTTP "+response.status);
+ const data=await response.json() as {workflow_runs:Run[]};
+ return {error:null,runs:data.workflow_runs.map(r=>({id:r.id,event:r.event,status:r.status,conclusion:r.conclusion,created_at:r.created_at,updated_at:r.updated_at}))};
+ }catch(e){return {error:e instanceof Error?e.message:"Gagal memuat uji restore.",runs:[] as Pick<Run,"id"|"event"|"status"|"conclusion"|"created_at"|"updated_at">[]};}
+});
