@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as GantiPasswordRouteImport } from './routes/ganti-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as LupaPasswordRouteImport } from './routes/lupa-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
@@ -43,6 +44,11 @@ const GantiPasswordRoute = GantiPasswordRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LupaPasswordRoute = LupaPasswordRouteImport.update({
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
+  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/backlog': typeof AppBacklogRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ganti-password'
     | '/login'
+    | '/maintenance'
     | '/lupa-password'
     | '/reset-password'
     | '/backlog'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
   to:
     | '/ganti-password'
     | '/login'
+    | '/maintenance'
     | '/lupa-password'
     | '/reset-password'
     | '/backlog'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/ganti-password'
     | '/login'
+    | '/maintenance'
     | '/lupa-password'
     | '/reset-password'
     | '/_app/backlog'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   GantiPasswordRoute: typeof GantiPasswordRoute
   LoginRoute: typeof LoginRoute
+  MaintenanceRoute: typeof MaintenanceRoute
   LupaPasswordRoute: typeof LupaPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiBackupCronRoute: typeof ApiBackupCronRoute
@@ -307,6 +320,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lupa-password': {
@@ -474,6 +494,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   GantiPasswordRoute: GantiPasswordRoute,
   LoginRoute: LoginRoute,
+  MaintenanceRoute: MaintenanceRoute,
   LupaPasswordRoute: LupaPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiBackupCronRoute: ApiBackupCronRoute,
