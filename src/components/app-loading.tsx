@@ -1,0 +1,33 @@
+import { useRouterState } from "@tanstack/react-router";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export function LoadingScreen() {
+  return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg text-steel">
+    <span className="text-3xl font-bold tracking-[0.14em] motion-safe:animate-pulse">MEKTEK</span>
+    <div className="h-1 w-24 overflow-hidden rounded-full bg-line"><div className="h-full w-1/2 rounded-full bg-s-prepare mektek-loading-bar"/></div>
+    <span className="sr-only">Memuat aplikasi</span>
+  </div>;
+}
+export function NavigationProgress() {
+  const pending = useRouterState({select:s=>s.status==="pending"});
+  return pending ? <div role="progressbar" aria-label="Memuat halaman" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"><div className="mektek-loading-bar h-full w-1/3 bg-s-prepare"/></div> : null;
+}
+function PanelSkeleton({kind="list"}:{kind?:"list"|"chart"|"form"|"chat"|"part"}) {
+  return <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
+    <Skeleton className="h-4 w-2/5"/>
+    {kind==="chart"?<div className="flex h-40 items-end gap-3">{[45,75,35,90,60,80,50].map((h,i)=><Skeleton key={i} className="flex-1" style={{height:h+"%"}}/>)}</div>:kind==="form"?Array.from({length:5},(_,i)=><div key={i} className="space-y-1.5"><Skeleton className="h-3 w-24"/><Skeleton className="h-10 w-full"/></div>):kind==="part"?<div className="grid grid-cols-2 gap-2 lg:grid-cols-3">{Array.from({length:6},(_,i)=><div key={i} className="space-y-3 rounded-xl border border-line p-3"><Skeleton className="h-4 w-4/5"/><Skeleton className="h-3 w-1/2"/><Skeleton className="h-2 w-full"/><Skeleton className="h-14 w-full"/></div>)}</div>:Array.from({length:5},(_,i)=><div key={i} className={kind==="chat"?"flex "+(i%2?"justify-end":"justify-start"):"flex items-center gap-3 border-b border-line pb-3"}>{kind==="chat"?<Skeleton className="h-12 w-2/3"/>:<><div className="flex-1 space-y-2"><Skeleton className="h-3 w-2/5"/><Skeleton className="h-3 w-4/5"/></div><Skeleton className="size-7"/></>}</div>)}
+  </div>;
+}
+export function RouteSkeleton() {
+  const path=useRouterState({select:s=>s.location.pathname});
+  const form=path.startsWith("/input")||path.startsWith("/pengaturan");
+  const chat=path.startsWith("/chat");
+  const parts=path.startsWith("/monitoring")||path.startsWith("/unit/");
+  const charts=path==="/"||path.startsWith("/tren");
+  return <div role="status" aria-label="Memuat konten halaman" className="min-w-0 space-y-3">
+    <span className="sr-only">Memuat konten halaman</span>
+    <Skeleton className="h-6 w-48 max-w-full"/>
+    {!chat&&!form?<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{Array.from({length:4},(_,i)=><div key={i} className="flex items-center gap-3 rounded-xl border border-line bg-card p-3"><Skeleton className="size-9 shrink-0"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-4/5"/><Skeleton className="h-5 w-1/2"/></div></div>)}</div>:null}
+    {chat?<PanelSkeleton kind="chat"/>:form?<div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="form"/><PanelSkeleton kind={path.startsWith("/input")?"form":"list"}/></div>:parts?<PanelSkeleton kind="part"/>:charts?<><div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="chart"/><PanelSkeleton kind="chart"/></div><PanelSkeleton/></>:<><Skeleton className="h-10 w-full"/><PanelSkeleton/></>}
+  </div>;
+}
