@@ -390,3 +390,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) {
   .mektek-wordmark-letter, .mektek-welcome, .mektek-welcome-fill { animation: none; }
 }
+
+/* Status pages fill the actual remaining workspace, not a fixed viewport fraction. */
+.app-layout .app-workspace:has(.app-status-embedded) {
+  display: flex;
+  flex-direction: column;
+  padding-block: 1rem;
+}
+.app-layout .app-workspace:has(.app-status-embedded) > div:has(.app-status-embedded) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-layout .app-workspace .app-status-embedded { flex: 1 1 auto; margin-block: auto; }
+.app-layout .app-workspace .app-status-embedded h1 { font-size: clamp(1.25rem, 4.8vw, 1.5rem); line-height: 1.25; }
