@@ -17,7 +17,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
   const maintenance=kind==="maintenance";
   const Icon=maintenance?Wrench:kind==="403"?ShieldAlert:FileQuestion;
   return (
-    <div className={embedded?"mx-auto flex min-h-[clamp(18rem,45dvh,32rem)] w-full min-w-0 items-center justify-center px-1 py-6 sm:px-4 sm:py-10 lg:py-12":"flex min-h-dvh w-full items-center justify-center bg-bg px-3 py-4 sm:px-6 sm:py-6"}>
+    <div className={embedded?"app-status-embedded mx-auto flex w-full min-w-0 flex-1 items-center justify-center px-2 py-4 sm:px-4 sm:py-6":"flex min-h-dvh w-full items-center justify-center bg-bg px-3 py-4 sm:px-6 sm:py-6"}>
       <section className="w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-line bg-card">
         {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
