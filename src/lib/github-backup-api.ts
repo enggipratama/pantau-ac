@@ -30,3 +30,15 @@ export const dispatchGithubBackup=createServerFn({method:"POST"}).middleware([si
  return {ok:response.ok,message:response.ok?"Permintaan backup dikirim. Tunggu status workflow.":"GitHub API HTTP "+response.status};
  }catch{return {ok:false,message:"Gagal mengirim permintaan backup."};}
 });
+
+export const getGithubBackupDetail=createServerFn({method:"GET"}).middleware([signedIn]).validator((id:number)=>{if(!Number.isSafeInteger(id)||id<=0)throw new Error("ID tidak valid");return id;}).handler(async({context,data:id})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ const run=await request("/actions/runs/"+id);
+ if(!run.ok)throw new Error("Detail tidak tersedia.");
+ const info=await run.json() as {path:string};
+ if(info.path.split("@")[0]!==".github/workflows/production-database-backup.yml")throw new Error("Bukan workflow backup.");
+ const [art,jobs]=await Promise.all([request("/actions/runs/"+id+"/artifacts?per_page=100"),request("/actions/runs/"+id+"/jobs?per_page=100")]);
+ const a=art.ok?await art.json() as {artifacts:{id:number;name:string;size_in_bytes:number;expired:boolean}[]}:null;
+ const j=jobs.ok?await jobs.json() as {jobs:{name:string;conclusion:string|null;steps?:{name:string;conclusion:string|null}[]}[]}:null;
+ return {artifacts:a?.artifacts.map(x=>({id:x.id,name:x.name,size:x.size_in_bytes,expired:x.expired}))??null,failures:j?.jobs.flatMap(x=>x.steps?.filter(s=>s.conclusion==="failure").map(s=>s.name)??(x.conclusion==="failure"?[x.name]:[]))??null};
+});
