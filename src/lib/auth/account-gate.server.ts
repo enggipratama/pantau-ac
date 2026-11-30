@@ -55,6 +55,12 @@ export const accountDatabaseHooks = {
         if (rows.length && rows[0].aktif === false) {
           throw new APIError("FORBIDDEN", { code: "ACCOUNT_DISABLED", message: "Akun ini dinonaktifkan." });
         }
+        const limits=await sql<{value:string}>`select value from app_settings where key='session.device_limits'`;
+        const policy=limits[0]?JSON.parse(limits[0].value):{superadmin:3,admin:2,viewer_all:2,viewer:1};
+        const counts=await sql<{role:string;n:number}>`select case when u.global_role='superadmin' then 'superadmin' when u.global_role='viewer_all' then 'viewer_all' when exists(select 1 from user_sites us where us.user_id=u.id and us.role='admin') then 'admin' else 'viewer' end as role,
+        (select count(*)::int from "session" s cross join session_security p where s."userId"=u.id and s."expiresAt">now() and s."createdAt"+interval '24 hours'>now() and (not p.enabled or s.last_interaction_at+(case when u.global_role='superadmin' or exists(select 1 from user_sites us where us.user_id=u.id and us.role='admin') then p.admin_minutes else p.viewer_minutes end)*interval '1 minute'>now())) as n from "user" u where u.id=${String(session.userId)}`;
+        const row=counts[0];
+        if(row && Number(row.n)>=Number(policy[row.role]))throw new APIError("FORBIDDEN",{code:"DEVICE_LIMIT",message:"Batas sesi login tercapai. Keluar dari perangkat lain atau hubungi Superadmin."});
         return { data: session };
       },
     },
