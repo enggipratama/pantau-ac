@@ -3,14 +3,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function LoadingScreen() {
   return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg text-steel">
-    <span className="text-3xl font-bold tracking-[0.14em] motion-safe:animate-pulse">MEKTEK</span>
+    <span className="text-[clamp(1.5rem,4vw,2.25rem)] font-bold tracking-[0.14em] motion-safe:animate-pulse">MEKTEK</span>
     <div className="h-1 w-24 overflow-hidden rounded-full bg-line"><div className="h-full w-1/2 rounded-full bg-s-prepare mektek-loading-bar"/></div>
     <span className="sr-only">Memuat aplikasi</span>
   </div>;
 }
 export function NavigationProgress() {
   const pending = useRouterState({select:s=>s.status==="pending"});
-  return pending ? <div role="progressbar" aria-label="Memuat halaman" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"><div className="mektek-loading-bar h-full w-1/3 bg-s-prepare"/></div> : null;
+  return pending ? <div role="progressbar" aria-label="Memuat halaman" className="pointer-events-none absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden"><div className="mektek-loading-bar h-full w-1/3 bg-s-prepare"/></div> : null;
 }
 function PanelSkeleton({kind="list"}:{kind?:"list"|"chart"|"form"|"chat"|"part"}) {
   return <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
