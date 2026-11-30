@@ -17,13 +17,13 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
   const maintenance=kind==="maintenance";
   const Icon=maintenance?Wrench:kind==="403"?ShieldAlert:FileQuestion;
   return (
-    <div className={embedded?"mx-auto w-full max-w-lg py-4 sm:py-8":"flex min-h-dvh w-full items-center justify-center bg-bg px-4 py-6 sm:px-6"}>
+    <div className={embedded?"mx-auto w-full max-w-lg py-4 sm:py-8":"flex min-h-dvh w-full items-center justify-center bg-bg px-3 py-4 sm:px-6 sm:py-6"}>
       <section className="w-full min-w-0 max-w-lg overflow-hidden rounded-2xl border border-line bg-card">
         {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
           <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
         </div>}
-        <div className="p-4 sm:p-5">
+        <div className="min-w-0 p-3 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true"/></div>
             <Badge tone={maintenance?"warning":"neutral"} className="shrink-0">{maintenance?"Maintenance":`Error ${kind}`}</Badge>
@@ -31,7 +31,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
           <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h1>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
           {details}
-          <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2">{children}</div>
         </div>
         {footer&&<div className="flex items-center gap-2 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer}</div>}
       </section>
@@ -41,7 +41,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
 
 function Frame({code,title,text}:{code:"403"|"404";title:string;text:string}) {
   return <StatusLayout kind={code} title={title} description={text}>
-    <Link to="/" className={buttonClass("primary")+" min-h-10 justify-center gap-2"}><ArrowLeft className="h-4 w-4"/>Kembali ke beranda</Link>
+    <Link to="/" className={buttonClass("primary")+" min-h-11 min-w-0 w-full whitespace-normal justify-center gap-2"}><ArrowLeft className="h-4 w-4"/>Kembali ke beranda</Link>
   </StatusLayout>;
 }
 
@@ -67,9 +67,9 @@ export function MaintenancePage({checking,onRetry,note=""}:{checking:boolean;onR
     try{await signOut("/login");}
     catch{setError("Gagal keluar. Silakan coba lagi.");pending.current=false;setLeaving(false);}
   }
-  return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." details={<div className="mt-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-soft/30 p-3"><div><p className="text-xs text-muted">Waktu sekarang</p><p className="text-xl font-semibold tabular-nums">{time} <span className="text-xs font-medium text-muted">WITA</span></p></div><span className="flex items-center gap-1 text-xs text-muted"><CalendarDays className="h-4 w-4 shrink-0"/>{day}</span></div>{note.trim()&&<div className="rounded-lg border border-line p-3"><p className="flex items-center gap-2 text-xs font-semibold"><MessageSquare className="h-4 w-4"/>Catatan Superadmin</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">{note}</p></div>}</div>} footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
-    <Button variant="primary" className="min-h-10 justify-center" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
-    <Button variant="secondary" className="min-h-10 justify-center" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
-    {error&&<p role="alert" className="w-full text-xs text-red-700">{error}</p>}
+  return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." details={<div className="mt-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-soft/30 p-3"><div><p className="text-xs text-muted">Waktu sekarang</p><p className="text-xl font-semibold tabular-nums">{time} <span className="text-xs font-medium text-muted">WITA</span></p></div><span className="flex min-w-0 items-center gap-1 text-xs text-muted"><CalendarDays className="h-4 w-4 shrink-0"/>{day}</span></div>{note.trim()&&<div className="rounded-lg border border-line p-3"><p className="flex items-center gap-2 text-xs font-semibold"><MessageSquare className="h-4 w-4"/>Catatan Superadmin</p><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-muted">{note}</p></div>}</div>} footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
+    <Button variant="primary" className="min-h-11 min-w-0 w-full whitespace-normal justify-center" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
+    <Button variant="secondary" className="min-h-11 min-w-0 w-full whitespace-normal justify-center" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
+    {error&&<p role="alert" className="col-span-full w-full text-xs text-red-700">{error}</p>}
   </StatusLayout>;
 }
