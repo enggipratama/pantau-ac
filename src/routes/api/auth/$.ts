@@ -41,7 +41,28 @@ async function handlePost(request: Request): Promise<Response> {
   if (blocked) return blocked;
   const reset = new URL(request.url).pathname.endsWith("/request-password-reset");
   const copy = reset ? request.clone() : null;
+  const path = new URL(request.url).pathname;
+  const login = path.endsWith("/sign-in/email");
+  const logout = path.endsWith("/sign-out");
+  const loginCopy = login ? request.clone() : null;
+  const prior = logout ? await auth.api.getSession({ headers: request.headers }).catch(() => null) : null;
   const response = await auth.handler(request);
+  if (login || (logout && response.ok && prior?.user)) {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      const body = loginCopy ? await loginCopy.json().catch(() => null) : null;
+      const email = login ? (typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "") : prior?.user.email ?? "";
+      const rows = await sql<{id:string}> `select id from "user" where lower(email) = ${email.toLowerCase()} limit 1`;
+      const action = logout ? "logout" : response.ok ? "login_berhasil" : "login_gagal";
+      const city = request.headers.get("x-vercel-ip-city");
+      const location = city ? city.slice(0, 120) : null;
+      await sql`insert into audit_log (user_id,user_email,aksi,entitas,ringkasan,after)
+        values (${rows[0]?.id ?? null}, ${email || null}, ${action}, 'autentikasi',
+        ${(logout ? "Logout manual" : response.ok ? "Login berhasil" : "Login gagal") + (location ? " · " + location : "")},
+        ${JSON.stringify({location, status: response.status})}::jsonb)`;
+    } catch { console.warn("Authentication audit write failed"); }
+  }
   if (!copy || !response.ok) return response;
   const body = await copy.json().catch(() => null) as { email?: unknown } | null;
   if (typeof body?.email !== "string") return response;
