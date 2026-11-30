@@ -53,17 +53,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           </p>
           {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
         </div>
-        {denseMobile ? (
-          <>
-            <span className="max-w-full lg:hidden">
-              <Badge tone={part.status === "OVERDUE" ? "danger" : part.status === "URGENT PREPARE" ? "warning" : part.status === "PREPARE PART" ? "warning" : "ok"}
-                className="max-w-full !whitespace-normal !px-2 !py-0.5 !text-[10px] !leading-tight">
-                {part.aktif ? (part.status === "OVERDUE" ? "Lewat jadwal" : part.status === "URGENT PREPARE" ? "Segera siapkan" : part.status === "PREPARE PART" ? "Siapkan part" : "Aman") : "Riwayat"}
-              </Badge>
-            </span>
-            <span className="hidden lg:inline-flex">{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}</span>
-          </>
-        ) : part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
+        <div className="flex max-w-full shrink-0 justify-end [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
+          {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
+        </div>
       </div>
 
       <div className={`min-w-0 px-4 pt-3 ${compact ? "sm:px-3.5" : "sm:px-5 sm:pt-4"} ${denseMobile ? "!px-2.5 !pt-2.5 sm:!px-3.5 lg:!pt-3" : ""}`}>
@@ -191,7 +183,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
   return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} /> : <span className="rounded-md bg-soft px-2 py-1 text-xs text-muted">Sudah diganti</span>}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
             {part.aktif && part.status ? <span className="text-xs text-muted">{MEANING[part.status]}</span> : null}
           </div>
           <FactGroup
