@@ -1,4 +1,4 @@
-import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests } from "@/lib/github-backup-api";
+import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -136,6 +136,8 @@ function BackupTab() {
   const [restore,setRestore]=useState<Awaited<ReturnType<typeof getGithubRestoreTests>>|null>(null);
   const [busy,setBusy]=useState(false);
   const [sending,setSending]=useState(false);
+  const [testing,setTesting]=useState(false);
+  const [recoveryOpen,setRecoveryOpen]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
   const [detailId,setDetailId]=useState<number|null>(null);
@@ -167,7 +169,12 @@ function BackupTab() {
     setSending(true);setMessage("");
     try{const result=await dispatchGithubBackup();setMessage(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
   }
-  return <Section title="Backup Database" note="Production · pg_dump terenkripsi · retensi arsip baru 30 hari">
+  async function testRestore(id:number){
+    if(!window.confirm("Uji arsip ini pada database sementara? Production tidak berubah."))return;
+    setTesting(true);setMessage("");
+    try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");}finally{setTesting(false);}
+  }
+  return <Section title="Backup & Recovery" note="Production · pg_dump terenkripsi · retensi arsip baru 30 hari">
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-2.5"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
@@ -206,6 +213,23 @@ function BackupTab() {
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
     </div>
     <div className="mt-2"><PageControls page={current} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <div className="mt-4 rounded-xl border border-line p-3">
+      <h3 className="text-sm font-bold">Disaster Recovery</h3>
+      <p className="my-2 text-xs text-muted">Pemulihan production memerlukan prosedur darurat terpisah. Tidak ada pemulihan langsung dari halaman ini.</p>
+      <Button variant="secondary" onClick={()=>setRecoveryOpen(true)}>Panduan pemulihan database</Button>
+    </div>
+    <Modal open={recoveryOpen} title="Prosedur pemulihan database" onClose={()=>setRecoveryOpen(false)}>
+      <ol className="list-decimal space-y-2 pl-5 text-sm">
+        <li>Pilih arsip backup yang sesuai dan jalankan uji restore.</li>
+        <li>Verifikasi data dan fungsi aplikasi pada lingkungan terisolasi.</li>
+        <li>Jadwalkan maintenance dan hentikan penulisan data production.</li>
+        <li>Cadangkan kondisi production terkini sebelum pemulihan.</li>
+        <li>Pulihkan ke branch Neon baru melalui prosedur administrator.</li>
+        <li>Verifikasi ulang, autentikasi dan setujui pengalihan koneksi secara terpisah. Simpan branch lama untuk rollback.</li>
+        <li>Catat tindakan dan hasil pemulihan dalam audit operasional.</li>
+      </ol>
+      <p className="mt-3 text-xs text-danger">Panduan saja. Tidak menjalankan perubahan database atau koneksi.</p>
+    </Modal>
     <Modal open={detailId!==null} title="Detail backup" onClose={()=>setDetailId(null)}>
       {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<p className="text-xs text-muted">Memuat detail…</p>:<div className="space-y-3">
         <h3 className="text-sm font-semibold">Arsip terenkripsi</h3>
@@ -213,6 +237,7 @@ function BackupTab() {
         <h3 className="text-sm font-semibold">Langkah gagal</h3>
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
+      {detailId!==null&&runs.some(r=>r.id===detailId&&r.conclusion==="success")&&detail?.artifacts?.some(a=>!a.expired&&a.name.endsWith(".dump.enc"))?<Button variant="secondary" disabled={testing||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>void testRestore(detailId)}>Uji restore arsip ini</Button>:null}
       <a className={buttonClass("secondary",{size:"sm"})} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer">Buka log dan unduh arsip di GitHub</a>
     </Modal>
     <p className="mt-3 text-xs text-muted">Jadwal GitHub dapat terlambat. Restore menggunakan PostgreSQL 18 dan kata sandi dekripsi yang disimpan terpisah.</p>
