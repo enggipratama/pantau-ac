@@ -379,3 +379,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
 @keyframes mektek-loading-slide { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
 .mektek-loading-bar { animation: mektek-loading-slide 1.25s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mektek-loading-bar { animation: none; } }
+
+/* Login wordmark: one three-second sequence; generic pending screen stays visible. */
+.mektek-wordmark-letter { display: inline-block; animation: mektek-letter-in .55s cubic-bezier(.2,.7,.2,1) both; }
+.mektek-welcome { animation: mektek-welcome-out 3s ease both; }
+.mektek-welcome-fill { transform-origin: left; animation: mektek-welcome-fill 3s ease-in-out both; }
+@keyframes mektek-letter-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes mektek-welcome-out { 0%, 83% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mektek-welcome-fill { 0%, 12% { transform: scaleX(0); } 88%, 100% { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .mektek-wordmark-letter, .mektek-welcome, .mektek-welcome-fill { animation: none; }
+}
