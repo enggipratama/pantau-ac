@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download } from "lucide-react";
+import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Wrench, ShieldCheck, ExternalLink, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -45,6 +45,7 @@ import {
   saveAsset,
   saveBranding,
   saveSessionSecurity,
+  saveMaintenance,
   saveSite,
   updateUser,
   type SettingsUser,
@@ -125,12 +126,19 @@ function Settings() {
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
-      {tab === "backup" ? <BackupTab /> : null}
+      {tab === "backup" ? <BackupTab maintenance={data.maintenance} /> : null}
     </div>
   );
 }
 
-function BackupTab() {
+function BackupTab({maintenance}:{maintenance:boolean}) {
+  const router=useRouter();
+  const [maintenanceBusy,setMaintenanceBusy]=useState(false);
+  async function toggleMaintenance(){
+    if(!window.confirm(maintenance?"Akhiri maintenance dan buka akses semua user?":"Aktifkan maintenance untuk semua site? Hanya Superadmin tetap dapat mengakses data."))return;
+    setMaintenanceBusy(true);
+    try{await saveMaintenance({data:!maintenance});await router.invalidate();showToast(maintenance?"Maintenance berakhir.":"Maintenance aktif.");}catch{setMessage("Status maintenance gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
+  }
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
   const [restore,setRestore]=useState<Awaited<ReturnType<typeof getGithubRestoreTests>>|null>(null);
@@ -175,18 +183,19 @@ function BackupTab() {
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
   return <Section title="Backup & Recovery" note="Production · pg_dump terenkripsi · retensi arsip baru 30 hari">
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><Badge tone={maintenance?"warning":"ok"}>{maintenance?"Aktif":"Normal"}</Badge></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className="w-full shrink-0 sm:w-auto" variant="secondary" disabled={maintenanceBusy} onClick={()=>void toggleMaintenance()}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-2.5"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
-    <div className="mt-3 flex flex-wrap gap-2">
-      <Button variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>void dispatch()}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
-      <Button variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
-      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})}>GitHub Actions</a>
+    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <Button className="col-span-2 min-h-10 w-full sm:col-span-1" variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>void dispatch()}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button className="min-h-10 w-full" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-10 w-full justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
     </div>
     {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
     <div className="mt-4 rounded-xl border border-line p-3">
-      <h3 className="text-sm font-bold">Uji restore otomatis</h3>
+      <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-steel"/>Uji restore otomatis</h3>
       <p className="mt-1 text-xs text-muted">Senin, 05.00 WITA · PostgreSQL sementara · Tidak mengubah database production.</p>
       {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
       {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji restore terakhir tidak berhasil. Periksa log GitHub.</p>:null}
@@ -214,9 +223,9 @@ function BackupTab() {
     </div>
     <div className="mt-2"><PageControls page={current} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
     <div className="mt-4 rounded-xl border border-line p-3">
-      <h3 className="text-sm font-bold">Disaster Recovery</h3>
+      <h3 className="flex items-center gap-2 text-sm font-bold"><AlertTriangle className="h-4 w-4 text-steel"/>Disaster Recovery</h3>
       <p className="my-2 text-xs text-muted">Pemulihan production memerlukan prosedur darurat terpisah. Tidak ada pemulihan langsung dari halaman ini.</p>
-      <Button variant="secondary" onClick={()=>setRecoveryOpen(true)}>Panduan pemulihan database</Button>
+      <Button className="w-full sm:w-auto" variant="secondary" onClick={()=>setRecoveryOpen(true)}>Panduan pemulihan database</Button>
     </div>
     <Modal open={recoveryOpen} title="Prosedur pemulihan database" onClose={()=>setRecoveryOpen(false)}>
       <ol className="list-decimal space-y-2 pl-5 text-sm">
