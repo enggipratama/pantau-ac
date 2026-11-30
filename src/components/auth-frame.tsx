@@ -8,13 +8,14 @@ import { useBranding } from "@/lib/brand-hooks";
 export function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNode }) {
   const brand = useBranding();
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-8 sm:py-10">
       <div className="w-full max-w-sm">
-        <div className="mb-5 flex items-center gap-3">
-          <BrandLogo logo={brand.logo} name={brand.name} size="md" />
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <BrandLogo logo={brand.logo} name={brand.name} size="lg" className="!h-20 sm:!h-24 !max-w-[14rem] !rounded-xl" />
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold leading-tight text-pretty [overflow-wrap:anywhere]">{brand.name}</h1>
-            <p className="text-sm text-muted">{subtitle}</p>
+            <h1 className="text-2xl font-semibold text-steel leading-tight text-pretty [overflow-wrap:anywhere]">{brand.name}</h1>
+            {brand.subtitle && brand.subtitle !== brand.name ? <p className="mt-1 text-sm text-muted">{brand.subtitle}</p> : null}
+            <p className="mt-1 text-xs text-muted">{subtitle}</p>
           </div>
         </div>
         <Card className="rounded-2xl p-5 shadow-sm">{children}</Card>
