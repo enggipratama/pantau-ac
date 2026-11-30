@@ -1,3 +1,4 @@
+import { getGithubBackups, dispatchGithubBackup } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -131,31 +132,55 @@ function Settings() {
 
 function BackupTab() {
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
-  return <div className="space-y-3">
-    <Section title="Backup PostgreSQL Production" note="Cadangan pg_dump terenkripsi disimpan di GitHub Actions (repository private), terpisah dari Neon.">
-      <div className="grid gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Jadwal</p><p className="mt-1 text-sm font-semibold">Harian · 02.00 WIB</p></div>
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Format</p><p className="mt-1 text-sm font-semibold">pg_dump terenkripsi</p></div>
-        <div className="rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">Retensi</p><p className="mt-1 text-sm font-semibold">14 hari</p></div>
-      </div>
-      <div className="mt-4 space-y-2 rounded-xl border border-line p-3">
-        <h3 className="text-sm font-semibold">Backup manual dan riwayat</h3>
-        <p className="text-xs leading-relaxed text-muted">Buka GitHub Actions dan jalankan workflow secara manual melalui Run workflow. Cadangan terenkripsi bisa diunduh lewat Artifacts setelah workflow berhasil.</p>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-field px-3 text-xs font-semibold text-steel hover:bg-soft"><Download className="h-4 w-4"/>Buka GitHub Actions</a>
-      </div>
-      <div className="grid min-w-0 gap-3 sm:gap-4" aria-label="Status backup">
-      <Alert tone="success" title="Backup manual sudah berhasil">
-        Kedua GitHub Secrets telah digunakan dengan sukses. Pengujian pada 19 November 2026 berhasil melakukan pg_dump,
-        mengenkripsi file, dan menyimpan arsip di GitHub Artifacts. Buka GitHub Actions untuk melihat hasil terbaru.
-      </Alert>
-      <Alert tone="info" title="Jadwal otomatis menunggu verifikasi pertama">
-        Workflow terjadwal setiap hari pukul 02.00 WIB (03.00 WITA). Pengujian manual berhasil, tetapi eksekusi
-        otomatis terjadwal belum pernah diverifikasi; status terkini bisa diperiksa melalui GitHub Actions.
-      </Alert>
-      </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">Gunakan PostgreSQL 18 untuk restore. Arsip dienkripsi AES-256-CBC + PBKDF2. GitHub Actions dapat terlambat dari jadwal. Simpan kata sandi dekripsi dengan aman; jangan letakkan di repository.</p>
-    </Section>
-  </div>;
+  const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
+  const [busy,setBusy]=useState(false);
+  const [sending,setSending]=useState(false);
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [page,setPage]=useState(1);
+  const [perPage,setPerPage]=useState(10);
+  async function load(){
+    setBusy(true);setError("");
+    try{setData(await getGithubBackups());}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
+  }
+  useEffect(()=>{void load();},[]);
+  const runs=data?.runs??[];
+  const success=runs.filter(r=>r.conclusion==="success");
+  const failed=runs.filter(r=>r.status==="completed"&&r.conclusion!=="success");
+  const running=runs.some(r=>r.status!=="completed");
+  const date=(v:string)=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",dateStyle:"medium",timeStyle:"short"}).format(new Date(v))+" WITA";
+  const pages=Math.max(1,Math.ceil(runs.length/perPage));
+  const current=Math.min(page,pages);
+  async function dispatch(){
+    if(!window.confirm("Jalankan backup database production sekarang?"))return;
+    setSending(true);setMessage("");
+    try{const result=await dispatchGithubBackup();setMessage(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
+  }
+  return <Section title="Backup Database" note="Production · pg_dump terenkripsi · retensi arsip 14 hari">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-2.5"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
+    </div>
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Button variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>void dispatch()}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})}>GitHub Actions</a>
+    </div>
+    {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
+    {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
+    <h3 className="mt-4 text-sm font-bold">Riwayat backup</h3>
+    <p className="mb-2 text-xs text-muted">Maksimal 100 workflow terbaru dari main. Unduh arsip dan lihat detail melalui GitHub.</p>
+    <div className="divide-y divide-line rounded-xl border border-line">
+      {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 p-2.5">
+        <p className="text-xs font-semibold">{date(r.created_at)}</p>
+        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):r.status==="in_progress"?"warning":"neutral"}>{r.status==="completed"?(r.conclusion==="success"?"Berhasil":r.conclusion==="cancelled"?"Dibatalkan":r.conclusion==="failure"?"Gagal":r.conclusion||"Tidak berhasil"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
+        <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/60000))+" menit":""}</p>
+        <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Detail / arsip</a>
+      </div>)}
+      {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
+    </div>
+    <div className="mt-2"><PageControls page={current} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <p className="mt-3 text-xs text-muted">Jadwal GitHub dapat terlambat. Restore menggunakan PostgreSQL 18 dan kata sandi dekripsi yang disimpan terpisah.</p>
+  </Section>;
 }
 
 function Section({ title, note, children, action }: { title: string; note?: string; children: ReactNode; action?: ReactNode }) {
