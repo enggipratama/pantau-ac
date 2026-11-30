@@ -1,3 +1,4 @@
+import { DeviceLimits } from "@/components/device-sessions";
 import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
@@ -122,7 +123,7 @@ function Settings() {
           })}
         </TabsList>
       </Tabs>
-      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/></> : null}
+      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/><DeviceLimits/></> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
