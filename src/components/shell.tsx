@@ -413,13 +413,13 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             </div>
           </div>
           {app ? <div className="px-4 pb-2 lg:hidden"><SitePicker app={app} compact /></div> : null}
-        <NavigationProgress />
         </header>
         <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}>{children}</main>
         <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 lg:px-8 lg:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
           <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
         </footer>
       </div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.25rem] lg:block"><NavigationProgress /></div>
       <Toaster />
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
     </div>
@@ -439,6 +439,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
   return (
     <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] lg:hidden">
+      <NavigationProgress />
       <ul className="grid grid-cols-5 items-stretch gap-0.5 px-2 pt-1">
         {primary.map((link) => {
           const Icon = link.icon;
