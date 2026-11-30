@@ -43,5 +43,13 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // Reject scripted cross-site/sibling requests before touching per-user data.
     assertSameSiteRequest();
     const userId = await requireUserId(context.bearerToken);
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const state = await sql<{blocked:boolean}>`select exists(select 1 from app_settings where key='maintenance.enabled' and value='true') and not exists(select 1 from "user" where id=${userId} and aktif=true and global_role='superadmin') as blocked`;
+    if(state[0]?.blocked) {
+      const { setResponseStatus } = await import("@tanstack/react-start/server");
+      setResponseStatus(503);
+      throw new Error("MaintenanceMode");
+    }
     return next({ context: { userId } });
   });

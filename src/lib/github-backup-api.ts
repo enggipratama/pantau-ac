@@ -20,7 +20,7 @@ export const getGithubBackups=createServerFn({method:"GET"}).middleware([signedI
 });
 export const dispatchGithubBackup=createServerFn({method:"POST"}).middleware([signedIn]).handler(async({context})=>{
  const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
- if(process.env.VERCEL_ENV!=="production")return {ok:false,message:"Backup manual hanya dapat dijalankan dari production."};
+ if(!["production","preview"].includes(process.env.VERCEL_ENV??""))return {ok:false,message:"Backup manual hanya tersedia pada deployment Vercel."};
  try{
  const current=await request(workflow+"/runs?branch=main&per_page=20");
  if(!current.ok)return {ok:false,message:"Gagal memeriksa workflow."};
@@ -55,7 +55,7 @@ export const getGithubRestoreTests=createServerFn({method:"GET"}).middleware([si
 
 export const dispatchGithubRestoreTest=createServerFn({method:"POST"}).middleware([signedIn]).validator((id:number)=>{if(!Number.isSafeInteger(id)||id<=0)throw new Error("ID tidak valid");return id;}).handler(async({context,data:id})=>{
  const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
- if(process.env.VERCEL_ENV!=="production")return {ok:false,message:"Uji restore manual tersedia dari production setelah workflow dirilis."};
+ if(!["production","preview"].includes(process.env.VERCEL_ENV??""))return {ok:false,message:"Uji restore hanya tersedia pada deployment Vercel."};
  try{
  const run=await request("/actions/runs/"+id);
  if(!run.ok)throw new Error("Backup tidak tersedia.");
@@ -65,6 +65,10 @@ export const dispatchGithubRestoreTest=createServerFn({method:"POST"}).middlewar
  if(!artifacts.ok)throw new Error("Arsip tidak dapat diperiksa.");
  const a=await artifacts.json() as {artifacts:{name:string;expired:boolean}[]};
  if(!a.artifacts.some(x=>!x.expired&&/^mektek-production-[0-9]{8}T[0-9]{6}Z\.dump\.enc$/.test(x.name)))throw new Error("Arsip tidak tersedia atau kedaluwarsa.");
+ const pending=await request("/actions/workflows/backup-restore-test.yml/runs?branch=main&per_page=20");
+ if(!pending.ok)throw new Error("Status pengujian tidak dapat diperiksa.");
+ const history=await pending.json() as {workflow_runs:Run[]};
+ if(history.workflow_runs.some(r=>r.status!=="completed"))return {ok:false,message:"Uji restore masih menunggu atau berjalan."};
  const response=await request("/actions/workflows/backup-restore-test.yml/dispatches","POST",{ref:"main",inputs:{backup_run_id:String(id)}});
  return {ok:response.ok,message:response.ok?"Permintaan uji restore terisolasi dikirim.":"GitHub API HTTP "+response.status};
  }catch(e){return {ok:false,message:e instanceof Error?e.message:"Permintaan gagal."};}

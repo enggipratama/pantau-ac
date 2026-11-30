@@ -52,6 +52,8 @@ export type AppContext =
   | { signedIn: false; reason: "signed_out" | "inactive" }
   | {
       signedIn: true;
+      maintenance?: boolean;
+      maintenanceNote?: string;
       mustChangePassword: boolean;
       user: { name: string; username: string | null; image: string | null; email: string; globalRole: GlobalRole };
       sites: AppSite[];
@@ -70,6 +72,10 @@ export const getAppContext = createServerFn({ method: "GET" })
     const sql = await getSql();
     const viewer = await loadViewer(sql, context.viewerId);
     if (!viewer || !viewer.aktif) return { signedIn: false, reason: "inactive" };
+    const modeRows = await sql<{key:string;value:string}>`select key,value from app_settings where key in ('maintenance.enabled','maintenance.note')`;
+    const maintenance = modeRows.find(r=>r.key==="maintenance.enabled")?.value==="true";
+    const maintenanceNote = modeRows.find(r=>r.key==="maintenance.note")?.value??"";
+    if(maintenance && viewer.globalRole!=="superadmin") return {signedIn:true,maintenance:true,maintenanceNote,mustChangePassword:false,user:{name:viewer.name,username:null,image:null,email:viewer.email,globalRole:viewer.globalRole},sites:[],active:null,canCompare:false,isSuperAdmin:false};
     const sites = (await sitesFor(viewer)).filter((s) => s.aktif).map((s) => ({ kode: s.kode, nama: s.nama, role: s.role }));
     const { getCookie, deleteCookie } = await import("@tanstack/react-start/server");
     const wanted = getCookie(SITE_COOKIE);
@@ -86,6 +92,8 @@ export const getAppContext = createServerFn({ method: "GET" })
     const profile = await sql<{ username: string | null; image: string | null }>`select username, image from "user" where id = ${viewer.id}`;
     return {
       signedIn: true,
+      maintenance,
+      maintenanceNote,
       mustChangePassword: viewer.mustChangePassword,
       user: { name: viewer.name, username: profile[0]?.username ?? null, image: profile[0]?.image ?? null, email: viewer.email, globalRole: viewer.globalRole },
       sites,

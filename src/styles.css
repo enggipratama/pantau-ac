@@ -390,3 +390,40 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) {
   .mektek-wordmark-letter, .mektek-welcome, .mektek-welcome-fill { animation: none; }
 }
+
+/* Error-only shell: explicit viewport grid, with a flexible middle row. */
+.app-layout:has(.app-status-embedded) > div:has(> .app-workspace) {
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
+}
+.app-layout .app-workspace:has(.app-status-embedded) {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr);
+  align-items: stretch;
+  padding: 1rem clamp(1rem, 4vw, 2rem) !important;
+  overflow: visible !important;
+}
+.app-layout .app-workspace :has(> .app-status-embedded) {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr);
+  min-width: 0;
+}
+.app-layout .app-workspace .app-status-embedded {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+}
+.app-layout .app-workspace .app-status-embedded h1 {
+  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
+  line-height: 1.25;
+}
+@media (max-width: 1023.98px) {
+  .app-layout:has(.app-status-embedded) .app-footer {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
