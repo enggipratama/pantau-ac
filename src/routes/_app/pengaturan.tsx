@@ -29,7 +29,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { authErrorKind } from "@/lib/app-auth";
 import { pageTitle } from "@/lib/page-title";
 import { accentIssue, contrastRatio, DEFAULT_ACCENT, PAGE_BG } from "@/lib/site-rules";
-import { showToast } from "@/lib/toast";
+import { showToast, showErrorToast } from "@/lib/toast";
 import {
   changeUserEmail,
   createUser,
@@ -145,6 +145,8 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
   const [busy,setBusy]=useState(false);
   const [sending,setSending]=useState(false);
   const [testing,setTesting]=useState(false);
+  const [submitted,setSubmitted]=useState<{at:number;previous:number[]}|null>(null);
+  const isPreview=typeof window!=="undefined"&&window.location.hostname==="dev.mektek.site";
   const [recoveryOpen,setRecoveryOpen]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
@@ -164,7 +166,8 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     setBusy(true);setError("");
     try{const [b,r]=await Promise.all([getGithubBackups(),getGithubRestoreTests().catch(()=>({error:"Riwayat uji restore tidak dapat dimuat.",runs:[]}))]);setData(b);setRestore(r);}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
   }
-  useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},10000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{if(!submitted)return;if(restore?.runs.some(r=>!submitted.previous.includes(r.id)&&r.event==="workflow_dispatch"&&Date.parse(r.created_at)>=submitted.at-60000)){setSubmitted(null);return;}const timer=window.setTimeout(()=>setSubmitted(null),Math.max(0,submitted.at+90000-Date.now()));return()=>window.clearTimeout(timer);},[submitted,restore]);
   const runs=data?.runs??[];
   const success=runs.filter(r=>r.conclusion==="success");
   const failed=runs.filter(r=>r.status==="completed"&&r.conclusion!=="success");
@@ -175,11 +178,11 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
   const current=Math.min(page,pages);
   async function dispatch(){
     setSending(true);setMessage("");
-    try{const result=await dispatchGithubBackup();setMessage(result.message);if(result.ok)showToast(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
+    try{const result=await dispatchGithubBackup();setMessage(result.message);if(result.ok)showToast(result.message);else showErrorToast(result.message);await load();}catch{setMessage("Permintaan backup gagal.");showErrorToast("Permintaan backup gagal.");}finally{setSending(false);}
   }
   async function testRestore(id:number){
     setTesting(true);setMessage("");
-    try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok)showToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");}finally{setTesting(false);}
+    try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");showErrorToast("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
   return <Section title="Backup & Recovery" note="Backup production terenkripsi · Retensi 30 hari">
     <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><Badge tone={maintenance?"warning":"ok"}>{maintenance?"Aktif":"Normal"}</Badge></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
@@ -187,22 +190,24 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-      <Button className="col-span-2 min-h-10 w-full lg:col-span-1" variant="primary" disabled={busy||sending||running||!data?.configured||!!data.error} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button className="col-span-2 min-h-10 w-full lg:col-span-1" variant="primary" disabled={isPreview||busy||sending||running||!data?.configured||!!data.error} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
       <Button className="min-h-10 w-full" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
       <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-10 w-full justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
     </div>
+    {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup manual hanya dari production. Uji restore terisolasi tersedia.</p>:null}
     {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
     <div className="mt-4 rounded-xl border border-line p-3">
       <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-steel"/>Uji restore otomatis</h3>
       <p className="mt-1 text-xs text-muted">Senin, 05.00 WITA · PostgreSQL sementara · Tidak mengubah database production.</p>
+      {submitted?<div role="status" className="mt-2 flex items-center gap-2 rounded-lg border border-line p-2"><Badge tone="warning">Menunggu</Badge><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat GitHub diperbarui.</p></div>:null}
       {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
       {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji restore terakhir tidak berhasil. Periksa log GitHub.</p>:null}
       {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Backup terakhir tidak berhasil. Periksa detail backup.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 py-2">
         <p className="text-xs font-semibold">{date(r.created_at)}</p>
-        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):"warning"}>{r.status==="completed"?(r.conclusion==="success"?"Lulus":"Tidak lulus"):"Menunggu / berjalan"}</Badge>
+        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):"warning"}>{r.status==="completed"?(r.conclusion==="success"?"Lulus":"Gagal"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
         <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Lihat log</a>
       </div>)}
@@ -247,7 +252,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
       <div className={`mt-4 grid grid-cols-1 gap-2 border-t border-line pt-3 ${canTest?"sm:grid-cols-2":""}`}>
-      {canTest&&detailId!==null?<Button className="min-h-10 w-full min-w-0" variant="primary" disabled={testing||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
+      {canTest&&detailId!==null?<Button className="min-h-10 w-full min-w-0" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
       <a className={buttonClass("secondary")+" min-h-10 w-full min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
       </div>
     </Modal>
