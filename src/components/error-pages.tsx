@@ -1,8 +1,9 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { createContext, useContext, type ReactNode } from "react";
-import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock } from "lucide-react";
+import { createContext, useContext, useState, useRef, type ReactNode } from "react";
+import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { Badge } from "@/components/ui/badge";
+import { signOut } from "@/lib/auth/client";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import type { Branding } from "@/lib/session-api";
@@ -52,7 +53,18 @@ export function ForbiddenPage() {
 }
 
 export function MaintenancePage({checking,onRetry}:{checking:boolean;onRetry:()=>void}) {
+  const [leaving,setLeaving]=useState(false);
+  const [error,setError]=useState("");
+  const pending=useRef(false);
+  async function logout(){
+    if(pending.current)return;
+    pending.current=true;setLeaving(true);setError("");
+    try{await signOut("/login");}
+    catch{setError("Gagal keluar. Silakan coba lagi.");pending.current=false;setLeaving(false);}
+  }
   return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
-    <Button variant="primary" className="min-h-10 justify-center" loading={checking} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
+    <Button variant="primary" className="min-h-10 justify-center" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
+    <Button variant="secondary" className="min-h-10 justify-center" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
+    {error&&<p role="alert" className="w-full text-xs text-red-700">{error}</p>}
   </StatusLayout>;
 }
