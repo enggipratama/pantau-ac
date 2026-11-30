@@ -28,6 +28,7 @@ import {
   toggleChatReaction,
   getChatMessages,
   getChatOverview,
+  setActivityLocationSharing,
   markChatRead,
   sendChatMessage,
   startDirectChat,
@@ -67,6 +68,8 @@ function ChatPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [onlineOpen, setOnlineOpen] = useState(false);
   const [onlineFilter, setOnlineFilter] = useState("");
+  const [activityDetail, setActivityDetail] = useState<string | null>(null);
+  const [locationBusy, setLocationBusy] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [messageSearch, setMessageSearch] = useState("");
   const [messageMenu, setMessageMenu] = useState<number | null>(null);
@@ -412,7 +415,7 @@ function ChatPage() {
   const totalUnread = overview ? Object.values(overview.unreadByRoom).reduce((sum, count) => sum + count, 0) : 0;
   const onlineIds = new Set(overview?.onlineUsers.map((p) => p.id) ?? []);
   const filteredMessages = messages.filter((m) => !messageSearch.trim() || `${m.body} ${m.senderName}`.toLocaleLowerCase("id-ID").includes(messageSearch.trim().toLocaleLowerCase("id-ID")));
-  const onlineFiltered = (overview?.onlineUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
+  const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden sm:gap-3">
@@ -474,7 +477,7 @@ function ChatPage() {
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[10px] text-muted"><span className="h-px flex-1 bg-line"/><time dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[10px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/>Pesan belum dibaca<span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
-                  {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
+                  {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[10px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-muted"}`}/> : null}</span> : null}
                   <div className="min-w-0 flex-1">
                     {!grouped ? <div className={`mb-1 flex min-w-0 items-center gap-2 text-[11px] text-muted ${mine ? "justify-end" : ""}`}>
                       <span className="max-w-[12rem] truncate font-semibold text-ink sm:max-w-[18rem]" title={message.senderName}>{`@${message.senderName}`}</span>
@@ -657,17 +660,18 @@ function ChatPage() {
         </aside>
       </div>
 
-      <Modal open={onlineOpen} title={`Pengguna online · ${overview?.onlineUsers.length ?? 0}`} description={overview?.onlineSite.nama ?? "Site aktif"} onClose={() => setOnlineOpen(false)}>
+      <Modal open={onlineOpen} title={`Aktivitas pengguna · ${overview?.onlineUsers.length ?? 0} online`} description={overview?.onlineSite.nama ?? "Site aktif"} onClose={() => setOnlineOpen(false)}>
         <div className="space-y-3">
-          {overview?.mayChooseOnlineSite ? <SelectField label="Pilih site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "All Site · Semua pengguna online" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
-          <label className="relative block"><span className="sr-only">Cari pengguna online</span><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted"/><input className="h-10 w-full rounded-xl border border-field bg-card pl-9 pr-3 text-sm" placeholder="Cari pengguna..." value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></label>
-          <ul className="max-h-[50dvh] space-y-1 overflow-y-auto">
-            {onlineFiltered.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-3 rounded-lg border border-line p-2.5">
+          {overview?.mayChooseOnlineSite ? <SelectField label="Pilih site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "All Site · Semua pengguna" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
+          <label className="relative block"><span className="sr-only">Cari pengguna</span><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted"/><input className="h-10 w-full rounded-xl border border-field bg-card pl-9 pr-3 text-sm" placeholder="Cari pengguna..." value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></label>
+          <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span>Bagikan perkiraan kota saya kepada pengguna site. Lokasi berasal dari IP.</span></label>
+          <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
+            {onlineFiltered.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-line p-1.5">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/><span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/></span>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{person.id === overview?.selfId ? "Anda" : `@${person.name}`}</p><RoleTag role={person.role}/></div>
-              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="rounded-lg p-2 text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: true }); }}><MessageCircle className="h-5 w-5"/></button> : null}
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={()=>setActivityDetail(activityDetail===person.id?null:person.id)}><span className="flex flex-wrap items-center gap-1"><span className="truncate text-xs font-semibold">{person.id === overview?.selfId ? "Anda" : `@${person.name}`}</span><RoleTag role={person.role}/></span><span className="block truncate text-[11px] text-muted">{person.city ? person.city + " · " : ""}{person.online ? "Online" : person.lastSeenAt ? activityTime(person.lastSeenAt) : "Belum tercatat"}</span>{activityDetail===person.id ? <span className="block text-[11px] text-muted">Login: {activityTime(person.lastLoginAt)}<br/>Aktif: {activityTime(person.lastSeenAt)}</span>:null}</button>
+              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="rounded-lg p-2 text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: person.online }); }}><MessageCircle className="h-5 w-5"/></button> : null}
             </li>)}
-            {!onlineFiltered.length ? <li className="py-6 text-center text-sm text-muted">Tidak ada pengguna online yang cocok.</li> : null}
+            {!onlineFiltered.length ? <li className="py-6 text-center text-sm text-muted">Tidak ada pengguna yang cocok.</li> : null}
           </ul>
         </div>
       </Modal>
@@ -761,3 +765,5 @@ function formatTime(value: string) {
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(date);
 }
+
+function activityTime(value?:string|null) { return value ? new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value))+" WITA" : "—"; }
