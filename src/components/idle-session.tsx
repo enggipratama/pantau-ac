@@ -21,7 +21,7 @@ export function IdleSession(){
    if(!response.ok)throw Error("Session check failed");
    const data=await response.json();
    if(!alive.current)return;
-   if(!data.active){expired.current=true;try{await signOut("/login");}catch{window.location.replace("/login");}return;}
+   if(!data.active){expired.current=true;const next="/login?next="+encodeURIComponent(window.location.pathname+window.location.search+window.location.hash);try{await signOut(next);}catch{window.location.replace(next);}return;}
    deadline.current=Date.now()+data.remainingMs;warningRef.current=data.warningMs;
    setWarning(data.warningMs);setRemaining(data.remainingMs);setError("");
   }catch{if(alive.current)setError("Koneksi terputus. Sesi belum dapat diverifikasi.");}
@@ -32,9 +32,9 @@ export function IdleSession(){
   void sync();
   const activity=(e:Event)=>{if(!e.isTrusted||document.visibilityState!=="visible"||expired.current)return;
    if(deadline.current===null||deadline.current-Date.now()<=warningRef.current)return;
-   if(Date.now()-lastTouch.current<15000)return;lastTouch.current=Date.now();void sync(true);
+   if(pending.current||Date.now()-lastTouch.current<15000)return;lastTouch.current=Date.now();void sync(true);
   };
-  const events=["pointerdown","keydown","scroll","touchstart"];
+  const events=["pointerdown","keydown","wheel","touchstart"];
   for(const e of events)window.addEventListener(e,activity,{passive:true,capture:true});
   const check=()=>{if(document.visibilityState==="visible")void sync();};
   const poll=window.setInterval(check,15000);
