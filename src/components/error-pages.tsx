@@ -1,6 +1,6 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { createContext, useContext, useState, useRef, type ReactNode } from "react";
-import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut } from "lucide-react";
+import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from "react";
+import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut, CalendarDays, MessageSquare } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { Badge } from "@/components/ui/badge";
 import { signOut } from "@/lib/auth/client";
@@ -11,7 +11,7 @@ import type { Branding } from "@/lib/session-api";
 const rootRoute = getRouteApi("__root__");
 export const InsideShell = createContext(false);
 
-function StatusLayout({kind,title,description,children,footer}:{kind:"403"|"404"|"maintenance";title:string;description:string;children:ReactNode;footer?:ReactNode}) {
+function StatusLayout({kind,title,description,children,footer,details}:{kind:"403"|"404"|"maintenance";title:string;description:string;children:ReactNode;footer?:ReactNode;details?:ReactNode}) {
   const brand = rootRoute.useLoaderData() as Branding | undefined;
   const embedded = useContext(InsideShell);
   const maintenance=kind==="maintenance";
@@ -23,14 +23,15 @@ function StatusLayout({kind,title,description,children,footer}:{kind:"403"|"404"
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
           <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
         </div>}
-        <div className="p-5 sm:p-7">
-          <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true"/></div>
             <Badge tone={maintenance?"warning":"neutral"} className="shrink-0">{maintenance?"Maintenance":`Error ${kind}`}</Badge>
           </div>
           <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h1>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div>
+          {details}
+          <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
         </div>
         {footer&&<div className="flex items-center gap-2 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer}</div>}
       </section>
@@ -52,7 +53,11 @@ export function ForbiddenPage() {
   return <Frame code="403" title="Akses dibatasi" text="Akun Anda tidak memiliki izin untuk membuka halaman ini. Hubungi Superadmin jika memerlukan akses." />;
 }
 
-export function MaintenancePage({checking,onRetry}:{checking:boolean;onRetry:()=>void}) {
+export function MaintenancePage({checking,onRetry,note=""}:{checking:boolean;onRetry:()=>void;note?:string}) {
+  const [now,setNow]=useState<Date|null>(null);
+  useEffect(()=>{setNow(new Date());const timer=window.setInterval(()=>setNow(new Date()),1000);return()=>window.clearInterval(timer);},[]);
+  const time=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now).replaceAll(".",":"):"--:--:--";
+  const day=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now):"—";
   const [leaving,setLeaving]=useState(false);
   const [error,setError]=useState("");
   const pending=useRef(false);
@@ -62,7 +67,7 @@ export function MaintenancePage({checking,onRetry}:{checking:boolean;onRetry:()=
     try{await signOut("/login");}
     catch{setError("Gagal keluar. Silakan coba lagi.");pending.current=false;setLeaving(false);}
   }
-  return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
+  return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." details={<div className="mt-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-soft/30 p-3"><div><p className="text-xs text-muted">Waktu sekarang</p><p className="text-xl font-semibold tabular-nums">{time} <span className="text-xs font-medium text-muted">WITA</span></p></div><span className="flex items-center gap-1 text-xs text-muted"><CalendarDays className="h-4 w-4 shrink-0"/>{day}</span></div>{note.trim()&&<div className="rounded-lg border border-line p-3"><p className="flex items-center gap-2 text-xs font-semibold"><MessageSquare className="h-4 w-4"/>Catatan Superadmin</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">{note}</p></div>}</div>} footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
     <Button variant="primary" className="min-h-10 justify-center" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa status</Button>
     <Button variant="secondary" className="min-h-10 justify-center" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
     {error&&<p role="alert" className="w-full text-xs text-red-700">{error}</p>}
