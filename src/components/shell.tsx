@@ -1,5 +1,5 @@
 import { NavigationProgress } from "@/components/app-loading";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -194,7 +194,7 @@ function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
   return <span className={`mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
 }
 
-function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
+function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
   return (
@@ -208,7 +208,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
-        <PopoverContent align="end" sideOffset={10} collisionPadding={12} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
+        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={10} collisionPadding={16} className="z-50 w-[calc(100vw-2rem)] max-w-[28rem] lg:w-[22rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
           <div className="px-3 pb-3 pt-2">
             <h2 className="text-base font-bold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
@@ -325,6 +325,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const siteCode = app?.active?.kode ?? "";
   const [chatUnread, setChatUnread] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [mobileViewport, setMobileViewport] = useState(false);
+  useEffect(() => { const media = window.matchMedia("(max-width: 1023px)"); const sync = () => { setMobileViewport(media.matches); if (!media.matches) setMobileSearchOpen(false); }; sync(); media.addEventListener("change",sync); return () => media.removeEventListener("change",sync); }, []);
   useEffect(() => setMobileSearchOpen(false), [pathname, siteCode]);
 
 
@@ -400,7 +403,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
-        <header className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
+        <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
           <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:py-3 lg:px-8">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
@@ -412,8 +415,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent align="end" sideOffset={8} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
-              {app ? <NotificationCenter snapshot={snapshot} /> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+              {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
