@@ -175,15 +175,15 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
-          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-3 shadow-sm sm:px-4">
+          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-2.5 shadow-sm">
             <div className="flex min-w-0 items-start justify-between gap-2">
-              <span className="text-[11px] font-medium text-muted">Selamat datang</span>
-              <Badge tone="neutral" className="shrink-0">{roleName}</Badge>
+              <h2 className="min-w-0 text-base font-bold leading-tight text-ink sm:text-lg">Selamat datang</h2>
+              <Badge tone={roleName === "Superadmin" ? "danger" : roleName === "Admin Site" ? "warning" : roleName === "Viewer All" ? "info" : "neutral"}>{roleName}</Badge>
             </div>
-            <div className="mt-2 flex min-w-0 items-center gap-3">
+            <div className="mt-1.5 flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
-                <h2 className="break-words text-sm font-bold leading-snug text-ink sm:text-base">{displayName}</h2>
+                <p className="break-words text-sm font-semibold leading-tight text-ink">{displayName}</p>
                 <p className="mt-0.5 break-words text-xs text-muted">{siteName}</p>
               </div>
             </div>
@@ -648,7 +648,7 @@ function WelcomeClock(){
  },[]);
  const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now):"—";
  const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):"--:--:--";
- return <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/60 pt-2 text-xs text-muted">
+ return <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line/60 pt-1.5 text-[11px] text-muted">
    <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{date}</span>
    <span className="inline-flex shrink-0 items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-steel" aria-hidden="true"/><span className="font-semibold tabular-nums text-ink">{time}</span><span>WITA</span></span>
  </div>;
