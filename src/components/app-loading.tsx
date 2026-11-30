@@ -1,13 +1,13 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function LoadingScreen({ welcome = false }: { welcome?: boolean } = {}) {
+export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
   return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg text-steel">
-    <div className={"flex flex-col items-center gap-4 " + (welcome ? "mektek-welcome" : "")} aria-hidden="true">
+    <div className={"flex flex-col items-center gap-4 " + (welcome ? "mektek-welcome" : "")} style={welcome ? {animationDuration: duration + "ms"} : undefined} aria-hidden="true">
       <span className="text-[clamp(1.5rem,4vw,2.25rem)] font-bold tracking-[0.14em]">
-        {"MEKTEK".split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * 90}ms`}}>{letter}</span>)}
+        {"MEKTEK".split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * (duration === 1500 ? 60 : 90)}ms`}}>{letter}</span>)}
       </span>
-      <div className="h-1 w-24 overflow-hidden rounded-full bg-line"><div className={"h-full rounded-full bg-s-prepare " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
+      <div className="h-1 w-24 overflow-hidden rounded-full bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-full bg-s-prepare " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
     </div>
     <span className="sr-only">Memuat aplikasi</span>
   </div>;
