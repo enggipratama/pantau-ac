@@ -16,7 +16,7 @@ const sendInput = roomInput.extend({
   replyToId: z.number().int().positive().nullable().optional(),
 });
 
-export type ChatPerson = { id: string; name: string; image: string | null; role: string; online?: boolean; lastSeenAt?: string | null };
+export type ChatPerson = { id: string; name: string; image: string | null; role: string; online?: boolean; lastSeenAt?: string | null; city?: string | null; lastLoginAt?: string | null };
 export type ChatConversation = {
   roomId: number;
   peerId: string;
@@ -213,25 +213,17 @@ export const getChatOverview = createServerFn({ method: "GET" })
     const siteRoomId = await ensureSiteRoom(sql, access.site.id);
 
     // All Site presence is scoped to sites the caller can read. Deduplicate users active in multiple sites.
-    const allowedOnlineCodes = onlineAllSites ? allSites.map((site) => site.kode) : [];
-    const onlinePresence = onlineAllSites
-      ? sql.query<{ id: string; name: string; image: string | null; lastSeenAt: string }>(
-          `select distinct on (u.id) u.id, coalesce(u.username,u.name) as name, u.image,
-             to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
-           from chat_presence p join sites s on s.id = p.site_id
-           join "user" u on u.id = p.user_id and u.aktif = true
-           where s.aktif = true and s.kode = any($1::text[])
-             and p.last_seen_at > now() - interval '75 seconds'
-           order by u.id, p.last_seen_at desc`,
-          [allowedOnlineCodes],
-        )
-      : sql<{ id: string; name: string; image: string | null; lastSeenAt: string }>`
-          select u.id, coalesce(u.username,u.name) as name, u.image,
-            to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt"
-          from chat_presence p
-          join "user" u on u.id = p.user_id and u.aktif = true
-          where p.site_id = ${onlineAccess!.site.id} and p.last_seen_at > now() - interval '75 seconds'
-          order by p.last_seen_at desc, u.name`;
+    const scopeIds = onlineAllSites ? allSites.map(site => site.kode) : [onlineAccess!.site.kode];
+    const onlinePresence = sql.query<ChatPerson>(
+      `select u.id, coalesce(u.username,u.name) as name, u.image,
+       to_char(p.last_seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "lastSeenAt",
+       case when u.share_activity_location then p.city else null end as city,
+       (select to_char(max(l.at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from audit_log l where l.user_id=u.id and l.aksi='login_berhasil') as "lastLoginAt"
+       from "user" u
+       left join lateral (select cp.last_seen_at, cp.city from chat_presence cp join sites s on s.id=cp.site_id where cp.user_id=u.id and s.aktif and s.kode=any($1::text[]) order by cp.last_seen_at desc limit 1) p on true
+       where u.aktif and (u.global_role in ('superadmin','viewer_all') or exists (select 1 from user_sites us join sites s on s.id=us.site_id where us.user_id=u.id and s.aktif and s.kode=any($1::text[])))
+       order by p.last_seen_at desc nulls last, u.name`, [scopeIds]);
+    const preference = await sql<{share:boolean}>`select share_activity_location as share from "user" where id=${context.userId}`;
     const [sitePeople, generalPeople, conversations, onlineRows, unreadRows] = await Promise.all([
       activePeople(sql, access.site.id, false),
       activePeople(sql, access.site.id, true),
@@ -281,11 +273,12 @@ export const getChatOverview = createServerFn({ method: "GET" })
       roomId: Number(item.roomId),
       unread: unreadByRoom[String(item.roomId)] ?? 0,
     }));
-    const onlineUsers = onlineRows.map(({ id, name, image, lastSeenAt }) => ({
-      id, name, image, lastSeenAt,
-      role: generalPeople.find((person) => person.id === id)?.role ?? "Viewer",
+    const activityUsers = onlineRows.map(person => ({
+      ...person, online: Boolean(person.lastSeenAt && Date.now() - new Date(person.lastSeenAt).getTime() < 75_000),
+      role: generalPeople.find((p) => p.id === person.id)?.role ?? "Viewer",
     }));
-    const onlineSet = new Set(onlineRows.map((person) => person.id));
+    const onlineUsers = activityUsers.filter(person => person.online);
+    const onlineSet = new Set(onlineUsers.map((person) => person.id));
     const peopleWithPresence = sitePeople.filter((person) => person.id !== context.userId)
       .map((person) => ({ ...person, online: Boolean(person.lastSeenAt && Date.now() - new Date(person.lastSeenAt).getTime() < 75_000) }));
     return {
@@ -299,6 +292,8 @@ export const getChatOverview = createServerFn({ method: "GET" })
       generalPeople: generalPeople.filter((person) => person.id !== context.userId).map((person) => ({ ...person, online: onlineSiteCode === data.site && onlineSet.has(person.id) })),
       conversations: dmConversations,
       onlineUsers,
+      activityUsers,
+      shareLocation: preference[0]?.share ?? false,
       unreadByRoom,
     };
   });
@@ -321,10 +316,14 @@ export const heartbeatChatPresence = createServerFn({ method: "POST" })
     const access = await requireSite(context.userId, data.site, "read");
     const sql = await getSql();
     await purgeExpiredChatMessages(sql);
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const raw = getRequest()?.headers.get("x-vercel-ip-city");
+    let city = raw?.slice(0,120) ?? null;
+    try { if (city) city = decodeURIComponent(city); } catch { /* keep original */ }
     await sql`
-      insert into chat_presence (site_id, user_id, last_seen_at)
-      values (${access.site.id}, ${context.userId}, now())
-      on conflict (site_id, user_id) do update set last_seen_at = excluded.last_seen_at`;
+      insert into chat_presence (site_id, user_id, last_seen_at, city)
+      values (${access.site.id}, ${context.userId}, now(), (select case when share_activity_location then ${city}::text else null end from "user" where id=${context.userId}))
+      on conflict (site_id, user_id) do update set last_seen_at = excluded.last_seen_at, city=excluded.city`;
     return { ok: true as const };
   });
 
@@ -588,3 +587,8 @@ export const toggleChatReaction = createServerFn({ method: "POST" })
     });
     return { ok: true as const };
   });
+
+export const setActivityLocationSharing = createServerFn({method:"POST"}).middleware([signedIn]).validator(z.object({share:z.boolean()})).handler(async ({data,context})=>{
+ await withTransaction(async tx=>{await tx`update "user" set share_activity_location=${data.share} where id=${context.userId}`; if(!data.share) await tx`update chat_presence set city=null where user_id=${context.userId}`;});
+ return {ok:true as const};
+});
