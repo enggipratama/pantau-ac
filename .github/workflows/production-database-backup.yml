@@ -93,6 +93,8 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" \
             --volume "$RUNNER_TEMP/mektek-backup:/backup:ro" \
             postgres:18 sh -ec 'pg_restore --list /backup/verify.dump >/dev/null'
+          cmp "$RUNNER_TEMP/mektek-backup/database.dump" "$RUNNER_TEMP/mektek-backup/verify.dump"
+          echo "Decrypted archive matches original dump byte for byte."
           shred --remove "$RUNNER_TEMP/mektek-backup/verify.dump"
           shred --remove "$RUNNER_TEMP/mektek-backup/database.dump"
           echo "Encrypted backup is ready; unencrypted dump removed."
@@ -103,10 +105,10 @@ jobs:
         with:
           name: ${{ steps.dump.outputs.archive_name }}
           path: ${{ runner.temp }}/mektek-backup/*.dump.enc
-          retention-days: 14
+          retention-days: 30
           if-no-files-found: error
           compression-level: 0
 
       - name: Report backup result
         if: steps.prerequisites.outputs.configured == 'true'
-        run: echo "Production database encrypted backup artifact saved for 14 days."
+        run: echo "Production database encrypted backup artifact saved for 30 days."
