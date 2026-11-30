@@ -1,3 +1,4 @@
+import { DeviceSessions } from "@/components/device-sessions";
 import { useEffect, useState, type FormEvent } from "react";
 import { buttonClass } from "@/lib/button-style";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -23,7 +24,7 @@ export function UserAvatar({ image, name, size = "md" }: { image?: string | null
 /** Users can update only their own public identity/photo; password is a separate verified action. */
 export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open: boolean; onClose: () => void; initialMode?: "profile" | "password" }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"profile" | "password">("profile");
+  const [mode, setMode] = useState<"profile" | "password" | "devices">("profile");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -79,7 +80,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
     finally { setBusy(false); }
   }
 
-  return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit profil saya" : "Ganti kata sandi"}>
+  return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Edit profil saya" : mode==="devices"?"Sesi & perangkat":"Ganti kata sandi"}>
     {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
@@ -97,12 +98,13 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         <Field label="Email akun (hanya Superadmin yang dapat mengganti)"><Input disabled value={email}/></Field>
         <p className="text-xs leading-relaxed text-muted">Role, akses site, status akun, dan reset password pengguna lain tetap dikelola Superadmin.</p>
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
+        <Button type="button" variant="secondary" className="w-full min-h-11" onClick={()=>setMode("devices")}>Kelola sesi & perangkat</Button>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan profil</Button>
         </DialogFooter>
       </form>
-    ) : <form onSubmit={(event) => void savePassword(event)} className="space-y-3">
+    ) : mode==="devices"?<div className="space-y-3"><DeviceSessions/><Button variant="secondary" onClick={()=>setMode("profile")}>Kembali ke profil</Button></div>: <form onSubmit={(event) => void savePassword(event)} className="space-y-3">
       <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="text-sm font-medium text-steel">← Kembali ke profil</button>
       <Field label="Kata sandi lama"><Input required type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}/></Field>
       <Field label="Kata sandi baru (minimal 8 karakter)"><Input required type="password" minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}/></Field>
