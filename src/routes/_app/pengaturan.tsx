@@ -1,4 +1,4 @@
-import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail } from "@/lib/github-backup-api";
+import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -133,6 +133,7 @@ function Settings() {
 function BackupTab() {
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
+  const [restore,setRestore]=useState<Awaited<ReturnType<typeof getGithubRestoreTests>>|null>(null);
   const [busy,setBusy]=useState(false);
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
@@ -151,7 +152,7 @@ function BackupTab() {
   const [perPage,setPerPage]=useState(10);
   async function load(){
     setBusy(true);setError("");
-    try{setData(await getGithubBackups());}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
+    try{const [b,r]=await Promise.all([getGithubBackups(),getGithubRestoreTests().catch(()=>({error:"Riwayat uji restore tidak dapat dimuat.",runs:[]}))]);setData(b);setRestore(r);}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
   }
   useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);return()=>window.clearInterval(timer);},[]);
   const runs=data?.runs??[];
@@ -166,7 +167,7 @@ function BackupTab() {
     setSending(true);setMessage("");
     try{const result=await dispatchGithubBackup();setMessage(result.message);await load();}catch{setMessage("Permintaan backup gagal.");}finally{setSending(false);}
   }
-  return <Section title="Backup Database" note="Production · pg_dump terenkripsi · retensi arsip 14 hari">
+  return <Section title="Backup Database" note="Production · pg_dump terenkripsi · retensi arsip baru 30 hari">
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-2.5"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
@@ -177,6 +178,22 @@ function BackupTab() {
     </div>
     {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
+    <div className="mt-4 rounded-xl border border-line p-3">
+      <h3 className="text-sm font-bold">Uji restore otomatis</h3>
+      <p className="mt-1 text-xs text-muted">Senin, 05.00 WITA · PostgreSQL sementara · Tidak mengubah database production.</p>
+      {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
+      {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji restore terakhir tidak berhasil. Periksa log GitHub.</p>:null}
+      {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Backup terakhir tidak berhasil. Periksa detail backup.</p>:null}
+      <div className="mt-2 divide-y divide-line">
+      {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 py-2">
+        <p className="text-xs font-semibold">{date(r.created_at)}</p>
+        <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):"warning"}>{r.status==="completed"?(r.conclusion==="success"?"Lulus":"Tidak lulus"):"Menunggu / berjalan"}</Badge>
+        <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
+        <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Lihat log</a>
+      </div>)}
+      {!restore?.runs.length&&!restore?.error?<p className="py-2 text-xs text-muted">{busy?"Memuat…":"Belum ada hasil uji restore."}</p>:null}
+      </div>
+    </div>
     <h3 className="mt-4 text-sm font-bold">Riwayat backup</h3>
     <p className="mb-2 text-xs text-muted">Maksimal 100 workflow terbaru dari main. Unduh arsip dan lihat detail melalui GitHub.</p>
     <div className="divide-y divide-line rounded-xl border border-line">
