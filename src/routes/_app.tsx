@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_app")({
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     // Pengaturan and the cross-site view do not need an active site.
     const siteFree = pathname.startsWith("/pengaturan") || pathname.startsWith("/semua-site");
-    if((mode||app.maintenance)&&!app.isSuperAdmin) return <MaintenancePage checking={false} onRetry={()=>window.location.replace("/maintenance")}/>;
+    if((mode||app.maintenance)&&!app.isSuperAdmin) return <MaintenancePage note={app.maintenanceNote} checking={false} onRetry={()=>window.location.replace("/maintenance")}/>;
     return <Shell app={{...app,maintenance:mode}} snapshot={snapshot}>{snapshot || siteFree ? <Outlet /> : <NoAccess />}</Shell>;
   },
 });
