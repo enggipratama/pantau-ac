@@ -18,12 +18,12 @@ export function PopoverTrigger({ asChild, children, ...props }: React.ComponentP
     {asChild ? undefined : children}
   </BasePopover.Trigger>;
 }
-export function PopoverContent({ className, align = "start", sideOffset = 4, side = "bottom", collisionPadding, ...props }:
+export function PopoverContent({ className, align = "start", sideOffset = 4, side = "bottom", collisionPadding, anchor, ...props }:
   React.ComponentProps<typeof BasePopover.Popup> &
-  Pick<React.ComponentProps<typeof BasePopover.Positioner>, "align"|"sideOffset"|"side"|"collisionPadding">) {
+  Pick<React.ComponentProps<typeof BasePopover.Positioner>, "align"|"sideOffset"|"side"|"collisionPadding"|"anchor">) {
   const bars = React.useContext(FloatingBarsCtx);
   return <BasePopover.Portal>
-    <BasePopover.Positioner align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding ?? bars?.collisionPadding ?? 8} className="z-[80]">
+    <BasePopover.Positioner anchor={anchor} align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding ?? bars?.collisionPadding ?? 8} className="z-[80]">
       <BasePopover.Popup data-slot="popover-content" className={cn("overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
     </BasePopover.Positioner>
   </BasePopover.Portal>;
