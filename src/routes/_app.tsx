@@ -1,3 +1,4 @@
+import { LoadingScreen } from "@/components/app-loading";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { NoAccess } from "@/components/no-access";
@@ -23,11 +24,7 @@ export const Route = createFileRoute("/_app")({
     if (!app.active) return { app, snapshot: null };
     return { app, snapshot: await getSnapshot({ data: { site: app.active.kode } }) };
   },
-  pendingComponent: () => (
-    <Shell>
-      <p className="text-sm text-muted">Memuat data…</p>
-    </Shell>
-  ),
+  pendingComponent: LoadingScreen,
   component: function AppLayout() {
     const { app, snapshot } = Route.useLoaderData();
     const pathname = useRouterState({ select: (state) => state.location.pathname });
