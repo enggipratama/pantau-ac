@@ -1,4 +1,4 @@
-import { getGithubBackups, dispatchGithubBackup } from "@/lib/github-backup-api";
+import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -137,13 +137,23 @@ function BackupTab() {
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
+  const [detailId,setDetailId]=useState<number|null>(null);
+  const [detail,setDetail]=useState<Awaited<ReturnType<typeof getGithubBackupDetail>>|null>(null);
+  const [detailError,setDetailError]=useState("");
+  useEffect(()=>{
+    if(detailId===null)return;
+    let active=true;
+    setDetail(null);setDetailError("");
+    getGithubBackupDetail({data:detailId}).then(v=>{if(active)setDetail(v);}).catch(()=>{if(active)setDetailError("Detail backup tidak dapat dimuat.");});
+    return()=>{active=false;};
+  },[detailId]);
   const [page,setPage]=useState(1);
   const [perPage,setPerPage]=useState(10);
   async function load(){
     setBusy(true);setError("");
     try{setData(await getGithubBackups());}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
   }
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);return()=>window.clearInterval(timer);},[]);
   const runs=data?.runs??[];
   const success=runs.filter(r=>r.conclusion==="success");
   const failed=runs.filter(r=>r.status==="completed"&&r.conclusion!=="success");
@@ -174,11 +184,20 @@ function BackupTab() {
         <p className="text-xs font-semibold">{date(r.created_at)}</p>
         <Badge tone={r.status==="completed"?(r.conclusion==="success"?"ok":"danger"):r.status==="in_progress"?"warning":"neutral"}>{r.status==="completed"?(r.conclusion==="success"?"Berhasil":r.conclusion==="cancelled"?"Dibatalkan":r.conclusion==="failure"?"Gagal":r.conclusion||"Tidak berhasil"):r.status==="in_progress"?"Berjalan":"Menunggu"}</Badge>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/60000))+" menit":""}</p>
-        <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Detail / arsip</a>
+        <button type="button" className="text-right text-xs font-semibold text-steel" onClick={()=>setDetailId(r.id)}>Lihat detail</button>
       </div>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
     </div>
     <div className="mt-2"><PageControls page={current} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <Modal open={detailId!==null} title="Detail backup" onClose={()=>setDetailId(null)}>
+      {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<p className="text-xs text-muted">Memuat detail…</p>:<div className="space-y-3">
+        <h3 className="text-sm font-semibold">Arsip terenkripsi</h3>
+        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="break-all text-xs font-medium">{a.name}</p><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB · {a.expired?"Kedaluwarsa":"Tersedia"}</p></div>)}
+        <h3 className="text-sm font-semibold">Langkah gagal</h3>
+        {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
+      </div>}
+      <a className={buttonClass("secondary",{size:"sm"})} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer">Buka log dan unduh arsip di GitHub</a>
+    </Modal>
     <p className="mt-3 text-xs text-muted">Jadwal GitHub dapat terlambat. Restore menggunakan PostgreSQL 18 dan kata sandi dekripsi yang disimpan terpisah.</p>
   </Section>;
 }
