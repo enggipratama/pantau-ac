@@ -20,7 +20,7 @@ export const getGithubBackups=createServerFn({method:"GET"}).middleware([signedI
 });
 export const dispatchGithubBackup=createServerFn({method:"POST"}).middleware([signedIn]).handler(async({context})=>{
  const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
- if(process.env.VERCEL_ENV!=="production")return {ok:false,message:"Backup manual hanya dapat dijalankan dari production."};
+ if(!["production","preview"].includes(process.env.VERCEL_ENV??""))return {ok:false,message:"Backup manual hanya tersedia pada deployment Vercel."};
  try{
  const current=await request(workflow+"/runs?branch=main&per_page=20");
  if(!current.ok)return {ok:false,message:"Gagal memeriksa workflow."};
