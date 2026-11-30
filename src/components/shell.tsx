@@ -253,25 +253,27 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
+  const [category, setCategory] = useState("Semua");
+  const [limit, setLimit] = useState(20);
   const term = query.trim().toLocaleLowerCase("id-ID");
   const results = useMemo(() => {
     if (!snapshot || term.length < 2) return [];
     const units = snapshot.units
       .filter((unit) => [unit.cn, unit.model, unit.eqType, unit.kategori, unit.section, unit.site].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
-      .slice(0, 5)
       .map((unit) => ({ key: `u-${unit.cn}`, cn: unit.cn, title: unit.cn, detail: [unit.model, unit.section || unit.site].filter(Boolean).join(" · "), type: "Unit" }));
     const parts = snapshot.parts
       .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
-      .slice(0, 5)
       .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Part" }));
     const mechanics = snapshot.events
       .filter(event => event.jenis === "GANTI KOMPONEN" && (event.mechanicName ?? "").toLocaleLowerCase("id-ID").includes(term))
       .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || b.id-a.id)
-      .slice(0,5)
       .map(event => ({ key: `m-${event.id}`, cn: event.cn, title: event.mechanicName ?? "", detail: [event.cn,event.komponen,formatDate(event.tanggal)].filter(Boolean).join(" · "), type: "Mekanik" }));
-    return [...units.slice(0,3), ...parts.slice(0,3), ...mechanics].slice(0,11);
+    return [...units, ...parts, ...mechanics];
   }, [snapshot, term]);
+  const counts = useMemo(() => { const c: Record<string,number> = {Semua:results.length,Unit:0,Part:0,Mekanik:0}; for (const item of results) c[item.type]++; return c; }, [results]);
+  const filtered = useMemo(() => category === "Semua" ? results : results.filter(item => item.type === category), [results,category]);
   useEffect(() => { setFocused(false); setQuery(""); }, [pathname]);
+  useEffect(() => { setCategory("Semua"); setLimit(20); }, [term,pathname]);
   function openUnit(cn: string) {
     setFocused(false);
     setQuery("");
@@ -292,7 +294,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           onBlur={(event) => { if (!event.currentTarget.parentElement?.parentElement?.contains(event.relatedTarget)) setFocused(false); }}
           onKeyDown={(event) => {
             if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
-            if (event.key === "Enter" && results[0]) { event.preventDefault(); openUnit(results[0].cn); }
+            if (event.key === "Enter" && filtered[0]) { event.preventDefault(); openUnit(filtered[0].cn); }
           }}
           placeholder="Cari unit, part, mekanik..."
           autoComplete="off"
@@ -304,9 +306,11 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
         ) : null}
       </label>
       {(mobile || focused) && term.length >= 2 ? (
-        <div className={mobile ? "mt-2 max-h-[40dvh] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
-          <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Hasil dari site aktif</p>
-          {results.length ? results.map((item) => (
+        <div className={mobile ? "mt-2 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
+          <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 text-[11px] font-semibold text-muted"><span>Hasil dari site aktif</span><span>{results.length} hasil</span></div>
+          <div className="mb-2 flex flex-wrap gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"rounded-lg border px-2 py-1.5 text-[11px] font-medium "+(category===type?"border-steel bg-steel text-steel-ink":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
+          <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
+          {filtered.length ? filtered.slice(0,limit).map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
               className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-soft focus-visible:bg-soft">
               <span className="min-w-0">
@@ -316,7 +320,9 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
               <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
             </button>
           )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
-          {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
+          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="w-full rounded-lg py-2 text-xs font-semibold text-steel hover:bg-soft">Muat 20 hasil berikutnya</button>:null}
+          </div>
+          {filtered.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
         </div>
       ) : null}
     </div>
