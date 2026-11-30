@@ -1,0 +1,51 @@
+import {useEffect,useRef,useState} from "react";
+import {getBearerToken,signOut} from "@/lib/auth/client";
+import {Modal} from "@/components/ui";
+export function IdleSession(){
+ const [remaining,setRemaining]=useState<number|null>(null);
+ const [warning,setWarning]=useState(120000);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const deadline=useRef<number|null>(null);
+ const warningRef=useRef(120000);
+ const pending=useRef(false);
+ const lastTouch=useRef(0);
+ const alive=useRef(true);
+ const expired=useRef(false);
+ async function sync(touch=false){
+  if(pending.current||expired.current)return;
+  pending.current=true;
+  try{
+   const token=getBearerToken();
+   const response=await fetch("/api/auth/idle-status",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:JSON.stringify({touch})});
+   if(!response.ok)throw Error("Session check failed");
+   const data=await response.json();
+   if(!alive.current)return;
+   if(!data.active){expired.current=true;try{await signOut("/login");}catch{window.location.replace("/login");}return;}
+   deadline.current=Date.now()+data.remainingMs;warningRef.current=data.warningMs;
+   setWarning(data.warningMs);setRemaining(data.remainingMs);setError("");
+  }catch{if(alive.current)setError("Koneksi terputus. Sesi belum dapat diverifikasi.");}
+  finally{pending.current=false;}
+ }
+ useEffect(()=>{
+  alive.current=true;
+  void sync();
+  const activity=(e:Event)=>{if(!e.isTrusted||document.visibilityState!=="visible"||expired.current)return;
+   if(deadline.current===null||deadline.current-Date.now()<=warningRef.current)return;
+   if(Date.now()-lastTouch.current<15000)return;lastTouch.current=Date.now();void sync(true);
+  };
+  const events=["pointerdown","keydown","scroll","touchstart"];
+  for(const e of events)window.addEventListener(e,activity,{passive:true,capture:true});
+  const check=()=>{if(document.visibilityState==="visible")void sync();};
+  const poll=window.setInterval(check,15000);
+  const tick=window.setInterval(()=>{if(deadline.current!==null){const left=Math.max(0,deadline.current-Date.now());setRemaining(left);if(left===0)void sync();}},1000);
+  document.addEventListener("visibilitychange",check);window.addEventListener("focus",check);
+  return()=>{alive.current=false;for(const e of events)window.removeEventListener(e,activity,true);clearInterval(poll);clearInterval(tick);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check);};
+ },[]);
+ const seconds=Math.ceil((remaining??0)/1000);
+ return <Modal open={remaining!==null&&remaining<=warning} title="Sesi hampir berakhir" description="Tidak ada aktivitas atau batas maksimum sesi hampir tercapai." onClose={()=>{}}>
+ <div className="space-y-3 text-center"><p className="text-3xl font-bold tabular-nums text-steel">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</p>
+ {error?<p role="alert" className="text-xs text-muted">{error}</p>:null}
+ <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy} onClick={()=>void signOut("/login").catch(()=>setError("Gagal keluar. Coba lagi."))} className="rounded-lg border border-line p-2 text-sm">Keluar</button><button type="button" disabled={busy||remaining===0} onClick={async()=>{setBusy(true);await sync(true);setBusy(false);}} className="rounded-lg bg-steel p-2 text-sm text-steel-ink">Lanjutkan sesi</button></div></div>
+ </Modal>;
+}
