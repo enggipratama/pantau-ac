@@ -1139,6 +1139,14 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
 
 const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi", "login_berhasil", "login_gagal", "logout", "auto_logout"];
 
+function auditTone(action: string): "danger" | "ok" | "warning" | "info" | "neutral" {
+  if (["login_gagal","hapus","nonaktifkan","paksa_logout"].includes(action)) return "danger";
+  if (["login_berhasil","tambah","aktifkan"].includes(action)) return "ok";
+  if (["ubah","ubah_email","ubah_akses","reset_sandi","ganti_sandi","auto_logout"].includes(action)) return "warning";
+  if (["catat","impor"].includes(action)) return "info";
+  return "neutral";
+}
+
 type AuditRow = Awaited<ReturnType<typeof listAudit>>["rows"][number];
 
 function AuditTab({ data }: { data: Data }) {
@@ -1234,7 +1242,7 @@ function AuditTab({ data }: { data: Data }) {
           <li key={r.id} className="min-w-0 px-3 py-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <span className="font-mono text-xs text-muted tabular-nums">{r.at}</span>
-              <Badge tone="neutral">{r.aksi.replace("_", " ")}</Badge>
+              <Badge tone={auditTone(r.aksi)}>{r.aksi.replaceAll("_", " ")}</Badge>
               <span className="min-w-0 break-words font-medium">{r.ringkasan}</span>
             </div>
             <p className="text-xs text-muted">
