@@ -375,3 +375,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
+
+@keyframes mektek-loading-slide { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+.mektek-loading-bar { animation: mektek-loading-slide 1.25s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mektek-loading-bar { animation: none; } }
