@@ -264,7 +264,12 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
       .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
       .slice(0, 5)
       .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Part" }));
-    return [...units, ...parts].slice(0, 8);
+    const mechanics = snapshot.events
+      .filter(event => event.jenis === "GANTI KOMPONEN" && (event.mechanicName ?? "").toLocaleLowerCase("id-ID").includes(term))
+      .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || b.id-a.id)
+      .slice(0,5)
+      .map(event => ({ key: `m-${event.id}`, cn: event.cn, title: event.mechanicName ?? "", detail: [event.cn,event.komponen,formatDate(event.tanggal)].filter(Boolean).join(" · "), type: "Mekanik" }));
+    return [...units.slice(0,3), ...parts.slice(0,3), ...mechanics].slice(0,11);
   }, [snapshot, term]);
   useEffect(() => { setFocused(false); setQuery(""); }, [pathname]);
   function openUnit(cn: string) {
@@ -276,7 +281,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
   return (
     <div className="relative w-full max-w-[28rem]">
       <label className="relative block">
-        <span className="sr-only">Cari unit atau part pada site aktif</span>
+        <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <Input
           type="search"
@@ -289,7 +294,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
             if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
             if (event.key === "Enter" && results[0]) { event.preventDefault(); openUnit(results[0].cn); }
           }}
-          placeholder="Cari unit atau part..."
+          placeholder="Cari unit, part, mekanik..."
           autoComplete="off"
           className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-base lg:text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
         />
@@ -310,7 +315,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
               </span>
               <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
             </button>
-          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit atau part yang cocok.</p>}
+          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
           {results.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Pilih hasil untuk membuka detail unit.</p> : null}
         </div>
       ) : null}
