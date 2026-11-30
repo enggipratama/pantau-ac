@@ -1,0 +1,32 @@
+import { createServerFn } from "@tanstack/react-start";
+import { signedIn } from "@/lib/app-auth";
+const base="https://api.github.com/repos/enggipratama/pantau-ac";
+const workflow="/actions/workflows/production-database-backup.yml";
+async function request(path:string, method="GET", body?:unknown){
+ const token=process.env.GITHUB_BACKUP_TOKEN;
+ if(!token) throw new Error("Token backup belum dikonfigurasi.");
+ return fetch(base+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+}
+type Run={id:number;event:string;status:string;conclusion:string|null;created_at:string;run_started_at:string;updated_at:string};
+export const getGithubBackups=createServerFn({method:"GET"}).middleware([signedIn]).handler(async({context})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ if(!process.env.GITHUB_BACKUP_TOKEN)return {configured:false,error:"Atur GITHUB_BACKUP_TOKEN di Vercel.",runs:[] as Run[]};
+ try{
+ const response=await request(workflow+"/runs?branch=main&per_page=100");
+ if(!response.ok)throw new Error("GitHub API HTTP "+response.status);
+ const data=await response.json() as {workflow_runs:Run[]};
+ return {configured:true,error:null,runs:data.workflow_runs.map(r=>({id:r.id,event:r.event,status:r.status,conclusion:r.conclusion,created_at:r.created_at,run_started_at:r.run_started_at,updated_at:r.updated_at}))};
+ }catch(e){return {configured:true,error:e instanceof Error?e.message:"Gagal memuat riwayat.",runs:[] as Run[]};}
+});
+export const dispatchGithubBackup=createServerFn({method:"POST"}).middleware([signedIn]).handler(async({context})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ if(process.env.VERCEL_ENV!=="production")return {ok:false,message:"Backup manual hanya dapat dijalankan dari production."};
+ try{
+ const current=await request(workflow+"/runs?branch=main&per_page=20");
+ if(!current.ok)return {ok:false,message:"Gagal memeriksa workflow."};
+ const data=await current.json() as {workflow_runs:Run[]};
+ if(data.workflow_runs.some(r=>r.status!=="completed"))return {ok:false,message:"Backup masih berjalan atau menunggu."};
+ const response=await request(workflow+"/dispatches","POST",{ref:"main"});
+ return {ok:response.ok,message:response.ok?"Permintaan backup dikirim. Tunggu status workflow.":"GitHub API HTTP "+response.status};
+ }catch{return {ok:false,message:"Gagal mengirim permintaan backup."};}
+});
