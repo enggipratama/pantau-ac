@@ -357,19 +357,19 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
         <div className="divide-y divide-line lg:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => (
-            <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-3 py-3 even:bg-soft/30">
-              <div className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: part.cn }} className="font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
-                <div className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink">{part.komponen}</div>
-                <div className="mt-0.5 text-[11px] text-muted">{part.section || part.site || "-"}</div>
+            <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3 py-2 even:bg-soft/30">
+              <Link to="/unit/$cn" params={{ cn: part.cn }} className="min-w-0 break-all font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
+              <div className="flex justify-end">{part.aktif ? <StatusBadge status={part.status} /> : <span className="text-[11px] text-muted">Sudah diganti</span>}</div>
+              <div className="min-w-0 self-center">
+                <div className="break-words text-sm font-semibold leading-tight text-ink">{part.komponen}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-tight text-muted">
+                  <span>{part.section || part.site || "-"}</span><span aria-hidden="true">·</span>
+                  <span className="tabular-nums">Jadwal: {formatDate(part.tglPlan)}</span>
+                </div>
               </div>
-              <div className="flex items-start gap-1">
+              <div className="flex items-center justify-end gap-1">
                 <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
                 {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
-              </div>
-              <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-xs text-muted">Sudah diganti</span>}
-                <span className="text-[11px] tabular-nums text-muted">Jadwal: {formatDate(part.tglPlan)}</span>
               </div>
             </div>
           ))}
