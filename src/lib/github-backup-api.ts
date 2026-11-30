@@ -52,3 +52,20 @@ export const getGithubRestoreTests=createServerFn({method:"GET"}).middleware([si
  return {error:null,runs:data.workflow_runs.map(r=>({id:r.id,event:r.event,status:r.status,conclusion:r.conclusion,created_at:r.created_at,updated_at:r.updated_at}))};
  }catch(e){return {error:e instanceof Error?e.message:"Gagal memuat uji restore.",runs:[] as Pick<Run,"id"|"event"|"status"|"conclusion"|"created_at"|"updated_at">[]};}
 });
+
+export const dispatchGithubRestoreTest=createServerFn({method:"POST"}).middleware([signedIn]).validator((id:number)=>{if(!Number.isSafeInteger(id)||id<=0)throw new Error("ID tidak valid");return id;}).handler(async({context,data:id})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ if(process.env.VERCEL_ENV!=="production")return {ok:false,message:"Uji restore manual tersedia dari production setelah workflow dirilis."};
+ try{
+ const run=await request("/actions/runs/"+id);
+ if(!run.ok)throw new Error("Backup tidak tersedia.");
+ const info=await run.json() as {path:string;head_branch:string;conclusion:string};
+ if(info.path.split("@")[0]!==".github/workflows/production-database-backup.yml"||info.head_branch!=="main"||info.conclusion!=="success")throw new Error("Backup production tidak valid.");
+ const artifacts=await request("/actions/runs/"+id+"/artifacts?per_page=100");
+ if(!artifacts.ok)throw new Error("Arsip tidak dapat diperiksa.");
+ const a=await artifacts.json() as {artifacts:{name:string;expired:boolean}[]};
+ if(!a.artifacts.some(x=>!x.expired&&/^mektek-production-[0-9]{8}T[0-9]{6}Z\.dump\.enc$/.test(x.name)))throw new Error("Arsip tidak tersedia atau kedaluwarsa.");
+ const response=await request("/actions/workflows/backup-restore-test.yml/dispatches","POST",{ref:"main",inputs:{backup_run_id:String(id)}});
+ return {ok:response.ok,message:response.ok?"Permintaan uji restore terisolasi dikirim.":"GitHub API HTTP "+response.status};
+ }catch(e){return {ok:false,message:e instanceof Error?e.message:"Permintaan gagal."};}
+});
