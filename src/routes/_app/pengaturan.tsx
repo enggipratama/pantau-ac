@@ -208,10 +208,10 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
-    <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
-      <Button className="min-h-11 w-full min-w-0 whitespace-normal" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
-      <Button className="min-h-11 w-full min-w-0 whitespace-normal" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
-      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-11 w-full min-w-0 whitespace-normal justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
+    <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3">
+      <Button className="h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Backup</Button>
+      <Button className="h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap min-[360px]:col-span-2 lg:col-span-1"}><ExternalLink className="h-4 w-4 shrink-0"/>GitHub Actions</a>
     </div>
     {running?<p role="status" className="mt-2 text-xs text-muted">Backup sedang menunggu atau berjalan. Tombol aktif kembali setelah backup selesai.</p>:null}
     {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup mencadangkan database production. Uji restore menggunakan database sementara.</p>:null}
