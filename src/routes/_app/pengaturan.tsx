@@ -204,15 +204,15 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");showErrorToast("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
   return <Section title="Backup & Recovery" note="Backup production terenkripsi · Retensi 30 hari">
-    <div className="mb-2 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
-    <div className="mb-4 space-y-2 rounded-xl border border-line p-3"><Label htmlFor="maintenance-note">Catatan maintenance</Label><textarea id="maintenance-note" className="min-h-20 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">Ditampilkan kepada pengguna saat maintenance. {note.length}/500</p>{maintenance&&<Button variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan</Button>}</div></div>
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className="mb-2 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 lg:flex-row lg:items-center lg:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-11 w-full min-w-0 whitespace-normal shrink-0 lg:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
+    <div className="mb-4 space-y-2 rounded-xl border border-line p-3"><Label htmlFor="maintenance-note">Catatan maintenance</Label><textarea id="maintenance-note" className="min-h-20 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">Ditampilkan kepada pengguna saat maintenance. {note.length}/500</p>{maintenance&&<Button variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan</Button>}</div></div>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
-    <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-      <Button className="col-span-2 min-h-10 w-full lg:col-span-1" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
-      <Button className="min-h-10 w-full" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
-      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-10 w-full justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
+    <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+      <Button className="min-h-11 w-full min-w-0 whitespace-normal" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button className="min-h-11 w-full min-w-0 whitespace-normal" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-11 w-full min-w-0 whitespace-normal justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
     </div>
     {running?<p role="status" className="mt-2 text-xs text-muted">Backup sedang menunggu atau berjalan. Tombol aktif kembali setelah backup selesai.</p>:null}
     {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup mencadangkan database production. Uji restore menggunakan database sementara.</p>:null}
@@ -221,13 +221,13 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <div className="mt-4 rounded-xl border border-line p-3">
       <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-steel"/>Uji restore otomatis</h3>
       <p className="mt-1 text-xs text-muted">Senin, 05.00 WITA · PostgreSQL sementara · Tidak mengubah database production.</p>
-      {submitted?<div role="status" className="mt-2 flex items-center gap-2 rounded-lg border border-line p-2"><BackupStatusBadge status="queued"/><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat GitHub diperbarui.</p></div>:null}
+      {submitted?<div role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line p-2"><BackupStatusBadge status="queued"/><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat GitHub diperbarui.</p></div>:null}
       {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
       {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji restore terakhir tidak berhasil. Periksa log GitHub.</p>:null}
       {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Backup terakhir tidak berhasil. Periksa detail backup.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 py-2">
-        <p className="text-xs font-semibold">{date(r.created_at)}</p>
+        <p className="min-w-0 break-words text-xs font-semibold">{date(r.created_at)}</p>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"} restore/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
         <a className="text-right text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Lihat log</a>
@@ -239,10 +239,10 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <p className="mb-2 text-xs text-muted">Maksimal 100 workflow terbaru dari main. Unduh arsip dan lihat detail melalui GitHub.</p>
     <div className="divide-y divide-line rounded-xl border border-line">
       {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-3">
-        <p className="text-xs font-semibold">{date(r.created_at)}</p>
+        <p className="min-w-0 break-words text-xs font-semibold">{date(r.created_at)}</p>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
-        <button type="button" className="min-h-8 rounded-md px-2 text-right text-xs font-semibold text-steel hover:bg-soft" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}}>Lihat detail</button>
+        <button type="button" className="min-h-11 rounded-md px-2 text-right text-xs font-semibold text-steel hover:bg-soft" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}}>Lihat detail</button>
       </div>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
     </div>
@@ -272,9 +272,9 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
         <h3 className="text-sm font-semibold">Langkah gagal</h3>
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
-      <div className={`mt-4 grid grid-cols-1 gap-2 border-t border-line pt-3 ${canTest?"sm:grid-cols-2":""}`}>
-      {canTest&&detailId!==null?<Button className="min-h-10 w-full min-w-0" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
-      <a className={buttonClass("secondary")+" min-h-10 w-full min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
+      <div className={`mt-4 grid grid-cols-1 gap-2 border-t border-line pt-3 ${canTest?"grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]":""}`}>
+      {canTest&&detailId!==null?<Button className="min-h-11 w-full min-w-0 whitespace-normal min-w-0" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
+      <a className={buttonClass("secondary")+" min-h-11 w-full min-w-0 whitespace-normal min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
       </div>
     </Modal>
     <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
