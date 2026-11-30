@@ -15,7 +15,7 @@ import { Alert } from "@/components/alert";
 
 import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
-import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
+import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { saveInput } from "@/lib/api";
 import { formatDate, formatHm } from "@/lib/format";
 import { hmIssues, lastHmBefore } from "@/lib/import-plan";
@@ -42,7 +42,11 @@ function failureOf(err: unknown): Failure {
 
 function InputPage() {
   // Catat needs write access to the active site; the server re-checks (403).
-  return useIsAdmin() ? <InputForm /> : <GuestInput />;
+  const app = useAppContext();
+  const site = useSiteKode();
+  const admin = useIsAdmin();
+  const key = "mektek:input:v1:"+JSON.stringify([app.user.email,site]);
+  return admin ? <InputForm key={key} draftKey={key} /> : <GuestInput />;
 }
 
 function GuestInput() {
@@ -54,7 +58,7 @@ function GuestInput() {
   );
 }
 
-function InputForm() {
+function InputForm({draftKey}:{draftKey:string}) {
   const data = useSnapshot();
   const site = useSiteKode();
   const search = Route.useSearch();
@@ -74,6 +78,31 @@ function InputForm() {
   const [find, setFind] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [draftReady,setDraftReady]=useState(false);
+  const [restored,setRestored]=useState(false);
+  useEffect(()=>{
+    try{
+      const raw=sessionStorage.getItem(draftKey);
+      if(raw){
+        const d=JSON.parse(raw);
+        if(Date.now()-d.savedAt<86400000 && (d.jenis==="GANTI KOMPONEN"||d.jenis==="UPDATE HM") && typeof d.cn==="string" && typeof d.tanggal==="string" && typeof d.hm==="string" && typeof d.mechanicName==="string" && Array.isArray(d.lines) && d.lines.length>0 && d.lines.every((l:Line)=>typeof l.komponen==="string"&&typeof l.problem==="string")){
+          setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setHmTouched(true);setMechanicName(d.mechanicName);setLines(d.lines);setRestored(true);
+        }else sessionStorage.removeItem(draftKey);
+      }
+    }catch{}
+    setDraftReady(true);
+  },[draftKey]);
+  useEffect(()=>{
+    if(!draftReady)return;
+    try{
+      if(cn||mechanicName||lines.some(l=>l.komponen||l.problem)||hmTouched)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicName,lines,savedAt:Date.now()}));
+      else sessionStorage.removeItem(draftKey);
+    }catch{}
+  },[draftReady,draftKey,jenis,cn,tanggal,hm,hmTouched,mechanicName,lines]);
+  function discardDraft(){
+    try{sessionStorage.removeItem(draftKey);}catch{}
+    setRestored(false);setCn("");setTanggal(data.today);setHm("");setHmTouched(false);setMechanicName("");setLines([{komponen:"",problem:""}]);
+  }
 
   useEffect(() => {
     if (search.edit == null) return;
@@ -132,6 +161,7 @@ function InputForm() {
       setFailure(thrown ?? { title: "Belum bisa disimpan", text: result.message });
       return;
     }
+    discardDraft();
     setHmTouched(false);
     setLines([{ komponen: "", problem: "" }]);
     if (jenis === "GANTI KOMPONEN") setMechanicName("");
@@ -148,6 +178,7 @@ function InputForm() {
           <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
         </div>
         <div className="min-w-0 flex-1 space-y-4 pt-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+        {restored ? <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-soft p-2 text-xs"><span>Draft sebelumnya dipulihkan. Periksa sebelum menyimpan.</span><button type="button" className="font-semibold text-steel" onClick={discardDraft}>Hapus draft</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}

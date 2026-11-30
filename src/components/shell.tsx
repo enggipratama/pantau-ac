@@ -1,3 +1,4 @@
+import { IdleSession } from "@/components/idle-session";
 import { NavigationProgress } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
@@ -440,6 +441,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.25rem] lg:block"><NavigationProgress /></div>
       <Toaster />
+      {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
     </div>
   );

@@ -39,6 +39,15 @@ function blockSocialAuth(request: Request): Response | null {
 async function handlePost(request: Request): Promise<Response> {
   const blocked = blockSocialAuth(request) ?? (await guardSignUp(request));
   if (blocked) return blocked;
+  if (new URL(request.url).pathname.endsWith("/idle-status")) {
+    const { assertSameSiteRequest } = await import("@/lib/auth/isolation.server");
+    assertSameSiteRequest();
+    const session = await auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+    if (!session) return Response.json({active:false,remainingMs:0,warningMs:0},{headers:{"cache-control":"no-store"}});
+    const body = await request.json().catch(()=>null);
+    const {checkIdleSession}=await import("@/lib/auth/idle.server");
+    return Response.json(await checkIdleSession(session.session.id,session.user.id,body?.touch===true),{headers:{"cache-control":"no-store"}});
+  }
   const reset = new URL(request.url).pathname.endsWith("/request-password-reset");
   const copy = reset ? request.clone() : null;
   const path = new URL(request.url).pathname;
@@ -80,7 +89,14 @@ async function handlePost(request: Request): Promise<Response> {
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
-      GET: ({ request }) => blockSocialAuth(request) ?? auth.handler(request),
+      GET: async ({ request }) => {
+        const blocked=blockSocialAuth(request);if(blocked)return blocked;
+        if(new URL(request.url).pathname.endsWith("/get-session")){
+          const session=await auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+          if(session){const {checkIdleSession}=await import("@/lib/auth/idle.server");if(!(await checkIdleSession(session.session.id,session.user.id)).active)return Response.json(null,{headers:{"cache-control":"no-store"}});}
+        }
+        return auth.handler(request);
+      },
       POST: ({ request }) => handlePost(request),
     },
   },

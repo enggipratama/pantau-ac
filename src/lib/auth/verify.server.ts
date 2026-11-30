@@ -69,6 +69,8 @@ export async function getSessionUser(
   // ("paksa logout", password reset, deactivation) stops working on the next call.
   const session = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
   if (!session?.user) return null;
+  const { checkIdleSession } = await import("./idle.server");
+  if (!(await checkIdleSession(session.session.id, session.user.id)).active) return null;
   return { id: session.user.id, email: session.user.email ?? null };
 }
 

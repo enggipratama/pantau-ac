@@ -104,6 +104,7 @@ export const getSettings = createServerFn({ method: "GET" })
     for (const g of grants)
       byUser.set(g.user_id, [...(byUser.get(g.user_id) ?? []), { site: g.kode, role: g.role }]);
     return {
+      sessionSecurity: (await sql<{enabled:boolean;admin_minutes:number;viewer_minutes:number;warning_minutes:number}>`select enabled,admin_minutes,viewer_minutes,warning_minutes from session_security where id=1`)[0],
       me: me.id,
       customBadges: badgeList.map((b) => ({ ...b, id: Number(b.id) })),
       branding: await readBranding(),
@@ -853,3 +854,12 @@ export const previewResetEmail = createServerFn({ method: "GET" })
     const mail = resetEmail(await readBranding(), `${origin}/reset-password?token=CONTOH`);
     return { subject: mail.subject, html: mail.html };
   });
+
+export const saveSessionSecurity = createServerFn({method:"POST"}).middleware([signedIn]).validator(z.object({enabled:z.boolean(),admin_minutes:z.number().int().min(15).max(120),viewer_minutes:z.number().int().min(30).max(120),warning_minutes:z.number().int().min(1).max(5)})).handler(async ({data,context})=>{
+ const me=await superAdmin(context.userId);
+ await withTransaction(async tx=>{
+ const before=await tx`select enabled,admin_minutes,viewer_minutes,warning_minutes from session_security where id=1 for update`;
+ await tx`update session_security set enabled=${data.enabled},admin_minutes=${data.admin_minutes},viewer_minutes=${data.viewer_minutes},warning_minutes=${data.warning_minutes} where id=1`;
+ await auditLog(tx,me,"ubah","keamanan_sesi",null,"Ubah kebijakan keamanan sesi",null,before[0],data);
+ });return {ok:true as const};
+});

@@ -43,6 +43,7 @@ import {
   revokeUserSessions,
   saveAsset,
   saveBranding,
+  saveSessionSecurity,
   saveSite,
   updateUser,
   type SettingsUser,
@@ -119,7 +120,7 @@ function Settings() {
           })}
         </TabsList>
       </Tabs>
-      {tab === "website" ? <WebsiteTab data={data} /> : null}
+      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/></> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
@@ -1136,7 +1137,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
 
 /* ------------------------------------------------------------------ Audit */
 
-const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi", "login_berhasil", "login_gagal", "logout"];
+const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi", "login_berhasil", "login_gagal", "logout", "auto_logout"];
 
 type AuditRow = Awaited<ReturnType<typeof listAudit>>["rows"][number];
 
@@ -1259,4 +1260,22 @@ function AuditTab({ data }: { data: Data }) {
       ) : null}
     </Section>
   );
+}
+
+function SessionSecurity({data}:{data:Data}){
+ const [policy,setPolicy]=useState(data.sessionSecurity);
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState("");
+ const router=useRouter();
+ useEffect(()=>setPolicy(data.sessionSecurity),[data.sessionSecurity]);
+ return <Section title="Keamanan Sesi" note="Berlaku untuk seluruh site. Batas maksimum sesi tetap 24 jam.">
+ <div className="space-y-3">
+ <label className="flex items-center justify-between gap-2 text-sm font-medium">Auto Logout karena tidak aktif<input type="checkbox" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
+ <div className="grid gap-2 sm:grid-cols-3">
+ {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Viewer",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="w-full rounded-lg border border-line bg-card p-2 text-sm" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
+ </div>
+ <p className="text-xs text-muted">Perubahan berlaku juga untuk sesi yang sedang berjalan. Durasi Admin mengikuti hak akses tertinggi.</p>
+ <button type="button" disabled={busy} className="rounded-lg bg-steel px-4 py-2 text-sm font-semibold text-steel-ink" onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan"}</button>
+ {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
+ </div></Section>;
 }
