@@ -1136,7 +1136,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
 
 /* ------------------------------------------------------------------ Audit */
 
-const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi"];
+const AKSI = ["tambah", "ubah", "hapus", "ubah_email", "catat", "impor", "ubah_akses", "nonaktifkan", "aktifkan", "reset_sandi", "paksa_logout", "ganti_sandi", "login_berhasil", "login_gagal", "logout"];
 
 type AuditRow = Awaited<ReturnType<typeof listAudit>>["rows"][number];
 
