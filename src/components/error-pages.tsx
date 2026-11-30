@@ -17,19 +17,19 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
   const maintenance=kind==="maintenance";
   const Icon=maintenance?Wrench:kind==="403"?ShieldAlert:FileQuestion;
   return (
-    <div className={embedded?"mx-auto w-full max-w-lg py-4 sm:py-8":"flex min-h-dvh w-full items-center justify-center bg-bg px-3 py-4 sm:px-6 sm:py-6"}>
-      <section className="w-full min-w-0 max-w-lg overflow-hidden rounded-2xl border border-line bg-card">
+    <div className={embedded?"mx-auto flex min-h-[clamp(18rem,45dvh,32rem)] w-full min-w-0 items-center justify-center px-1 py-6 sm:px-4 sm:py-10 lg:py-12":"flex min-h-dvh w-full items-center justify-center bg-bg px-3 py-4 sm:px-6 sm:py-6"}>
+      <section className="w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-line bg-card">
         {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
           <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
         </div>}
-        <div className="min-w-0 p-3 sm:p-5">
+        <div className="min-w-0 p-4 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true"/></div>
             <Badge tone={maintenance?"warning":"neutral"} className="shrink-0">{maintenance?"Maintenance":`Error ${kind}`}</Badge>
           </div>
           <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h1>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
+          <p className="mt-2 max-w-full text-sm leading-relaxed text-muted">{description}</p>
           {details}
           <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2">{children}</div>
         </div>
