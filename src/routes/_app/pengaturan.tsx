@@ -207,11 +207,12 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-      <Button className="col-span-2 min-h-10 w-full lg:col-span-1" variant="primary" disabled={isPreview||busy||sending||running||!data?.configured||!!data.error} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
+      <Button className="col-span-2 min-h-10 w-full lg:col-span-1" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4"/>Backup sekarang</Button>
       <Button className="min-h-10 w-full" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4"/>Muat ulang</Button>
       <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" min-h-10 w-full justify-center gap-2"}><ExternalLink className="h-4 w-4"/>GitHub Actions</a>
     </div>
-    {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup manual hanya dari production. Uji restore terisolasi tersedia.</p>:null}
+    {running?<p role="status" className="mt-2 text-xs text-muted">Backup sedang menunggu atau berjalan. Tombol aktif kembali setelah backup selesai.</p>:null}
+    {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup mencadangkan database production. Uji restore menggunakan database sementara.</p>:null}
     {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
     <div className="mt-4 rounded-xl border border-line p-3">
@@ -275,7 +276,7 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     </Modal>
     <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
       title={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan maintenance?":"Akhiri maintenance?"):confirm?.kind==="restore"?"Uji restore arsip?":"Jalankan backup?"}
-      description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses dan input seluruh site dihentikan untuk user selain Superadmin.":"Akses seluruh pengguna akan dibuka kembali."):confirm?.kind==="restore"?"Arsip dipulihkan ke database sementara. Data production tidak berubah.":"Database production akan dicadangkan dan arsip dienkripsi."}
+      description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses dan input seluruh site dihentikan untuk user selain Superadmin.":"Akses seluruh pengguna akan dibuka kembali."):confirm?.kind==="restore"?"Arsip dipulihkan ke database sementara. Data production tidak berubah.":"Database production (bukan development) akan dicadangkan dan arsip dienkripsi. Data operasional tidak diubah."}
       confirmLabel={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan":"Akhiri"):confirm?.kind==="restore"?"Uji restore":"Jalankan backup"}
       tone={confirm?.kind==="maintenance"&&confirm.enabled?"danger":"primary"} busy={maintenanceBusy||sending||testing} loadingText="Memproses…"
       onConfirm={()=>{if(!confirm)return;const action=confirm;void (async()=>{try{if(action.kind==="maintenance")await toggleMaintenance(action.enabled);else if(action.kind==="backup")await dispatch();else await testRestore(action.id);}finally{setConfirm(null);}})();}}/>
