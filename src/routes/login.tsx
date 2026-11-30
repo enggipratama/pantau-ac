@@ -72,6 +72,8 @@ function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [welcome, setWelcome] = useState(false);
+  const [intro, setIntro] = useState(true);
+  const introStarted = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const target = search.next ?? "/";
   const submitting = useRef(false);
@@ -85,6 +87,20 @@ function Login() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isPending || introStarted.current) return;
+    introStarted.current = true;
+    if ((user && !search.inactive) || search.reset || search.inactive) { setIntro(false); return; }
+    try {
+      if (sessionStorage.getItem("mektek:intro-seen")) { setIntro(false); return; }
+    } catch { /* storage unavailable */ }
+    const timer = window.setTimeout(() => {
+      try { sessionStorage.setItem("mektek:intro-seen", "1"); } catch { /* storage unavailable */ }
+      setIntro(false);
+    }, 1500);
+    return () => { window.clearTimeout(timer); introStarted.current = false; };
+  }, [isPending, user, search.reset, search.inactive]);
 
   // Already signed in (e.g. a hard reload landed here): go into the app.
   useEffect(() => {
@@ -121,10 +137,11 @@ function Login() {
   }
 
   if (welcome) return <LoadingScreen welcome />;
+  if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        <h2 className="text-base font-semibold">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
+        <h2 className="text-center text-base font-semibold">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
         {firstAccount ? (
           <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
         ) : null}
