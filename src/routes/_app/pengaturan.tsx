@@ -126,7 +126,7 @@ function Settings() {
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
-      {tab === "backup" ? <BackupTab maintenance={data.maintenance} /> : null}
+      {tab === "backup" ? <BackupTab maintenance={data.maintenance} maintenanceNote={data.maintenanceNote} /> : null}
     </div>
   );
 }
@@ -148,13 +148,15 @@ function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"
   return <Badge tone={tone} className="shrink-0 whitespace-nowrap"><Icon aria-hidden="true" strokeWidth={2.25} className={`h-3.5 w-3.5 shrink-0 ${status==="running"?"motion-safe:animate-spin":""}`}/>{label}</Badge>;
 }
 
-function BackupTab({maintenance}:{maintenance:boolean}) {
+function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanceNote:string}) {
+  const [note,setNote]=useState(maintenanceNote);
+  useEffect(()=>{setNote(maintenanceNote);},[maintenanceNote]);
   const router=useRouter();
   const [confirm,setConfirm]=useState<{kind:"maintenance";enabled:boolean}|{kind:"backup"}|{kind:"restore";id:number}|null>(null);
   const [maintenanceBusy,setMaintenanceBusy]=useState(false);
   async function toggleMaintenance(enabled:boolean){
     setMaintenanceBusy(true);
-    try{await saveMaintenance({data:enabled});await router.invalidate();showToast(enabled?"Maintenance aktif.":"Maintenance berakhir.");}catch{setMessage("Status maintenance gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
+    try{await saveMaintenance({data:{enabled,note}});await router.invalidate();showToast(enabled?"Maintenance aktif.":"Maintenance berakhir.");}catch{setMessage("Status maintenance gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
   }
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
@@ -202,7 +204,8 @@ function BackupTab({maintenance}:{maintenance:boolean}) {
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji restore gagal.");showErrorToast("Permintaan uji restore gagal.");}finally{setTesting(false);}
   }
   return <Section title="Backup & Recovery" note="Backup production terenkripsi · Retensi 30 hari">
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
+    <div className="mb-2 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Maintenance Mode</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi saat maintenance. Superadmin tetap memiliki akses.</p></div></div><Button className={`min-h-10 w-full shrink-0 sm:w-auto !text-white ${maintenance?"!bg-[#21734b] hover:!bg-[#185c3b]":"!bg-[#a84b08] hover:!bg-[#873b06]"}`} variant="primary" disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4"/>{maintenance?"Akhiri maintenance":"Aktifkan maintenance"}</Button></div>
+    <div className="mb-4 space-y-2 rounded-xl border border-line p-3"><Label htmlFor="maintenance-note">Catatan maintenance</Label><textarea id="maintenance-note" className="min-h-20 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">Ditampilkan kepada pengguna saat maintenance. {note.length}/500</p>{maintenance&&<Button variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan</Button>}</div></div>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
