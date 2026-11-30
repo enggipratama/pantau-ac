@@ -103,10 +103,10 @@ jobs:
         with:
           name: ${{ steps.dump.outputs.archive_name }}
           path: ${{ runner.temp }}/mektek-backup/*.dump.enc
-          retention-days: 14
+          retention-days: 30
           if-no-files-found: error
           compression-level: 0
 
       - name: Report backup result
         if: steps.prerequisites.outputs.configured == 'true'
-        run: echo "Production database encrypted backup artifact saved for 14 days."
+        run: echo "Production database encrypted backup artifact saved for 30 days."
