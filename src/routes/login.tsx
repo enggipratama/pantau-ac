@@ -120,7 +120,7 @@ function Login() {
     }
   }
 
-  if (welcome) return <LoadingScreen />;
+  if (welcome) return <LoadingScreen welcome />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
