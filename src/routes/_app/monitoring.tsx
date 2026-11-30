@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -359,7 +360,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           {visible.map((part) => (
             <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3 py-2 even:bg-soft/30">
               <Link to="/unit/$cn" params={{ cn: part.cn }} className="min-w-0 break-all font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
-              <div className="flex justify-end">{part.aktif ? <StatusBadge status={part.status} /> : <span className="text-[11px] text-muted">Sudah diganti</span>}</div>
+              <div className="flex justify-end">{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}</div>
               <div className="min-w-0 self-center">
                 <div className="break-words text-sm font-semibold leading-tight text-ink">{part.komponen}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-tight text-muted">
@@ -407,7 +408,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right tabular-nums`}>{formatHm(part.spoHm)}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${part.sisaHm != null && part.sisaHm < 0 ? "text-danger" : part.sisaHm != null && part.sisaHm < 1000 ? "text-amber" : "text-ok"}`}>{part.sisaHm == null ? "-" : formatHm(part.sisaHm)}</TableCell>
                   <TableCell className={`${cell} min-w-0`}>
-                    {part.aktif ? <StatusBadge status={part.status} /> : <span className="text-[11px] text-muted">Sudah diganti</span>}
+                    {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
                     <span className="mt-1 block text-[10px] tabular-nums text-muted lg:hidden">{formatDate(part.tglPlan)}</span>
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
