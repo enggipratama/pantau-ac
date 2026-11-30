@@ -3,7 +3,9 @@ import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCard, KpiCardContent, kpiCardClass } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/page-header";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { UserAvatar } from "@/components/profile-editor";
+import { Badge } from "@/components/ui/badge";
 import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
@@ -68,7 +70,7 @@ function Dashboard() {
   const masterComponents = data.components;
   const displayName = app.user.name.trim() || "Pengguna";
   const siteName = app.active?.nama || data.site.nama;
-  const roleName = app.isSuperAdmin ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : ({ superadmin: "Super admin", admin: "Admin site", viewer: "Lihat saja", viewer_all: "Lihat semua site" } as const)[app.active?.role ?? "viewer"];
+  const roleName = app.isSuperAdmin ? "Superadmin" : app.sites.some(site => site.role === "admin") ? "Admin Site" : app.user.globalRole === "viewer_all" ? "Viewer All" : "Viewer";
   const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);
   const perluDicek = useMemo(() => [...checks.values()].filter((value) => value !== "OK").length, [checks]);
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
@@ -173,16 +175,19 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
-          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-3 shadow-sm sm:px-4">
-            <div className="flex min-w-0 items-start gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><LayoutDashboard className="h-4.5 w-4.5" aria-hidden="true" /></span>
+          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-2.5 shadow-sm">
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <h2 className="min-w-0 text-base font-bold leading-tight text-ink sm:text-lg">Selamat datang</h2>
+              <Badge tone={roleName === "Superadmin" ? "danger" : roleName === "Admin Site" ? "warning" : roleName === "Viewer All" ? "info" : "neutral"} className={roleName === "Viewer" ? "text-steel" : undefined}>{roleName}</Badge>
+            </div>
+            <div className="mt-1.5 flex min-w-0 items-center gap-2">
+              <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
-                <h2 className="break-words text-sm font-bold leading-snug text-ink sm:text-base">Selamat datang, {displayName}</h2>
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-snug text-muted">
-                  <span>{roleName}</span><span aria-hidden="true">·</span><span>{siteName}</span>
-                </p>
+                <p className="break-words text-sm font-semibold leading-tight text-ink">{displayName}</p>
+                <p className="mt-0.5 break-words text-xs text-muted">{siteName}</p>
               </div>
             </div>
+            <WelcomeClock />
           </section>
           <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
@@ -631,4 +636,20 @@ function PartList({
       )}
     </section>
   );
+}
+
+function WelcomeClock(){
+ const [now,setNow]=useState<Date|null>(null);
+ useEffect(()=>{
+   const tick=()=>setNow(new Date());
+   tick();
+   const timer=window.setInterval(tick,1000);
+   return ()=>window.clearInterval(timer);
+ },[]);
+ const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now):"—";
+ const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):"--:--:--";
+ return <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line/60 pt-1.5 text-[11px] text-muted">
+   <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{date}</span>
+   <span className="inline-flex shrink-0 items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-steel" aria-hidden="true"/><span className="font-semibold tabular-nums text-ink">{time}</span><span>WITA</span></span>
+ </div>;
 }
