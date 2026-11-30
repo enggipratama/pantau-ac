@@ -248,7 +248,7 @@ function NotificationCenter({ snapshot }: { snapshot: Snapshot | null }) {
 }
 
 /** Searches only the active-site snapshot, respecting existing site access. */
-function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
+function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapshot | null; mobile?: boolean; onSelect?: () => void }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [query, setQuery] = useState("");
@@ -263,13 +263,14 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
     const parts = snapshot.parts
       .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
       .slice(0, 5)
-      .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Komponen" }));
+      .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Part" }));
     return [...units, ...parts].slice(0, 8);
   }, [snapshot, term]);
   useEffect(() => { setFocused(false); setQuery(""); }, [pathname]);
   function openUnit(cn: string) {
     setFocused(false);
     setQuery("");
+    onSelect?.();
     void router.navigate({ to: "/unit/$cn", params: { cn } });
   }
   return (
@@ -279,6 +280,7 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <Input
           type="search"
+          autoFocus={mobile}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setFocused(true)}
@@ -289,15 +291,15 @@ function GlobalSearch({ snapshot }: { snapshot: Snapshot | null }) {
           }}
           placeholder="Cari unit atau part..."
           autoComplete="off"
-          className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
+          className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-base lg:text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
             className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
         ) : null}
       </label>
-      {focused && term.length >= 2 ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl" role="region" aria-label="Hasil pencarian global">
+      {(mobile || focused) && term.length >= 2 ? (
+        <div className={mobile ? "mt-2 max-h-[40dvh] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
           <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Hasil dari site aktif</p>
           {results.length ? results.map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
@@ -322,6 +324,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
   const siteCode = app?.active?.kode ?? "";
   const [chatUnread, setChatUnread] = useState(0);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  useEffect(() => setMobileSearchOpen(false), [pathname, siteCode]);
 
 
   useEffect(() => {
@@ -408,6 +412,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent align="end" sideOffset={8} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} /> : null}
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
