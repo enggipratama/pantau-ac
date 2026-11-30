@@ -82,9 +82,7 @@ export const Route = createFileRoute("/_app/pengaturan")({
 
 function ForbiddenInline() {
   return (
-    <div className="-mx-3 -my-5">
-      <ForbiddenPage />
-    </div>
+    <ForbiddenPage />
   );
 }
 
