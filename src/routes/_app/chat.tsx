@@ -236,7 +236,7 @@ function ChatPage() {
   const mentionPeople = useMemo<ChatPerson[]>(() => selection.kind === "general" ? (overview?.generalPeople ?? []) : selection.kind === "site" ? (overview?.sitePeople ?? []) : [], [overview, selection]);
   const filteredPeople = useMemo(() => {
     const query = contactFilter.trim().toLocaleLowerCase("id-ID");
-    return (overview?.sitePeople ?? []).filter((person) => !query || person.name.toLocaleLowerCase("id-ID").includes(query));
+    return (overview?.sitePeople ?? []).filter((person) => !query || person.name.toLocaleLowerCase("id-ID").includes(query)).sort((a,b)=>Number(Boolean(b.online))-Number(Boolean(a.online)) || (b.lastSeenAt ?? "").localeCompare(a.lastSeenAt ?? "") || a.name.localeCompare(b.name));
   }, [contactFilter, overview]);
   const mentionMenuOpen = Boolean(activeMention && mentionPeople.length > 0);
   const mentionSuggestions = useMemo(() => {
@@ -638,16 +638,17 @@ function ChatPage() {
             </div>
             <label className="sr-only" htmlFor="chat-contact-search">Cari orang</label>
             <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-10 w-full rounded-lg border border-field bg-bg px-3 text-sm placeholder:text-muted" />
-            <ul className="mt-2 space-y-1">
+            <ul className="mt-2 max-h-[42dvh] space-y-1 overflow-y-auto">
               {filteredPeople.map((person) => {
                 const activeDm = conversations.find((item) => item.peerId === person.id);
                 return (
                   <li key={person.id} className="flex min-h-12 items-center gap-2 rounded-lg px-2 hover:bg-soft">
                     <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-field"}`} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{person.name}</span>
-                      <span className="block truncate text-xs text-muted">{person.role}</span>
-                    </span>
+                    <button type="button" className="min-w-0 flex-1 py-1 text-left" aria-expanded={activityDetail===person.id} onClick={()=>setActivityDetail(activityDetail===person.id?null:person.id)}>
+                      <span className="flex flex-wrap items-center gap-1"><span className="truncate text-xs font-medium">{person.name}</span><RoleTag role={person.role}/></span>
+                      <span className="block truncate text-[11px] text-muted">{person.city ? person.city + " · " : ""}{person.online ? "Online" : person.lastSeenAt ? activityTime(person.lastSeenAt) : "Belum tercatat"}</span>
+                      {activityDetail===person.id ? <span className="block text-[11px] text-muted">Login: {activityTime(person.lastLoginAt)}<br/>Aktif: {activityTime(person.lastSeenAt)}</span> : null}
+                    </button>
                     <button type="button" onClick={() => void openDirectChat(person)} aria-label={`Pesan langsung ke ${person.name}`} title="Pesan langsung" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-steel hover:bg-bg">
                       {activeDm?.unread ? <UnreadBadge count={activeDm.unread} /> : <MessageCircle className="h-4 w-4" aria-hidden="true" />}
                     </button>
@@ -667,7 +668,7 @@ function ChatPage() {
           <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span>Bagikan perkiraan kota saya kepada pengguna site. Lokasi berasal dari IP.</span></label>
           <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
             {onlineFiltered.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-line p-1.5">
-              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/><span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/></span>
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/><span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${person.online ? "bg-ok" : "bg-field"}`}/></span>
               <button type="button" className="min-w-0 flex-1 text-left" onClick={()=>setActivityDetail(activityDetail===person.id?null:person.id)}><span className="flex flex-wrap items-center gap-1"><span className="truncate text-xs font-semibold">{person.id === overview?.selfId ? "Anda" : `@${person.name}`}</span><RoleTag role={person.role}/></span><span className="block truncate text-[11px] text-muted">{person.city ? person.city + " · " : ""}{person.online ? "Online" : person.lastSeenAt ? activityTime(person.lastSeenAt) : "Belum tercatat"}</span>{activityDetail===person.id ? <span className="block text-[11px] text-muted">Login: {activityTime(person.lastLoginAt)}<br/>Aktif: {activityTime(person.lastSeenAt)}</span>:null}</button>
               {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="rounded-lg p-2 text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: person.online }); }}><MessageCircle className="h-5 w-5"/></button> : null}
             </li>)}
