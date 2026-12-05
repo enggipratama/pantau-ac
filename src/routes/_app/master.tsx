@@ -7,7 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { DataTable } from "@/components/ui/data-table";
-import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, RotateCcw } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal } from "@/components/ui";

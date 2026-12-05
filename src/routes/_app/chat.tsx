@@ -230,9 +230,6 @@ function ChatPage() {
   const selectedConversation = selection.kind === "dm" ? conversations.find((item) => item.roomId === selection.roomId) : undefined;
   const roomTitle = selection.kind === "general" ? "Umum" : selection.kind === "site" ? (overview?.site.nama ?? "Site") : (selectedConversation?.peerName ?? selection.peerName);
   const selectedPeerName = selection.kind === "dm" ? selection.peerName : "";
-  const retentionNote = selection.kind === "dm"
-    ? "Setiap pesan baru di DM ini terhapus otomatis 30 hari setelah dikirim."
-    : "Pesan baru di ruang ini terhapus otomatis setelah 24 jam; riwayat lama tetap ada.";
   const mentionPeople = useMemo<ChatPerson[]>(() => selection.kind === "general" ? (overview?.generalPeople ?? []) : selection.kind === "site" ? (overview?.sitePeople ?? []) : [], [overview, selection]);
   const filteredPeople = useMemo(() => {
     const query = contactFilter.trim().toLocaleLowerCase("id-ID");
@@ -744,10 +741,6 @@ function ConversationButton({ conversation, active, onClick, online }: { convers
 
 function UnreadBadge({ count }: { count: number }) {
   return <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-steel px-1.5 text-xs font-semibold text-steel-ink" aria-label={`${count} pesan belum dibaca`}>{count > 99 ? "99+" : count}</span>;
-}
-
-function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase("id-ID") ?? "").join("") || "?";
 }
 
 function findMentionTrigger(value: string, caret: number): MentionTrigger | null {

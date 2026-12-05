@@ -5,7 +5,7 @@ import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Activity, CheckCircle2, ChevronLeft, ChevronRight, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
@@ -13,7 +13,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { Modal, Picker } from "@/components/ui";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
-import { EmptyState } from "@/components/empty-state";
+
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
 

@@ -10,7 +10,7 @@ import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";

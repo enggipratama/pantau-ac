@@ -89,7 +89,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setHmTouched(true);setMechanicName(d.mechanicName);setLines(d.lines);setRestored(true);
         }else sessionStorage.removeItem(draftKey);
       }
-    }catch{}
+    }catch{/* Unavailable or invalid session storage must not block the input form. */}
     setDraftReady(true);
   },[draftKey]);
   useEffect(()=>{
@@ -97,10 +97,10 @@ function InputForm({draftKey}:{draftKey:string}) {
     try{
       if(cn||mechanicName||lines.some(l=>l.komponen||l.problem)||hmTouched)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicName,lines,savedAt:Date.now()}));
       else sessionStorage.removeItem(draftKey);
-    }catch{}
+    }catch{/* Draft persistence is optional; keep the current form state. */}
   },[draftReady,draftKey,jenis,cn,tanggal,hm,hmTouched,mechanicName,lines]);
   function discardDraft(){
-    try{sessionStorage.removeItem(draftKey);}catch{}
+    try{sessionStorage.removeItem(draftKey);}catch{/* Clear the visible form even if session storage is unavailable. */}
     setRestored(false);setCn("");setTanggal(data.today);setHm("");setHmTouched(false);setMechanicName("");setLines([{komponen:"",problem:""}]);
   }
 

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app")({
     const { app, snapshot } = Route.useLoaderData();
     const [mode,setMode]=useState(Boolean(app.maintenance));
     useEffect(()=>{setMode(Boolean(app.maintenance));},[app.maintenance]);
-    useEffect(()=>{let live=true;let pending=false;const check=async()=>{if(pending)return;pending=true;try{const v=await getAppContext();if(!live||!v.signedIn)return;setMode(Boolean(v.maintenance));if(v.maintenance&&!v.isSuperAdmin)window.location.replace("/maintenance");}catch{}finally{pending=false;}};void check();const timer=window.setInterval(()=>void check(),10000);return()=>{live=false;window.clearInterval(timer);};},[app.isSuperAdmin,app.maintenance]);
+    useEffect(()=>{let live=true;let pending=false;const check=async()=>{if(pending)return;pending=true;try{const v=await getAppContext();if(!live||!v.signedIn)return;setMode(Boolean(v.maintenance));if(v.maintenance&&!v.isSuperAdmin)window.location.replace("/maintenance");}catch{/* Keep the last known maintenance status; the next poll retries. */}finally{pending=false;}};void check();const timer=window.setInterval(()=>void check(),10000);return()=>{live=false;window.clearInterval(timer);};},[app.isSuperAdmin,app.maintenance]);
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     // Pengaturan and the cross-site view do not need an active site.
     const siteFree = pathname.startsWith("/pengaturan") || pathname.startsWith("/semua-site");
