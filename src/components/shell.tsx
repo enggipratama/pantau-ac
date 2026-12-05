@@ -1,4 +1,4 @@
-import { InsideShell } from "@/components/error-pages";
+import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
 import { NavigationProgress } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";

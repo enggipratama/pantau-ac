@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
 import { Eye, PencilLine, Trash2, Check, Download, RotateCcw, Ellipsis } from "lucide-react";
-import { buttonClass } from "@/lib/button-style";
 import { cn } from "@/lib/cn";
 
 const actions = {
@@ -28,5 +27,3 @@ export function RowAction({ kind, label, className, type = "button", title, "ari
   );
 }
 
-/** Legacy text links retain their layout until migrated to an accessible icon link. */
-export const rowActionClass = buttonClass("secondary", { size: "sm", className: "gap-1.5 px-2.5" });

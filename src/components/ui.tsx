@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_ICON } from "@/lib/status-style";
@@ -17,13 +18,6 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
   OVERDUE: "overdue",
 };
 
-
-export const STATUS_LABEL: Record<StatusName, string> = {
-  AMAN: "Aman",
-  "PREPARE PART": "Siapkan part",
-  "URGENT PREPARE": "Segera siapkan",
-  OVERDUE: "Lewat jadwal",
-};
 
 export function StatusBadge({ status }: { status: StatusName | null }) {
   if (!status) return <Badge tone="neutral">Belum dihitung</Badge>;
