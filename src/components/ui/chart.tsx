@@ -41,6 +41,19 @@ export function ChartContainer({
           className,
         )}
         {...props}
+        onTouchEnd={(event) => {
+          props.onTouchEnd?.(event);
+          const target = event.target;
+          if (!(target instanceof Element)) return;
+          const point = event.changedTouches[0];
+          if (!point) return;
+          // Recharts v2 item tooltips use mouse-enter handlers; touch click alone
+          // does not reliably activate a stacked rectangle on Safari.
+          const hit = target.closest(".recharts-bar-rectangle, .recharts-dot, .recharts-active-dot") ?? target;
+          const init = { bubbles: true, clientX: point.clientX, clientY: point.clientY, relatedTarget: null };
+          hit.dispatchEvent(new MouseEvent("mouseover", init));
+          hit.dispatchEvent(new MouseEvent("mousemove", init));
+        }}
       >
         <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
@@ -52,16 +65,8 @@ export function ChartContainer({
 
 /** Keep chart popovers inside the plot and the phone viewport even for long part lists. */
 export function ChartTooltip(props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
-  const [touch, setTouch] = React.useState(false);
-  React.useEffect(() => {
-    const query = window.matchMedia("(hover: none), (pointer: coarse)");
-    const sync = () => setTouch(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
   return <RechartsPrimitive.Tooltip
-    trigger={touch ? "click" : "hover"}
+    trigger="hover"
     {...props}
     allowEscapeViewBox={{ x: false, y: false }}
     wrapperStyle={{ maxWidth: "min(17rem, calc(100vw - 3.5rem))", pointerEvents: "none", ...props.wrapperStyle }}
