@@ -1,19 +1,20 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench, SlidersHorizontal, RotateCcw, Search, ArrowLeft, ChevronRight } from "lucide-react";
+import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { useSnapshot, useSiteKode } from "@/lib/role";
 import { monthKey, monthLabel, isRealIsoDate, type PartRow } from "@/lib/engine";
-import { formatDate, formatHm } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Modal, Picker, StatusBadge } from "@/components/ui";
+import { Modal, Picker } from "@/components/ui";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageControls } from "@/components/ui/page-controls";
 import { Panel } from "@/components/viz";
 import { EmptyState } from "@/components/empty-state";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { ChartDetailPopup, partDetailRows } from "@/components/chart-detail-popup";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 
@@ -32,12 +33,7 @@ function ForecastPage() {
   const [model,setModel] = useState("");
   const [part,setPart] = useState("");
   const [detail,setDetail] = useState<string|null>(null);
-  const [detailSearch,setDetailSearch] = useState("");
-  const [detailPart,setDetailPart] = useState<string|null>(null);
-  const [summarySearch,setSummarySearch] = useState("");
-  const openDetail = (key:string) => {setDetailSearch("");setSummarySearch("");setDetailPart(null);setDetail(key);};
-  const openPartDetail = (name:string) => {setSummarySearch(detailSearch);setDetailSearch("");setDetailPart(name);};
-  const backToSummary = () => {setDetailPart(null);setDetailSearch(summarySearch);};
+  const openDetail = (key:string) => setDetail(key);
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
   const [filtersOpen,setFiltersOpen] = useState(false);
@@ -76,16 +72,6 @@ function ForecastPage() {
   const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
   const detailTitle = detail==="__unknown" ? "Belum ada estimasi" : detail==="__overdue" ? "Lewat jadwal" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
   const groupedDetail = !!selectedMonth||detail==="__overdue"||detail==="__unknown";
-  const showSummary = groupedDetail&&detailPart===null;
-  const detailRows = detailPart===null ? selected : selected.filter(p=>p.komponen===detailPart);
-  const counts = new Map<string,number>();
-  for(const p of selected) counts.set(p.komponen,(counts.get(p.komponen)??0)+1);
-  const detailGroups = Array.from(counts,([name,count])=>({name,count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"id"));
-  const query = detailSearch.trim().toLocaleLowerCase("id");
-  const visibleGroups = detailGroups.filter(g=>!query||g.name.toLocaleLowerCase("id").includes(query));
-  const visibleParts = showSummary ? [] : detailRows.filter(p=>!query||[p.cn,p.komponen,p.model,p.section].join(" ").toLocaleLowerCase("id").includes(query)).sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"));
-  const detailUnits = new Set(detailRows.map(p=>p.cn)).size;
-  const modalTitle = showSummary ? "Ringkasan kebutuhan Part" : "Detail "+(detailPart??detailTitle);
   const modalDescription = groupedDetail ? detailTitle+" · "+site : site+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"");
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
@@ -150,32 +136,6 @@ function ForecastPage() {
     </Panel>
     </div>
     <p className="rounded-lg bg-soft px-3 py-2 text-xs leading-relaxed text-muted">Estimasi satu pergantian berikutnya per part aktif. Bukan jumlah pengadaan bersih atau prediksi pergantian berulang. Part tanpa estimasi tidak dihitung sebagai kebutuhan nol.</p>
-    <Modal open={detail!==null} title={modalTitle} description={modalDescription} onClose={()=>setDetail(null)} size="lg" scrollList>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        <div className="shrink-0 space-y-2">
-          {detailPart!==null&&<button type="button" className="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-steel hover:underline" onClick={backToSummary}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true"/>Kembali ke ringkasan</button>}
-          <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0 rounded-lg border border-line bg-soft px-3 py-2"><p className="text-xs text-muted">Total Part</p><p className="font-semibold tabular-nums">{num(detailRows.length)} Part</p></div>
-            <div className="min-w-0 rounded-lg border border-line bg-soft px-3 py-2"><p className="text-xs text-muted">{showSummary?"Jenis Part":"Jumlah unit"}</p><p className="font-semibold tabular-nums">{showSummary?num(detailGroups.length)+" Jenis":num(detailUnits)+" Unit"}</p></div>
-          </div>
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-card px-3 focus-within:ring-1 focus-within:ring-steel">
-            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-            <input type="search" aria-label={showSummary?"Cari nama Part":"Cari kode unit, model atau section"} placeholder={showSummary?"Cari nama Part...":"Cari kode unit..."} className="h-10 w-full min-w-0 bg-transparent text-sm outline-none" value={detailSearch} onChange={e=>setDetailSearch(e.target.value)}/>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-1 text-xs"><span className="font-semibold">{showSummary?"Nama Part":"Rincian unit"}</span><span aria-live="polite" className="text-muted">{showSummary?num(visibleGroups.length)+" dari "+num(detailGroups.length)+" Jenis":num(visibleParts.length)+" dari "+num(detailRows.length)+" Part"}</span></div>
-        </div>
-        <div key={JSON.stringify([detail,detailPart])} role="region" aria-label={showSummary?"Ringkasan jenis Part":"Daftar rincian Part"} tabIndex={0} className="min-h-0 min-w-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-1">
-          {showSummary ? <>
-            {visibleGroups.map(g=><button key={g.name} type="button" onClick={()=>openPartDetail(g.name)} className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-left text-xs transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-steel sm:text-sm"><span className="min-w-0 flex-1 break-words font-semibold">{g.name}</span><span className="shrink-0 font-semibold tabular-nums">{num(g.count)} Part</span><ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/></button>)}
-            {!visibleGroups.length&&<p className="py-3 text-center text-xs text-muted">{detailGroups.length?"Tidak ada nama Part yang cocok.":"Tidak ada data."}</p>}
-          </> : <>
-            {visibleParts.map(p=><div key={p.id} className="min-w-0 break-words rounded-lg border border-line p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><Link to="/unit/$cn" params={{cn:p.cn}} className="font-semibold text-steel">{p.cn}</Link><StatusBadge status={p.status}/></div><p className="mt-1">{p.model} · {p.section}</p><p className="mt-1 text-muted">Sisa HM: {p.sisaHm==null?"-":formatHm(p.sisaHm)+" HM"} · Estimasi: {p.tglPlan?formatDate(p.tglPlan):"-"}</p></div>)}
-            {!visibleParts.length&&<p className="py-3 text-center text-xs text-muted">{detailRows.length?"Tidak ada Part yang cocok.":"Tidak ada data."}</p>}
-          </>}
-        </div>
-        {showSummary&&visibleGroups.length>0&&<p className="shrink-0 text-center text-xs text-muted">Pilih nama Part untuk melihat rincian unit.</p>}
-        <DialogFooter className="shrink-0"><button type="button" className={btnPrimary+" w-full justify-center lg:w-auto"} onClick={()=>setDetail(null)}>Tutup</button></DialogFooter>
-      </div>
-    </Modal>
+    <ChartDetailPopup detail={detail===null?null:{title:groupedDetail?"Ringkasan kebutuhan Part":"Detail "+detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),grouped:groupedDetail}} onClose={()=>setDetail(null)}/>
   </div>;
 }
