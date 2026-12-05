@@ -87,14 +87,16 @@ function ForecastPage() {
   return <div className="min-w-0 space-y-4 sm:space-y-5 lg:space-y-3">
     <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi kebutuhan pergantian berikutnya pada site aktif." actions={<button type="button" className={btnSecondary} disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Export Excel"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 lg:grid-cols-4">
-        <Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Beberapa bulan"},{value:"custom",label:"Custom"}]} onChange={v=>{setPeriod(v);setPage(1);}}/>
+      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.3fr)]">
+        <div className="col-span-2 min-w-0 xl:col-span-1"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Beberapa bulan"},{value:"custom",label:"Custom"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
+        <div className={`col-span-2 grid min-w-0 gap-2.5 xl:col-span-1 ${period==="monthly"?"grid-cols-1":"grid-cols-2"}`}>
         {period!=="custom"&&<Picker label={period==="range"?"Bulan awal":"Bulan dan tahun"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/>}
         {period==="range"&&<Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/>}
         {period==="custom"&&<><DatePicker label="Tanggal awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/><DatePicker label="Tanggal akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></>}
-        <div className="col-span-2 flex min-w-0 items-center gap-2 lg:col-span-1">
-          <button type="button" className={btnSecondary+" min-w-0 flex-1"} onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/>Filter{filterCount?" ("+filterCount+")":""}</button>
-          <button type="button" className={btnSecondary} onClick={resetFilters} aria-label="Reset filter"><RotateCcw className="h-4 w-4"/>Reset</button>
+        </div>
+        <div className="col-span-2 grid min-w-0 grid-cols-2 items-center gap-2 xl:col-span-1">
+          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2 text-xs"} onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/>Filter{filterCount?" ("+filterCount+")":""}</button>
+          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2 text-xs"} onClick={resetFilters} aria-label="Reset filter"><RotateCcw className="h-4 w-4 shrink-0"/>Reset</button>
         </div>
       </div>
       <p className="mt-2 text-xs text-muted">{rangeOK?formatDate(begin)+" – "+formatDate(end):"Pilih rentang valid yang berakhir hari ini atau setelahnya."}</p>
