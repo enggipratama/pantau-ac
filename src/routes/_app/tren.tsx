@@ -191,7 +191,7 @@ function TrenPage() {
                         axisLine={false}
                         tickLine={false}
                       />
-                      <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                      <ChartTooltip shared={false} content={<ChartTooltipContent />} cursor={false} />
                       <Bar dataKey="count" name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
                         <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={chartNumber} />
                       </Bar>
@@ -325,15 +325,16 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
-        const bars = adaptiveLabels(rows.map(r => r.count > 0 ? r.count : null), width - 64, chartNumber, true);
-        const averages = adaptiveLabels(rows.map(r => r.rata > 0 ? r.rata : null), width - 64, chartNumber, true);
+        const bars = new Set(rows.flatMap((r,i) => r.count > 0 ? [i] : []));
+        const plotWidth = Math.max(width, rows.length * Math.max(24, ...rows.map(r => chartNumber(r.count).length * 7 + 6)) + 64);
+        const averages = adaptiveLabels(rows.map(r => r.rata > 0 ? r.rata : null), plotWidth - 64, chartNumber, true);
         const labeledRows = rows.map((r,i) => {
           const showAverage = averages.has(i) && (!bars.has(i) || Math.abs(r.count-r.rata) > Math.max(1,...rows.map(v => Math.max(v.count,v.rata))) * 0.15);
           return {...r, countLabel: bars.has(i) ? chartNumber(r.count) : "", avgDoneLabel: showAverage && r.rataSelesai != null ? chartNumber(r.rataSelesai) : "", avgOpenLabel: showAverage && r.rataSelesai == null && r.rataBerjalan != null ? chartNumber(r.rataBerjalan) : ""};
         });
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
+          <div className="min-w-0 overflow-x-auto"><ChartContainer config={config} style={{width: plotWidth}} className={narrow ? "h-72" : "h-80"}>
               <ComposedChart data={labeledRows} margin={{ top: 26, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
@@ -360,7 +361,7 @@ function YearChart({
                 <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false}><LabelList dataKey="avgDoneLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
                 <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none"><LabelList dataKey="avgOpenLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
               </ComposedChart>
-          </ChartContainer>
+          </ChartContainer></div>
         );
       }}
     </FitBox>
