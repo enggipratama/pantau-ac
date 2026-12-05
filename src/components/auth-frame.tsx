@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/logo-menu";
+import { AppVersion } from "@/components/app-version";
 import { useBranding } from "@/lib/brand-hooks";
 
 
@@ -19,7 +20,7 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
           </div>
         </div>
         <Card className="rounded-2xl p-5 shadow-sm">{children}</Card>
-        {brand.footer ? <p className="mt-4 text-center text-xs text-pretty text-muted">{brand.footer}</p> : null}
+        <div className="mt-4 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></div>
       </div>
     </main>
   );

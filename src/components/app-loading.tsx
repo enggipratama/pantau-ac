@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppVersion } from "@/components/app-version";
 
 export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
   return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg text-steel">
@@ -9,6 +10,7 @@ export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: 
       </span>
       <div className="h-1 w-24 overflow-hidden rounded-full bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-full bg-s-prepare " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
     </div>
+    <AppVersion interactive={false} className="text-muted"/>
     <span className="sr-only">Memuat aplikasi</span>
   </div>;
 }

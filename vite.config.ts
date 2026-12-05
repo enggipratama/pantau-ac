@@ -11,6 +11,10 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
+import { createBuildInfo } from "./src/lib/build-info";
+
+// One immutable build identity shared by every Vite environment (SSR and browser).
+const buildInfo = createBuildInfo(process.env, new Date().toISOString());
 
 /** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
 function hasGlobbedMigrations(root: string): boolean {
@@ -55,6 +59,7 @@ function pgliteBootstrapPlugin(): Plugin {
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
 export default defineConfig(({ command, isPreview }) => ({
+  define: { __MEKTEK_BUILD__: JSON.stringify(buildInfo) },
   server: {
     host: "0.0.0.0",
     port: 8080,

@@ -2,6 +2,7 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import { useContext, useState, useRef, useEffect, type ReactNode } from "react";
 import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut, CalendarDays, MessageSquare } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
+import { AppVersion } from "@/components/app-version";
 import { Badge } from "@/components/ui/badge";
 import { signOut } from "@/lib/auth/client";
 import { Button } from "@/components/button";
@@ -22,7 +23,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
       <section className="w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-line bg-card">
         {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
-          <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div><AppVersion className="text-muted"/>
         </div>}
         <div className="min-w-0 p-4 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-3">
