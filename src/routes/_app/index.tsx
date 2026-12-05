@@ -1,4 +1,4 @@
-import { adaptiveLabels, chartNumber } from "@/lib/adaptive-chart-labels";
+import { chartNumber } from "@/lib/adaptive-chart-labels";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
@@ -479,19 +479,19 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
       {(width) => {
         const narrow = width < 640;
         const totals = withTotals(months);
-        const labels = adaptiveLabels(totals.map(r => r.total > 0 ? r.total : null), width - 48, chartNumber, true);
-        const labeled = totals.map((r,i) => ({...r,totalLabel: labels.has(i) ? chartNumber(r.total) : ""}));
+        const labeled = totals.map(r => ({...r,totalLabel: r.total > 0 ? chartNumber(r.total) : ""}));
+        const plotWidth = Math.max(width, months.length * Math.max(24, ...labeled.map(r => r.totalLabel.length * 7 + 6)) + 52);
         return (
-          <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
+          <div className="min-w-0 overflow-x-auto"><ChartContainer config={STATUS_CHART} style={{width: plotWidth}} className={narrow ? "h-64" : "h-72"}>
               <BarChart data={labeled} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                <ChartTooltip shared={false} content={<ChartTooltipContent valueFormatter={value => `${chartNumber(Number(value))} part`} extra={payload => <p className="mt-1 border-t border-line pt-1 text-muted">Total: {chartNumber(Number(payload[0]?.payload?.total ?? 0))} part</p>} />} cursor={false} />
                 <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
                 {StatusPatternDefs({ prefix: pid })}
                 {statusBars(pid, "top")}
               </BarChart>
-          </ChartContainer>
+          </ChartContainer></div>
         );
       }}
     </FitBox>
@@ -519,7 +519,7 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
                 axisLine={false}
                 tickLine={false}
               />
-              <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+              <ChartTooltip shared={false} content={<ChartTooltipContent valueFormatter={value => `${chartNumber(Number(value))} part`} extra={payload => <p className="mt-1 border-t border-line pt-1 text-muted">Total: {chartNumber(Number(payload[0]?.payload?.total ?? 0))} part</p>} />} cursor={false} />
               <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
               {StatusPatternDefs({ prefix: pid })}
               {statusBars(pid, "right")}
