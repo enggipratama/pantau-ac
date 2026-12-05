@@ -325,8 +325,12 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
-        const labels = adaptiveLabels(rows.map(r => r.rata), width - 64, v => chartNumber(v) + " / " + chartNumber(Math.max(...rows.map(r => r.count))), true);
-        const labeledRows = rows.map((r,i) => ({...r, countLabel: labels.has(i) && i % 2 === 0 && r.count > 0 ? chartNumber(r.count) : "", avgDoneLabel: labels.has(i) && r.rataSelesai != null && (i % 2 !== 0 || r.count === 0) ? chartNumber(r.rataSelesai) : "", avgOpenLabel: labels.has(i) && r.rataSelesai == null && r.rataBerjalan != null && (i % 2 !== 0 || r.count === 0) ? chartNumber(r.rataBerjalan) : ""}));
+        const bars = adaptiveLabels(rows.map(r => r.count > 0 ? r.count : null), width - 64, chartNumber, true);
+        const averages = adaptiveLabels(rows.map(r => r.rata > 0 ? r.rata : null), width - 64, chartNumber, true);
+        const labeledRows = rows.map((r,i) => {
+          const showAverage = averages.has(i) && (!bars.has(i) || Math.abs(r.count-r.rata) > Math.max(1,...rows.map(v => Math.max(v.count,v.rata))) * 0.15);
+          return {...r, countLabel: bars.has(i) ? chartNumber(r.count) : "", avgDoneLabel: showAverage && r.rataSelesai != null ? chartNumber(r.rataSelesai) : "", avgOpenLabel: showAverage && r.rataSelesai == null && r.rataBerjalan != null ? chartNumber(r.rataBerjalan) : ""};
+        });
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
           <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
@@ -353,8 +357,8 @@ function YearChart({
                     fill="var(--color-muted)"
                   />
                 </Bar>
-                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false}><LabelList dataKey="avgDoneLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
-                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none"><LabelList dataKey="avgOpenLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
+                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false}><LabelList dataKey="avgDoneLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
+                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none"><LabelList dataKey="avgOpenLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
               </ComposedChart>
           </ChartContainer>
         );
