@@ -52,7 +52,16 @@ export function ChartContainer({
 
 /** Keep chart popovers inside the plot and the phone viewport even for long part lists. */
 export function ChartTooltip(props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
+  const [touch, setTouch] = React.useState(false);
+  React.useEffect(() => {
+    const query = window.matchMedia("(hover: none), (pointer: coarse)");
+    const sync = () => setTouch(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   return <RechartsPrimitive.Tooltip
+    trigger={touch ? "click" : "hover"}
     {...props}
     allowEscapeViewBox={{ x: false, y: false }}
     wrapperStyle={{ maxWidth: "min(17rem, calc(100vw - 3.5rem))", pointerEvents: "none", ...props.wrapperStyle }}
@@ -82,10 +91,10 @@ export function ChartTooltipContent({
   if (!active || !payload?.length) return null;
   const rows = hideZero ? payload.filter((row) => row.value !== 0 && row.value !== "0") : payload;
   if (!rows.length) return null;
-  const heading = labelFormatter ? labelFormatter(label, payload) : label;
+  const heading = labelFormatter ? labelFormatter(label, payload) : label ?? payload[0]?.payload?.label ?? payload[0]?.payload?.name;
   return (
     <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]">
-      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-medium">{heading}</p> : null}
+      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-medium">{String(heading)}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
           const key = String(row.dataKey ?? row.name);
