@@ -23,8 +23,9 @@ export function ChartContainer({
   children,
   config,
   style,
+  touchTooltip = true,
   ...props
-}: React.ComponentProps<"div"> & { config: ChartConfig; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
+}: React.ComponentProps<"div"> & { config: ChartConfig; touchTooltip?: boolean; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
   const [selection, setSelection] = React.useState<{label: string; payload: TipItem[]} | null>(null);
   const root = React.useRef<HTMLDivElement>(null);
   const start = React.useRef<{x:number;y:number}|null>(null);
@@ -35,7 +36,7 @@ export function ChartContainer({
     return () => document.removeEventListener("pointerdown", close);
   }, []);
   const select = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse") return;
+    if (!touchTooltip || e.pointerType === "mouse") return;
     const origin = start.current;
     start.current = null;
     if (!origin || Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>12) return;
@@ -83,7 +84,7 @@ export function ChartContainer({
         <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-        {selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute right-1 top-1 rounded bg-card px-2 py-1 text-muted" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
+        {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute right-1 top-1 rounded bg-card px-2 py-1 text-muted" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
       </div>
     </ChartContext.Provider>
   );
