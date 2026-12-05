@@ -62,6 +62,7 @@ export function Modal({
   onClose,
   description,
   size,
+  scrollList = false,
   children,
 }: {
   open: boolean;
@@ -69,6 +70,7 @@ export function Modal({
   onClose: () => void;
   description?: string;
   size?: "md" | "lg";
+  scrollList?: boolean;
   children: ReactNode;
 }) {
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -79,27 +81,27 @@ export function Modal({
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"} {...describedBy}>
-          <DialogHeader>
+        <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"}${scrollList ? " max-h-[80dvh]" : ""}`} {...describedBy}>
+          <DialogHeader className={scrollList ? "shrink-0" : undefined}>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody>{children}</DialogBody>
+          <DialogBody className={scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : undefined}>{children}</DialogBody>
         </DialogContent>
       </Dialog>
     );
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <DrawerContent {...describedBy}>
-        <DrawerHeader className="min-w-0 flex-row items-center justify-between gap-3">
+      <DrawerContent className={scrollList ? "max-h-[85dvh]" : undefined} {...describedBy}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <DrawerTitle className="text-base font-semibold text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
           <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
         </DrawerHeader>
-        <div className="min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5">{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );
