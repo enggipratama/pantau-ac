@@ -346,7 +346,7 @@ function YearChart({
                     dataKey="count"
                     position="top"
                     offset={4}
-                    fontSize={11}
+                    fontSize={10}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
