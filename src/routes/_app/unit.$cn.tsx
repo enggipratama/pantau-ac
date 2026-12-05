@@ -1,3 +1,5 @@
+import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
+import { FitBox } from "@/components/fit-chart";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -10,7 +12,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui";
@@ -175,8 +177,11 @@ function UnitPage() {
         {points.length < 2 ? (
           <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
         ) : (
-          <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
-              <LineChart data={points} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+          <FitBox>{(width) => {
+            const labels = adaptiveLabels(points.map(p => p.hm), width - 156, formatHm);
+            const rows = points.map((p,i) => ({...p, hmLabel: labels.has(i) ? formatHm(p.hm) : ""}));
+            return <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
+              <LineChart data={rows} margin={{ top: 24, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} padding={{ left: 40, right: 40 }} tickMargin={8} />
                 <YAxis
@@ -196,9 +201,10 @@ function UnitPage() {
                     />
                   }
                 />
-                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false} />
+                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={8} fontSize={11} fill="var(--color-ink)" /></Line>
               </LineChart>
-          </ChartContainer>
+          </ChartContainer>;
+          }}</FitBox>
         )}
       </Panel>
 
