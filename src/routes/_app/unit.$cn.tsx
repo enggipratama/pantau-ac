@@ -13,7 +13,8 @@ import { useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer } from "@/components/ui/chart";
+import { ChartDetailPopup, eventDetailRows, type ChartDetail } from "@/components/chart-detail-popup";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_app/unit/$cn")({
 
 function UnitPage() {
   const { cn } = Route.useParams();
+  const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const data = useSnapshot();
   const unit = data.units.find((item) => item.cn === cn);
   const parts = data.parts.filter((part) => part.cn === cn);
@@ -42,8 +44,8 @@ function UnitPage() {
   const newest = [...events].reverse();
   const measured = data.measured.find((item) => item.cn === cn)?.avg ?? null;
   const category = data.categories.find((item) => item.nama === unit?.kategori);
-  // One point per date (chart only): the highest HM that day, all of that day's notes listed in the tooltip.
-  const points: { label: string; hm: number; jenis: string }[] = [];
+  // One point per date (chart only): the highest HM that day, all of that day's HM notes listed in the drilldown.
+  const points: { date:string; label: string; hm: number; jenis: string }[] = [];
   let lastDate = "";
   for (const event of events) {
     if (event.hm == null) continue;
@@ -53,7 +55,7 @@ function UnitPage() {
       prev.hm = Math.max(prev.hm, event.hm);
       if (!prev.jenis.split(", ").includes(jenis)) prev.jenis = `${prev.jenis}, ${jenis}`;
     } else {
-      points.push({ label: formatDate(event.tanggal), hm: event.hm, jenis });
+      points.push({ date:event.tanggal, label: formatDate(event.tanggal), hm: event.hm, jenis });
       lastDate = event.tanggal;
     }
   }
@@ -180,7 +182,7 @@ function UnitPage() {
           <FitBox>{width => {
             const selected = adaptiveLabels(points.map(p => p.hm), width - 156, formatHm);
             const labeled = points.map((p,i) => ({...p, hmLabel: selected.has(i) ? formatHm(p.hm) : ""}));
-            return <ChartContainer config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
+            return <ChartContainer touchTooltip={false} config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
               <LineChart data={labeled} margin={{ top: 24, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} padding={{ left: 40, right: 40 }} tickMargin={8} />
@@ -193,21 +195,14 @@ function UnitPage() {
                   allowDataOverflow={false}
                   tickFormatter={(value: number) => formatHm(value)}
                 />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      valueFormatter={(value) => formatHm(Number(value))}
-                      extra={(payload) => <p className="mt-1 text-muted">{String(payload[0]?.payload?.jenis ?? "")}</p>}
-                    />
-                  }
-                />
-                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={points.length <= 16} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={10} fill="var(--color-ink)" /></Line>
+                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={10} fill="var(--color-ink)" /></Line>
               </LineChart>
           </ChartContainer>;
           }}</FitBox>
         )}
       </Panel>
 
+      <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
       <section className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
