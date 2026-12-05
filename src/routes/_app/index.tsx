@@ -1,3 +1,4 @@
+import { adaptiveLabels, chartNumber } from "@/lib/adaptive-chart-labels";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
@@ -456,12 +457,12 @@ function statusBars(pid: string, totalAt: "top" | "right") {
     >
       {index === keys.length - 1 ? (
         <LabelList
-          dataKey="total"
+          dataKey={totalAt === "top" ? "totalLabel" : "total"}
           position={totalAt}
           offset={4}
           fontSize={11}
           fill="var(--color-muted)"
-          formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
+          formatter={(value: number | string) => typeof value === "string" ? value : value > 0 ? chartNumber(value) : ""}
         />
       ) : null}
     </Bar>
@@ -477,9 +478,12 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
     <FitBox>
       {(width) => {
         const narrow = width < 640;
+        const totals = withTotals(months);
+        const labels = adaptiveLabels(totals.map(r => r.total > 0 ? r.total : null), width - 64, chartNumber, true);
+        const labeled = totals.map((r,i) => ({...r,totalLabel: labels.has(i) ? chartNumber(r.total) : ""}));
         return (
           <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
-              <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
+              <BarChart data={labeled} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
@@ -504,7 +508,7 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
         return (
         <ChartContainer config={STATUS_CHART} style={{ height: Math.max(210, shown.length * 25 + lines * 12 + 58) }}>
-            <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
+            <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 48, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis
                 type="category"
