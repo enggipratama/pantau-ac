@@ -17,6 +17,7 @@ import { Route as LupaPasswordRouteImport } from './routes/lupa-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppBacklogRouteImport } from './routes/_app/backlog'
+import { Route as AppKebutuhanPartRouteImport } from './routes/_app/kebutuhan-part'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppHmRouteImport } from './routes/_app/hm'
 import { Route as AppInputRouteImport } from './routes/_app/input'
@@ -69,6 +70,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppBacklogRoute = AppBacklogRouteImport.update({
   id: '/backlog',
   path: '/backlog',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKebutuhanPartRoute = AppKebutuhanPartRouteImport.update({
+  id: '/kebutuhan-part',
+  path: '/kebutuhan-part',
   getParentRoute: () => AppRoute,
 } as any)
 const AppChatRoute = AppChatRouteImport.update({
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
+  '/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
+  '/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/lupa-password': typeof LupaPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/backlog': typeof AppBacklogRoute
+  '/_app/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/hm': typeof AppHmRoute
   '/_app/input': typeof AppInputRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/lupa-password'
     | '/reset-password'
     | '/backlog'
+    | '/kebutuhan-part'
     | '/chat'
     | '/hm'
     | '/input'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/lupa-password'
     | '/reset-password'
     | '/backlog'
+    | '/kebutuhan-part'
     | '/chat'
     | '/hm'
     | '/input'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/lupa-password'
     | '/reset-password'
     | '/_app/backlog'
+    | '/_app/kebutuhan-part'
     | '/_app/chat'
     | '/_app/hm'
     | '/_app/input'
@@ -355,6 +367,13 @@ declare module '@tanstack/react-router' {
       path: '/backlog'
       fullPath: '/backlog'
       preLoaderRoute: typeof AppBacklogRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kebutuhan-part': {
+      id: '/_app/kebutuhan-part'
+      path: '/kebutuhan-part'
+      fullPath: '/kebutuhan-part'
+      preLoaderRoute: typeof AppKebutuhanPartRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chat': {
@@ -460,6 +479,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBacklogRoute: typeof AppBacklogRoute
+  AppKebutuhanPartRoute: typeof AppKebutuhanPartRoute
   AppChatRoute: typeof AppChatRoute
   AppHmRoute: typeof AppHmRoute
   AppInputRoute: typeof AppInputRoute
@@ -475,6 +495,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBacklogRoute: AppBacklogRoute,
+  AppKebutuhanPartRoute: AppKebutuhanPartRoute,
   AppChatRoute: AppChatRoute,
   AppHmRoute: AppHmRoute,
   AppInputRoute: AppInputRoute,
