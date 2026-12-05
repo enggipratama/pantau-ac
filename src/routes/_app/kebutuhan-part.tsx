@@ -9,7 +9,7 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Modal, Picker, StatusBadge } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, type ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 
 export const Route = createFileRoute("/_app/kebutuhan-part")({ component: ForecastPage });
@@ -38,7 +38,14 @@ function ForecastPage() {
   const total = future.length + overdue.length;
   const names = Array.from(new Set([...future,...overdue].map(p=>p.komponen))).sort((a,b)=>a.localeCompare(b,"id"));
   const groups = names.map(name=>({name, future:future.filter(p=>p.komponen===name), overdue:overdue.filter(p=>p.komponen===name)})).sort((a,b)=>(b.future.length+b.overdue.length)-(a.future.length+a.overdue.length)||b.overdue.length-a.overdue.length);
-  const months = Array.from(new Set(future.map(p=>monthKey(p.tglPlan!)))).sort().map(key=>({label:monthLabel(key),count:future.filter(p=>monthKey(p.tglPlan!)===key).length}));
+  const palette = ["#245563","#b88a36","#537b9e","#a45c50","#58836c","#82719b","#8c785e","#468b91","#bd7950","#65748c"];
+  const series = names.map((name,i)=>({name,key:"part"+i,color:palette[i%palette.length]}));
+  const config: ChartConfig = Object.fromEntries(series.map(s=>[s.key,{label:s.name,color:s.color}]));
+  const chartRow = (label:string, rows:PartRow[]) => ({label,total:rows.length,...Object.fromEntries(series.map(s=>[s.key,rows.filter(p=>p.komponen===s.name).length]))});
+  const months = [
+    ...(overdue.length?[chartRow("Lewat jadwal",overdue)]:[]),
+    ...Array.from(new Set(future.map(p=>monthKey(p.tglPlan!)))).sort().map(key=>chartRow(monthLabel(key),future.filter(p=>monthKey(p.tglPlan!)===key))),
+  ];
   const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : [...future,...overdue].filter(p=>p.komponen===detail);
   const pageCount = Math.max(1,Math.ceil(groups.length/10));
   const current = Math.min(page,pageCount);
@@ -75,8 +82,9 @@ function ForecastPage() {
       <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada estimasi" value={num(unknown.length)} unit="part" hint="Perlu diperiksa" onClick={()=>setDetail("__unknown")}/>
     </BentoGrid>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-      <h2 className="text-sm font-bold">Kebutuhan mendatang per bulan</h2>
-      {months.length?<ChartContainer config={{count:{label:"Kebutuhan part",color:"var(--color-steel)"}}} className="h-64"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={{fontSize:10}}/><YAxis allowDecimals={false} width={36}/><ChartTooltip content={<ChartTooltipContent/>}/><Bar dataKey="count" fill="var(--color-steel)" radius={[4,4,0,0]}><LabelList dataKey="count" position="top" fontSize={10}/></Bar></BarChart></ChartContainer>:<p className="py-6 text-center text-sm text-muted">Tidak ada estimasi kebutuhan pada periode ini.</p>}
+      <h2 className="text-sm font-bold">Kebutuhan part per bulan</h2>
+      <p className="mt-1 text-xs text-muted">Lewat jadwal dipisahkan dari bulan mendatang. Sentuh batang atau arahkan kursor untuk rincian jenis part.</p>
+      {months.length?<ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} className="h-72"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={{fontSize:10}} interval={months.length<=5?0:"preserveStartEnd"}/><YAxis allowDecimals={false} width={36}/><ChartTooltip content={<ChartTooltipContent valueFormatter={v=>num(Number(v))+" part"} extra={payload=><p className="mt-2 border-t border-line pt-1 font-semibold">Total: {num(Number(payload[0]?.payload?.total??0))} part</p>}/>} cursor={{fill:"var(--color-soft)"}}/><ChartLegend content={<ChartLegendContent/>}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" fill={item.color} maxBarSize={90} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={10}/>:null}</Bar>)}</BarChart></ChartContainer>:<p className="py-6 text-center text-sm text-muted">Tidak ada estimasi kebutuhan pada periode ini.</p>}
     </section>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
       <h2 className="mb-3 text-sm font-bold">Ringkasan per jenis part</h2>
