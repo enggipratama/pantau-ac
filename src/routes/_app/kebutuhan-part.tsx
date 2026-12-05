@@ -35,8 +35,9 @@ function ForecastPage() {
   const future = rangeOK ? scoped.filter(p=>valid(p)&&p.tglPlan!>=today&&p.tglPlan!<=end) : [];
   const overdue = scoped.filter(p=>valid(p)&&p.tglPlan!<today);
   const unknown = scoped.filter(p=>!valid(p));
+  const total = future.length + overdue.length;
   const names = Array.from(new Set([...future,...overdue].map(p=>p.komponen))).sort((a,b)=>a.localeCompare(b,"id"));
-  const groups = names.map(name=>({name, future:future.filter(p=>p.komponen===name), overdue:overdue.filter(p=>p.komponen===name)})).sort((a,b)=>b.future.length-a.future.length||b.overdue.length-a.overdue.length);
+  const groups = names.map(name=>({name, future:future.filter(p=>p.komponen===name), overdue:overdue.filter(p=>p.komponen===name)})).sort((a,b)=>(b.future.length+b.overdue.length)-(a.future.length+a.overdue.length)||b.overdue.length-a.overdue.length);
   const months = Array.from(new Set(future.map(p=>monthKey(p.tglPlan!)))).sort().map(key=>({label:monthLabel(key),count:future.filter(p=>monthKey(p.tglPlan!)===key).length}));
   const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : [...future,...overdue].filter(p=>p.komponen===detail);
   const pageCount = Math.max(1,Math.ceil(groups.length/10));
@@ -47,7 +48,7 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",today,end],["Part","Kebutuhan mendatang","Lewat jadwal"],...groups.map(g=>[g.name,g.future.length,g.overdue.length]),["TOTAL",future.length,overdue.length]]);
+      append("Ringkasan",[["Site",site],["Periode",today,end],["Part","Kebutuhan mendatang","Lewat jadwal","Total kebutuhan"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
       const header=["Kode unit","Model","Section","Part","Sisa HM","Estimasi ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
@@ -68,19 +69,20 @@ function ForecastPage() {
     </div>
     {error&&<p role="alert" className="text-sm text-danger">{error}</p>}
     <BentoGrid className="grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <KpiCard icon={Layers3} tone="ok" label="Total kebutuhan" value={rangeOK?num(total):"—"} unit="part" hint="Mendatang + lewat jadwal"/>
       <KpiCard icon={CalendarRange} tone="steel" label="Kebutuhan mendatang" value={num(future.length)} unit="part" hint="Dalam periode"/>
-      <KpiCard icon={Layers3} tone="ok" label="Jenis kebutuhan" value={num(new Set(future.map(p=>p.komponen)).size)} unit="jenis" hint="Dalam periode"/>
-      <KpiCard icon={Wrench} tone="danger" label="Lewat jadwal" value={num(overdue.length)} unit="part" hint="Di luar periode" onClick={()=>setDetail("__overdue")}/>
+      <KpiCard icon={Wrench} tone="danger" label="Lewat jadwal" value={num(overdue.length)} unit="part" hint="Termasuk total kebutuhan" onClick={()=>setDetail("__overdue")}/>
       <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada estimasi" value={num(unknown.length)} unit="part" hint="Perlu diperiksa" onClick={()=>setDetail("__unknown")}/>
     </BentoGrid>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-      <h2 className="text-sm font-bold">Kebutuhan per bulan</h2>
+      <h2 className="text-sm font-bold">Kebutuhan mendatang per bulan</h2>
       {months.length?<ChartContainer config={{count:{label:"Kebutuhan part",color:"var(--color-steel)"}}} className="h-64"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={{fontSize:10}}/><YAxis allowDecimals={false} width={36}/><ChartTooltip content={<ChartTooltipContent/>}/><Bar dataKey="count" fill="var(--color-steel)" radius={[4,4,0,0]}><LabelList dataKey="count" position="top" fontSize={10}/></Bar></BarChart></ChartContainer>:<p className="py-6 text-center text-sm text-muted">Tidak ada estimasi kebutuhan pada periode ini.</p>}
     </section>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
       <h2 className="mb-3 text-sm font-bold">Ringkasan per jenis part</h2>
-      <div className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] gap-2 border-b border-line pb-2 text-xs text-muted"><span>Nama part</span><span className="text-right">Mendatang</span><span className="text-right">Lewat jadwal</span></div>
-      {groups.slice((current-1)*10,current*10).map(g=><button key={g.name} type="button" onClick={()=>setDetail(g.name)} className="grid w-full grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-2 border-b border-line py-3 text-left text-sm hover:bg-soft"><span className="break-words font-semibold">{g.name}</span><span className="text-right tabular-nums">{num(g.future.length)}</span><span className="text-right tabular-nums text-danger">{num(g.overdue.length)}</span></button>)}
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,4.5rem)_minmax(0,4rem)_minmax(0,3.5rem)] gap-2 border-b border-line pb-2 text-xs text-muted"><span>Nama part</span><span className="text-right">Mendatang</span><span className="text-right">Lewat jadwal</span><span className="text-right">Total</span></div>
+      {groups.slice((current-1)*10,current*10).map(g=><button key={g.name} type="button" onClick={()=>setDetail(g.name)} className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,4.5rem)_minmax(0,4rem)_minmax(0,3.5rem)] items-center gap-2 border-b border-line py-3 text-left text-sm hover:bg-soft"><span className="break-words font-semibold">{g.name}</span><span className="text-right tabular-nums">{num(g.future.length)}</span><span className="text-right tabular-nums text-danger">{num(g.overdue.length)}</span><span className="text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</span></button>)}
+      {groups.length>0&&<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,4.5rem)_minmax(0,4rem)_minmax(0,3.5rem)] gap-2 border-t border-line py-3 text-xs font-bold"><span>Total semua jenis</span><span className="text-right">{num(future.length)}</span><span className="text-right">{num(overdue.length)}</span><span className="text-right">{num(total)}</span></div>}
       {!groups.length&&<p className="py-4 text-sm text-muted">Tidak ada kebutuhan.</p>}
       {pageCount>1&&<div className="mt-3 flex items-center justify-between gap-2"><button className={btnSecondary} disabled={current===1} onClick={()=>setPage(current-1)}>Sebelumnya</button><span className="text-xs">{current} / {pageCount}</span><button className={btnSecondary} disabled={current===pageCount} onClick={()=>setPage(current+1)}>Berikutnya</button></div>}
     </section>
