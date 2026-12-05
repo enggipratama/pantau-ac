@@ -130,10 +130,11 @@ export function ChartTooltipContent({
         {rows.map((row) => {
           const key = String(row.dataKey ?? row.name);
           const item = config[key];
+          const Icon = item?.icon;
           return (
             <li key={key} className="flex min-w-0 items-start justify-between gap-2">
               <span className="inline-flex min-w-0 items-start gap-1.5 break-words text-muted">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-ink/30" style={{ background: item?.color ?? row.color }} aria-hidden="true" />
+                {Icon ? <Icon /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-ink/30" style={{ background: item?.color ?? row.color ?? "var(--color-steel)" }} aria-hidden="true" />}
                 {item?.label ?? row.name}
               </span>
               <span className="shrink-0 whitespace-nowrap tabular-nums">{valueFormatter(row.value, row)}</span>
