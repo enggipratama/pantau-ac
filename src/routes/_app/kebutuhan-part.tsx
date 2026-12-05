@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench } from "lucide-react";
 import { useSnapshot, useSiteKode } from "@/lib/role";
-import { addMonthsISO, monthKey, monthLabel, isRealIsoDate, type PartRow } from "@/lib/engine";
+import { monthKey, monthLabel, isRealIsoDate, type PartRow } from "@/lib/engine";
 import { formatDate, formatHm } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
@@ -18,8 +18,11 @@ const valid = (p:PartRow) => !!p.tglPlan && isRealIsoDate(p.tglPlan);
 function ForecastPage() {
   const { parts, today } = useSnapshot();
   const site = useSiteKode();
-  const [period,setPeriod] = useState("3");
-  const [custom,setCustom] = useState("");
+  const [period,setPeriod] = useState("monthly");
+  const [month,setMonth] = useState(today.slice(0,7));
+  const [lastMonth,setLastMonth] = useState(today.slice(0,7));
+  const [customStart,setCustomStart] = useState(today);
+  const [custom,setCustom] = useState(today);
   const [section,setSection] = useState("");
   const [model,setModel] = useState("");
   const [part,setPart] = useState("");
@@ -30,9 +33,15 @@ function ForecastPage() {
   const active = parts.filter(p=>p.aktif);
   const options = (values:string[]) => [{value:"",label:"Semua"},...Array.from(new Set(values.filter(Boolean))).sort((a,b)=>a.localeCompare(b,"id")).map(v=>({value:v,label:v}))];
   const scoped = active.filter(p=>(!section||p.section===section)&&(!model||p.model===model)&&(!part||p.komponen===part));
-  const end = period==="custom" ? custom : addMonthsISO(today,Number(period));
-  const rangeOK = isRealIsoDate(end) && end>=today;
-  const future = rangeOK ? scoped.filter(p=>valid(p)&&p.tglPlan!>=today&&p.tglPlan!<=end) : [];
+  const monthEnd = (m:string) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return "";
+    const [y,n]=m.split("-").map(Number);
+    return m+"-"+String(new Date(Date.UTC(y,n,0)).getUTCDate()).padStart(2,"0");
+  };
+  const begin = period==="custom" ? customStart : month+"-01";
+  const end = period==="custom" ? custom : monthEnd(period==="range"?lastMonth:month);
+  const rangeOK = isRealIsoDate(begin)&&isRealIsoDate(end)&&end>=begin&&end>=today;
+  const future = rangeOK ? scoped.filter(p=>valid(p)&&p.tglPlan!>=today&&p.tglPlan!>=begin&&p.tglPlan!<=end) : [];
   const overdue = scoped.filter(p=>valid(p)&&p.tglPlan!<today);
   const unknown = scoped.filter(p=>!valid(p));
   const total = future.length + overdue.length;
@@ -55,24 +64,26 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",today,end],["Part","Kebutuhan mendatang","Lewat jadwal","Total kebutuhan"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan lewat jadwal",today],["Part","Kebutuhan mendatang","Lewat jadwal","Total kebutuhan"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
       const header=["Kode unit","Model","Section","Part","Sisa HM","Estimasi ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
       append("Lewat jadwal",[header,...overdue.map(row)]);
       append("Belum ada estimasi",[header,...unknown.map(row)]);
-      X.writeFile(book,"MEKTEK-Kebutuhan-Part-"+site+"-"+today+".xlsx");
+      X.writeFile(book,"MEKTEK-Kebutuhan-Part-"+site+"-"+begin+"_"+end+".xlsx");
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-4">
     <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi kebutuhan pergantian berikutnya pada site aktif." actions={<button type="button" className={btnSecondary} disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Export Excel"}</button>}/>
     <div className="grid min-w-0 grid-cols-2 gap-3 rounded-2xl border border-line bg-card p-3 sm:grid-cols-4">
-      <Picker label="Periode" value={period} options={[1,2,3,6,12].map(n=>({value:String(n),label:n+" bulan"})).concat([{value:"custom",label:"Custom"}])} onChange={v=>{setPeriod(v);setPage(1);}}/>
+      <Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Beberapa bulan"},{value:"custom",label:"Custom"}]} onChange={v=>{setPeriod(v);setPage(1);}}/>
       <Picker label="Section" value={section} options={options(active.map(p=>p.section))} onChange={v=>{setSection(v);setPage(1);}}/>
       <Picker label="Model unit" value={model} options={options(active.map(p=>p.model))} onChange={v=>{setModel(v);setPage(1);}}/>
       <Picker label="Part" value={part} options={options(active.map(p=>p.komponen))} onChange={v=>{setPart(v);setPage(1);}}/>
-      {period==="custom"&&<label className="col-span-2 text-xs text-muted">Sampai tanggal<input type="date" min={today} value={custom} onChange={e=>setCustom(e.target.value)} className="block w-full rounded-lg border border-line bg-card p-2 text-ink"/></label>}
-      <p className="col-span-full text-xs text-muted">{rangeOK?formatDate(today)+" – "+formatDate(end):"Pilih tanggal akhir yang valid."}</p>
+      {period!=="custom"&&<label className="min-w-0 text-xs text-muted">{period==="range"?"Bulan awal":"Bulan dan tahun"}<input type="month" min={today.slice(0,7)} value={month} onChange={e=>{setMonth(e.target.value);if(lastMonth<e.target.value)setLastMonth(e.target.value);setPage(1);}} className="block w-full min-w-0 rounded-lg border border-line bg-card p-2 text-ink"/></label>}
+      {period==="range"&&<label className="min-w-0 text-xs text-muted">Bulan akhir<input type="month" min={month} value={lastMonth} onChange={e=>{setLastMonth(e.target.value);setPage(1);}} className="block w-full min-w-0 rounded-lg border border-line bg-card p-2 text-ink"/></label>}
+      {period==="custom"&&<><label className="min-w-0 text-xs text-muted">Tanggal awal<input type="date" value={customStart} onChange={e=>{setCustomStart(e.target.value);if(custom<e.target.value)setCustom(e.target.value);setPage(1);}} className="block w-full min-w-0 rounded-lg border border-line bg-card p-2 text-ink"/></label><label className="min-w-0 text-xs text-muted">Tanggal akhir<input type="date" min={customStart>today?customStart:today} value={custom} onChange={e=>{setCustom(e.target.value);setPage(1);}} className="block w-full min-w-0 rounded-lg border border-line bg-card p-2 text-ink"/></label></>}
+      <p className="col-span-full text-xs text-muted">{rangeOK?formatDate(begin)+" – "+formatDate(end):"Pilih rentang valid yang berakhir hari ini atau setelahnya."}</p>
     </div>
     {error&&<p role="alert" className="text-sm text-danger">{error}</p>}
     <BentoGrid className="grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -83,7 +94,7 @@ function ForecastPage() {
     </BentoGrid>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
       <h2 className="text-sm font-bold">Kebutuhan part per bulan</h2>
-      <p className="mt-1 text-xs text-muted">Lewat jadwal dipisahkan dari bulan mendatang. Sentuh batang atau arahkan kursor untuk rincian jenis part.</p>
+      <p className="mt-1 text-xs text-muted">Lewat jadwal dihitung hingga sebelum hari ini, terpisah dari periode pilihan. Sentuh batang atau arahkan kursor untuk rincian jenis part.</p>
       {months.length?<ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} className="h-72"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={9} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/><ChartTooltip content={<ChartTooltipContent valueFormatter={v=>num(Number(v))+" part"} extra={payload=><p className="mt-2 border-t border-line pt-1 font-semibold">Total: {num(Number(payload[0]?.payload?.total??0))} part</p>}/>} cursor={{fill:"var(--color-soft)"}}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" fill={item.color} maxBarSize={90} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={10}/>:null}</Bar>)}</BarChart></ChartContainer>:<p className="py-6 text-center text-sm text-muted">Tidak ada estimasi kebutuhan pada periode ini.</p>}
     </section>
     <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
