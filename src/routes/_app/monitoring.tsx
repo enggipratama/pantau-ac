@@ -6,7 +6,7 @@ import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Filter, LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, ChevronLeft, ChevronRight, CalendarCog } from "lucide-react";
+import { LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, CalendarCog } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
@@ -19,10 +19,10 @@ import { PartCard, PartDetailContent } from "@/components/part-card";
 import { EditEvent } from "@/components/edit-event";
 
 import { ExcelBar } from "@/components/excel-bar";
-import { TableFrame } from "@/components/data-table";
-import { useLoadMore } from "@/lib/use-load-more";
+
+
 import { avgChecksByUnit } from "@/lib/part-display";
-import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
+
 import { formatDate, formatHm } from "@/lib/format";
 import { countStatus } from "@/lib/insights";
 import { monthKey, monthLabel, type EventRec, type PartRow, type StatusName } from "@/lib/engine";
@@ -137,7 +137,6 @@ function MonitoringParts() {
     return true;
   });
   const counts = countStatus(scoped);
-  const aksi = counts.OVERDUE + counts["URGENT PREPARE"];
   const perawatan = counts["URGENT PREPARE"] + counts["PREPARE PART"];
   const rows = scoped.filter((part) => {
     if (!search.status) return true;

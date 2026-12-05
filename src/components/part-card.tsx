@@ -179,7 +179,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   );
 }
 
-export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">

@@ -1,4 +1,4 @@
-import { InsideShell } from "@/components/error-pages";
+import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
 import { NavigationProgress } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
@@ -22,7 +22,7 @@ import { operationalNotices, type OperationalNotice } from "@/lib/ui-notificatio
 import { STATUS_ICON } from "@/lib/status-style";
 import { formatDate } from "@/lib/format";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
@@ -30,6 +30,7 @@ const LINKS: NavLink[] = [
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
   { to: "/monitoring", label: "Daftar", icon: List },
   { to: "/backlog", label: "Backlog", icon: PackageSearch },
+  { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
   { to: "/master", label: "Master", icon: Database },

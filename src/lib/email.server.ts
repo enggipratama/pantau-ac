@@ -14,6 +14,7 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
   if (!key || !from) throw new Error("email not configured");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    signal: AbortSignal.timeout(10_000),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to: [input.to], subject: input.subject, text: input.text, html: input.html }),
   });
@@ -59,7 +60,7 @@ function emailCard(brand: EmailBrand, origin: string | null, subtitle: string, b
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #dce4e5;border-radius:12px">
 <tr><td bgcolor="${esc(color)}" style="background:${esc(color)};color:#ffffff;border-radius:12px 12px 0 0;padding:16px 20px">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>${logo ? `<td style="padding-right:12px"><img src="${esc(logo)}" alt="" height="36" style="display:block;height:36px;width:auto;max-width:100px;background:#ffffff;border-radius:6px;padding:4px"></td>` : ""}<td style="color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}<br><span style="font-size:12px;font-weight:normal">${esc(subtitle)}</span></td></tr></table></td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>${logo ? `<td style="padding-right:12px"><img src="${esc(logo)}" alt="" height="36" style="display:block;height:36px;width:auto;max-width:160px;object-fit:contain;background:#ffffff;border-radius:6px;padding:4px"></td>` : ""}<td style="color:#ffffff;font-size:16px;font-weight:bold">${esc(brand.name)}<br><span style="font-size:12px;font-weight:normal">${esc(subtitle)}</span></td></tr></table></td></tr>
 <tr><td style="padding:20px;font-size:14px;line-height:1.5">${body}${footer}</td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -84,8 +85,33 @@ export function resetEmail(brand: EmailBrand, url: string) {
   };
 }
 
+export type PasswordActivity = "created" | "reset" | "self" | "admin";
+
+/** Pure template for security notices. No password or reset token is accepted. */
+export function passwordNoticeEmail(brand: EmailBrand, activity: PasswordActivity, origin: string | null, date = new Date()) {
+  const labels: Record<PasswordActivity, string> = {
+    created: "Akun baru dibuat oleh Superadmin (kata sandi sementara)",
+    admin: "Reset oleh Superadmin (kata sandi sementara)",
+    reset: "Reset melalui email",
+    self: "Perubahan kata sandi sendiri",
+  };
+  const label = labels[activity];
+  const title = activity === "created" ? "Akun berhasil dibuat" : "Kata sandi berhasil diubah";
+  const summary = activity === "created" ? "Akun Anda telah dibuat. Hubungi Superadmin untuk mendapatkan kata sandi sementara secara aman dan ganti saat pertama masuk."
+    : activity === "admin" ? "Kata sandi akun Anda telah direset. Hubungi Superadmin untuk mendapatkan kata sandi sementara secara aman dan ganti saat masuk."
+    : "Kata sandi akun Anda telah berhasil diperbarui.";
+  const time = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Makassar" }).format(date) + " WITA";
+  const warning = "Jika Anda tidak mengenali aktivitas ini, segera hubungi Superadmin untuk mengamankan akun Anda.";
+  const reference = emailReference();
+  return {
+    subject: `Notifikasi keamanan ${brand.name}: ${title.toLowerCase()} [${reference}]`,
+    text: `${brand.name}\n${summary}\nAktivitas: ${label}\nWaktu: ${time}\nStatus: Berhasil\nReferensi: ${reference}\n\n${warning}\n\nEmail otomatis dari sistem.`,
+    html: emailCard(brand, origin, "Notifikasi keamanan akun", `<h1 style="margin:0 0 12px;font-size:18px">${esc(title)}</h1><p>${esc(summary)}</p><p>Aktivitas: ${esc(label)}<br>Waktu: ${esc(time)}<br>Status: Berhasil</p><p><strong>Tidak mengenali aktivitas ini?</strong></p><p>${esc(warning)}</p><p style="font-size:12px;color:${MUTED}">Email ini dikirim secara otomatis oleh sistem ${esc(brand.name)}.</p><p style="font-size:11px;color:${MUTED}">Referensi: ${reference}</p>`),
+  };
+}
+
 /** Best-effort security notice; never include passwords or reset tokens. */
-export async function notifyPasswordChanged(userId: string, activity: "reset" | "self" | "admin"): Promise<void> {
+export async function notifyPasswordChanged(userId: string, activity: PasswordActivity): Promise<void> {
   if (!emailConfigured()) return;
   try {
     const { getSql } = await import("./db");
@@ -94,18 +120,9 @@ export async function notifyPasswordChanged(userId: string, activity: "reset" | 
     const [user] = await sql<{ email: string }>`select email from "user" where id = ${userId}`;
     if (!user?.email) return;
     const brand = await readBranding();
-    const label = activity === "admin" ? "Reset oleh Superadmin (kata sandi sementara)" : activity === "reset" ? "Reset melalui email" : "Perubahan kata sandi sendiri";
-    const time = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Makassar" }).format(new Date()) + " WITA";
-    const warning = "Jika Anda tidak mengenali aktivitas ini, segera hubungi Superadmin untuk mengamankan akun Anda.";
-    const reference = emailReference();
     const configuredOrigin = process.env.BETTER_AUTH_URL?.trim();
     const origin = configuredOrigin ? new URL(configuredOrigin).origin : null;
-    await sendEmail({
-      to: user.email,
-      subject: `Notifikasi keamanan ${brand.name}: kata sandi berhasil diubah [${reference}]`,
-      text: `${brand.name}\nKata sandi akun Anda telah berhasil diperbarui.\nAktivitas: ${label}\nWaktu: ${time}\nStatus: Berhasil\nReferensi: ${reference}\n\n${warning}\n\nEmail otomatis dari sistem.`,
-      html: emailCard(brand, origin, "Notifikasi keamanan akun", `<h1 style="margin:0 0 12px;font-size:18px">Kata sandi berhasil diubah</h1><p>Kata sandi akun Anda telah berhasil diperbarui.</p><p>Aktivitas: ${esc(label)}<br>Waktu: ${esc(time)}<br>Status: Berhasil</p><p><strong>Bukan Anda yang melakukan perubahan ini?</strong></p><p>${esc(warning)}</p><p style="font-size:12px;color:${MUTED}">Email ini dikirim secara otomatis oleh sistem ${esc(brand.name)}.</p><p style="font-size:11px;color:${MUTED}">Referensi: ${reference}</p>`),
-    });
+    await sendEmail({ to: user.email, ...passwordNoticeEmail(brand, activity, origin) });
   } catch {
     console.error("[security] password change notification failed");
   }

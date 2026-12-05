@@ -1,4 +1,4 @@
-import { toastManager, siteToastManager } from "@/components/ui/toast";
+import { toastManager, siteToastManager } from "@/lib/toast-manager";
 
 let lastSuccess: string | undefined;
 export function showToast(text: string) {

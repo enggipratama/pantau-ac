@@ -1,5 +1,5 @@
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from "react";
+import { useContext, useState, useRef, useEffect, type ReactNode } from "react";
 import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut, CalendarDays, MessageSquare } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +7,10 @@ import { signOut } from "@/lib/auth/client";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import type { Branding } from "@/lib/session-api";
+import { InsideShell } from "@/lib/inside-shell";
 
 const rootRoute = getRouteApi("__root__");
-export const InsideShell = createContext(false);
+
 
 function StatusLayout({kind,title,description,children,footer,details}:{kind:"403"|"404"|"maintenance";title:string;description:string;children:ReactNode;footer?:ReactNode;details?:ReactNode}) {
   const brand = rootRoute.useLoaderData() as Branding | undefined;

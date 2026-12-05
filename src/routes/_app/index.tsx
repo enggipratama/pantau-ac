@@ -1,7 +1,8 @@
-import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, ChevronRight, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
-import { KpiCard, KpiCardContent, kpiCardClass } from "@/components/ui/kpi-card";
+import { KpiCard, KpiCardContent } from "@/components/ui/kpi-card";
+import { kpiCardClass } from "@/lib/kpi-card-style";
 import { PageHeader } from "@/components/page-header";
 import { useEffect, useId, useMemo, useState } from "react";
 import { UserAvatar } from "@/components/profile-editor";
@@ -9,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { ChartContainer, ChartLegend, ChartLegendContent, type ChartConfig } from "@/components/ui/chart";
+import { ChartDetailPopup } from "@/components/chart-detail-popup";
+import { partDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
@@ -67,6 +70,7 @@ function Dashboard() {
   const app = useAppContext();
   const data = useSnapshot();
   const { kpis, parts, units, events, problems, categories } = data;
+  const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const masterComponents = data.components;
   const displayName = app.user.name.trim() || "Pengguna";
   const siteName = app.active?.nama || data.site.nama;
@@ -120,6 +124,11 @@ function Dashboard() {
   const components = rankGroups(parts, (part) => part.komponen);
   const sectionRows = pickRanks(sections);
   const componentRows = pickRanks(components);
+  const openParts=(title:string,rows:PartRow[],mode:"plan"|"install"|"lifetime"="plan",grouped=true,metric?:ChartDetail["metric"])=>setChartDetail({title,description:siteName,rows:partDetailRows(rows,mode),grouped,metric});
+  const openSchedule=(mode:"plan"|"install",key:string,name?:string)=>{
+    const rows=parts.filter(p=>{const date=mode==="plan"?p.tglPlan:p.tglGanti;return p.aktif&&p.status&&date?.startsWith(key)&&(!name||(p.komponen.trim()||"Lainnya")===name);});
+    openParts((mode==="plan"?"Jadwal ganti":"Pemasangan Part")+" · "+(name??(key.length===4?key:monthLabel(key))),rows,mode,!name);
+  };
   const slices = (Object.keys(SLICE_LABEL) as StatusName[])
     .map((key) => ({ key, name: SLICE_LABEL[key], n: counts[key] }))
     .filter((slice) => slice.n > 0);
@@ -332,11 +341,11 @@ function Dashboard() {
           }
         >
           {span === "semua" ? (
-            <StatusBars months={plannedYears} />
+            <StatusBars months={plannedYears} onPick={i=>openSchedule("plan",String(plannedYears[i].year))} />
           ) : span === "tahun" ? (
-            <StatusBars months={planned} />
+            <StatusBars months={planned} onPick={i=>openSchedule("plan",planned[i].month)} />
           ) : (
-            <NameBars rows={plannedNames} empty="Tidak ada jadwal ganti pada bulan ini." />
+            <NameBars rows={plannedNames} onPick={name=>openSchedule("plan",picked,name)} empty="Tidak ada jadwal ganti pada bulan ini." />
           )}
           {span === "bulan" ? (
             <div className="mt-3">
@@ -357,11 +366,11 @@ function Dashboard() {
           }
         >
           {span === "semua" ? (
-            <StatusBars months={installedYears} />
+            <StatusBars months={installedYears} onPick={i=>openSchedule("install",String(installedYears[i].year))} />
           ) : span === "tahun" ? (
-            <StatusBars months={installed} />
+            <StatusBars months={installed} onPick={i=>openSchedule("install",installed[i].month)} />
           ) : (
-            <NameBars rows={installedNames} empty="Tidak ada part yang dipasang pada bulan ini." />
+            <NameBars rows={installedNames} onPick={name=>openSchedule("install",picked,name)} empty="Tidak ada part yang dipasang pada bulan ini." />
           )}
           {span === "bulan" ? (
             <div className="mt-3">
@@ -386,7 +395,7 @@ function Dashboard() {
           note="Diurutkan menurut jumlah part terpasang yang perlu perhatian."
           rows={sectionRows}
           empty="Belum ada part terpasang."
-          searchOf={(name) => ({ section: name })}
+          onPick={name=>openParts("Section · "+name,aktif.filter(p=>p.status&&((p.section||p.site||"Tanpa lokasi").trim()||"Tanpa lokasi")===name))}
         />
   </div>
   <div className="min-w-0">
@@ -395,20 +404,20 @@ function Dashboard() {
           note="Berdasarkan status part terpasang. Ketuk untuk melihat detail."
           rows={componentRows}
           empty="Belum ada part terpasang."
-          searchOf={(name) => ({ komponen: name })}
+          onPick={name=>openParts("Part · "+name,aktif.filter(p=>p.status&&(p.komponen.trim()||"Tanpa lokasi")===name),"plan",false)}
         />
         </div>
 </section>
         <CardGrid cols="md:grid-cols-2 xl:grid-cols-3">
         <Panel compact icon={Truck} title="Unit paling sering ganti part" note="10 unit teratas, semua catatan ganti termasuk riwayat.">
-          <RankBars rows={unitTop} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={10} />
+          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={10} />
         </Panel>
         <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="10 kerusakan teratas dari semua catatan ganti.">
-          <RankBars rows={problemTop} name="Kali diganti" empty="Belum ada catatan ganti." slots={10} />
+          <RankBars rows={problemTop} onPick={row=>openParts("Alasan ganti · "+row.name,parts.filter(p=>p.problem===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." slots={10} />
         </Panel>
         <div className="min-w-0 md:col-span-2 xl:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="Hanya yang masih terpasang, 10 kategori teratas.">
-            <RankBars rows={perKategori} name="Part terpasang" empty="Belum ada part terpasang." slots={10} />
+            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>p.kategori===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." slots={10} />
           </Panel>
         </div>
       </CardGrid>
@@ -416,11 +425,12 @@ function Dashboard() {
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-4">
         <Panel compact icon={Timer} title="Umur pakai dibanding target SPO" note="Umur pakai dibanding target HM setiap part. Riwayat menampilkan umur aktual part yang telah diganti.">
-        <LifetimeBars rows={lifetime} />
+        <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur riwayat":"Umur terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null:p.aktif&&p.aktual!=null)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>
 
 
+      <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>
   );
 }
@@ -441,7 +451,7 @@ function withTotals<T extends StatusCounts>(rows: T[]): (T & { total: number })[
 }
 
 /** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. The total sits at the end of the stack. */
-function statusBars(pid: string, totalAt: "top" | "right") {
+function statusBars(pid: string, totalAt: "top" | "right", onPick: (index:number)=>void) {
   const keys = Object.keys(SLICE_LABEL) as StatusName[];
   return keys.map((key, index) => (
     <Bar
@@ -449,6 +459,8 @@ function statusBars(pid: string, totalAt: "top" | "right") {
       dataKey={key}
       name={SLICE_LABEL[key]}
       stackId="status"
+      className="cursor-pointer"
+      onClick={(_,index)=>onPick(index)}
       fill={statusSvgFill(key, pid)}
       stroke="var(--color-card)"
       strokeWidth={1}
@@ -468,7 +480,7 @@ function statusBars(pid: string, totalAt: "top" | "right") {
   ));
 }
 
-function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }) {
+function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCounts)[]; onPick:(index:number)=>void }) {
   const pid = usePatternId();
   if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
     return <EmptyState compact className="min-h-36" message="Belum ada part pada periode ini." />;
@@ -478,14 +490,13 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
       {(width) => {
         const narrow = width < 640;
         return (
-          <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
+          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                 <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
                 {StatusPatternDefs({ prefix: pid })}
-                {statusBars(pid, "top")}
+                {statusBars(pid, "top",onPick)}
               </BarChart>
           </ChartContainer>
         );
@@ -494,7 +505,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
   );
 }
 
-function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
+function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; onPick:(name:string)=>void }) {
   const pid = usePatternId();
   const shown = rows.slice(0, 8);
   if (shown.length === 0) return <EmptyState compact message={empty} />;
@@ -503,7 +514,7 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
       {(width) => {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
         return (
-        <ChartContainer config={STATUS_CHART} style={{ height: Math.max(210, shown.length * 25 + lines * 12 + 58) }}>
+        <ChartContainer touchTooltip={false} config={STATUS_CHART} style={{ height: Math.max(210, shown.length * 25 + lines * 12 + 58) }}>
             <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis
@@ -515,10 +526,9 @@ function NameBars({ rows, empty }: { rows: NameStatus[]; empty: string }) {
                 axisLine={false}
                 tickLine={false}
               />
-              <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
               <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
               {StatusPatternDefs({ prefix: pid })}
-              {statusBars(pid, "right")}
+              {statusBars(pid, "right",index=>{if(shown[index])onPick(shown[index].name);})}
             </BarChart>
         </ChartContainer>
         );
@@ -544,13 +554,13 @@ function RankCard({
   note,
   rows,
   empty,
-  searchOf,
+  onPick,
 }: {
   title: string;
   note: string;
   rows: { name: string; counts: StatusCounts; total: number; attention: number }[];
   empty: string;
-  searchOf: (name: string) => { section?: string; komponen?: string };
+  onPick: (name:string)=>void;
 }) {
   return (
     <Panel compact icon={AlertTriangle} title={title} note={note}>
@@ -561,7 +571,7 @@ function RankCard({
         <ol className="mt-3 space-y-3">
           {rows.map((row) => (
             <li key={row.name}>
-              <Link to="/monitoring" search={searchOf(row.name)} className="block min-h-10 rounded-md py-1 hover:bg-soft">
+              <button type="button" onClick={()=>onPick(row.name)} className="block min-h-10 w-full rounded-md py-1 text-left hover:bg-soft">
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
@@ -571,7 +581,7 @@ function RankCard({
                 <span className="block px-1 pb-1">
                   <StackMeter counts={row.counts} />
                 </span>
-              </Link>
+              </button>
             </li>
           ))}
         </ol>

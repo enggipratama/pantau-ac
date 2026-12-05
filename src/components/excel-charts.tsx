@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { ClipboardCheck, History } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
 import { Panel } from "@/components/viz";
 import { formatDate, formatHm } from "@/lib/format";
@@ -30,7 +30,7 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
 /** `slots`: reserve height for this many rows so side-by-side charts share one plot height and their axes line up. */
-export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number }) {
+export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   return (
     <FitBox>
@@ -38,7 +38,7 @@ export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ran
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
         const height = slots ? Math.max(180, Math.max(rows.length, slots) * 26 + 24) : Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
-          <ChartContainer config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }}>
+          <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
               <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
@@ -50,8 +50,7 @@ export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ran
                   tickLine={false}
                   interval={0}
                 />
-                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
-                <Bar dataKey="n" name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
+                <Bar dataKey="n" className="cursor-pointer" onClick={(_,index)=>{const row=rows[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                 </Bar>
               </BarChart>
@@ -71,7 +70,7 @@ const LIFE_SERIES = [
  * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)", shown as % of each component's own SPO target
  * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
  */
-export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
+export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   if (rows.length === 0) return <p className="text-sm text-muted">Belum ada komponen di data master.</p>;
   const shares = rows.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
   const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
@@ -101,7 +100,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
               const value = row[series.key];
               const pct = percentOfTarget(value, row.spo);
               return (
-                <div key={series.key} className="mt-1.5">
+                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1.5 block w-full rounded-md py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{series.label}</span>
                     <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
@@ -114,7 +113,7 @@ export function LifetimeBars({ rows }: { rows: LifetimeRow[] }) {
                     ) : null}
                     <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
                   </div>
-                </div>
+                </button>
               );
             })}
           </li>

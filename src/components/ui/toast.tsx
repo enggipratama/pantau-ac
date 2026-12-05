@@ -1,8 +1,7 @@
 import { Toast } from "@base-ui/react/toast";
 import { CheckCircle2, CircleAlert, Info, X, LoaderCircle } from "lucide-react";
 
-export const toastManager = Toast.createToastManager();
-export const siteToastManager = Toast.createToastManager();
+import { toastManager, siteToastManager } from "@/lib/toast-manager";
 
 /** shadcn/Base UI toast renderer; one notification system for app and site switching. */
 function ToastStack({ placement }: {placement: "bottom" | "top"}) {

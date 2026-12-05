@@ -493,13 +493,13 @@ export const createUser = createServerFn({ method: "POST" })
       ),
     );
     if (!user) return fail("Akun tidak bisa dibuat.");
-    await ctx.internalAdapter.linkAccount({
-      userId: user.id,
-      providerId: "credential",
-      accountId: user.id,
-      password: await ctx.password.hash(password),
-    });
     try {
+      await ctx.internalAdapter.linkAccount({
+        userId: user.id,
+        providerId: "credential",
+        accountId: user.id,
+        password: await ctx.password.hash(password),
+      });
       await withTransaction(async (tx) => {
         await tx`update "user" set username = ${data.username}, global_role = ${data.globalRole}, aktif = true, must_change_password = true where id = ${user.id}`;
         await writeGrants(tx, user.id, data.globalRole ? [] : data.grants, me.id);
@@ -529,7 +529,7 @@ export const createUser = createServerFn({ method: "POST" })
     }
     // Shown ONCE in the dialog; never stored in plain text or logged.
     const { notifyPasswordChanged } = await import("@/lib/email.server");
-    await notifyPasswordChanged(data.id, "admin");
+    await notifyPasswordChanged(user.id, "created");
     return { ok: true as const, tempPassword: password };
   });
 
@@ -759,6 +759,8 @@ export const resetUserPassword = createServerFn({ method: "POST" })
         `Reset kata sandi ${rows[0].email} (sementara, wajib ganti)`,
       );
     });
+    const { notifyPasswordChanged } = await import("@/lib/email.server");
+    await notifyPasswordChanged(data.id, "admin");
     return { ok: true as const, tempPassword: password };
   });
 
