@@ -421,22 +421,16 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
           <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:py-3 lg:px-8">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
-              <Link to="/" aria-label="Hari ini" className="shrink-0">
-                <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Link to="/" className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</Link>
-                <div className="flex min-w-0 items-center gap-1.5 leading-tight">
-                  <AppVersion className="text-steel-ink/90" />
-                  {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="min-w-0 truncate text-[10px] text-steel-ink/70">{brand.subtitle || "Monitoring part AC"}</span> : null}
-                </div>
-              </div>
-            </div>
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+              <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
+              <span className="min-w-0">
+                <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
+                {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block truncate text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
+              </span>
+            </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-2">
-              <div className="hidden shrink-0 lg:block"><AppVersion className="text-muted" /></div>
+            <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
               <div className="hidden lg:block">{modeBadge}</div>
               {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
@@ -445,9 +439,12 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:py-3" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-[calc(3.9rem+env(safe-area-inset-bottom))] !pt-2 lg:!pb-3 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
-        <footer className={`app-footer mx-auto w-full max-w-[1600px] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs leading-relaxed text-muted sm:px-6 lg:px-8 lg:pb-7 ${inputWorkspace ? "lg:hidden" : ""} ${chatWorkspace ? "hidden" : ""}`}>
-          <div className="mx-auto max-w-[42rem] border-t border-line pt-4">{brand.footer ? brand.footer : `${brand.name} · Component Monitoring`}</div>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-4 text-xs text-muted sm:px-6 lg:px-8 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-7"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
+          <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
+            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[10px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[10px]" : ""}`} title={brand.footer || `${brand.name} · Component Monitoring`}>{brand.footer || `${brand.name} · Component Monitoring`}</span>
+            <AppVersion className="text-muted" />
+          </div>
         </footer>
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.25rem] lg:block"><NavigationProgress /></div>

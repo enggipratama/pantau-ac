@@ -25,7 +25,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       <p className="max-w-md text-sm break-words text-zinc-500 dark:text-zinc-400">
         {errorMessage(error)}
       </p>
-      <AppVersion interactive={false} className="text-zinc-500 dark:text-zinc-400" />
+      <footer><AppVersion interactive={false} className="text-zinc-500 dark:text-zinc-400" /></footer>
     </main>
   );
 }

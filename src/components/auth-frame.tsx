@@ -20,7 +20,7 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
           </div>
         </div>
         <Card className="rounded-2xl p-5 shadow-sm">{children}</Card>
-        <div className="mt-4 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></div>
+        <footer className="mt-4 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></footer>
       </div>
     </main>
   );

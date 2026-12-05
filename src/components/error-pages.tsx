@@ -23,7 +23,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
       <section className="w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-line bg-card">
         {!embedded&&<div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <BrandLogo logo={brand?.logo} name={brand?.name} size="sm" className="!h-9 !max-w-10 shrink-0"/>
-          <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div><AppVersion className="text-muted"/>
+          <div className="min-w-0"><p className="text-sm font-semibold leading-tight break-words">{brand?.name}</p><p className="mt-0.5 text-[11px] leading-tight text-muted">{brand?.subtitle}</p></div>
         </div>}
         <div className="min-w-0 p-4 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -35,7 +35,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
           {details}
           <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2">{children}</div>
         </div>
-        {footer&&<div className="flex items-center gap-2 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer}</div>}
+        {(footer || !embedded) && <footer className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer && <div className="flex min-w-0 flex-1 items-center gap-2">{footer}</div>}{!embedded && <AppVersion className="ml-auto text-muted" />}</footer>}
       </section>
     </div>
   );
