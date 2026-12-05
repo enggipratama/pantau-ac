@@ -15,7 +15,8 @@ import { useMemo, useState } from "react";
 import { useSiteKode, useSnapshot } from "@/lib/role";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartLegend, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { ChartContainer, ChartLegend, type ChartConfig } from "@/components/ui/chart";
+import { ChartDetailPopup, eventDetailRows, type ChartDetail } from "@/components/chart-detail-popup";
 import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
@@ -33,6 +34,8 @@ export const Route = createFileRoute("/_app/tren")({
 
 function TrenPage() {
   const { events, components, today } = useSnapshot();
+  const site=useSiteKode();
+  const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const [komponen, setKomponen] = useState("");
   const [allOpen, setAllOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -101,6 +104,9 @@ function TrenPage() {
   const shareTotal = ranking.reduce((sum, row) => sum + row.count, 0);
   const maxShare = Math.max(1, ...ranking.map((row) => row.count));
   const top = ranking[0];
+  const openEvents=(title:string,rows:typeof events,hm=false,grouped=true,metric?:ChartDetail["metric"])=>setChartDetail({title,description:site,rows:eventDetailRows(rows,hm),unit:"Catatan",groupLabel:hm?"Kode unit":"Jenis Part",grouped,metric});
+  const openTrend=(row:typeof points[number],hm:boolean)=>openEvents((hm?"Catatan HM":"Ganti Part")+" · "+row.label,events.filter(e=>e.tanggal.startsWith(row.month)&&(hm?e.jenis==="UPDATE HM":e.jenis==="GANTI KOMPONEN"&&(!komponen||e.komponen===komponen))),hm,true,{label:"Rata-rata bergerak",value:formatAvg(row.rata)});
+  const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
@@ -178,7 +184,7 @@ function TrenPage() {
           ) : (
             <FitBox>
               {(width) => (
-                <ChartContainer config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
+                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
@@ -190,8 +196,7 @@ function TrenPage() {
                         axisLine={false}
                         tickLine={false}
                       />
-                      <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
-                      <Bar dataKey="count" name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
+                      <Bar dataKey="count" className="cursor-pointer" onClick={(_,index)=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
                         <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                       </Bar>
                     </BarChart>
@@ -202,7 +207,7 @@ function TrenPage() {
         ) : points.every((point) => point.count === 0) ? (
           <EmptyState compact message="Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru." />
         ) : (
-          <YearChart data={points} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
+          <YearChart data={points} onPick={row=>openTrend(row,false)} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
       </Panel>
 
@@ -215,7 +220,7 @@ function TrenPage() {
             <EmptyState compact message="Belum ada catatan ganti part." />
           ) : (
             <>
-              <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} />
+              <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
                 <div className="mt-3">
                   <button type="button" className={btnSecondary} aria-haspopup="dialog" onClick={() => setAllOpen(true)}>
@@ -223,12 +228,13 @@ function TrenPage() {
                   </button>
                 </div>
               ) : null}
-              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis part, ${shareTotal.toLocaleString("id-ID")} kali ganti. Ketuk untuk menyaring.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis part, ${shareTotal.toLocaleString("id-ID")} kali ganti. Pilih Part untuk rincian atau gunakan tombol Filter.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}
                   total={shareTotal}
                   max={maxShare}
+                  onDetails={openRank}
                   onPick={(name) => {
                     setKomponen(name);
                     setAllOpen(false);
@@ -243,10 +249,11 @@ function TrenPage() {
           {hmShown.every((point) => point.count === 0) ? (
             <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
-            <YearChart data={hmShown} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
+            <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
         </Panel>
       </CardGrid>
+      <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>
   );
 }
@@ -259,24 +266,26 @@ function RankingList({
   total,
   max,
   onPick,
+  onDetails,
 }: {
   rows: { name: string; count: number }[];
   komponen: string;
   total: number;
   max: number;
   onPick: (name: string) => void;
+  onDetails: (name:string)=>void;
 }) {
   return (
     <ul className="space-y-2">
       {rows.map((row) => {
         const active = komponen === row.name;
         return (
-          <li key={row.name}>
+          <li key={row.name} className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onPick(active ? "" : row.name)}
-              aria-pressed={active}
-              className={`min-h-10 w-full rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+              onClick={() => onDetails(row.name)}
+              aria-haspopup="dialog"
+              className={`min-h-10 min-w-0 flex-1 rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
@@ -288,6 +297,7 @@ function RankingList({
                 <span className="block h-2 rounded-full bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
+            <button type="button" aria-pressed={active} className="shrink-0 rounded-md border border-line px-2 py-1.5 text-xs text-steel hover:bg-soft" onClick={()=>onPick(active?"":row.name)}>{active?"Reset":"Filter"}</button>
           </li>
         );
       })}
@@ -301,8 +311,10 @@ function YearChart({
   barColor,
   lineName,
   current,
+  onPick,
 }: {
   data: { month: string; short: string; label: string; count: number; rata: number }[];
+  onPick:(row:{month:string;short:string;label:string;count:number;rata:number})=>void;
   barName: string;
   barColor: string;
   lineName: string;
@@ -326,22 +338,13 @@ function YearChart({
         const narrow = width < 640;
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
+          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-72 touch-pan-y" : "h-80 touch-pan-y"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <ChartTooltip
-                  cursor={{ fill: "var(--color-soft)" }}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) => String(payload[0]?.payload?.label ?? "")}
-                      valueFormatter={(value) => (typeof value === "number" ? value.toLocaleString("id-ID", { maximumFractionDigits: 1 }) : String(value ?? ""))}
-                    />
-                  }
-                />
                 <ChartLegend content={<LineLegend lineName={lineName} />} verticalAlign="bottom" />
-                <Bar dataKey="count" name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
+                <Bar dataKey="count" className="cursor-pointer" onClick={(_,index)=>{if(data[index])onPick(data[index]);}} name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
                   <LabelList
                     dataKey="count"
                     position="top"
@@ -351,8 +354,8 @@ function YearChart({
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
                 </Bar>
-                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none" />
+                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=data[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>onPick(row)}><circle cx={p.cx} cy={p.cy} r={9} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={2.5} fill="var(--color-ink)"/></g>:<g key={p.index}/>;}} connectNulls={false} isAnimationActive={false} />
+                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=data[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>onPick(row)}><circle cx={p.cx} cy={p.cy} r={9} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={2.5} fill="var(--color-ink)"/></g>:<g key={p.index}/>;}} connectNulls={false} isAnimationActive={false} legendType="none" />
               </ComposedChart>
           </ChartContainer>
         );
