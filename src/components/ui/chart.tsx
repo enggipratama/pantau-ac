@@ -41,19 +41,6 @@ export function ChartContainer({
           className,
         )}
         {...props}
-        onTouchEnd={(event) => {
-          props.onTouchEnd?.(event);
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          const point = event.changedTouches[0];
-          if (!point) return;
-          // Recharts v2 item tooltips use mouse-enter handlers; touch click alone
-          // does not reliably activate a stacked rectangle on Safari.
-          const hit = target.closest(".recharts-bar-rectangle, .recharts-dot, .recharts-active-dot") ?? target;
-          const init = { bubbles: true, clientX: point.clientX, clientY: point.clientY, relatedTarget: null };
-          hit.dispatchEvent(new MouseEvent("mouseover", init));
-          hit.dispatchEvent(new MouseEvent("mousemove", init));
-        }}
       >
         <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
@@ -96,10 +83,10 @@ export function ChartTooltipContent({
   if (!active || !payload?.length) return null;
   const rows = hideZero ? payload.filter((row) => row.value !== 0 && row.value !== "0") : payload;
   if (!rows.length) return null;
-  const heading = labelFormatter ? labelFormatter(label, payload) : label ?? payload[0]?.payload?.label ?? payload[0]?.payload?.name;
+  const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
     <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]">
-      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-medium">{String(heading)}</p> : null}
+      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-medium">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
           const key = String(row.dataKey ?? row.name);
