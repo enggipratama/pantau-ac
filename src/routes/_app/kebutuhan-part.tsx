@@ -14,7 +14,8 @@ import { PageControls } from "@/components/ui/page-controls";
 import { Panel } from "@/components/viz";
 import { EmptyState } from "@/components/empty-state";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
-import { ChartDetailPopup, partDetailRows } from "@/components/chart-detail-popup";
+import { ChartDetailPopup } from "@/components/chart-detail-popup";
+import { partDetailRows } from "@/lib/chart-detail";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 

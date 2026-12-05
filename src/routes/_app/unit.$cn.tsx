@@ -14,7 +14,8 @@ import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp } f
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
-import { ChartDetailPopup, eventDetailRows, type ChartDetail } from "@/components/chart-detail-popup";
+import { ChartDetailPopup } from "@/components/chart-detail-popup";
+import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
