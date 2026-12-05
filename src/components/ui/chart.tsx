@@ -25,26 +25,65 @@ export function ChartContainer({
   style,
   ...props
 }: React.ComponentProps<"div"> & { config: ChartConfig; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
+  const [selection, setSelection] = React.useState<{label: string; payload: TipItem[]} | null>(null);
+  const root = React.useRef<HTMLDivElement>(null);
+  const start = React.useRef<{x:number;y:number}|null>(null);
+  const chart = children as React.ReactElement<{data?: Record<string, unknown>[]; layout?: string}>;
+  React.useEffect(() => {
+    const close = (e: PointerEvent) => { if (e.target instanceof Node && !root.current?.contains(e.target)) setSelection(null); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  const select = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return;
+    const origin = start.current;
+    start.current = null;
+    if (!origin || Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>12) return;
+    const rows = chart.props.data;
+    if (!rows?.length || !root.current) return;
+    const axis = chart.props.layout === "vertical" ? ".recharts-yAxis" : ".recharts-xAxis";
+    const ticks = Array.from(root.current.querySelectorAll(axis + " .recharts-cartesian-axis-tick"));
+    const horizontal = chart.props.layout !== "vertical";
+    const position = horizontal ? e.clientX : e.clientY;
+    const tick = ticks.reduce<Element | null>((best, node) => {
+      const distance = (el: Element) => { const r=el.getBoundingClientRect(); return Math.abs(position-(horizontal ? r.x+r.width/2 : r.y+r.height/2)); };
+      return !best || distance(node)<distance(best) ? node : best;
+    }, null);
+    const surface = root.current.querySelector(".recharts-surface");
+    if (!surface || !(e.target instanceof Node) || !surface.contains(e.target)) return;
+    const label = tick?.textContent ?? "";
+    const rect = surface.getBoundingClientRect();
+    const index = Math.max(0,Math.min(rows.length-1,Math.floor((horizontal ? (e.clientX-rect.left)/rect.width : (e.clientY-rect.top)/rect.height)*rows.length)));
+    const row = rows.find(r => [r.label,r.short,r.name,r.month].some(v=>v != null && String(v)===label)) ?? rows[index];
+    if (!row) return;
+    const payload = Object.keys(config).flatMap(key => typeof row[key]==="number" ? [{dataKey:key,value:row[key] as number,payload:row}] : []);
+    if (payload.length) setSelection({label:String(row.label ?? row.name ?? row.short ?? label),payload});
+  };
   const uniqueId = React.useId();
   const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
   const vars = Object.fromEntries(Object.entries(config).flatMap(([key, item]) => (item.color ? [[`--color-${key}`, item.color]] : []))) as React.CSSProperties;
   return (
     <ChartContext.Provider value={{ config }}>
       <div
+        ref={root}
         data-slot="chart"
         data-chart={chartId}
         style={{ ...vars, ...style }}
         className={cn(
-          "flex w-full justify-center text-xs",
+          "relative flex w-full justify-center text-xs",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-reference-line_line]:stroke-danger",
           "[&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-none [&_.recharts-sector]:outline-none",
           className,
         )}
         {...props}
+        onPointerDown={e => { props.onPointerDown?.(e); start.current={x:e.clientX,y:e.clientY}; }}
+        onPointerUp={e => { props.onPointerUp?.(e); select(e); }}
+        onPointerCancel={e => { props.onPointerCancel?.(e); start.current=null; }}
       >
         <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
         </RechartsPrimitive.ResponsiveContainer>
+        {selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute right-1 top-1 rounded bg-card px-2 py-1 text-muted" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
       </div>
     </ChartContext.Provider>
   );
