@@ -1,4 +1,3 @@
-import { adaptiveLabels, chartNumber } from "@/lib/adaptive-chart-labels";
 import { RowAction } from "@/components/row-action";
 import { UsersRound, Truck, Search, Download, Printer } from "lucide-react";
 import { Button } from "@/components/button";
@@ -180,7 +179,7 @@ function TrenPage() {
             <FitBox>
               {(width) => (
                 <ChartContainer config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
-                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 48, left: 4, bottom: 0 }}>
+                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
@@ -191,9 +190,9 @@ function TrenPage() {
                         axisLine={false}
                         tickLine={false}
                       />
-                      <ChartTooltip shared={false} content={<ChartTooltipContent />} cursor={false} />
+                      <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                       <Bar dataKey="count" name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
-                        <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={chartNumber} />
+                        <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                       </Bar>
                     </BarChart>
                 </ChartContainer>
@@ -325,17 +324,10 @@ function YearChart({
     <FitBox>
       {(width) => {
         const narrow = width < 640;
-        const bars = new Set(rows.flatMap((r,i) => r.count > 0 ? [i] : []));
-        const plotWidth = Math.max(width, rows.length * Math.max(24, ...rows.map(r => chartNumber(r.count).length * 7 + 6)) + 64);
-        const averages = adaptiveLabels(rows.map(r => r.rata > 0 ? r.rata : null), plotWidth - 64, chartNumber, true);
-        const labeledRows = rows.map((r,i) => {
-          const showAverage = averages.has(i) && (!bars.has(i) || Math.abs(r.count-r.rata) > Math.max(1,...rows.map(v => Math.max(v.count,v.rata))) * 0.15);
-          return {...r, countLabel: bars.has(i) ? chartNumber(r.count) : "", avgDoneLabel: showAverage && r.rataSelesai != null ? chartNumber(r.rataSelesai) : "", avgOpenLabel: showAverage && r.rataSelesai == null && r.rataBerjalan != null ? chartNumber(r.rataBerjalan) : ""};
-        });
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <div className="min-w-0 overflow-x-auto"><ChartContainer config={config} style={{width: plotWidth}} className={narrow ? "h-72" : "h-80"}>
-              <ComposedChart data={labeledRows} margin={{ top: 26, right: 8, left: 4, bottom: 0 }}>
+          <ChartContainer config={config} className={narrow ? "h-72" : "h-80"}>
+              <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -351,17 +343,18 @@ function YearChart({
                 <ChartLegend content={<LineLegend lineName={lineName} />} verticalAlign="bottom" />
                 <Bar dataKey="count" name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
                   <LabelList
-                    dataKey="countLabel"
+                    dataKey="count"
                     position="top"
                     offset={4}
-                    fontSize={11}
+                    fontSize={10}
                     fill="var(--color-muted)"
+                    formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
                 </Bar>
-                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false}><LabelList dataKey="avgDoneLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
-                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none"><LabelList dataKey="avgOpenLabel" position="bottom" offset={9} fontSize={10} fill="var(--color-ink)" /></Line>
+                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+                <Line dataKey="rataBerjalan" name={`${lineName} (berjalan)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} legendType="none" />
               </ComposedChart>
-          </ChartContainer></div>
+          </ChartContainer>
         );
       }}
     </FitBox>
