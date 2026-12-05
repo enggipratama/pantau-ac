@@ -1,3 +1,4 @@
+import { chartNumber } from "@/lib/adaptive-chart-labels";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { ClipboardCheck, History } from "lucide-react";
@@ -39,7 +40,7 @@ export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ran
         const height = slots ? Math.max(180, Math.max(rows.length, slots) * 26 + 24) : Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
           <ChartContainer config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }}>
-              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
+              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 48, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
                   type="category"
@@ -52,7 +53,7 @@ export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ran
                 />
                 <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
                 <Bar dataKey="n" name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={chartNumber} />
                 </Bar>
               </BarChart>
           </ChartContainer>
