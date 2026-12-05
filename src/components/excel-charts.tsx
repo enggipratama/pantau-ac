@@ -51,7 +51,7 @@ export function RankBars({ rows, name, empty, mono = false, slots }: { rows: Ran
                   tickLine={false}
                   interval={0}
                 />
-                <ChartTooltip content={<ChartTooltipContent />} cursor={{ fill: "var(--color-soft)" }} />
+                <ChartTooltip shared={false} content={<ChartTooltipContent />} cursor={false} />
                 <Bar dataKey="n" name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={chartNumber} />
                 </Bar>
