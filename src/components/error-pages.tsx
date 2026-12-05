@@ -2,6 +2,7 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import { useContext, useState, useRef, useEffect, type ReactNode } from "react";
 import { ShieldAlert, FileQuestion, ArrowLeft, Wrench, RefreshCw, Clock, LogOut, CalendarDays, MessageSquare } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
+import { AppVersion } from "@/components/app-version";
 import { Badge } from "@/components/ui/badge";
 import { signOut } from "@/lib/auth/client";
 import { Button } from "@/components/button";
@@ -34,7 +35,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
           {details}
           <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2">{children}</div>
         </div>
-        {footer&&<div className="flex items-center gap-2 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer}</div>}
+        {(footer || !embedded) && <footer className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line bg-soft/30 px-5 py-3 text-xs leading-relaxed text-muted sm:px-7">{footer && <div className="flex min-w-0 flex-1 items-center gap-2">{footer}</div>}{!embedded && <AppVersion className="ml-auto text-muted" />}</footer>}
       </section>
     </div>
   );
