@@ -479,7 +479,7 @@ function StatusBars({ months }: { months: ({ label: string } & StatusCounts)[] }
       {(width) => {
         const narrow = width < 640;
         const totals = withTotals(months);
-        const labels = adaptiveLabels(totals.map(r => r.total > 0 ? r.total : null), width - 64, chartNumber, true);
+        const labels = adaptiveLabels(totals.map(r => r.total > 0 ? r.total : null), width - 48, chartNumber, true);
         const labeled = totals.map((r,i) => ({...r,totalLabel: labels.has(i) ? chartNumber(r.total) : ""}));
         return (
           <ChartContainer config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
