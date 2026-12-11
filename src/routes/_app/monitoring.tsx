@@ -63,7 +63,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-4"><div role="group" aria-label="Menu monitoring" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 lg:w-fit lg:min-w-96">{([["parts","Daftar Part"],["history","Riwayat Pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm ${tab === key ? "bg-card text-steel shadow-sm" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-3"><div role="group" aria-label="Menu monitoring" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 lg:w-fit lg:min-w-96">{([["parts","Daftar Part"],["history","Riwayat Pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-10 rounded-lg px-2 text-xs font-semibold sm:text-sm ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -171,7 +171,7 @@ function MonitoringParts() {
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5 lg:space-y-3">
+    <div className="min-w-0 space-y-3 sm:space-y-4 lg:space-y-3">
       <PageHeader icon={ListFilter} eyebrow="Asset monitoring" title="Daftar Part"
         description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
@@ -212,7 +212,7 @@ function MonitoringParts() {
       </section>
 
       <section aria-label="Pencarian dan filter monitoring" className="min-w-0 space-y-2.5">
-        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
               <span className="sr-only">Cari unit, part, section, atau mekanik</span>
@@ -321,7 +321,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-2.5 sm:px-4">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part
         </p>
@@ -354,7 +354,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
 
   return (
     <>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line lg:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => (
             <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3 py-2 even:bg-soft/30">
@@ -424,7 +424,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
