@@ -598,6 +598,7 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
     const events=await sql<{id:number;cn_unit:string;tanggal:string;komponen:string;mechanic_name:string}>`
       select id,cn_unit,tanggal,komponen,mechanic_name from events
       where site_id=${a.site.id} and jenis='GANTI KOMPONEN' and nullif(trim(mechanic_name),'') is not null
+        and not exists (select 1 from event_mechanics em where em.event_id=events.id)
       order by tanggal desc,id desc`;
     await withTransaction(async tx=>{
       for(const event of events){
