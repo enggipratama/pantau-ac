@@ -83,7 +83,7 @@ function HmPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Hour meter / Fleet" title="HM terakhir"
         description={<>Ringkasan HM terbaru, tanggal pencatatan, dan rata-rata penggunaan tiap unit.</>}
         actions={<>
@@ -101,7 +101,7 @@ function HmPage() {
       </BentoGrid>
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
-        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
               <span className="sr-only">Cari unit, kategori, atau section</span>
@@ -160,15 +160,15 @@ function HmList({ rows }: { rows: HmRow[] }) {
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
   const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, rows.length);
-  const th = "border-b border-line bg-soft/70 px-3 py-3 text-left text-[11px] font-semibold text-ink";
-  const td = "border-b border-line px-3 py-3 align-middle text-xs";
+  const th = "border-b border-line bg-soft/70 px-3 py-2.5 text-left text-[11px] font-semibold text-muted";
+  const td = "border-b border-line px-3 py-2 align-middle text-xs";
 
   return (
     <>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line xl:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
-            <article key={row.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
+            <article key={row.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/30">
               <div className="min-w-0 flex-1">
                 <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-xs font-bold text-steel hover:underline">{row.cn}</Link>
                 <p className="mt-0.5 truncate text-xs text-muted">{row.kategori || "Kategori belum ada"} · {row.section || "-"}</p>
@@ -220,7 +220,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
