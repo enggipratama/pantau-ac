@@ -6,5 +6,5 @@ export function Message({ own = false, className, ...props }: React.ComponentPro
   return <article data-slot="message" data-own={own} className={cn("flex w-full min-w-0 items-start gap-2 sm:gap-2.5", own ? "ml-auto flex-row-reverse justify-start" : "mr-auto justify-start", className)} {...props} />;
 }
 export function MessageContent({ own = false, className, ...props }: React.ComponentProps<"div"> & { own?: boolean }) {
-  return <div data-slot="message-content" className={cn("max-w-full min-w-0 rounded-2xl border px-3 py-2 text-sm leading-relaxed shadow-sm", own ? "rounded-br-md border-steel bg-steel text-steel-ink" : "rounded-bl-md border-line bg-card text-ink", className)} {...props} />;
+  return <div data-slot="message-content" className={cn("max-w-full min-w-0 rounded-2xl border px-3 py-2 text-sm leading-relaxed", own ? "rounded-br-md border-steel bg-steel text-steel-ink" : "rounded-bl-md border-line bg-card text-ink", className)} {...props} />;
 }
