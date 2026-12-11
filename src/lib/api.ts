@@ -402,8 +402,26 @@ export const updateEvent = createServerFn({ method: "POST" })
         if (unitEvents.some((e) => e.id !== data.id && e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === komponen)) {
           throw new Reject("Komponen itu sudah dicatat di tanggal yang sama.");
         }
-        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem}, mechanic_name = ${mechanicName || null} where site_id = ${siteId} and id = ${data.id}`;
-        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicName || null });
+        const mechanicNames = [...new Map(mechanicName.split(",").map((n) => clean(n)).filter(Boolean)
+          .map((n) => [n.toLocaleLowerCase("id-ID"), n])).values()];
+        if (!mechanicNames.length) throw new Reject("Pilih minimal satu mekanik dari master karyawan.");
+        const employeeRows = await tx<{ id: number; full_name: string }>`select e.id, e.full_name
+          from employee_sites es join employees e on e.id = es.employee_id
+          where es.site_id = ${siteId} and es.active = true and e.status = 'Aktif'`;
+        const linkedEmployees = mechanicNames.map((name) =>
+          employeeRows.find((e) => e.full_name.trim().toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID")));
+        if (linkedEmployees.some((employee) => !employee)) {
+          throw new Reject("Ada nama mekanik yang tidak terdaftar aktif di master karyawan site ini. Pilih ulang dari daftar mekanik.");
+        }
+        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem}, mechanic_name = ${mechanicNames.join(", ")} where site_id = ${siteId} and id = ${data.id}`;
+        await tx`delete from event_mechanics where site_id = ${siteId} and event_id = ${data.id}`;
+        for (const employee of linkedEmployees) {
+          if (!employee) continue;
+          await tx`insert into event_mechanics(event_id, employee_id, site_id, raw_name_snapshot, linked_by)
+            values (${data.id}, ${employee.id}, ${siteId}, ${employee.full_name}, ${context.userId})
+            on conflict(event_id, employee_id) do nothing`;
+        }
+        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicNames.join(", ") });
       });
       return { ok: true as const };
     } catch (err) {
