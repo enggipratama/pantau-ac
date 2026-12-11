@@ -144,13 +144,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className="flex min-w-0 items-center justify-end gap-0.5 border-t border-line px-2.5 py-0.5 sm:gap-1.5 sm:px-3 sm:py-1.5">
+      <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line px-3 py-2">
         {isAdmin ? (
-          <RowAction kind="edit" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+          <RowAction kind="edit" className="w-full" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
+        <RowAction kind="view" className="w-full" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </div>
       <Modal
         open={open}
@@ -222,12 +222,12 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3">
+            <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line pt-3">
               {part.aktif ? (
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
+                  className={`${buttonClass("primary", { size: "sm" })} min-w-0 w-full !gap-1.5 !px-2.5`}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
                   <span className="truncate">Buat Backlog</span>
@@ -235,7 +235,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ) : null}
               <button
                 type="button"
-                className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
+                className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !border-amber !bg-amber !text-ink hover:!brightness-95 !px-2.5`}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}
