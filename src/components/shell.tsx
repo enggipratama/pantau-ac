@@ -420,7 +420,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
-        <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
+        <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 border-b border-white/15 bg-steel text-steel-ink">
           <div className="flex min-h-12 items-center gap-2 px-3 py-1.5 lg:min-h-16 lg:gap-3 lg:py-2.5 lg:px-6">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
