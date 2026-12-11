@@ -256,8 +256,8 @@ function History({ events }: { events: EventRec[] }) {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="w-full table-auto text-left text-xs">
-            <TableHeader>
+          <Table className="min-w-[900px] w-full table-auto text-left text-xs">
+            <TableHeader className="sticky top-0 z-10 bg-card">
               <TableRow className="bg-soft/70">
                 {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
                   <TableHead key={label} className="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold text-muted">{label}</TableHead>
