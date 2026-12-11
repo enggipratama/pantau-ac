@@ -5,8 +5,8 @@ import * as XLSX from "xlsx";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
-import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode } from "@/lib/role";
-import { getEmployees, findEmployeeByNrp, saveEmployee, removeEmployeeFromSite, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
+import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
+import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field } from "@/components/ui";
@@ -31,7 +31,7 @@ function CompactPagination({page,pages,total,onChange,label}:{page:number;pages:
 }
 
 function EmployeePage(){
- const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const router=useRouter();
+ const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const superadmin=useSnapshot().role==="superadmin";const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
@@ -88,12 +88,12 @@ function EmployeePage(){
    await refresh();await router.invalidate();
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
- async function removeEmployee(employee:Employee){
+ async function deleteEmployeeRecord(employee:Employee){
   if(busy)return;setBusy(true);setNotice("");
   try{
-   const r=await removeEmployeeFromSite({data:{site,id:employee.id}});
+   const r=await deleteEmployee({data:{site,id:employee.id}});
    if(!r.ok){setNotice(r.message);return;}
-   showToast("Karyawan dikeluarkan dari site.");await refresh();await router.invalidate();
+   showToast("Master karyawan berhasil dihapus.");await refresh();await router.invalidate();
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  async function importFile(file?:File){
@@ -153,15 +153,15 @@ function EmployeePage(){
    </div>
    <div className="overflow-hidden rounded-xl border border-line">
     {loading?<div className="p-8 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>
-     <div className="divide-y divide-line xl:hidden">
-      {visibleEmployees.map(e=><div key={e.id} className="flex min-w-0 items-center gap-3 px-3 py-3 even:bg-soft/30">
+     <div className="grid min-w-0 gap-2 xl:hidden">
+      {visibleEmployees.map(e=><div key={e.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-card px-3 py-3">
        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-steel/10 text-sm font-bold text-steel">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</div>
        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{e.name}</p><p className="mt-0.5 truncate text-xs text-muted">{e.nrp} · {e.jobTitle||"Jabatan belum diisi"}</p><div className="mt-1 flex flex-wrap gap-1.5"><span className={"rounded-md px-2 py-0.5 text-[10px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></div></div>
-       {admin?<div className="flex shrink-0 items-center gap-0.5"><RowAction kind="edit" aria-label={"Edit "+e.name} onClick={()=>openEdit(e)}/>{e.siteActive?<DeleteButton label="Keluarkan" title={"Keluarkan "+e.name+" dari site?"} description="Riwayat yang sudah terhubung tidak akan dihapus. Jika memiliki riwayat, sistem akan meminta statusnya diubah menjadi Nonaktif." onConfirm={()=>void removeEmployee(e)}/>:null}</div>:null}
+       {admin?<div className="flex shrink-0 items-center gap-1"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/>{superadmin?<DeleteButton label="Hapus" title={"Hapus master karyawan "+e.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data yang terhubung ke riwayat tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(e)} disabled={busy}/>:null}</div>:null}
       </div>)}
      </div>
      <div className="hidden max-h-[28rem] overflow-auto xl:block">
-      <table className="w-full min-w-[46rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-soft text-xs text-muted"><tr><th className="px-4 py-3 font-semibold">No</th><th className="px-4 py-3 font-semibold">NRP</th><th className="px-4 py-3 font-semibold">Nama lengkap</th><th className="px-4 py-3 font-semibold">Jabatan</th><th className="px-4 py-3 font-semibold">Status</th>{admin?<th className="px-4 py-3 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 hover:bg-soft/30"><td className="px-4 py-3 text-xs text-muted">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="px-4 py-3 font-mono text-xs">{e.nrp}</td><td className="px-4 py-3 font-semibold">{e.name}</td><td className="px-4 py-3 text-muted">{e.jobTitle||"—"}</td><td className="px-4 py-3"><span className={"rounded-md px-2 py-1 text-[11px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></td>{admin?<td className="px-4 py-3"><div className="flex justify-end gap-1"><RowAction kind="edit" aria-label={"Edit "+e.name} onClick={()=>openEdit(e)}/>{e.siteActive?<DeleteButton label="Keluarkan" title={"Keluarkan "+e.name+" dari site?"} description="Riwayat yang sudah terhubung tidak akan dihapus. Jika memiliki riwayat, sistem akan meminta statusnya diubah menjadi Nonaktif." onConfirm={()=>void removeEmployee(e)}/>:null}</div></td>:null}</tr>)}</tbody></table>
+      <table className="w-full min-w-[46rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-soft text-xs text-muted"><tr><th className="px-4 py-3 font-semibold">No</th><th className="px-4 py-3 font-semibold">NRP</th><th className="px-4 py-3 font-semibold">Nama lengkap</th><th className="px-4 py-3 font-semibold">Jabatan</th><th className="px-4 py-3 font-semibold">Status</th>{admin?<th className="px-4 py-3 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 hover:bg-soft/30"><td className="px-4 py-3 text-xs text-muted">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="px-4 py-3 font-mono text-xs">{e.nrp}</td><td className="px-4 py-3 font-semibold">{e.name}</td><td className="px-4 py-3 text-muted">{e.jobTitle||"—"}</td><td className="px-4 py-3"><span className={"rounded-md px-2 py-1 text-[11px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></td>{admin?<td className="px-4 py-3"><div className="flex justify-end gap-1"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/>{superadmin?<DeleteButton label="Hapus" title={"Hapus master karyawan "+e.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain." onConfirm={()=>void deleteEmployeeRecord(e)} disabled={busy}/>:null}</div></td>:null}</tr>)}</tbody></table>
      </div>
      <CompactPagination page={safeEmployeePage} pages={employeePages} total={filtered.length} label="Daftar karyawan" onChange={setEmployeePage}/>
     </>:<div className="p-8 text-center"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata pencarian atau filter status.</p>{admin?<Button className="mt-3" size="sm" onClick={openNew}><Plus className="size-4"/>Tambah karyawan</Button>:null}</div>}
