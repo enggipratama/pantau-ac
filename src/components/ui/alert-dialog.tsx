@@ -8,7 +8,7 @@ export const AlertDialogAction = BaseAlertDialog.Close;
 export function AlertDialogContent({ className, ...props }: React.ComponentProps<typeof BaseAlertDialog.Popup>) {
   return <BaseAlertDialog.Portal>
     <BaseAlertDialog.Backdrop className="fixed inset-0 z-[70] bg-ink/70"/>
-    <BaseAlertDialog.Popup data-slot="alert-dialog-content" className={cn("fixed left-1/2 top-1/2 z-[70] max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-card p-5 text-ink shadow-xl", className)} {...props}/>
+    <BaseAlertDialog.Popup data-slot="alert-dialog-content" className={cn("fixed left-1/2 top-1/2 z-[70] max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-card p-4 text-ink shadow-lg", className)} {...props}/>
   </BaseAlertDialog.Portal>;
 }
 export function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof BaseAlertDialog.Title>) {
