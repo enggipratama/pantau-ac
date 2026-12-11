@@ -40,7 +40,7 @@ export function EditEvent({
   const [tanggal, setTanggal] = useState(event.tanggal);
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
-  const [mechanicName, setMechanicName] = useState(event.mechanicName ?? "");
+  const [mechanicName, setMechanicName] = useState(event.mechanicNameDisplay ?? event.mechanicName ?? "");
   const [problem, setProblem] = useState(event.problem ?? "");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [saving, setSaving] = useState(false);
