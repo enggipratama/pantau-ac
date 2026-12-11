@@ -5,7 +5,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
-import { btnSecondary } from "@/lib/button-style";
+import { buttonClass } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
@@ -144,7 +144,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line px-3 py-2">
+      <div className={`grid min-w-0 gap-2 border-t border-line px-3 py-2 ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
         {isAdmin ? (
           <RowAction kind="edit" className="w-full" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
@@ -222,7 +222,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line pt-3">
+            <div className={`grid min-w-0 gap-2 border-t border-line pt-3 ${part.aktif ? "grid-cols-2" : "grid-cols-1"}`}>
               {part.aktif ? (
                 <Link
                   to="/backlog"
