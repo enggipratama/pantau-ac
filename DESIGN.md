@@ -66,3 +66,22 @@ Topbar dan nav bawah HP `z-40`, dialog/sheet/drawer `z-50`, alert dialog `z-[70]
 ## Grafik
 
 Sumbu bulan memakai `monthAxisProps` (`src/lib/chart-axis.ts`) di Hari ini dan Tren: semua bulan tampil sebagai "Jan", "Feb", ... 10px di HP, 12px mulai 640px.
+
+
+## Arah visual compact (UI refresh 2026-12)
+
+Keputusan rombak UI: compact, palet cream, cakupan seluruh aplikasi, balanced density. Aturan di bawah menyempurnakan aturan sebelumnya dan menjadi acuan saat komponen/halaman dimigrasikan.
+
+- Canvas cream tetap dominan; steel/navy adalah aksen dan navigasi, bukan latar besar di seluruh halaman.
+- Kurangi padding kartu default menjadi 12px mobile dan 16px desktop. Jarak antarkelompok 12–16px; jarak di dalam grup 8–12px.
+- Kontrol utama tetap 40px agar mudah disentuh; aksi baris 36px. Jangan mengecilkan area sentuh mobile di bawah 36px.
+- Card header lebih rapat; judul 14–16px, deskripsi 12px. Angka KPI boleh lebih besar tetapi tidak menambah tinggi kartu secara tidak perlu.
+- Tabel memakai header 40px dan baris sekitar 40px; area tabel dibatasi tinggi dengan scroll internal. Pagination tetap terlihat di luar area scroll.
+- Hindari shadow dekoratif. Gunakan border lembut dan perbedaan surface untuk membentuk hierarchy.
+- Semua halaman memakai satu pola PageHeader, Card, Button, Badge, Field, Alert, Table, Modal/Drawer. Hindari utility class yang membuat varian komponen baru tanpa alasan.
+- Desktop dan mobile berbagi struktur informasi yang sama. Navigasi boleh berbeda bentuk, tetapi tujuan dan aturan akses harus sama.
+- Warna cream harus tetap terlihat sebagai identitas walau accent custom diubah. Accent custom hanya menggantikan steel sesuai mekanisme branding yang ada.
+
+### Aturan migrasi aman
+
+Satu PR/commit sebaiknya fokus pada design system atau satu kelompok halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Setelah tiap tahap jalankan typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.
