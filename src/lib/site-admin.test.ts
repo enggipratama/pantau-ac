@@ -123,7 +123,7 @@ describe("purgeSite on PGLite", () => {
     };
     const beforeKpis = JSON.stringify(await kpis());
     const macoCounts = await count(MACO);
-    assert.ok(macoCounts[1] > 0, "SIS Maco has units");
+    assert.ok(macoCounts[SITE_DATA_TABLES.indexOf("units")] > 0, "SIS Maco has units");
     const r = await tx((s) => updateSiteRow(s, MACO, { kode: "sis-maco", nama: "SIS Maco", lokasi: "", aktif: true }));
     assert.equal(r.ok, true);
     assert.deepEqual(r.ok && r.before.kode, "maco");
