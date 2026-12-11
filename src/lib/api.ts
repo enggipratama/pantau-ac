@@ -628,24 +628,34 @@ export const verifyEventMechanic=createServerFn({method:"POST"})
   .handler(async({data,context})=>{
     const a=await access(context.userId,data.site,"write");
     try{
+      let linkedCount=0;
       await withTransaction(async tx=>{
-        const rows=await tx<{id:number;event_id:number;raw_name:string;status:string}>`
-          select id,event_id,raw_name,status from event_mechanic_reviews
+        const rows=await tx<{id:number;event_id:number;raw_name:string}>`
+          select id,event_id,raw_name from event_mechanic_reviews
           where id=${data.reviewId} and site_id=${a.site.id} for update`;
         if(!rows.length)throw new Reject("Baris verifikasi tidak ditemukan.");
+        const rawName=rows[0].raw_name;
         const emp=await tx<{id:number;full_name:string;nrp:string}>`
           select e.id,e.full_name,e.nrp from employees e join employee_sites es on es.employee_id=e.id
           where e.id=${data.employeeId} and es.site_id=${a.site.id} and es.active=true and e.status='Aktif'`;
         if(!emp.length)throw new Reject("Karyawan tidak aktif atau bukan anggota site ini.");
-        const row=rows[0];
-        await tx`update event_mechanic_reviews set status='verified',verified_employee_id=${data.employeeId},
-          reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${data.reviewId}`;
-        await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
-          values(${row.event_id},${data.employeeId},${a.site.id},${row.raw_name},${context.userId})
-          on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;
-        await writeAudit(tx,a,"verifikasi","event_mechanic",data.reviewId,`Verifikasi mekanik ${row.raw_name} → ${emp[0].full_name} (NRP ${emp[0].nrp})`,{rawName:row.raw_name},{employeeId:data.employeeId});
+        const occurrences=await tx<{id:number;event_id:number}>`
+          select r.id,r.event_id from event_mechanic_reviews r
+          join events ev on ev.id=r.event_id and ev.site_id=r.site_id
+          where r.site_id=${a.site.id} and lower(trim(r.raw_name))=lower(trim(${rawName}))`;
+        for(const occurrence of occurrences){
+          await tx`update event_mechanic_reviews set status='verified',verified_employee_id=${data.employeeId},
+            reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${occurrence.id}`;
+          await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
+            values(${occurrence.event_id},${data.employeeId},${a.site.id},${rawName},${context.userId})
+            on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;
+          linkedCount++;
+        }
+        await writeAudit(tx,a,"verifikasi","event_mechanic",data.reviewId,
+          `Verifikasi nama ${rawName} → ${emp[0].full_name} (NRP ${emp[0].nrp}) pada ${linkedCount} riwayat`,
+          {rawName,occurrences:linkedCount},{employeeId:data.employeeId});
       });
-      return {ok:true as const};
+      return {ok:true as const,count:linkedCount};
     }catch(err){if(err instanceof Reject)return fail(err.message);return fail(dbMessage(err));}
   });
 
