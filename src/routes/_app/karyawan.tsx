@@ -88,10 +88,10 @@ function EmployeePage(){
    await refresh();await router.invalidate();
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
- async function deleteEmployeeRecord(employee:Employee){
+ async function deleteEmployeeRecord(employeeId:number){
   if(busy)return;setBusy(true);setNotice("");
   try{
-   const r=await deleteEmployee({data:{site,id:employee.id}});
+   const r=await deleteEmployee({data:{site,id:employeeId}});
    if(!r.ok){setNotice(r.message);return;}
    setDraft(null);showToast("Master karyawan berhasil dihapus.");await refresh();await router.invalidate();
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
@@ -195,7 +195,7 @@ function EmployeePage(){
     <Field label="Jabatan"><Input maxLength={120} value={draft.jobTitle} onChange={e=>setDraft(v=>v?{...v,jobTitle:e.target.value}:v)} placeholder="Contoh: Mekanik, PJO, Pengawas"/></Field>
     <SelectField label="Status karyawan" value={draft.status} onChange={v=>setDraft(old=>old?{...old,status:v as "Aktif"|"Nonaktif"}:old)} options={[{value:"Aktif",label:"Aktif"},{value:"Nonaktif",label:"Nonaktif"}]}/>
     <p className="rounded-lg bg-soft/70 p-3 text-xs text-muted">NRP, nama, jabatan, dan status merupakan identitas karyawan bersama. Perubahan nama akan tampil di semua site yang memakai identitas ini pada riwayat yang sudah terhubung. Teks mentah catatan lama tetap disimpan.</p>
-    <DialogFooter>{superadmin&&draft.id!==null?<DeleteButton label="Hapus karyawan" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord({id:draft.id!,nrp:draft.nrp,name:draft.name,jobTitle:draft.jobTitle,status:draft.status,siteActive:true})} disabled={busy}/>:null}<Button type="button" variant="secondary" disabled={busy} onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" loading={busy}><UserCheck className="size-4"/>Simpan</Button></DialogFooter>
+    <DialogFooter>{superadmin&&draft.id!==null?<DeleteButton label="Hapus karyawan" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}<Button type="button" variant="secondary" disabled={busy} onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" loading={busy}><UserCheck className="size-4"/>Simpan</Button></DialogFooter>
    </form>:null}
   </Modal>
  </div>;
