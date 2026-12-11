@@ -126,7 +126,7 @@ function EmployeePage(){
    showToast("Nama mekanik berhasil diverifikasi.");await refresh();await router.invalidate();
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
- return <div className="min-w-0 space-y-4">
+ return <div className="min-w-0 space-y-3">
   <PageHeader icon={Users} eyebrow="People / Employee directory" title="Master Karyawan"
    description="Kelola identitas karyawan site, status keaktifan, dan verifikasi nama mekanik pada riwayat lama."
    actions={<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto"><span className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted">{app.active?.nama??site}</span>{admin?<Button size="sm" variant="primary" onClick={openNew}><Plus className="size-4"/>Tambah karyawan</Button>:null}</div>}/>
