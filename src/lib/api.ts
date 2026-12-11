@@ -620,7 +620,7 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
   });
 
 const verifyMechanicSchema=z.object({
-  site:siteSchema.shape.site, reviewId:id, employeeId:id
+  site:siteSchema.shape.site, reviewId:z.number().int().positive(), employeeId:z.number().int().positive()
 });
 export const verifyEventMechanic=createServerFn({method:"POST"})
   .middleware([signedIn])
