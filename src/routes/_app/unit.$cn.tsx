@@ -92,7 +92,7 @@ function UnitPage() {
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={Gauge} eyebrow="Asset monitoring / Detail unit" title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
@@ -125,7 +125,7 @@ function UnitPage() {
         <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data belum cukup" : "Dari riwayat"} />
       </BentoGrid>
       {last?.hm != null ? (
-        <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5" aria-labelledby="hm-now">
+        <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4" aria-labelledby="hm-now">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="hm-now" className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />
               HM unit hari ini
@@ -242,7 +242,7 @@ function History({ events }: { events: EventRec[] }) {
   if (!events.length) return <EmptyState message="Belum ada catatan." />;
   return (
     <>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line xl:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <div key={event.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
@@ -260,20 +260,20 @@ function History({ events }: { events: EventRec[] }) {
             <TableHeader>
               <TableRow className="bg-soft/70">
                 {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <TableHead key={label} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">{label}</TableHead>
+                  <TableHead key={label} className="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold text-muted">{label}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((event, index) => (
                 <TableRow key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
-                  <TableCell className="border-b border-line px-3 py-3 tabular-nums text-muted">{start + index}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3 whitespace-nowrap">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{event.komponen || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2 tabular-nums text-muted">{start + index}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2 whitespace-nowrap">{formatDate(event.tanggal)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2">{event.komponen || "-"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">{event.problem || "-"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">
                     <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
                   </TableCell>
