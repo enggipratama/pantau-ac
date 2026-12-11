@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** shadcn/ui Card: rounded-2xl (DESIGN.md radius scale), line border, card fill. */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("min-w-0 rounded-2xl border border-line bg-card p-3 text-ink shadow-sm sm:p-4", className)} {...props} />;
+  return <section data-slot="card" className={cn("min-w-0 rounded-2xl border border-line bg-card p-3 text-ink sm:p-4", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
