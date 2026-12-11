@@ -114,7 +114,7 @@ function Settings() {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id}
-                className="flex min-h-[4.5rem] min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left shadow-sm data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 last:col-span-2 sm:last:col-span-1 sm:p-3">
+                className="flex min-h-[4.5rem] min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left  data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 last:col-span-2 sm:last:col-span-1 sm:p-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0"><span className="block text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block text-[10px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
@@ -289,7 +289,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
 
 function Section({ title, note, children, action }: { title: string; note?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
+    <section className="min-w-0 rounded-2xl border border-line bg-card p-3.5  sm:p-5">
       <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="min-w-0">
           <h2 className="text-sm font-bold leading-snug text-ink sm:text-base">{title}</h2>
@@ -575,7 +575,7 @@ function UsersTab({ data }: { data: Data }) {
         <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-3" aria-label="Daftar pengguna">
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
-              <Card className="min-w-0 rounded-xl px-3 py-3 shadow-sm sm:px-3.5">
+              <Card className="min-w-0 rounded-xl px-3 py-3  sm:px-3.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
                   <div className="min-w-0 flex-1">
@@ -1081,7 +1081,7 @@ function SitesTab({ data }: { data: Data }) {
         <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 min-[480px]:grid-cols-2 2xl:grid-cols-3" aria-label="Daftar site">
           {visibleSites.map((s) => (
             <li key={s.id} className="min-w-0">
-              <Card className="min-w-0 rounded-xl px-3 py-3 shadow-sm sm:px-3.5">
+              <Card className="min-w-0 rounded-xl px-3 py-3  sm:px-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink" title={s.nama}>{s.nama}</p>
