@@ -224,7 +224,7 @@ function MasterPage() {
           </div>
         </div>
       </section>
-      <section aria-label="Kelola Excel Data Master" className="rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
+      <section aria-label="Kelola Excel Data Master" className="rounded-2xl border border-line bg-card p-3  sm:p-3.5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-ink">Export & Import Data Master</h2>
@@ -435,7 +435,7 @@ function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string;
           </li>
         ))}
       </ul>
-      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-line bg-card ">
         <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
       </div>
@@ -457,7 +457,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
   const catatan = (item: UnitRec) => noted.has(item.cn) ? item.status : "Belum dicatat";
   return (
     <>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card ">
         <div className="divide-y divide-line xl:hidden" aria-label="Daftar unit mobile">
           {visible.map((item) => (
             <div key={item.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
