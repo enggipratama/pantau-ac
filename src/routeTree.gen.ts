@@ -415,13 +415,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKaryawanRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/karyawan': {
-      id: '/_app/karyawan'
-      path: '/karyawan'
-      fullPath: '/karyawan'
-      preLoaderRoute: typeof AppKaryawanRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/master': {
       id: '/_app/master'
       path: '/master'
