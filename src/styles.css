@@ -182,7 +182,7 @@ body {
   .app-workspace .rounded-xl.border.border-line.bg-card,
   .app-workspace .rounded-xl.bg-card,
   .app-workspace [data-slot="card"] {
-    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
+    box-shadow: none;
   }
   .app-workspace a,
   .app-workspace button {
@@ -190,12 +190,12 @@ body {
   }
   .app-workspace [data-slot="card"],
   .app-workspace .rounded-xl.border.border-line.bg-card {
-    transition: box-shadow 180ms ease, border-color 180ms ease;
+    transition: border-color 150ms ease;
   }
   .app-workspace [data-slot="card"]:hover,
   .app-workspace .rounded-xl.border.border-line.bg-card:hover {
     border-color: color-mix(in srgb, var(--color-line) 70%, var(--color-steel));
-    box-shadow: 0 8px 26px rgb(19 43 64 / 0.07);
+    box-shadow: none;
   }
   .app-workspace table {
     font-variant-numeric: tabular-nums;
@@ -217,7 +217,7 @@ body {
     border: 1px solid var(--color-line);
     border-radius: 1rem;
     background: var(--color-card);
-    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
+    box-shadow: none;
   }
   .app-kpi-card::before {
     content: "";
@@ -303,7 +303,7 @@ body {
   .app-workspace :is([data-slot="card"], .app-kpi-card) {
     background-color: var(--color-card);
     border-color: var(--color-line);
-    box-shadow: 0 5px 22px rgb(10 47 57 / 0.055);
+    box-shadow: none;
   }
   .app-workspace [data-slot="card-title"] {
     line-height: 1.35;
