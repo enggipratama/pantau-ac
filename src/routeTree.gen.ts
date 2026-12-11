@@ -21,7 +21,7 @@ import { Route as AppKebutuhanPartRouteImport } from './routes/_app/kebutuhan-pa
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppHmRouteImport } from './routes/_app/hm'
 import { Route as AppInputRouteImport } from './routes/_app/input'
-import { Route as AppMasterRouteImport } from './routes/_app/master'
+import { Route as AppMasterRouteImport } from './routes/_app/master'\nimport { Route as AppKaryawanRouteImport } from './routes/_app/karyawan'
 import { Route as AppMonitoringRouteImport } from './routes/_app/monitoring'
 import { Route as AppPanduanRouteImport } from './routes/_app/panduan'
 import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
@@ -97,7 +97,7 @@ const AppMasterRoute = AppMasterRouteImport.update({
   path: '/master',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMonitoringRoute = AppMonitoringRouteImport.update({
+const AppKaryawanRoute = AppKaryawanRouteImport.update({\n  id: '/karyawan',\n  path: '/karyawan',\n  getParentRoute: () => AppRoute,\n} as any)\nconst AppMonitoringRoute = AppMonitoringRouteImport.update({
   id: '/monitoring',
   path: '/monitoring',
   getParentRoute: () => AppRoute,
