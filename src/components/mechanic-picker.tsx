@@ -1,44 +1,139 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { getEmployees } from "@/lib/api";
 import { useSiteKode } from "@/lib/role";
 
-type Employee = { id:number; nrp:string; name:string; jobTitle:string; status:string; siteActive:boolean };
-function names(raw:string){return [...new Map(raw.split(",").map(n=>n.trim().replace(/\\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id-ID"),n])).values()];}
+type Employee = { id: number; nrp: string; name: string; jobTitle: string; status: string; siteActive: boolean };
 
-/** Multi-select restricted to active employees assigned to the current site. */
-export function MechanicPicker({value,onChange}:{value:string;onChange:(value:string)=>void}){
- const site=useSiteKode();
- const [employees,setEmployees]=useState<Employee[]>([]);
- const [query,setQuery]=useState("");
- const [open,setOpen]=useState(false);
- const [loading,setLoading]=useState(true);
- const selected=names(value);
- useEffect(()=>{
-  let live=true;setLoading(true);
-  getEmployees({data:{site}}).then(r=>{if(live)setEmployees(r.employees.filter(e=>e.status==="Aktif"&&e.siteActive));})
-   .catch(()=>{if(live)setEmployees([]);}).finally(()=>{if(live)setLoading(false);});
-  return()=>{live=false;};
- },[site]);
- const filtered=useMemo(()=>employees.filter(e=>!selected.some(s=>s.toLocaleLowerCase("id-ID")===e.name.toLocaleLowerCase("id-ID"))&&
-  (e.name+" "+e.nrp+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID"))).slice(0,20),[employees,selected,query]);
- function toggle(name:string){
-  const exists=selected.some(s=>s.toLocaleLowerCase("id-ID")===name.toLocaleLowerCase("id-ID"));
-  onChange((exists?selected.filter(s=>s.toLocaleLowerCase("id-ID")!==name.toLocaleLowerCase("id-ID")):[...selected,name]).join(", "));
- }
- return <div className="min-w-0 space-y-2">
-  <div className="flex flex-wrap gap-1">{selected.map(n=><span key={n.toLocaleLowerCase("id-ID")} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-line bg-soft px-2 py-1 text-xs font-medium">{n}<button type="button" aria-label={"Hapus "+n} onClick={()=>toggle(n)} className="rounded p-0.5 hover:bg-card"><X className="size-3.5"/></button></span>)}</div>
-  <div className="relative">
-   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/>
-   <input value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{if(e.key==="Escape")setOpen(false);}}
-    placeholder="Cari nama atau NRP karyawan" aria-label="Cari karyawan" className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-steel focus:ring-2 focus:ring-steel/10"/>
-  </div>
-  {open?<div className="max-h-48 overflow-y-auto rounded-xl border border-line bg-card p-1">
-   {loading?<p className="p-3 text-xs text-muted">Memuat master karyawan…</p>:filtered.length?filtered.map(e=><button key={e.id} type="button" onClick={()=>{toggle(e.name);setQuery("");}}
-    className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-soft"><span className="min-w-0"><span className="block truncate text-sm font-medium">{e.name}</span><span className="block text-[11px] text-muted">{e.nrp}{e.jobTitle?" · "+e.jobTitle:""}</span></span><Check className="size-4 shrink-0 text-steel"/></button>)
-    :<p className="p-3 text-xs text-muted">{employees.length?"Tidak ada karyawan yang cocok.":"Belum ada master karyawan aktif untuk site ini."}</p>}
-   <button type="button" onClick={()=>setOpen(false)} className="w-full border-t border-line p-2 text-xs text-muted">Tutup pilihan</button>
-  </div>:null}
-  <p className="text-xs text-muted">{selected.length} mekanik dipilih · hanya karyawan aktif dari master site ini.</p>
- </div>;
+function names(raw: string) {
+  return [...new Map(
+    raw.split(",")
+      .map((name) => name.trim().replace(/\\s+/g, " "))
+      .filter(Boolean)
+      .map((name) => [name.toLocaleLowerCase("id-ID"), name]),
+  ).values()];
+}
+
+/** Multi-select dropdown restricted to active employees assigned to the current site. */
+export function MechanicPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const site = useSiteKode();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const selected = names(value);
+
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    getEmployees({ data: { site } })
+      .then((result) => {
+        if (live) setEmployees(result.employees.filter((employee) => employee.status === "Aktif" && employee.siteActive));
+      })
+      .catch(() => {
+        if (live) setEmployees([]);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => { live = false; };
+  }, [site]);
+
+  const filtered = useMemo(() => employees.filter((employee) =>
+    !selected.some((name) => name.toLocaleLowerCase("id-ID") === employee.name.toLocaleLowerCase("id-ID")) &&
+    (employee.name + " " + employee.nrp + " " + employee.jobTitle)
+      .toLocaleLowerCase("id-ID")
+      .includes(query.trim().toLocaleLowerCase("id-ID")),
+  ).slice(0, 30), [employees, selected, query]);
+
+  function toggle(name: string) {
+    const exists = selected.some((item) => item.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID"));
+    onChange((exists
+      ? selected.filter((item) => item.toLocaleLowerCase("id-ID") !== name.toLocaleLowerCase("id-ID"))
+      : [...selected, name]
+    ).join(", "));
+  }
+
+  return (
+    <div className="min-w-0 space-y-2">
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((name) => (
+            <span key={name.toLocaleLowerCase("id-ID")} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-line bg-soft px-2 py-1 text-xs font-medium text-ink">
+              <span className="truncate">{name}</span>
+              <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="shrink-0 rounded p-0.5 text-muted hover:bg-card hover:text-ink">
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="relative">
+        <button
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => { setOpen((current) => !current); setQuery(""); }}
+          className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 text-left text-sm text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus:ring-2 focus:ring-steel/10"
+        >
+          <span className={selected.length ? "truncate" : "truncate text-muted"}>
+            {selected.length ? selected.length + " mekanik dipilih" : "Pilih nama mekanik"}
+          </span>
+          <ChevronDown className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+
+        {open && (
+          <div className="absolute inset-x-0 top-full z-[90] mt-1 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+            <div className="border-b border-line p-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                <input
+                  autoFocus
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+                  placeholder="Cari nama atau NRP..."
+                  aria-label="Cari karyawan"
+                  className="h-9 w-full rounded-lg border border-line bg-soft pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-steel"
+                />
+              </div>
+            </div>
+
+            <div role="listbox" aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain p-1">
+              {loading ? (
+                <p className="p-3 text-xs text-muted">Memuat master karyawan…</p>
+              ) : filtered.length ? filtered.map((employee) => (
+                <button
+                  key={employee.id}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  onClick={() => { toggle(employee.name); setQuery(""); }}
+                  className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left outline-none hover:bg-soft focus:bg-soft"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{employee.name}</span>
+                    <span className="block truncate text-[11px] text-muted">{employee.nrp}{employee.jobTitle ? " · " + employee.jobTitle : ""}</span>
+                  </span>
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-line text-transparent">
+                    <Check className="size-3.5" />
+                  </span>
+                </button>
+              )) : (
+                <p className="p-3 text-xs text-muted">
+                  {employees.length ? "Tidak ada karyawan yang cocok." : "Belum ada master karyawan aktif untuk site ini."}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
+              <span className="text-[11px] text-muted">{selected.length} dipilih</span>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-md px-2 py-1 text-xs font-medium text-steel hover:bg-soft">Selesai</button>
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-muted">Hanya karyawan aktif yang terdaftar pada site ini.</p>
+    </div>
+  );
 }
