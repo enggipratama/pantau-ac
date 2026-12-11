@@ -34,7 +34,8 @@ const LINKS: NavLink[] = [
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
-  { to: "/master", label: "Master", icon: Database },\n  { to: "/karyawan", label: "Karyawan", icon: UserRound },
+  { to: "/master", label: "Master", icon: Database },
+  { to: "/karyawan", label: "Karyawan", icon: UserRound },
   { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
