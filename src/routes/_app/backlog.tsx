@@ -117,7 +117,7 @@ function BacklogPage() {
     } catch(e) {setError(adminErrorMessage(e));}
     finally {setBusy(false);}
   }
-  return <div className="min-w-0 space-y-4 sm:space-y-5">
+  return <div className="min-w-0 space-y-3 sm:space-y-4">
     <PageHeader icon={ClipboardList} eyebrow="Maintenance / Kebutuhan Part" title="Backlog Part"
       description={<>Pantau kebutuhan part Corrective dan Preventive pada setiap unit, dari permintaan hingga pekerjaan selesai.</>}
       actions={<>
