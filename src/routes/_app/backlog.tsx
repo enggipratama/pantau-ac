@@ -160,7 +160,7 @@ function BacklogPage() {
         </div>
       </div>
       {shown.length ? <ul className="grid min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
-        {shown.map((item)=><li key={item.id} className="min-w-0 rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
+        {shown.map((item)=><li key={item.id} className="min-w-0 rounded-xl border border-line bg-card p-3 sm:p-3.5">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="font-mono text-xs font-bold text-steel">{item.cn}</div>
