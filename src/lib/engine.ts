@@ -37,6 +37,7 @@ export type EventRec = {
   komponen: string | null;
   problem: string | null;
   mechanicName?: string | null;
+  mechanicNameDisplay?: string | null;
 };
 
 export type PartRow = {
@@ -249,7 +250,7 @@ export function buildReport(input: {
       section: unit?.section ?? "",
       komponen: e.komponen ?? "",
       problem: e.problem ?? "",
-      mechanicName: e.mechanicName ?? null,
+      mechanicName: e.mechanicNameDisplay ?? e.mechanicName ?? null,
       spoHm,
       tglGanti: e.tanggal,
       hmGanti: e.hm,
