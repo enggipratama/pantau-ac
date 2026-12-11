@@ -33,7 +33,7 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
 export function eventDetailRows(rows: EventRec[], groupByUnit = false): ChartDetailRow[] {
   return rows.map(e => {
     const title=e.jenis === "UPDATE HM" ? "Catatan HM" : e.komponen || "Part tidak dicatat";
-    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,e.mechanicName].filter(Boolean).join(" · ")};
+    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,e.mechanicNameDisplay ?? e.mechanicName].filter(Boolean).join(" · ")};
   });
 }
 
