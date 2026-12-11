@@ -521,6 +521,7 @@ export const getEmployees = createServerFn({ method: "GET" })
 
 const employeePayload = z.object({
   site: siteSchema.shape.site,
+  id: z.number().int().positive().nullable().optional(),
   nrp: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(160),
   jobTitle: z.string().trim().max(120).default(""),
@@ -532,25 +533,74 @@ export const saveEmployee = createServerFn({ method: "POST" })
   .validator(employeePayload)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
+    const nrp = data.nrp.trim();
+    const fullName = data.name.trim().replace(/\\s+/g, " ");
     try {
       await withTransaction(async tx => {
-        const existing = await tx<{id:number; full_name:string}>`select id, full_name from employees where upper(trim(nrp)) = upper(trim(${data.nrp}))`;
-        let employeeId:number;
-        if (existing.length) {
-          if (existing[0].full_name.trim().toLocaleLowerCase("id-ID") !== data.name.trim().toLocaleLowerCase("id-ID")) {
-            throw new Reject("NRP sudah terdaftar dengan nama berbeda. Periksa data master atau minta Superadmin memperbaikinya.");
-          }
-          employeeId = Number(existing[0].id);
-          await tx`update employees set job_title=${data.jobTitle}, status=${data.status}, updated_at=now() where id=${employeeId}`;
+        let employeeId: number;
+        let before: unknown;
+        if (data.id != null) {
+          const member = await tx<{id:number}>\`select e.id from employees e
+            join employee_sites es on es.employee_id=e.id
+            where e.id=${data.id} and es.site_id=${a.site.id} for update\`;
+          if (!member.length) throw new Reject("Karyawan tidak ditemukan pada site ini.");
+          const duplicate = await tx\`select id from employees where upper(trim(nrp))=upper(trim(${nrp})) and id<> ${data.id}\`;
+          if (duplicate.length) throw new Reject("NRP sudah digunakan karyawan lain.");
+          const old = await tx\`select nrp,full_name,job_title,status from employees where id=${data.id}\`;
+          before = old[0];
+          await tx\`update employees set nrp=${nrp},full_name=${fullName},job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${data.id}\`;
+          employeeId = data.id;
         } else {
-          const inserted = await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status)
-            values(${data.nrp.trim()},${data.name.trim()},${data.jobTitle},${data.status}) returning id`;
-          employeeId = Number(inserted[0].id);
+          const existing = await tx<{id:number;full_name:string}>\`select id,full_name from employees where upper(trim(nrp))=upper(trim(${nrp}))\`;
+          if (existing.length) {
+            if (existing[0].full_name.trim().toLocaleLowerCase("id-ID") !== fullName.toLocaleLowerCase("id-ID")) {
+              throw new Reject("NRP sudah terdaftar dengan nama berbeda. Gunakan mode edit pada data karyawan tersebut.");
+            }
+            employeeId = Number(existing[0].id);
+            await tx\`update employees set job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${employeeId}\`;
+          } else {
+            const inserted = await tx<{id:number}>\`insert into employees(nrp,full_name,job_title,status)
+              values(${nrp},${fullName},${data.jobTitle},${data.status}) returning id\`;
+            employeeId = Number(inserted[0].id);
+          }
+          await tx\`insert into employee_sites(employee_id,site_id,active)
+            values(${employeeId},${a.site.id},true)
+            on conflict(employee_id,site_id) do update set active=true,ended_at=null\`;
         }
-        await tx`insert into employee_sites(employee_id,site_id,active)
-          values(${employeeId},${a.site.id},true)
-          on conflict(employee_id,site_id) do update set active=true, ended_at=null`;
-        await writeAudit(tx,a,"simpan","employee",employeeId,`Simpan karyawan ${data.name} (NRP ${data.nrp})`,undefined,data);
+        await writeAudit(tx,a,data.id==null?"tambah":"ubah","employee",employeeId,
+          `${data.id==null?"Tambah":"Ubah"} karyawan ${fullName} (NRP ${nrp})`,before,{nrp,fullName,jobTitle:data.jobTitle,status:data.status});
+      });
+      return {ok:true as const};
+    } catch(err) {
+      if(err instanceof Reject) return fail(err.message);
+      const msg=String(err);
+      if(msg.includes("employees_nrp_normalized_uq")) return fail("NRP sudah digunakan karyawan lain.");
+      return fail(dbMessage(err));
+    }
+  });
+
+const removeEmployeeSchema = siteSchema.extend({ id: z.number().int().positive() });
+export const removeEmployeeFromSite = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(removeEmployeeSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    try {
+      await withTransaction(async tx => {
+        const employee = await tx<{nrp:string;full_name:string}>\`select e.nrp,e.full_name from employees e
+          join employee_sites es on es.employee_id=e.id
+          where e.id=${data.id} and es.site_id=${a.site.id} and es.active=true for update\`;
+        if (!employee.length) throw new Reject("Karyawan tidak ditemukan atau sudah tidak aktif pada site ini.");
+        const links = await tx<{count:number}>\`select count(*)::int as count from event_mechanics
+          where employee_id=${data.id} and site_id=${a.site.id}\`;
+        const reviews = await tx<{count:number}>\`select count(*)::int as count from event_mechanic_reviews
+          where site_id=${a.site.id} and (verified_employee_id=${data.id} or suggested_employee_id=${data.id})\`;
+        if (Number(links[0]?.count??0)>0 || Number(reviews[0]?.count??0)>0) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat mekanik. Ubah status menjadi Nonaktif agar riwayat tetap aman.");
+        }
+        await tx\`update employee_sites set active=false,ended_at=now() where employee_id=${data.id} and site_id=${a.site.id}\`;
+        await writeAudit(tx,a,"hapus","employee",data.id,
+          `Keluarkan karyawan ${employee[0].full_name} dari site`,employee[0],{active:false});
       });
       return {ok:true as const};
     } catch(err) {
