@@ -35,5 +35,5 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
 
 /** One dialog/drawer footer: equal-width buttons on phones (drawer), right-aligned from lg (dialog). Put Batal first, the primary last. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("mt-1 grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-2.5 lg:flex lg:justify-end [&>*]:min-w-0", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 [&>*]:min-w-0 [&_button]:min-h-9", className)} {...props}/>;
 }
