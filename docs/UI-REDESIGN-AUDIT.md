@@ -113,5 +113,6 @@ Komponen boleh dipindah atau dibungkus ulang hanya jika props, state, event hand
 - [x] Penyelarasan compact pada halaman Semua Site, Master, Karyawan, Pengaturan, dan Panduan; header navy/steel dikembalikan konsisten di desktop dan mobile.
 - [x] Penyempurnaan tabel Monitoring, Riwayat Pergantian, dan Riwayat Unit: area tabel memiliki lebar minimum yang terukur, scroll horizontal tetap berada di area tabel, dan header tabel melekat saat scroll; layout kartu mobile yang sudah ada dipertahankan.
 - [x] Penyelarasan popup bersama: lebar dialog desktop default diperluas agar form tidak terlalu sempit, tinggi dialog/drawer dibatasi mengikuti viewport, area isi tetap dapat di-scroll, dan padding bawah menghormati safe area perangkat.
+- [x] Penyelarasan kontrol form bersama: textarea memakai tinggi awal yang layak untuk input multi-baris, dapat diubah ukurannya, dan tidak memakai shadow dekoratif; input, select, combobox, date picker, serta tombol tetap menggunakan token kontrol bersama 40px dan target sentuh yang konsisten.
 - [ ] Migrasi halaman operasional, analitik, administrasi, dan autentikasi (sebagian fondasi dan halaman sudah diselaraskan; migrasi menyeluruh masih berlangsung).
 - [ ] QA visual desktop/mobile dan regression checks menyeluruh.
