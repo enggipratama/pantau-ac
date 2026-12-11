@@ -48,7 +48,7 @@ export function BubbleContent({
     <div
       data-slot="bubble-content"
       className={cn(
-        "min-w-0 rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed shadow-sm",
+        "min-w-0 rounded-2xl border px-3 py-2 text-sm leading-relaxed",
         align === "end" ? "rounded-br-md" : "rounded-bl-md",
         styles[variant],
         className,
