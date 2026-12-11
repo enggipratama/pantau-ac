@@ -171,7 +171,7 @@ body {
   }
   .app-workspace h1 {
     color: var(--color-ink);
-    font-size: clamp(1.4rem, 2.1vw, 1.8rem);
+    font-size: clamp(1.55rem, 2.5vw, 2.15rem);
     font-weight: 750;
     line-height: 1.2;
     letter-spacing: -0.045em;
@@ -182,7 +182,7 @@ body {
   .app-workspace .rounded-xl.border.border-line.bg-card,
   .app-workspace .rounded-xl.bg-card,
   .app-workspace [data-slot="card"] {
-    box-shadow: none;
+    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
   }
   .app-workspace a,
   .app-workspace button {
@@ -190,12 +190,12 @@ body {
   }
   .app-workspace [data-slot="card"],
   .app-workspace .rounded-xl.border.border-line.bg-card {
-    transition: border-color 150ms ease;
+    transition: box-shadow 180ms ease, border-color 180ms ease;
   }
   .app-workspace [data-slot="card"]:hover,
   .app-workspace .rounded-xl.border.border-line.bg-card:hover {
     border-color: color-mix(in srgb, var(--color-line) 70%, var(--color-steel));
-    box-shadow: none;
+    box-shadow: 0 8px 26px rgb(19 43 64 / 0.07);
   }
   .app-workspace table {
     font-variant-numeric: tabular-nums;
@@ -217,7 +217,7 @@ body {
     border: 1px solid var(--color-line);
     border-radius: 1rem;
     background: var(--color-card);
-    box-shadow: none;
+    box-shadow: 0 4px 18px rgb(19 43 64 / 0.045);
   }
   .app-kpi-card::before {
     content: "";
@@ -278,7 +278,7 @@ body {
     box-shadow: 0 -4px 14px rgb(4 45 55 / 0.035);
   }
   .app-workspace h1 {
-    font-size: 1.65rem;
+    font-size: 1.85rem;
   }
 }
 
@@ -303,7 +303,7 @@ body {
   .app-workspace :is([data-slot="card"], .app-kpi-card) {
     background-color: var(--color-card);
     border-color: var(--color-line);
-    box-shadow: none;
+    box-shadow: 0 5px 22px rgb(10 47 57 / 0.055);
   }
   .app-workspace [data-slot="card-title"] {
     line-height: 1.35;
@@ -317,7 +317,7 @@ body {
     padding-inline: clamp(0.75rem, 3.6vw, 1.1rem);
   }
   .app-workspace h1 {
-    font-size: clamp(1.35rem, 6.5vw, 1.65rem);
+    font-size: clamp(1.45rem, 7vw, 1.85rem);
     line-height: 1.18;
   }
 }
@@ -426,33 +426,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
   .app-layout:has(.app-status-embedded) .app-footer {
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
-}
-
-
-/* Consistent navy/steel header on desktop and mobile; cream remains the page canvas. */
-.app-layout .app-topbar {
-  background: var(--color-steel);
-  color: var(--color-steel-ink);
-  border-bottom: 0;
-}
-.app-layout .app-topbar :is(a, button) {
-  color: inherit;
-}
-.app-layout .app-topbar [role="combobox"] {
-  color: var(--color-steel-ink);
-  background: color-mix(in srgb, var(--color-steel-ink) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-steel-ink) 28%, transparent);
-}
-.app-layout .app-topbar [role="combobox"] svg {
-  color: var(--color-steel-ink);
-}
-.app-layout .app-topbar .text-white\\/75 {
-  color: color-mix(in srgb, var(--color-steel-ink) 76%, transparent);
-}
-.app-layout .app-topbar img,
-.app-layout .app-topbar [data-slot="brand-logo"] {
-  border-color: color-mix(in srgb, var(--color-steel-ink) 22%, transparent);
-}
-.app-layout .app-workspace {
-  box-shadow: none;
 }

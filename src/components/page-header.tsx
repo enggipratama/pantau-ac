@@ -13,17 +13,17 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
   className?: string;
 }) {
   return (
-    <header data-slot="page-header" className={cn("flex min-w-0 flex-wrap items-end justify-between gap-2.5", className)}>
+    <header data-slot="page-header" className={cn("flex min-w-0 flex-wrap items-end justify-between gap-3", className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-steel">
+          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel">
             {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null} {eyebrow}
           </div>
         ) : null}
         <h1 className={cn("text-lg font-bold tracking-tight text-ink sm:text-2xl", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">{description}</div> : null}
       </div>
-      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-1.5">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }

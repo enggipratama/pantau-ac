@@ -5,7 +5,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
-import { buttonClass } from "@/lib/button-style";
+import { btnSecondary } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
@@ -37,7 +37,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/40">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
       <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"} ${denseMobile ? "!gap-1.5 !p-2.5 !pb-0 sm:!p-3.5 sm:!pb-0" : ""}`}>
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
@@ -144,13 +144,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className={`grid min-w-0 gap-2 border-t border-line px-3 py-2 ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className="flex min-w-0 items-center justify-end gap-0.5 border-t border-line px-2.5 py-0.5 sm:gap-1.5 sm:px-3 sm:py-1.5">
         {isAdmin ? (
-          <RowAction kind="edit" className="w-full" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+          <RowAction kind="edit" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" className="w-full" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
+        <RowAction kind="view" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </div>
       <Modal
         open={open}
@@ -222,12 +222,12 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className={`grid min-w-0 gap-2 border-t border-line pt-3 ${part.aktif ? "grid-cols-2" : "grid-cols-1"}`}>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3">
               {part.aktif ? (
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !px-2.5`}
+                  className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
                   <span className="truncate">Buat Backlog</span>
@@ -235,7 +235,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ) : null}
               <button
                 type="button"
-                className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !border-amber/40 !bg-amber-bg !text-amber hover:!bg-amber-bg/80 !px-2.5`}
+                className={`${btnSecondary} min-w-0 flex-1 !gap-1.5 !px-2.5 sm:flex-none sm:!px-3`}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}
