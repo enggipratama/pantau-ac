@@ -134,32 +134,30 @@ function Dashboard() {
     .filter((slice) => slice.n > 0);
 
   return (
-    <div className="min-w-0 space-y-4 pb-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 pb-4 sm:space-y-4">
       <PageHeader icon={LayoutDashboard} eyebrow="Overview / Monitoring AC" title="Hari ini"
         description={<>Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</>}
         actions={<Link to="/monitoring" className={buttonClass("secondary", { size: "sm", className: "hidden sm:inline-flex" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
 
-      <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-3 xl:grid-cols-12 xl:gap-4">
+      <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2.5 xl:grid-cols-12 xl:gap-3">
         <div className="min-w-0 xl:col-span-7">
-          <section className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-steel px-4 py-4 text-steel-ink shadow-sm sm:px-5 sm:py-5 xl:h-full">
-        <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
-        <div className="pointer-events-none absolute bottom-3 right-5 text-white/[0.08]" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel-ink/75"><Activity className="h-4 w-4" /> Prioritas ganti part</p>
+          <section className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line border-l-4 border-l-steel bg-card px-4 py-4 text-ink sm:px-5 sm:py-4 xl:h-full">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel"><Activity className="h-4 w-4" /> Prioritas ganti part</p>
         <p className="relative mt-2 max-w-3xl text-balance text-[clamp(1.05rem,2.1vw,1.55rem)] font-bold leading-snug">
           {aksi === 0
             ? "Belum ada part yang melewati jadwal atau perlu segera disiapkan."
             : `${aksi.toLocaleString("id-ID")} part pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} part sudah melewati jadwal ganti.`}
         </p>
         {worst?.tglPlan ? (
-          <p className="relative mt-2 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
+          <p className="relative mt-2 max-w-xl break-words text-xs leading-relaxed text-muted sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
-            <Link to="/unit/$cn" params={{ cn: worst.cn }} className="break-all font-mono underline decoration-steel-ink/40">
+            <Link to="/unit/$cn" params={{ cn: worst.cn }} className="break-all font-mono underline decoration-steel/40">
               {worst.cn}
             </Link>{" "}
             {worst.komponen}, {relativeDay(daysFrom(kpis.today, worst.tglPlan))}.
           </p>
         ) : null}
-        <p className="relative mt-auto break-words pt-2 text-xs leading-snug text-steel-ink/80 sm:text-sm">
+        <p className="relative mt-auto break-words pt-2 text-xs leading-snug text-muted sm:text-sm">
           {kpis.bulanDepan.toLocaleString("id-ID")} part dijadwalkan ganti {kpis.bulanDepanLabel}.
           {belum > 0 ? (
             <>
@@ -184,7 +182,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
-          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line/60 bg-card/80 px-3 py-2.5 shadow-sm">
+          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-xl border border-line bg-card px-3 py-2.5">
             <div className="flex min-w-0 items-start justify-between gap-2">
               <h2 className="min-w-0 text-base font-bold leading-tight text-ink sm:text-lg">Selamat datang</h2>
               <Badge tone={roleName === "Superadmin" ? "danger" : roleName === "Admin Site" ? "warning" : roleName === "Viewer All" ? "info" : "neutral"} className={roleName === "Viewer" ? "text-steel" : undefined}>{roleName}</Badge>
@@ -263,7 +261,7 @@ function Dashboard() {
                 to="/monitoring"
                 search={{ status }}
                 aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], kpis.partAktif)}`}
-                className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-2.5 shadow-sm transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-3"
+                className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-2.5 transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel sm:p-3"
               >
                 <span className="flex min-w-0 items-start gap-2">
                   <StatusSwatch status={status} className="mt-1 h-3.5 w-3.5" />
