@@ -415,14 +415,14 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden sm:gap-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
       <header className={`min-w-0 shrink-0 items-center justify-between gap-3 ${mobileRoomOpen ? "hidden lg:flex" : "flex"}`}>
         <div className="min-w-0">
           <p className="mb-1.5 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel sm:flex"><PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Kolaborasi / Chat</p>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Chat tim</h1>
           <p className="mt-1 hidden text-xs leading-relaxed text-muted sm:block sm:text-sm">Pesan umum, site, dan percakapan pribadi.</p>
         </div>
-        <div className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[11px] text-muted shadow-sm sm:px-3" aria-live="polite">
+        <div className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[11px] text-muted sm:px-3" aria-live="polite">
           <Bell className="h-3.5 w-3.5 text-steel" aria-hidden="true" />
           {totalUnread > 0 ? <span className="font-bold tabular-nums text-steel">{totalUnread > 99 ? "99+" : totalUnread} pesan baru</span> : <span>Semua pesan terbaca</span>}
         </div>
