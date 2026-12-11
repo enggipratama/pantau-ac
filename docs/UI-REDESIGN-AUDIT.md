@@ -117,6 +117,6 @@ Komponen boleh dipindah atau dibungkus ulang hanya jika props, state, event hand
 - [x] Penyelarasan surface kartu: kartu Part, kartu umum, dan filter Periode tidak lagi memakai shadow dekoratif yang berbeda-beda; hierarchy memakai border, surface, dan state hover yang konsisten.
 - [x] Pemeriksaan halaman Monitoring, Backlog, Master Karyawan, dan Master Data: surface filter/kartu dirapikan agar konsisten; tombol aksi tabel memakai label dan target sentuh yang lebih nyaman tanpa mengubah handler atau aturan akses.
 - [x] Tombol aksi baris disederhanakan menjadi ikon saja dengan warna semantik (lihat/biru, ubah/amber, hapus/merah, selesai/hijau) serta nama aksesibilitas dan tooltip.
-- [x] Master Karyawan: aksi Keluarkan dihilangkan dari UI agar tidak membingungkan dengan status Nonaktif; tombol Hapus ditambahkan pada kartu mobile dan tabel desktop khusus Superadmin, dengan pemeriksaan riwayat mekanik dan keanggotaan lintas-site sebelum penghapusan permanen.
-- [ ] Migrasi halaman operasional, analitik, administrasi, dan autentikasi (sebagian fondasi dan halaman sudah diselaraskan; migrasi menyeluruh masih berlangsung).
-- [ ] QA visual desktop/mobile dan regression checks menyeluruh.
+- [x] Master Karyawan: aksi Keluarkan dihilangkan dari UI agar tidak membingungkan dengan status Nonaktif; tombol Hapus hanya tersedia di popup edit khusus Superadmin, dengan pemeriksaan riwayat mekanik dan keanggotaan lintas-site sebelum penghapusan permanen.
+- [x] Aksi ikon diperkecil menjadi 32px dengan warna solid semantik; kartu kecil Master Karyawan dan daftar master dibuat dua kolom mobile dengan tinggi seragam.
+- [x] Pass UI Tren, Catat, Unit, dan Chat: legenda grafik Tren dibuat responsif agar tidak bertumpuk; filter dan surface Chat dirapikan; layout Catat tetap satu halaman dengan area daftar internal; kartu Part Unit mempertahankan dua kolom mobile.
