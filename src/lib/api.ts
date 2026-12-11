@@ -619,6 +619,28 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
       employees:employees.map(e=>({id:Number(e.id),nrp:e.nrp,name:e.full_name}))};
   });
 
+
+/** Productivity counts distinct replacement events per verified mechanic (no duration allocation). */
+export const getMechanicProductivity=createServerFn({method:"GET"})
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"read");
+    const sql=await getSql();
+    const rows=await sql<{employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null}>`
+      select e.id as employee_id,e.nrp,e.full_name,e.job_title,
+        count(distinct ev.id)::int as replacement_count,
+        count(distinct ev.cn_unit)::int as unit_count,
+        max(ev.tanggal)::text as last_activity
+      from event_mechanics em
+      join employees e on e.id=em.employee_id
+      join events ev on ev.id=em.event_id and ev.site_id=em.site_id
+      where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONENT'
+      group by e.id,e.nrp,e.full_name,e.job_title
+      order by replacement_count desc,e.full_name`;
+    return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
+  });
+
 const verifyMechanicSchema=z.object({
   site:siteSchema.shape.site, reviewId:z.number().int().positive(), employeeId:z.number().int().positive()
 });
