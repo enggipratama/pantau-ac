@@ -227,7 +227,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={`${buttonClass("primary", { size: "sm" })} min-w-0 w-full !gap-1.5 !px-2.5`}
+                  className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !px-2.5`}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
                   <span className="truncate">Buat Backlog</span>
@@ -235,7 +235,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ) : null}
               <button
                 type="button"
-                className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !border-amber !bg-amber !text-ink hover:!brightness-95 !px-2.5`}
+                className={`${buttonClass("secondary", { size: "sm" })} min-w-0 w-full !gap-1.5 !border-amber/40 !bg-amber-bg !text-amber hover:!bg-amber-bg/80 !px-2.5`}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}
