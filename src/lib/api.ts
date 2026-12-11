@@ -635,7 +635,7 @@ export const getMechanicProductivity=createServerFn({method:"GET"})
       from event_mechanics em
       join employees e on e.id=em.employee_id
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id
-      where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONENT'
+      where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN'
       group by e.id,e.nrp,e.full_name,e.job_title
       order by replacement_count desc,e.full_name`;
     return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
