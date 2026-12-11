@@ -141,15 +141,17 @@ function Dashboard() {
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2.5 xl:grid-cols-12 xl:gap-3">
         <div className="min-w-0 xl:col-span-7">
-          <section className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line border-l-4 border-l-steel bg-card px-4 py-4 text-ink sm:px-5 sm:py-4 xl:h-full">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel"><Activity className="h-4 w-4" /> Prioritas ganti part</p>
+          <section className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-steel px-4 py-4 text-steel-ink shadow-sm sm:px-5 sm:py-4 xl:h-full">
+        <div className="pointer-events-none absolute -bottom-14 -right-10 h-48 w-48 rounded-full border-[28px] border-white/5 sm:h-64 sm:w-64" aria-hidden="true" />
+        <div className="pointer-events-none absolute bottom-3 right-5 text-white/[0.08]" aria-hidden="true"><Layers3 className="h-28 w-28 md:h-36 md:w-36" strokeWidth={1} /></div>
+        <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-steel-ink/75"><Activity className="h-4 w-4" /> Prioritas ganti part</p>
         <p className="relative mt-2 max-w-3xl text-balance text-[clamp(1.05rem,2.1vw,1.55rem)] font-bold leading-snug">
           {aksi === 0
             ? "Belum ada part yang melewati jadwal atau perlu segera disiapkan."
             : `${aksi.toLocaleString("id-ID")} part pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} part sudah melewati jadwal ganti.`}
         </p>
         {worst?.tglPlan ? (
-          <p className="relative mt-2 max-w-xl break-words text-xs leading-relaxed text-muted sm:text-sm">
+          <p className="relative mt-2 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Paling lama lewat jadwal:" : "Jadwal terdekat:"}{" "}
             <Link to="/unit/$cn" params={{ cn: worst.cn }} className="break-all font-mono underline decoration-steel/40">
               {worst.cn}
@@ -157,7 +159,7 @@ function Dashboard() {
             {worst.komponen}, {relativeDay(daysFrom(kpis.today, worst.tglPlan))}.
           </p>
         ) : null}
-        <p className="relative mt-auto break-words pt-2 text-xs leading-snug text-muted sm:text-sm">
+        <p className="relative mt-auto break-words pt-2 text-xs leading-snug text-steel-ink/80 sm:text-sm">
           {kpis.bulanDepan.toLocaleString("id-ID")} part dijadwalkan ganti {kpis.bulanDepanLabel}.
           {belum > 0 ? (
             <>
