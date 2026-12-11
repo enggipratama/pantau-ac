@@ -37,7 +37,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-[0_4px_20px_rgba(20,45,65,0.05)] transition-[box-shadow,border-color] hover:border-steel/30 hover:shadow-[0_12px_32px_rgba(20,45,65,0.1)]">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/40">
       <div className={`flex flex-wrap items-start justify-between gap-2 p-3.5 pb-0 sm:flex-nowrap ${compact ? "sm:p-3.5 sm:pb-0" : "sm:p-5 sm:pb-0"} ${denseMobile ? "!gap-1.5 !p-2.5 !pb-0 sm:!p-3.5 sm:!pb-0" : ""}`}>
         <div className="min-w-0 flex-1 basis-[9rem]">
           {showUnit ? (
