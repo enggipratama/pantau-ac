@@ -527,11 +527,11 @@ export const findEmployeeByNrp = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "read");
     const sql = await getSql();
-    const rows = await sql<{id:number;nrp:string;full_name:string;job_title:string;status:string;active:boolean}>\`
+    const rows = await sql<{id:number;nrp:string;full_name:string;job_title:string;status:string;active:boolean}>`
       select e.id,e.nrp,e.full_name,e.job_title,e.status,es.active
       from employees e join employee_sites es on es.employee_id=e.id
-      where es.site_id=\${a.site.id} and upper(trim(e.nrp))=upper(trim(\${data.nrp}))
-      limit 1\`;
+      where es.site_id=${a.site.id} and upper(trim(e.nrp))=upper(trim(${data.nrp}))
+      limit 1`;
     if (!rows.length) return { found: false as const };
     const e = rows[0];
     return { found: true as const, employee: { id:Number(e.id), nrp:e.nrp, name:e.full_name,
