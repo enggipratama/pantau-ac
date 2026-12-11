@@ -130,7 +130,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const needle = find.trim().toLowerCase();
   const filteredEvents = [...data.events]
     .reverse()
-    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicName ?? ""}`.toLowerCase().includes(needle));
+    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicNameDisplay ?? event.mechanicName ?? ""}`.toLowerCase().includes(needle));
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / perPage));
   const currentPage = Math.min(page, pageCount);
   const start = filteredEvents.length ? (currentPage - 1) * perPage + 1 : 0;
@@ -328,7 +328,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                     <span className="whitespace-nowrap tabular-nums">HM {formatHm(event.hm)}</span>
                   )}
                   <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
-                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
+                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicNameDisplay ?? event.mechanicName || "Belum dicatat"}</span> : null}
                 </p>
               </div>
               <RowAction
