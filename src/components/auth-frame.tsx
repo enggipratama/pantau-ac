@@ -9,18 +9,18 @@ import { useBranding } from "@/lib/brand-hooks";
 export function AuthFrame({ subtitle, children }: { subtitle: string; children: ReactNode }) {
   const brand = useBranding();
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-8 sm:py-10">
+    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-6 sm:py-8">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <BrandLogo logo={brand.logo} name={brand.name} size="lg" className="!h-20 sm:!h-24 !max-w-[14rem] !rounded-xl" />
+        <div className="mb-5 flex flex-col items-center gap-2.5 text-center">
+          <BrandLogo logo={brand.logo} name={brand.name} size="lg" className="!h-16 sm:!h-20 !max-w-[14rem] !rounded-xl" />
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-steel leading-tight text-pretty [overflow-wrap:anywhere]">{brand.name}</h1>
             {brand.subtitle && brand.subtitle !== brand.name ? <p className="mt-1 text-sm text-muted">{brand.subtitle}</p> : null}
             <p className="mt-1 text-xs text-muted">{subtitle}</p>
           </div>
         </div>
-        <Card className="rounded-2xl p-5 shadow-sm">{children}</Card>
-        <footer className="mt-4 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></footer>
+        <Card className="rounded-2xl p-4 sm:p-5 shadow-none">{children}</Card>
+        <footer className="mt-3 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></footer>
       </div>
     </main>
   );
