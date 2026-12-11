@@ -51,7 +51,7 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="dangerSoft" size="sm" disabled={disabled} aria-label={label} title={label}
+      <Button variant="danger" size="sm" disabled={disabled} aria-label={label} title={label}
         className="!size-8 !min-h-8 !p-0 !rounded-md" onClick={() => setOpen(true)}>
         <Trash2 className="size-3.5" aria-hidden="true" />
       </Button>
