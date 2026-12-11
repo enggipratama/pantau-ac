@@ -3,13 +3,13 @@ import { Eye, PencilLine, Trash2, Check, Download, RotateCcw, Ellipsis } from "l
 import { cn } from "@/lib/cn";
 
 const actions = {
-  view: { Icon: Eye, label: "Lihat", tone: "bg-steel text-white hover:brightness-110 active:brightness-90" },
-  edit: { Icon: PencilLine, label: "Ubah", tone: "bg-amber text-ink hover:brightness-105 active:brightness-90" },
-  delete: { Icon: Trash2, label: "Hapus", tone: "bg-danger text-white hover:brightness-110 active:brightness-90" },
-  complete: { Icon: Check, label: "Selesaikan", tone: "bg-ok text-white hover:brightness-110 active:brightness-90" },
-  download: { Icon: Download, label: "Unduh", tone: "bg-steel text-white hover:bg-steel/90" },
-  reset: { Icon: RotateCcw, label: "Reset", tone: "bg-ink text-white hover:brightness-110 active:brightness-90" },
-  more: { Icon: Ellipsis, label: "Aksi lainnya", tone: "bg-ink/75 text-white hover:bg-ink" },
+  view: { Icon: Eye, label: "Lihat", tone: "border border-steel/25 bg-steel/10 text-steel hover:bg-steel/15 active:bg-steel/20" },
+  edit: { Icon: PencilLine, label: "Ubah", tone: "border border-amber/35 bg-amber-bg text-amber hover:bg-amber-bg/80 active:bg-amber-bg" },
+  delete: { Icon: Trash2, label: "Hapus", tone: "border border-danger/25 bg-danger-bg text-danger hover:bg-danger-bg/80 active:bg-danger-bg" },
+  complete: { Icon: Check, label: "Selesaikan", tone: "border border-ok/25 bg-ok-bg text-ok hover:bg-ok-bg/80 active:bg-ok-bg" },
+  download: { Icon: Download, label: "Unduh", tone: "border border-steel/25 bg-steel/10 text-steel hover:bg-steel/15" },
+  reset: { Icon: RotateCcw, label: "Reset", tone: "border border-line bg-soft text-muted hover:bg-line" },
+  more: { Icon: Ellipsis, label: "Aksi lainnya", tone: "border border-line bg-soft text-ink hover:bg-line" },
 };
 export type RowActionKind = keyof typeof actions;
 
