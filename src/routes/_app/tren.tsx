@@ -118,7 +118,7 @@ function TrenPage() {
         </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
-        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3.5">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <div className="min-w-0 flex-[1_1_10rem]">
               <Picker label="Periode" value={span} placeholder="Periode" options={[
@@ -369,9 +369,9 @@ function YearChart({
 function LineLegend({ lineName, payload }: { lineName: string; payload?: { value?: string; dataKey?: string | number; color?: string; type?: string }[] }) {
   const bar = payload?.find((entry) => entry.dataKey === "count");
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs text-muted">
+    <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pt-2 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs">
       {bar ? (
-        <li className="inline-flex items-center gap-1.5">
+        <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: bar.color }} aria-hidden="true" />
           {bar.value}
         </li>
