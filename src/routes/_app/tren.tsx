@@ -110,7 +110,7 @@ function TrenPage() {
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
         description={<>{trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
         actions={<>
