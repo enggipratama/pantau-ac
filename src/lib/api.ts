@@ -467,6 +467,173 @@ export const importEvents = createServerFn({ method: "POST" })
     return { ...result, site: a.site.nama };
   });
 
+
+/** Employee directory for the active site. NRP is the stable identity key. */
+export const getEmployees = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "read");
+    const sql = await getSql();
+    const rows = await sql<{
+      id: number; nrp: string; full_name: string; job_title: string;
+      status: string; site_active: boolean;
+    }>`select e.id, e.nrp, e.full_name, e.job_title, e.status, es.active as site_active
+       from employee_sites es join employees e on e.id = es.employee_id
+       where es.site_id = ${a.site.id}
+       order by e.full_name, e.nrp`;
+    return { employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
+      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.site_active) })) };
+  });
+
+const employeePayload = z.object({
+  site: siteSchema.shape.site,
+  nrp: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(160),
+  jobTitle: z.string().trim().max(120).default(""),
+  status: z.enum(["Aktif", "Nonaktif"]).default("Aktif"),
+});
+
+export const saveEmployee = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(employeePayload)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    try {
+      await withTransaction(async tx => {
+        const existing = await tx<{id:number; full_name:string}>`select id, full_name from employees where upper(trim(nrp)) = upper(trim(${data.nrp}))`;
+        let employeeId:number;
+        if (existing.length) {
+          if (existing[0].full_name.trim().toLocaleLowerCase("id-ID") !== data.name.trim().toLocaleLowerCase("id-ID")) {
+            throw new Reject("NRP sudah terdaftar dengan nama berbeda. Periksa data master atau minta Superadmin memperbaikinya.");
+          }
+          employeeId = Number(existing[0].id);
+          await tx`update employees set job_title=${data.jobTitle}, status=${data.status}, updated_at=now() where id=${employeeId}`;
+        } else {
+          const inserted = await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status)
+            values(${data.nrp.trim()},${data.name.trim()},${data.jobTitle},${data.status}) returning id`;
+          employeeId = Number(inserted[0].id);
+        }
+        await tx`insert into employee_sites(employee_id,site_id,active)
+          values(${employeeId},${a.site.id},true)
+          on conflict(employee_id,site_id) do update set active=true, ended_at=null`;
+        await writeAudit(tx,a,"simpan","employee",employeeId,`Simpan karyawan ${data.name} (NRP ${data.nrp})`,undefined,data);
+      });
+      return {ok:true as const};
+    } catch(err) {
+      if(err instanceof Reject) return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
+const employeeImportSchema = z.object({
+  site: siteSchema.shape.site,
+  rows: z.array(z.object({
+    nrp:z.string().trim().min(1).max(40),
+    name:z.string().trim().min(1).max(160),
+    jobTitle:z.string().trim().max(120).default(""),
+    status:z.enum(["Aktif","Nonaktif"]).default("Aktif"),
+  })).min(1).max(2000),
+});
+
+export const importEmployees = createServerFn({method:"POST"})
+  .middleware([signedIn])
+  .validator(employeeImportSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"write");
+    const seen=new Set<string>();
+    for(const row of data.rows){
+      const key=row.nrp.trim().toUpperCase();
+      if(seen.has(key)) return fail(`NRP duplikat di file: ${row.nrp}`);
+      seen.add(key);
+    }
+    try{
+      await withTransaction(async tx=>{
+        for(const row of data.rows){
+          const found=await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${row.nrp}))`;
+          let employeeId:number;
+          if(found.length){
+            if(found[0].full_name.trim().toLocaleLowerCase("id-ID")!==row.name.trim().toLocaleLowerCase("id-ID"))
+              throw new Reject(`NRP ${row.nrp} sudah ada dengan nama berbeda. Tidak ada data yang diubah.`);
+            employeeId=Number(found[0].id);
+            await tx`update employees set job_title=${row.jobTitle},status=${row.status},updated_at=now() where id=${employeeId}`;
+          }else{
+            const ins=await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status) values(${row.nrp},${row.name},${row.jobTitle},${row.status}) returning id`;
+            employeeId=Number(ins[0].id);
+          }
+          await tx`insert into employee_sites(employee_id,site_id,active) values(${employeeId},${a.site.id},true)
+            on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
+        }
+        await writeAudit(tx,a,"impor","employee",null,`Impor ${data.rows.length} karyawan`,undefined,{count:data.rows.length});
+      });
+      return {ok:true as const,count:data.rows.length};
+    }catch(err){
+      if(err instanceof Reject)return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
+/** Build a review queue from preserved legacy text; no automatic identity matching. */
+export const getMechanicReviewQueue = createServerFn({method:"GET"})
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"read");
+    const sql=await getSql();
+    const events=await sql<{id:number;cn_unit:string;tanggal:string;komponen:string;mechanic_name:string}>`
+      select id,cn_unit,tanggal,komponen,mechanic_name from events
+      where site_id=${a.site.id} and jenis='GANTI KOMPONEN' and nullif(trim(mechanic_name),'') is not null
+      order by tanggal desc,id desc`;
+    await withTransaction(async tx=>{
+      for(const event of events){
+        const parts=[...new Map(event.mechanic_name.split(",").map(n=>n.trim().replace(/\\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id-ID"),n])).values()];
+        for(const raw of parts){
+          await tx`insert into event_mechanic_reviews(event_id,site_id,raw_name,status)
+            values(${event.id},${a.site.id},${raw},'pending') on conflict(event_id,raw_name) do nothing`;
+        }
+      }
+    });
+    const rows=await sql<{id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null}>`
+      select r.id,r.event_id,r.raw_name,r.status,e.cn_unit,e.tanggal,e.komponen,r.verified_employee_id
+      from event_mechanic_reviews r join events e on e.id=r.event_id
+      where r.site_id=${a.site.id} order by e.tanggal desc,r.id desc limit 1000`;
+    const employees=await sql<{id:number;nrp:string;full_name:string}>`
+      select e.id,e.nrp,e.full_name from employee_sites es join employees e on e.id=es.employee_id
+      where es.site_id=${a.site.id} and es.active=true and e.status='Aktif' order by e.full_name`;
+    return {rows:rows.map(r=>({...r,id:Number(r.id),event_id:Number(r.event_id),verified_employee_id:r.verified_employee_id==null?null:Number(r.verified_employee_id)})),
+      employees:employees.map(e=>({id:Number(e.id),nrp:e.nrp,name:e.full_name}))};
+  });
+
+const verifyMechanicSchema=z.object({
+  site:siteSchema.shape.site, reviewId:id, employeeId:id
+});
+export const verifyEventMechanic=createServerFn({method:"POST"})
+  .middleware([signedIn])
+  .validator(verifyMechanicSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"write");
+    try{
+      await withTransaction(async tx=>{
+        const rows=await tx<{id:number;event_id:number;raw_name:string;status:string}>`
+          select id,event_id,raw_name,status from event_mechanic_reviews
+          where id=${data.reviewId} and site_id=${a.site.id} for update`;
+        if(!rows.length)throw new Reject("Baris verifikasi tidak ditemukan.");
+        const emp=await tx<{id:number;full_name:string;nrp:string}>`
+          select e.id,e.full_name,e.nrp from employees e join employee_sites es on es.employee_id=e.id
+          where e.id=${data.employeeId} and es.site_id=${a.site.id} and es.active=true and e.status='Aktif'`;
+        if(!emp.length)throw new Reject("Karyawan tidak aktif atau bukan anggota site ini.");
+        const row=rows[0];
+        await tx`update event_mechanic_reviews set status='verified',verified_employee_id=${data.employeeId},
+          reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${data.reviewId}`;
+        await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
+          values(${row.event_id},${data.employeeId},${a.site.id},${row.raw_name},${context.userId})
+          on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;
+        await writeAudit(tx,a,"verifikasi","event_mechanic",data.reviewId,`Verifikasi mekanik ${row.raw_name} → ${emp[0].full_name} (NRP ${emp[0].nrp})`,{rawName:row.raw_name},{employeeId:data.employeeId});
+      });
+      return {ok:true as const};
+    }catch(err){if(err instanceof Reject)return fail(err.message);return fail(dbMessage(err));}
+  });
+
 /** Public: whether the very first account may still be created (fresh install only). */
 export const getSignUpStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { signUpStatus } = await import("@/lib/access.server");
