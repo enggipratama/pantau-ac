@@ -109,6 +109,6 @@ Komponen boleh dipindah atau dibungkus ulang hanya jika props, state, event hand
 
 - [x] Konfirmasi keputusan visual dan batas perubahan.
 - [x] Audit struktur repositori, shell, komponen bersama, halaman utama, autentikasi, dan design tokens.
-- [x] Fondasi design system: dokumentasi compact-cream, spacing Card/PageHeader, density tabel, shell, dan tipografi.
+- [x] Fondasi design system: dokumentasi compact-cream, spacing Card/PageHeader/KPI, density tabel, shell, dan tipografi.
 - [ ] Migrasi semua halaman.
 - [ ] QA dan regression checks.
