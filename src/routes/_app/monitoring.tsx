@@ -488,7 +488,7 @@ function ReplacementHistory() {
     }).reverse();
   }, [events, components]);
   const options = (values: string[], label: string) => [{value:"",label}, ...[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id")).map(value=>({value,label:value}))];
-  const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!part || e.komponen === part) && (!problem || e.problem === problem) && (!mechanic || (mechanic === "__empty" ? !((e.mechanicNameDisplay ?? e.mechanicName)?.trim()) : e.mechanicNameDisplay ?? e.mechanicName === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!part || e.komponen === part) && (!problem || e.problem === problem) && (!mechanic || (mechanic === "__empty" ? !((e.mechanicNameDisplay ?? e.mechanicName)?.trim()) : (e.mechanicNameDisplay ?? e.mechanicName) === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const rows = scoped.filter(e => (!sequence || (sequence === "repeat" ? e.sequence >= 2 : e.sequence === Number(sequence))) && (!quality || e.issues.includes(quality)));
   type Analysis = {cn:string;part:string;count:number;sum:number;valid:number;spo:number|null;achievementSum:number;hit:number;critical:number;units:Set<string>};
   function aggregate(byUnit:boolean) {
