@@ -161,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
   '/master': typeof AppMasterRoute
+  '/karyawan': typeof AppKaryawanRoute
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
   '/pengaturan': typeof AppPengaturanRoute
@@ -210,6 +211,7 @@ export interface FileRoutesById {
   '/_app/hm': typeof AppHmRoute
   '/_app/input': typeof AppInputRoute
   '/_app/master': typeof AppMasterRoute
+  '/_app/karyawan': typeof AppKaryawanRoute
   '/_app/monitoring': typeof AppMonitoringRoute
   '/_app/panduan': typeof AppPanduanRoute
   '/_app/pengaturan': typeof AppPengaturanRoute
@@ -237,6 +239,7 @@ export interface FileRouteTypes {
     | '/hm'
     | '/input'
     | '/master'
+    | '/karyawan'
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
@@ -285,6 +288,7 @@ export interface FileRouteTypes {
     | '/_app/hm'
     | '/_app/input'
     | '/_app/master'
+    | '/_app/karyawan'
     | '/_app/monitoring'
     | '/_app/panduan'
     | '/_app/pengaturan'
@@ -397,6 +401,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInputRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/karyawan': {
+      id: '/_app/karyawan'
+      path: '/karyawan'
+      fullPath: '/karyawan'
+      preLoaderRoute: typeof AppKaryawanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/master': {
       id: '/_app/master'
       path: '/master'
@@ -484,6 +495,7 @@ interface AppRouteChildren {
   AppHmRoute: typeof AppHmRoute
   AppInputRoute: typeof AppInputRoute
   AppMasterRoute: typeof AppMasterRoute
+  AppKaryawanRoute: typeof AppKaryawanRoute
   AppMonitoringRoute: typeof AppMonitoringRoute
   AppPanduanRoute: typeof AppPanduanRoute
   AppPengaturanRoute: typeof AppPengaturanRoute
@@ -500,6 +512,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppHmRoute: AppHmRoute,
   AppInputRoute: AppInputRoute,
   AppMasterRoute: AppMasterRoute,
+  AppKaryawanRoute: AppKaryawanRoute,
   AppMonitoringRoute: AppMonitoringRoute,
   AppPanduanRoute: AppPanduanRoute,
   AppPengaturanRoute: AppPengaturanRoute,
