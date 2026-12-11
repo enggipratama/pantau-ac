@@ -566,7 +566,7 @@ function ReplacementHistory() {
       </div>
     </section>
     <section aria-label="Pencarian dan filter riwayat" className="min-w-0 space-y-2.5">
-      <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+      <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3.5">
         <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
           <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit, part, mekanik..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
           <div className="min-w-0 flex-[1_1_10rem] sm:max-w-60">      <Picker label="Urutan pergantian" value={sequence} options={[{value:"",label:"Semua pergantian"},{value:"repeat",label:"Pergantian berulang (ke-2 dan seterusnya)"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Pergantian ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} /></div>
