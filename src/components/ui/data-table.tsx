@@ -26,7 +26,7 @@ export function DataTable<TData>({
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id} className="bg-soft/70">
             {group.headers.map((header) => (
-              <TableHead key={header.id} colSpan={header.colSpan} className="border-b border-line px-3 py-3 text-left text-[11px] font-semibold text-ink">
+              <TableHead key={header.id} colSpan={header.colSpan} className="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold text-ink">
                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
               </TableHead>
             ))}
@@ -37,7 +37,7 @@ export function DataTable<TData>({
         {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
           <TableRow key={row.id} className="even:bg-soft/30 hover:bg-soft/70">
             {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id} className="border-b border-line px-3 py-3">
+              <TableCell key={cell.id} className="border-b border-line px-3 py-2">
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
             ))}
