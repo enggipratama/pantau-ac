@@ -153,11 +153,11 @@ function EmployeePage(){
    </div>
    <div className="overflow-hidden rounded-xl border border-line">
     {loading?<div className="p-8 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>
-     <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 xl:hidden">
-      {visibleEmployees.map(e=><div key={e.id} className="flex h-full min-w-0 min-h-[7.5rem] flex-col items-stretch justify-between gap-2 rounded-xl border border-line bg-card p-2.5">
-       <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-steel/10 text-xs font-bold text-steel">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</div>
-       <div className="min-w-0 flex-1"><p className="line-clamp-2 break-words text-xs font-semibold leading-snug">{e.name}</p><p className="mt-1 break-words text-[10px] leading-snug text-muted">{e.nrp} · {e.jobTitle||"Jabatan belum diisi"}</p><div className="mt-1 flex flex-wrap gap-1.5"><span className={"rounded-md px-2 py-0.5 text-[10px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></div></div>
-       {admin?<div className="flex shrink-0 items-center justify-end gap-1"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/></div>:null}
+     <div className="divide-y divide-line xl:hidden">
+      {visibleEmployees.map(e=><div key={e.id} className="flex min-w-0 items-center gap-3 bg-card px-3 py-3 transition-colors hover:bg-soft/30">
+       <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-steel/10 text-xs font-bold text-steel">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</div>
+       <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold leading-snug">{e.name}</p><p className="mt-0.5 truncate text-xs text-muted">{e.nrp} · {e.jobTitle||"Jabatan belum diisi"}</p><div className="mt-1"><span className={"inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></div></div>
+       {admin?<div className="flex shrink-0 items-center"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/></div>:null}
       </div>)}
      </div>
      <div className="hidden max-h-[28rem] overflow-auto xl:block">
