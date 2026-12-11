@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Users, UserPlus, UserCheck, UserX, Upload, Download, Plus, Search, RefreshCw, ShieldCheck, PencilLine, BriefcaseBusiness } from "lucide-react";
+import { Users, UserCheck, UserX, Upload, Download, Plus, Search, RefreshCw, ShieldCheck } from "lucide-react";
 import * as XLSX from "xlsx";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
@@ -50,7 +50,7 @@ function EmployeePage(){
  const pending=reviews.filter(r=>r.status!=="verified");
  function openNew(){setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
  function openEdit(e:Employee){setDraft({id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif"});}
- async function submitEmployee(event:React.FormEvent<HTMLFormElement>){
+ async function submitEmployee(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!draft||busy)return;setBusy(true);setNotice("");
   try{
    const r=await saveEmployee({data:{site,id:draft.id,nrp:draft.nrp,name:draft.name,jobTitle:draft.jobTitle,status:draft.status}});
