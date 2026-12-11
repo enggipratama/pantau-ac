@@ -1,27 +1,44 @@
-import { Button } from "@/components/button";
-import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { useSnapshot } from "@/lib/role";
-import { X, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Search, X } from "lucide-react";
+import { getEmployees } from "@/lib/api";
+import { useSiteKode } from "@/lib/role";
 
-function names(raw:string){return [...new Map(raw.split(",").map(n=>n.trim().replace(/\s+/g," ")).filter(Boolean).map(n=>[n.toLowerCase(),n])).values()];}
+type Employee = { id:number; nrp:string; name:string; jobTitle:string; status:string; siteActive:boolean };
+function names(raw:string){return [...new Map(raw.split(",").map(n=>n.trim().replace(/\\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id-ID"),n])).values()];}
+
+/** Multi-select restricted to active employees assigned to the current site. */
 export function MechanicPicker({value,onChange}:{value:string;onChange:(value:string)=>void}){
- const {events}=useSnapshot();
+ const site=useSiteKode();
+ const [employees,setEmployees]=useState<Employee[]>([]);
  const [query,setQuery]=useState("");
  const [open,setOpen]=useState(false);
- const [error,setError]=useState("");
+ const [loading,setLoading]=useState(true);
  const selected=names(value);
- const suggestions=names(events.filter(e=>e.jenis==="GANTI KOMPONEN").map(e=>e.mechanicName??"").join(",")).filter(n=>!selected.some(s=>s.toLowerCase()===n.toLowerCase())&&n.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>a.localeCompare(b)).slice(0,12);
- function add(raw:string){
-   const next=names([...selected,raw].join(", ")).join(", ");
-   if(next.length>120){setError("Total nama maksimal 120 karakter.");return;}
-   onChange(next);setQuery("");setError("");setOpen(false);
+ useEffect(()=>{
+  let live=true;setLoading(true);
+  getEmployees({data:{site}}).then(r=>{if(live)setEmployees(r.employees.filter(e=>e.status==="Aktif"&&e.siteActive));})
+   .catch(()=>{if(live)setEmployees([]);}).finally(()=>{if(live)setLoading(false);});
+  return()=>{live=false;};
+ },[site]);
+ const filtered=useMemo(()=>employees.filter(e=>!selected.some(s=>s.toLocaleLowerCase("id-ID")===e.name.toLocaleLowerCase("id-ID"))&&
+  (e.name+" "+e.nrp+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID"))).slice(0,20),[employees,selected,query]);
+ function toggle(name:string){
+  const exists=selected.some(s=>s.toLocaleLowerCase("id-ID")===name.toLocaleLowerCase("id-ID"));
+  onChange((exists?selected.filter(s=>s.toLocaleLowerCase("id-ID")!==name.toLocaleLowerCase("id-ID")):[...selected,name]).join(", "));
  }
  return <div className="min-w-0 space-y-2">
-  <div className="flex flex-wrap gap-1">{selected.map(n=><span key={n.toLowerCase()} className="inline-flex max-w-full items-center gap-1"><Badge tone="neutral"><span className="break-words">{n}</span><button type="button" className="flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-soft" aria-label={"Hapus "+n} onClick={()=>{onChange(selected.filter(s=>s!==n).join(", "));setError("");}}><X className="size-3.5"/></button></Badge></span>)}</div>
-  <div className="flex min-w-0 items-center gap-2"><Input className="min-w-0 flex-1" value={query} maxLength={120} placeholder="Cari atau tambah mekanik" aria-label="Cari atau tambah mekanik" onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(query.trim())add(query);}if(e.key==="Escape")setOpen(false);}}/><Button type="button" variant="secondary" className="shrink-0" aria-label="Tambah mekanik" disabled={!query.trim()} onClick={()=>add(query)}><Plus className="size-4"/></Button></div>
-  {open?<div className="max-h-40 min-w-0 overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-card p-1">{suggestions.map(n=><button type="button" key={n.toLowerCase()} className="block min-h-9 w-full break-words rounded-lg px-2 py-2 text-left text-sm hover:bg-soft" onClick={()=>add(n)}>{n}</button>)}{!suggestions.length?<p className="p-2 text-xs text-muted">Tidak ada nama cocok. Tambahkan nama baru dengan tombol +.</p>:null}<button type="button" className="w-full p-1 text-xs text-muted" onClick={()=>setOpen(false)}>Tutup pilihan</button></div>:null}
-  <p className="text-xs text-muted">{selected.length} mekanik dipilih</p>{error?<p role="alert" className="text-xs text-danger">{error}</p>:null}
+  <div className="flex flex-wrap gap-1">{selected.map(n=><span key={n.toLocaleLowerCase("id-ID")} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-line bg-soft px-2 py-1 text-xs font-medium">{n}<button type="button" aria-label={"Hapus "+n} onClick={()=>toggle(n)} className="rounded p-0.5 hover:bg-card"><X className="size-3.5"/></button></span>)}</div>
+  <div className="relative">
+   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/>
+   <input value={query} onFocus={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);setOpen(true);}} onKeyDown={e=>{if(e.key==="Escape")setOpen(false);}}
+    placeholder="Cari nama atau NRP karyawan" aria-label="Cari karyawan" className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm outline-none focus:border-steel focus:ring-2 focus:ring-steel/10"/>
+  </div>
+  {open?<div className="max-h-48 overflow-y-auto rounded-xl border border-line bg-card p-1">
+   {loading?<p className="p-3 text-xs text-muted">Memuat master karyawan…</p>:filtered.length?filtered.map(e=><button key={e.id} type="button" onClick={()=>{toggle(e.name);setQuery("");}}
+    className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-soft"><span className="min-w-0"><span className="block truncate text-sm font-medium">{e.name}</span><span className="block text-[11px] text-muted">{e.nrp}{e.jobTitle?" · "+e.jobTitle:""}</span></span><Check className="size-4 shrink-0 text-steel"/></button>)
+    :<p className="p-3 text-xs text-muted">{employees.length?"Tidak ada karyawan yang cocok.":"Belum ada master karyawan aktif untuk site ini."}</p>}
+   <button type="button" onClick={()=>setOpen(false)} className="w-full border-t border-line p-2 text-xs text-muted">Tutup pilihan</button>
+  </div>:null}
+  <p className="text-xs text-muted">{selected.length} mekanik dipilih · hanya karyawan aktif dari master site ini.</p>
  </div>;
 }
