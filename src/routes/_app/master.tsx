@@ -168,7 +168,7 @@ function MasterPage() {
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Asset registry / Master data" title="Data master"
         description={<>Kelola data unit, part, jenis kerusakan, dan kategori alat.</>}
         actions={<>
@@ -183,7 +183,7 @@ function MasterPage() {
       </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+        <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
