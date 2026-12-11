@@ -74,7 +74,7 @@ function CompareSites() {
   const reset = () => { setQuery(""); setStatus("semua"); setSort("tindakan"); setPage(1); };
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Site management / Overview" title="Semua site"
         description={<>Ringkasan operasional lintas site. Data hanya-baca dan mengikuti angka pada masing-masing site.</>}
         actions={<>
@@ -88,7 +88,7 @@ function CompareSites() {
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
+      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5  sm:p-3.5">
         <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
           <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_18rem]">
             <span className="sr-only">Cari site</span>
@@ -128,7 +128,7 @@ function CompareSites() {
         {visible.length ? (
           <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visible.map((row) => (
-              <article key={row.kode} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+              <article key={row.kode} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card ">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words text-sm font-bold text-ink sm:text-base">{row.nama}</h3>
@@ -159,7 +159,7 @@ function CompareSites() {
         )}
 
         {filtered.length > perPage ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3 shadow-sm sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3  sm:px-4">
             <p className="text-xs tabular-nums text-muted">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
             <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[5, 10, 20]}
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
