@@ -421,7 +421,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
-          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:py-3 lg:px-8">
+          <div className="flex min-h-12 items-center gap-2 px-3 py-1.5 lg:min-h-16 lg:gap-3 lg:py-2.5 lg:px-6">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
@@ -440,7 +440,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 lg:pb-8 lg:rounded-none lg:px-6 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-4 text-xs text-muted sm:px-6 lg:px-8 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-7"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[10px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[10px]" : ""}`} title={brand.footer || `${brand.name} · Component Monitoring`}>{brand.footer || `${brand.name} · Component Monitoring`}</span>
@@ -466,7 +466,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
   const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
+  const item = "relative flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
   return (
     <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] lg:hidden">
       <NavigationProgress />
