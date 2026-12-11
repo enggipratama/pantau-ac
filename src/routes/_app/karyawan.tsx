@@ -6,25 +6,26 @@ import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode } from "@/lib/role";
-import { getEmployees, saveEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic } from "@/lib/api";
+import { getEmployees, saveEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
 
 export const Route = createFileRoute("/_app/karyawan")({ component: EmployeePage });
 
 type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;siteActive:boolean};
 type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null};
 type Candidate={id:number;nrp:string;name:string};
+type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null};
 
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const router=useRouter();
- const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);
+ const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [notice,setNotice]=useState("");
  const [nrp,setNrp]=useState("");const [name,setName]=useState("");const [jobTitle,setJobTitle]=useState("");const [busy,setBusy]=useState(false);
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  async function refresh(){
   setLoading(true);setNotice("");
   try{
-   const [e,r]=await Promise.all([getEmployees({data:{site}}),getMechanicReviewQueue({data:{site}})]);
-   setEmployees(e.employees);setReviews(r.rows);setCandidates(r.employees);
+   const [e,r,p]=await Promise.all([getEmployees({data:{site}}),getMechanicReviewQueue({data:{site}}),getMechanicProductivity({data:{site}})]);
+   setEmployees(e.employees);setReviews(r.rows);setCandidates(r.employees);setProductivity(p.rows);
   }catch(err){setNotice(adminErrorMessage(err));}finally{setLoading(false);}
  }
  useEffect(()=>{void refresh();},[site]);
@@ -92,6 +93,11 @@ function EmployeePage(){
     </div>
    </section>
   </div>
+  <section className="min-w-0 rounded-2xl border border-line bg-card p-4 shadow-sm">
+   <div className="mb-3"><h2 className="text-sm font-bold">Ringkasan pekerjaan mekanik</h2><p className="mt-1 text-xs text-muted">Dihitung dari riwayat pergantian yang identitas mekaniknya sudah diverifikasi. Satu event dihitung satu kali per mekanik.</p></div>
+   <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm"><thead><tr className="border-b border-line text-xs text-muted"><th className="px-3 py-2">Mekanik</th><th className="px-3 py-2 text-right">Pergantian</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2">Aktivitas terakhir</th></tr></thead><tbody>{productivity.map(p=><tr key={p.employee_id} className="border-b border-line/70 last:border-0"><td className="px-3 py-3"><span className="block font-medium">{p.full_name}</span><span className="text-[11px] text-muted">{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-3 text-right font-semibold tabular-nums">{p.replacement_count}</td><td className="px-3 py-3 text-right tabular-nums">{p.unit_count}</td><td className="px-3 py-3 text-xs text-muted">{p.last_activity??"—"}</td></tr>)}</tbody></table></div>
+   {!loading&&!productivity.length?<p className="py-5 text-center text-sm text-muted">Belum ada aktivitas yang terhubung ke identitas mekanik terverifikasi.</p>:null}
+  </section>
   <section className="min-w-0 rounded-2xl border border-line bg-card p-4 shadow-sm">
    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-bold">Daftar karyawan site</h2><p className="mt-1 text-xs text-muted">Karyawan aktif dan nonaktif yang terdaftar pada site ini.</p></div><button type="button" onClick={()=>void refresh()} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold"><RefreshCw className="size-3.5"/>Muat ulang</button></div>
    <label className="relative mb-3 block"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, jabatan" className="h-10 w-full rounded-xl border border-line bg-soft/40 pl-9 pr-3 text-sm outline-none focus:border-steel"/></label>
