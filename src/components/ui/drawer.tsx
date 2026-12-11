@@ -11,7 +11,7 @@ export function DrawerContent({ className, children, ...props }: React.Component
   return <BaseDrawer.Portal>
     <BaseDrawer.Backdrop className="fixed inset-0 z-50 bg-ink/55"/>
     <BaseDrawer.Viewport className="fixed inset-0 z-50 flex min-w-0 items-end justify-center overflow-x-hidden">
-      <BaseDrawer.Popup data-slot="drawer-content" className={cn("relative flex max-h-[90dvh] w-full min-w-0 max-w-full flex-col overflow-x-clip rounded-t-2xl border border-line bg-card text-ink shadow-xl outline-none", className)} {...props}>
+      <BaseDrawer.Popup data-slot="drawer-content" className={cn("relative flex max-h-[90dvh] w-full min-w-0 max-w-full flex-col overflow-x-clip rounded-t-2xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}>
         <div className="mx-auto my-2 h-1.5 w-12 shrink-0 rounded-full bg-field/40" aria-hidden="true"/>
         <BaseDrawer.Content className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-x-clip">{children}</BaseDrawer.Content>
       </BaseDrawer.Popup>
@@ -19,8 +19,8 @@ export function DrawerContent({ className, children, ...props }: React.Component
   </BaseDrawer.Portal>;
 }
 export function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-header" className={cn("flex flex-col gap-1 border-b border-line px-5 pb-3 pt-1", className)} {...props}/>;
+  return <div data-slot="drawer-header" className={cn("flex flex-col gap-1 border-b border-line px-4 pb-2.5 pt-1", className)} {...props}/>;
 }
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-footer" className={cn("flex gap-2 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3", className)} {...props}/>;
+  return <div data-slot="drawer-footer" className={cn("flex gap-2 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-2.5", className)} {...props}/>;
 }
