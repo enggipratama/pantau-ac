@@ -110,5 +110,6 @@ Komponen boleh dipindah atau dibungkus ulang hanya jika props, state, event hand
 - [x] Konfirmasi keputusan visual dan batas perubahan.
 - [x] Audit struktur repositori, shell, komponen bersama, halaman utama, autentikasi, dan design tokens.
 - [x] Fondasi design system: dokumentasi compact-cream, spacing Card/PageHeader/KPI, density tabel, shell, dan tipografi.
-- [ ] Migrasi halaman operasional, analitik, administrasi, dan autentikasi (AuthFrame + mobile chrome awal selesai).
+- [x] Penyelarasan compact pada halaman Semua Site, Master, Karyawan, Pengaturan, dan Panduan; header navy/steel dikembalikan konsisten di desktop dan mobile.
+- [ ] Migrasi halaman operasional, analitik, administrasi, dan autentikasi (sebagian fondasi dan halaman sudah diselaraskan; migrasi menyeluruh masih berlangsung).
 - [ ] QA visual desktop/mobile dan regression checks menyeluruh.
