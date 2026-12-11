@@ -8,7 +8,7 @@ type Employee = { id: number; nrp: string; name: string; jobTitle: string; statu
 function names(raw: string) {
   return [...new Map(
     raw.split(",")
-      .map((name) => name.trim().replace(/\\s+/g, " "))
+      .map((name) => name.trim().replace(/\s+/g, " "))
       .filter(Boolean)
       .map((name) => [name.toLocaleLowerCase("id-ID"), name]),
   ).values()];
