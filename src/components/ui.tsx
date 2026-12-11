@@ -75,7 +75,7 @@ export function Modal({
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"}${scrollList ? " max-h-[80dvh]" : ""}`} {...describedBy}>
+        <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
           <DialogHeader className={scrollList ? "shrink-0" : undefined}>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -87,7 +87,7 @@ export function Modal({
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <DrawerContent className={scrollList ? "max-h-[85dvh]" : undefined} {...describedBy}>
+      <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
         <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <DrawerTitle className="text-base font-semibold text-pretty">{title}</DrawerTitle>
@@ -95,7 +95,7 @@ export function Modal({
           </div>
           <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-4 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );
