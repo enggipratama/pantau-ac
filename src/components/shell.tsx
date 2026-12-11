@@ -23,7 +23,7 @@ import { operationalNotices, type OperationalNotice } from "@/lib/ui-notificatio
 import { STATUS_ICON } from "@/lib/status-style";
 import { formatDate } from "@/lib/format";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/karyawan" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
@@ -34,7 +34,7 @@ const LINKS: NavLink[] = [
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
-  { to: "/master", label: "Master", icon: Database },
+  { to: "/master", label: "Master", icon: Database },\n  { to: "/karyawan", label: "Karyawan", icon: UserRound },
   { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
