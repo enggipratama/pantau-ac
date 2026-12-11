@@ -82,6 +82,10 @@ function EmployeePage(){
    showToast(result.count+" karyawan berhasil diimpor.");await refresh();await router.invalidate();
   }catch(e){setNotice(e instanceof Error?e.message:"File Excel tidak dapat dibaca.");}finally{setBusy(false);if(fileRef.current)fileRef.current.value="";}
  }
+ function exportEmployees(){
+  const rows=filtered.map((e,index)=>({NO:index+1,NRP:e.nrp,NAMA:e.name,JABATAN:e.jobTitle,STATUS:e.status,STATUS_SITE:e.siteActive?"Aktif":"Tidak aktif"}));
+  const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"DATA_KARYAWAN");XLSX.writeFile(wb,"Data_Karyawan_"+site+".xlsx");
+ }
  function downloadTemplate(){
   const ws=XLSX.utils.aoa_to_sheet([["NRP","NAMA","JABATAN","STATUS"],["123456","Nama Karyawan","Mekanik","Aktif"]]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"KARYAWAN");XLSX.writeFile(wb,"Template_Master_Karyawan.xlsx");
@@ -96,7 +100,7 @@ function EmployeePage(){
  return <div className="min-w-0 space-y-4">
   <PageHeader icon={Users} eyebrow="People / Employee directory" title="Master Karyawan"
    description="Kelola identitas karyawan site, status keaktifan, dan verifikasi nama mekanik pada riwayat lama."
-   actions={<div className="flex flex-wrap items-center gap-2"><span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">{app.active?.nama??site}</span>{admin?<Button onClick={openNew}><Plus className="size-4"/>Tambah karyawan</Button>:null}</div>}/>
+   actions={<div className="flex flex-wrap items-center gap-2"><span className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-muted">{app.active?.nama??site}</span>{admin?<Button variant="primary" onClick={openNew}><Plus className="size-4"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
    <KpiCard label="Total karyawan" value={employees.length} hint="Terdaftar pada site" icon={Users} tone="steel"/>
@@ -109,7 +113,7 @@ function EmployeePage(){
    <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
     <div><h2 className="text-sm font-bold">Daftar karyawan</h2><p className="mt-1 text-xs text-muted">Data identitas, jabatan, dan status keanggotaan pada site aktif.</p></div>
     <div className="flex flex-wrap gap-2">
-     <Button variant="secondary" size="sm" onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
+     <Button variant="secondary" size="sm" onClick={exportEmployees}><Download className="size-4"/>Export data</Button><Button variant="secondary" size="sm" onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4"/>Import Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/>Muat ulang</Button>
     </div>
@@ -159,7 +163,7 @@ function EmployeePage(){
     <Field label="Nama lengkap"><Input required maxLength={160} value={draft.name} onChange={e=>setDraft(v=>v?{...v,name:e.target.value}:v)} placeholder="Nama sesuai data resmi"/></Field>
     <Field label="Jabatan"><Input maxLength={120} value={draft.jobTitle} onChange={e=>setDraft(v=>v?{...v,jobTitle:e.target.value}:v)} placeholder="Contoh: Mekanik, PJO, Pengawas"/></Field>
     <SelectField label="Status karyawan" value={draft.status} onChange={v=>setDraft(old=>old?{...old,status:v as "Aktif"|"Nonaktif"}:old)} options={[{value:"Aktif",label:"Aktif"},{value:"Nonaktif",label:"Nonaktif"}]}/>
-    <p className="rounded-lg bg-soft/70 p-3 text-xs text-muted">Perubahan nama akan mengikuti identitas Master Karyawan pada semua riwayat yang sudah terhubung. Teks mentah catatan lama tetap disimpan.</p>
+    <p className="rounded-lg bg-soft/70 p-3 text-xs text-muted">NRP, nama, jabatan, dan status merupakan identitas karyawan bersama. Perubahan nama akan tampil di semua site yang memakai identitas ini pada riwayat yang sudah terhubung. Teks mentah catatan lama tetap disimpan.</p>
     <DialogFooter><Button type="button" variant="secondary" disabled={busy} onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" loading={busy}><UserCheck className="size-4"/>Simpan</Button></DialogFooter>
    </form>:null}
   </Modal>
