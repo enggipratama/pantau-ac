@@ -580,17 +580,17 @@ function ChatPage() {
         </Card>
 
         <aside className={`min-h-0 min-w-0 space-y-2 overflow-y-auto overscroll-contain lg:col-start-1 lg:row-start-1 lg:block ${mobileRoomOpen ? "hidden" : "block"}`} aria-label="Daftar percakapan dan kontak">
-          <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm lg:hidden">
+          <div className="rounded-2xl border border-line bg-card p-2.5 lg:hidden">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-ink">Pesan dan kontak</h2>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
             </div>
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1" role="group" aria-label="Pilih daftar chat">
-              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-10 rounded-lg text-xs font-semibold ${activeList === "chats" ? "bg-card text-steel shadow-sm" : "text-muted"}`}>Percakapan</button>
-              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-10 rounded-lg text-xs font-semibold ${activeList === "people" ? "bg-card text-steel shadow-sm" : "text-muted"}`}>Kontak</button>
+              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-10 rounded-lg text-xs font-semibold ${activeList === "chats" ? "bg-card text-steel" : "text-muted"}`}>Percakapan</button>
+              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-10 rounded-lg text-xs font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
             </div>
           </div>
-          <section className={`rounded-2xl border border-line bg-card p-3 shadow-sm ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
+          <section className={`rounded-2xl border border-line bg-card p-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
             <h2 className="px-1 pb-2 text-xs font-semibold uppercase tracking-wide text-muted">Ruang chat</h2>
             <div className="space-y-1">
               <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${isSelectedRoom("general") ? "bg-soft font-semibold" : "hover:bg-soft"}`}>
@@ -606,8 +606,8 @@ function ChatPage() {
             </div>
           </section>
 
-          <button type="button" onClick={() => setOnlineOpen(true)} className="hidden w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3 py-3 text-left shadow-sm hover:bg-soft lg:flex"><span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full bg-ok"/><span className="truncate text-xs font-semibold text-ink">Online · {overview?.onlineSite.nama ?? "Site"}</span></span><span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold text-ok">{overview?.onlineUsers.length ?? 0} <ChevronDown className="h-3 w-3"/></span></button>
-          <section className={`rounded-2xl border border-line bg-card p-3 shadow-sm ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
+          <button type="button" onClick={() => setOnlineOpen(true)} className="hidden w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3 py-3 text-left hover:bg-soft lg:flex"><span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full bg-ok"/><span className="truncate text-xs font-semibold text-ink">Online · {overview?.onlineSite.nama ?? "Site"}</span></span><span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold text-ok">{overview?.onlineUsers.length ?? 0} <ChevronDown className="h-3 w-3"/></span></button>
+          <section className={`rounded-2xl border border-line bg-card p-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
             <div className="flex items-center justify-between gap-2 px-1 pb-2">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Pesan langsung</h2>
               <span className="text-xs text-muted">{conversations.length}</span>
@@ -628,7 +628,7 @@ function ChatPage() {
             ) : <EmptyState compact message="Belum ada percakapan langsung." />}
           </section>
 
-          <section className={`rounded-2xl border border-line bg-card p-3 shadow-sm ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
+          <section className={`rounded-2xl border border-line bg-card p-3 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
             <div className="flex items-center gap-2 px-1 pb-2">
               <Users className="h-4 w-4 text-steel" aria-hidden="true" />
               <h2 className="text-sm font-semibold">Orang di {overview?.site.nama ?? "site ini"}</h2>
