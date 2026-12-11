@@ -13,18 +13,16 @@ const actions = {
 };
 export type RowActionKind = keyof typeof actions;
 
-/** Compact, consistently labelled row action with a minimum 36px touch target. */
+/** Icon-only action button. Accessible name and title retain the action context. */
 export function RowAction({ kind, label, className, type = "button", title, "aria-label": ariaLabel, ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { kind: RowActionKind; label?: string }) {
   const { Icon, label: fallback, tone } = actions[kind];
   const name = ariaLabel ?? label ?? fallback;
   return (
-    <button type={type} aria-label={name} title={title ?? name} className={cn("group inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:cursor-not-allowed disabled:opacity-50", className)} {...props}>
-      <span className={cn("pointer-events-none inline-flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors group-active:brightness-90",tone)}>
-        <Icon className="size-3.5" aria-hidden="true" />
-      </span>
-      <span className="pointer-events-none whitespace-nowrap">{label ?? fallback}</span>
+    <button type={type} aria-label={name} title={title ?? name}
+      className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:cursor-not-allowed disabled:opacity-50", tone, className)}
+      {...props}>
+      <Icon className="size-4" aria-hidden="true" />
     </button>
   );
 }
-
