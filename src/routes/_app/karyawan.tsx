@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode } from "@/lib/role";
-import { getEmployees, saveEmployee, removeEmployeeFromSite, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
+import { getEmployees, findEmployeeByNrp, saveEmployee, removeEmployeeFromSite, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field } from "@/components/ui";
@@ -29,7 +29,7 @@ function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
- const [draft,setDraft]=useState<Draft|null>(null);const [busy,setBusy]=useState(false);
+ const [draft,setDraft]=useState<Draft|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  async function refresh(){
   setLoading(true);setNotice("");
@@ -48,7 +48,21 @@ function EmployeePage(){
   return match&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
  }),[employees,query,statusFilter]);
  const pending=reviews.filter(r=>r.status!=="verified");
- function openNew(){setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
+ function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
+ async function lookupEmployee(){
+  const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
+  setLookupBusy(true);setLookupMessage("");
+  try{
+   const result=await findEmployeeByNrp({data:{site,nrp}});
+   if(result.found){
+    setDraft(current=>current&&current.id===null&&current.nrp.trim().toUpperCase()===nrp.toUpperCase()
+      ?{...current,nrp:result.employee.nrp,name:result.employee.name,jobTitle:result.employee.jobTitle,status:result.employee.status==="Nonaktif"?"Nonaktif":"Aktif"}:current);
+    setLookupMessage(result.employee.siteActive
+      ?"NRP ditemukan pada site ini. Data karyawan lama sudah diisikan."
+      :"NRP ditemukan. Keanggotaan site sebelumnya tidak aktif dan akan diaktifkan kembali saat disimpan.");
+   }else setLookupMessage("NRP belum terdaftar pada site ini. Silakan lengkapi data karyawan baru.");
+  }catch(e){setLookupMessage(adminErrorMessage(e));}finally{setLookupBusy(false);}
+ }
  function openEdit(e:Employee){setDraft({id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif"});}
  async function submitEmployee(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!draft||busy)return;setBusy(true);setNotice("");
@@ -159,7 +173,7 @@ function EmployeePage(){
   <Modal open={draft!==null} title={draft?.id==null?"Tambah karyawan":"Edit karyawan"} description="NRP digunakan sebagai identitas utama pada seluruh riwayat mekanik." onClose={()=>!busy&&setDraft(null)}>
    {notice?<Alert tone="danger" title="Data belum tersimpan" className="mb-3">{notice}</Alert>:null}
    {draft?<form className="space-y-3" onSubmit={e=>void submitEmployee(e)}>
-    <Field label="NRP"><Input required maxLength={40} value={draft.nrp} onChange={e=>setDraft(v=>v?{...v,nrp:e.target.value}:v)} placeholder="Masukkan NRP"/></Field>
+    <Field label="NRP"><Input required maxLength={40} value={draft.nrp} onChange={e=>{setLookupMessage("");setDraft(v=>v?{...v,nrp:e.target.value}:v);}} onBlur={()=>void lookupEmployee()} placeholder="Masukkan NRP"/>{lookupBusy?<p className="mt-1 text-xs text-muted">Memeriksa NRP…</p>:lookupMessage?<p className="mt-1 text-xs text-muted">{lookupMessage}</p>:<p className="mt-1 text-xs text-muted">Setelah NRP diisi, data lama akan dicari otomatis.</p>}</Field>
     <Field label="Nama lengkap"><Input required maxLength={160} value={draft.name} onChange={e=>setDraft(v=>v?{...v,name:e.target.value}:v)} placeholder="Nama sesuai data resmi"/></Field>
     <Field label="Jabatan"><Input maxLength={120} value={draft.jobTitle} onChange={e=>setDraft(v=>v?{...v,jobTitle:e.target.value}:v)} placeholder="Contoh: Mekanik, PJO, Pengawas"/></Field>
     <SelectField label="Status karyawan" value={draft.status} onChange={v=>setDraft(old=>old?{...old,status:v as "Aktif"|"Nonaktif"}:old)} options={[{value:"Aktif",label:"Aktif"},{value:"Nonaktif",label:"Nonaktif"}]}/>
