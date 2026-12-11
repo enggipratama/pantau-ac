@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
@@ -43,13 +44,16 @@ export function ConfirmDialog({
   );
 }
 
-/** Framed soft-red entry point to a delete; the real Hapus waits in the confirm dialog. */
-export function DeleteButton({ label = "Hapus", title, description, onConfirm }: { label?: string; title: string; description?: string; onConfirm: () => void }) {
+/** Icon-only danger entry point; destructive action always requires confirmation. */
+export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false }: {
+  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="dangerSoft" size="sm" onClick={() => setOpen(true)}>
-        {label}
+      <Button variant="dangerSoft" size="sm" disabled={disabled} aria-label={label} title={label}
+        className="!size-9 !min-h-9 !p-0" onClick={() => setOpen(true)}>
+        <Trash2 className="size-4" aria-hidden="true" />
       </Button>
       <ConfirmDialog
         open={open}
