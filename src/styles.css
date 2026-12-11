@@ -433,7 +433,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
 .app-layout .app-topbar {
   background: var(--color-steel);
   color: var(--color-steel-ink);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-steel-ink) 18%, transparent);
+  border-bottom: 0;
 }
 .app-layout .app-topbar :is(a, button) {
   color: inherit;
