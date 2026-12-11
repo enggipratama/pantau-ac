@@ -77,7 +77,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 
 function Panduan() {
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Dokumentasi / Panduan" title="Panduan penggunaan"
         description={<>Alur pencatatan, perhitungan umur pakai, status komponen, dan cara menangani pesan pemeriksaan data.</>}
         actions={<>
