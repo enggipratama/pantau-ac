@@ -19,8 +19,8 @@ export function PageControls({
 }) {
   const id = React.useId();
   return (
-    <div data-slot="page-controls" className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className="flex items-center gap-2">
+    <div data-slot="page-controls" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-1.5">
         <Label htmlFor={id} className="whitespace-nowrap text-xs font-normal text-muted">{noun}</Label>
         <Select value={String(perPage)} onValueChange={(value) => onPerPage(Number(value))}>
           <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-9 !min-h-9 !w-[4.5rem] !min-w-0 !rounded-lg !px-2 !py-1 !text-xs">
