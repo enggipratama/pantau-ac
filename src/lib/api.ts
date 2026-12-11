@@ -628,6 +628,42 @@ export const removeEmployeeFromSite = createServerFn({ method: "POST" })
     }
   });
 
+/** Permanently remove a global employee only when no site or historical record depends on it. */
+const deleteEmployeeSchema = siteSchema.extend({ id: z.number().int().positive() });
+export const deleteEmployee = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(deleteEmployeeSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    if (a.role !== "superadmin") return fail("Hanya Superadmin yang dapat menghapus master karyawan.");
+    try {
+      await withTransaction(async tx => {
+        const employee = await tx<{ nrp: string; full_name: string; job_title: string; status: string }>`select e.nrp,e.full_name,e.job_title,e.status
+          from employees e join employee_sites es on es.employee_id=e.id
+          where e.id=${data.id} and es.site_id=${a.site.id} for update`;
+        if (!employee.length) throw new Reject("Karyawan tidak ditemukan pada site ini.");
+        const history = await tx<{ count: number }>`select count(*)::int as count from event_mechanics where employee_id=${data.id}`;
+        const reviews = await tx<{ count: number }>`select count(*)::int as count from event_mechanic_reviews
+          where verified_employee_id=${data.id} or suggested_employee_id=${data.id}`;
+        const memberships = await tx<{ count: number }>`select count(*)::int as count from employee_sites where employee_id=${data.id}`;
+        if (Number(history[0]?.count ?? 0) > 0 || Number(reviews[0]?.count ?? 0) > 0) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat atau verifikasi mekanik. Ubah status menjadi Nonaktif agar data historis tetap aman.");
+        }
+        if (Number(memberships[0]?.count ?? 0) > 1) {
+          throw new Reject("Karyawan masih terdaftar pada site lain. Penghapusan master global dibatalkan.");
+        }
+        await writeAudit(tx, a, "hapus", "employee", data.id,
+          `Hapus master karyawan ${employee[0].full_name} (NRP ${employee[0].nrp})`, employee[0]);
+        await tx`delete from employee_sites where employee_id=${data.id} and site_id=${a.site.id}`;
+        await tx`delete from employees where id=${data.id}`;
+      });
+      return { ok: true as const };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
 const employeeImportSchema = z.object({
   site: siteSchema.shape.site,
   rows: z.array(z.object({
