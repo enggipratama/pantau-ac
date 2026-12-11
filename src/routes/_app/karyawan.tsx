@@ -23,12 +23,18 @@ type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;si
 type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null};
 type Candidate={id:number;nrp:string;name:string};
 type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null};
-type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};\n\nfunction CompactPagination({page,pages,total,onChange,label}:{page:number;pages:number;total:number;onChange:(page:number)=>void;label:string}){\n if(pages<=1)return null;\n return <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5 text-xs text-muted"><span>{label}: halaman {page} dari {pages} · {total.toLocaleString("id-ID")} data</span><div className="flex items-center gap-1"><button type="button" aria-label="Halaman sebelumnya" disabled={page<=1} onClick={()=>onChange(page-1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronLeft className="size-4"/></button><button type="button" aria-label="Halaman berikutnya" disabled={page>=pages} onClick={()=>onChange(page+1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronRight className="size-4"/></button></div></div>;\n}
+type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
+
+function CompactPagination({page,pages,total,onChange,label}:{page:number;pages:number;total:number;onChange:(page:number)=>void;label:string}){
+ if(pages<=1)return null;
+ return <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5 text-xs text-muted"><span>{label}: halaman {page} dari {pages} · {total.toLocaleString("id-ID")} data</span><div className="flex items-center gap-1"><button type="button" aria-label="Halaman sebelumnya" disabled={page<=1} onClick={()=>onChange(page-1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronLeft className="size-4"/></button><button type="button" aria-label="Halaman berikutnya" disabled={page>=pages} onClick={()=>onChange(page+1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronRight className="size-4"/></button></div></div>;
+}
 
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
- const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");\n const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
+ const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
+ const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
  const [draft,setDraft]=useState<Draft|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  async function refresh(){
@@ -47,7 +53,8 @@ function EmployeePage(){
   const active=e.siteActive&&e.status==="Aktif";
   return match&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
  }),[employees,query,statusFilter]);
- useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);\n const pending=reviews.filter(r=>r.status!=="verified");
+ useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);
+ const pending=reviews.filter(r=>r.status!=="verified");
  function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
  async function lookupEmployee(){
   const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
@@ -123,10 +130,10 @@ function EmployeePage(){
    <KpiCard label="Perlu verifikasi" value={pending.length} hint="Nama historis belum cocok" icon={ShieldCheck} tone="prepare"/>
   </div>
 
-  <Card>
-   <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+  <Card className="min-w-0">
+   <div className="mb-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
     <div><h2 className="text-sm font-bold">Daftar karyawan</h2><p className="mt-1 text-xs text-muted">Data identitas, jabatan, dan status keanggotaan pada site aktif.</p></div>
-    <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:w-auto">
      <Button variant="secondary" size="sm" onClick={exportEmployees}><Download className="size-4"/>Export data</Button><Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4"/>Import Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/>Muat ulang</Button>
@@ -145,16 +152,17 @@ function EmployeePage(){
        {admin?<div className="flex shrink-0 items-center gap-0.5"><RowAction kind="edit" aria-label={"Edit "+e.name} onClick={()=>openEdit(e)}/>{e.siteActive?<DeleteButton label="Keluarkan" title={"Keluarkan "+e.name+" dari site?"} description="Riwayat yang sudah terhubung tidak akan dihapus. Jika memiliki riwayat, sistem akan meminta statusnya diubah menjadi Nonaktif." onConfirm={()=>void removeEmployee(e)}/>:null}</div>:null}
       </div>)}
      </div>
-     <div className="hidden overflow-x-auto xl:block">
-      <table className="w-full min-w-[46rem] text-left text-sm"><thead className="bg-soft/60 text-xs text-muted"><tr><th className="px-4 py-3 font-semibold">No</th><th className="px-4 py-3 font-semibold">NRP</th><th className="px-4 py-3 font-semibold">Nama lengkap</th><th className="px-4 py-3 font-semibold">Jabatan</th><th className="px-4 py-3 font-semibold">Status</th>{admin?<th className="px-4 py-3 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 hover:bg-soft/30"><td className="px-4 py-3 text-xs text-muted">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="px-4 py-3 font-mono text-xs">{e.nrp}</td><td className="px-4 py-3 font-semibold">{e.name}</td><td className="px-4 py-3 text-muted">{e.jobTitle||"—"}</td><td className="px-4 py-3"><span className={"rounded-md px-2 py-1 text-[11px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></td>{admin?<td className="px-4 py-3"><div className="flex justify-end gap-1"><RowAction kind="edit" aria-label={"Edit "+e.name} onClick={()=>openEdit(e)}/>{e.siteActive?<DeleteButton label="Keluarkan" title={"Keluarkan "+e.name+" dari site?"} description="Riwayat yang sudah terhubung tidak akan dihapus. Jika memiliki riwayat, sistem akan meminta statusnya diubah menjadi Nonaktif." onConfirm={()=>void removeEmployee(e)}/>:null}</div></td>:null}</tr>)}</tbody></table>
+     <div className="hidden max-h-[28rem] overflow-auto xl:block">
+      <table className="w-full min-w-[46rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-soft text-xs text-muted"><tr><th className="px-4 py-3 font-semibold">No</th><th className="px-4 py-3 font-semibold">NRP</th><th className="px-4 py-3 font-semibold">Nama lengkap</th><th className="px-4 py-3 font-semibold">Jabatan</th><th className="px-4 py-3 font-semibold">Status</th>{admin?<th className="px-4 py-3 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 hover:bg-soft/30"><td className="px-4 py-3 text-xs text-muted">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="px-4 py-3 font-mono text-xs">{e.nrp}</td><td className="px-4 py-3 font-semibold">{e.name}</td><td className="px-4 py-3 text-muted">{e.jobTitle||"—"}</td><td className="px-4 py-3"><span className={"rounded-md px-2 py-1 text-[11px] font-semibold "+(e.status==="Aktif"&&e.siteActive?"bg-ok-bg text-ok":"bg-soft text-muted")}>{e.siteActive?e.status:"Tidak aktif di site"}</span></td>{admin?<td className="px-4 py-3"><div className="flex justify-end gap-1"><RowAction kind="edit" aria-label={"Edit "+e.name} onClick={()=>openEdit(e)}/>{e.siteActive?<DeleteButton label="Keluarkan" title={"Keluarkan "+e.name+" dari site?"} description="Riwayat yang sudah terhubung tidak akan dihapus. Jika memiliki riwayat, sistem akan meminta statusnya diubah menjadi Nonaktif." onConfirm={()=>void removeEmployee(e)}/>:null}</div></td>:null}</tr>)}</tbody></table>
      </div>
+     <CompactPagination page={safeEmployeePage} pages={employeePages} total={filtered.length} label="Daftar karyawan" onChange={setEmployeePage}/>
     </>:<div className="p-8 text-center"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata pencarian atau filter status.</p>{admin?<Button className="mt-3" size="sm" onClick={openNew}><Plus className="size-4"/>Tambah karyawan</Button>:null}</div>}
    </div>
    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted"><span>Menampilkan {filtered.length} dari {employees.length} karyawan · 10 data per halaman</span><span>Excel: NRP, NAMA, JABATAN, STATUS</span></div>
   </Card>
 
   <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
-   <Card>
+   <Card className="min-w-0">
     <div className="mb-3 flex items-start justify-between gap-2"><div><h2 className="text-sm font-bold">Verifikasi nama mekanik lama</h2><p className="mt-1 text-xs text-muted">Nama historis tidak diubah sebelum diverifikasi.</p></div><span className="rounded-lg bg-amber-bg px-2.5 py-1 text-xs font-semibold text-amber">{pending.length} belum diverifikasi</span></div>
     <div className="max-h-[24rem] space-y-2 overflow-y-auto overscroll-contain pr-1">
      {loading?<p className="p-4 text-sm text-muted">Memuat data…</p>:pending.length?pending.map(row=><div key={row.id} className="rounded-xl border border-line p-3">
@@ -163,9 +171,10 @@ function EmployeePage(){
      </div>):<p className="rounded-xl bg-soft p-4 text-sm text-muted">Semua nama historis sudah diverifikasi, atau belum ada nama mekanik pada riwayat.</p>}
     </div>
    </Card>
-   <Card>
+   <Card className="min-w-0">
     <div className="mb-3"><h2 className="text-sm font-bold">Ringkasan pekerjaan mekanik</h2><p className="mt-1 text-xs text-muted">Dihitung dari riwayat pergantian yang identitas mekaniknya sudah terverifikasi.</p></div>
     <div className="max-h-[24rem] overflow-auto rounded-xl border border-line"><table className="w-full min-w-[30rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-card"><tr className="border-b border-line text-xs text-muted"><th className="px-3 py-2">Mekanik</th><th className="px-3 py-2 text-right">Pergantian</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2">Aktivitas terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-b border-line/70 last:border-0"><td className="px-3 py-3"><span className="block font-medium">{p.full_name}</span><span className="text-[11px] text-muted">{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-3 text-right font-semibold tabular-nums">{p.replacement_count}</td><td className="px-3 py-3 text-right tabular-nums">{p.unit_count}</td><td className="px-3 py-3 text-xs text-muted">{p.last_activity??"—"}</td></tr>)}</tbody></table></div>
+    <CompactPagination page={safeProductivityPage} pages={productivityPages} total={productivity.length} label="Produktivitas" onChange={setProductivityPage}/>
     {!loading&&!productivity.length?<p className="py-5 text-center text-sm text-muted">Belum ada aktivitas yang terhubung ke identitas mekanik terverifikasi.</p>:null}
    </Card>
   </div>
