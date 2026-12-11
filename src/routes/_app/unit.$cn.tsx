@@ -272,7 +272,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="border-b border-line px-3 py-3">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">{event.komponen || "-"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">{event.problem || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicName || "Belum dicatat" : "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
                   <TableCell className="border-b border-line px-3 py-3">
                     <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
@@ -297,7 +297,7 @@ function History({ events }: { events: EventRec[] }) {
               ["HM unit", formatHm(selected.hm)],
               ["Part", selected.komponen || "-"],
               ["Kerusakan", selected.problem || "-"],
-              ["Mekanik", selected.mechanicName || "-"],
+              ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
                 <dt className="text-muted">{label}</dt>
