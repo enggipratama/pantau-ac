@@ -18,7 +18,7 @@ export function PeriodPicker({
   onMonth: (month: number) => void;
 }) {
   return (
-    <section aria-label="Filter periode laporan" className="w-full min-w-0 max-w-[31rem] rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
+    <section aria-label="Filter periode laporan" className="w-full min-w-0 max-w-[31rem] rounded-xl border border-line bg-card p-3 sm:p-3.5">
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-ink">
         <CalendarRange className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
         Periode laporan
