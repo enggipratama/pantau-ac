@@ -53,6 +53,14 @@ function EmployeePage(){
   const active=e.siteActive&&e.status==="Aktif";
   return match&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
  }),[employees,query,statusFilter]);
+ const employeePageSize=10;
+ const employeePages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
+ const safeEmployeePage=Math.min(employeePage,employeePages);
+ const visibleEmployees=filtered.slice((safeEmployeePage-1)*employeePageSize,safeEmployeePage*employeePageSize);
+ const productivityPageSize=8;
+ const productivityPages=Math.max(1,Math.ceil(productivity.length/productivityPageSize));
+ const safeProductivityPage=Math.min(productivityPage,productivityPages);
+ const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
  useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);
  const pending=reviews.filter(r=>r.status!=="verified");
  function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
