@@ -65,7 +65,7 @@ const CHECKS = [
 
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <section id={`panduan-${n}`} className="min-w-0 scroll-mt-24 rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
+    <section id={`panduan-${n}`} className="min-w-0 scroll-mt-24 rounded-2xl border border-line bg-card p-3.5  sm:p-5">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-bold leading-snug text-ink sm:text-base">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
         {title}
@@ -95,7 +95,7 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-16 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 text-left shadow-sm transition-colors hover:border-steel/50 hover:bg-soft sm:p-3">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-16 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 text-left  transition-colors hover:border-steel/50 hover:bg-soft sm:p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
               <span className="min-w-0 flex-1 text-[11px] font-semibold leading-snug text-ink sm:text-xs">{item.label}</span>
             </a>
