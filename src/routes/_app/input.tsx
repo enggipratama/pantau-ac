@@ -328,7 +328,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                     <span className="whitespace-nowrap tabular-nums">HM {formatHm(event.hm)}</span>
                   )}
                   <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
-                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicNameDisplay ?? event.mechanicName || "Belum dicatat"}</span> : null}
+                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}</span> : null}
                 </p>
               </div>
               <RowAction
