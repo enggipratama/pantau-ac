@@ -328,7 +328,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           </p>
         </div>
         {matches.length ? <DropField label="Riwayat penggantian unit dan part yang sesuai" value={eventId} onChange={setEventId}
-          options={[{value:"",label:"Pilih catatan penggantian"},...matches.map(e=>({value:String(e.id),label:`${e.tanggal} · HM ${e.hm??"-"} · ${e.mechanicName||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
+          options={[{value:"",label:"Pilih catatan penggantian"},...matches.map(e=>({value:String(e.id),label:`${e.tanggal} · HM ${e.hm??"-"} · ${(e.mechanicNameDisplay ?? e.mechanicName)||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
          : <p role="status" className="rounded-lg border border-line bg-card p-2.5 text-xs text-muted">
           Belum ada catatan Ganti Part untuk {item.component} pada unit {item.cn}.
           Catat penggantian aktual terlebih dahulu agar backlog dapat diselesaikan.
@@ -336,7 +336,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         {selectedReplacement ? <div className="rounded-lg border border-line bg-card p-2.5 text-xs">
           <p className="font-semibold text-ink">Riwayat terpilih</p>
           <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.problem||"Tanpa kerusakan"}</p>
-          <p className="mt-0.5 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
+          <p className="mt-0.5 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
           <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-10 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
             Lihat catatan di menu Catat
           </Link>
@@ -353,7 +353,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="font-semibold text-ink">Catatan penggantian yang menyelesaikan backlog</p>
         {selectedReplacement ? <>
           <p className="mt-1 text-muted">{selectedReplacement.tanggal} · HM {selectedReplacement.hm??"-"} · {selectedReplacement.komponen}</p>
-          <p className="mt-1 text-muted">Mekanik: {selectedReplacement.mechanicName||"Belum dicatat"}</p>
+          <p className="mt-1 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
           <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-2 inline-flex min-h-10 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat riwayat di Catat</Link>
         </> : <p className="mt-1 text-muted">Referensi catatan penggantian tidak tersedia pada data yang ditampilkan.</p>}
       </div> : null}
