@@ -20,9 +20,9 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border border-steel bg-steel text-white shadow-sm hover:brightness-110 hover:shadow-md active:brightness-90",
+        primary: "border border-steel bg-steel text-white hover:brightness-110 active:brightness-90",
         secondary:
-          "border border-line bg-card text-steel shadow-sm hover:border-steel/60 hover:bg-soft active:bg-steel/15 " +
+          "border border-line bg-card text-steel hover:border-steel/60 hover:bg-soft active:bg-steel/15 " +
           "aria-pressed:border-steel aria-pressed:bg-steel/15 aria-pressed:font-semibold aria-pressed:text-ink",
         ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
         danger: "border border-danger bg-danger text-white hover:brightness-90 active:brightness-75",
@@ -68,7 +68,7 @@ export const fieldClass =
 export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left");
 
 /** Badges: one size, rounded-md, icon and text centred. */
-export const badgeVariants = cva("inline-flex min-h-5 shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
+export const badgeVariants = cva("inline-flex min-h-[1.125rem] shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
   variants: {
     tone: {
       neutral: "bg-soft text-muted",
