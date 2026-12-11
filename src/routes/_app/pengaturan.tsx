@@ -102,7 +102,7 @@ function Settings() {
     { id: "backup" as const, title: "Backup", desc: "Manual & otomatis", icon: DatabaseBackup },
   ];
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="System / Pengaturan" title="Pengaturan"
         description={<>Kelola tampilan website, akun, akses site, dan log aktivitas sistem.</>}
         actions={<>
