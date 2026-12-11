@@ -52,8 +52,8 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
   return (
     <>
       <Button variant="dangerSoft" size="sm" disabled={disabled} aria-label={label} title={label}
-        className="!size-9 !min-h-9 !p-0" onClick={() => setOpen(true)}>
-        <Trash2 className="size-4" aria-hidden="true" />
+        className="!size-8 !min-h-8 !p-0 !rounded-md" onClick={() => setOpen(true)}>
+        <Trash2 className="size-3.5" aria-hidden="true" />
       </Button>
       <ConfirmDialog
         open={open}
