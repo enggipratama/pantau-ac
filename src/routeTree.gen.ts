@@ -270,6 +270,7 @@ export interface FileRouteTypes {
     | '/hm'
     | '/input'
     | '/master'
+    | '/karyawan'
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
