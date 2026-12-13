@@ -44,16 +44,24 @@ export function ConfirmDialog({
   );
 }
 
-/** Icon-only danger entry point; destructive action always requires confirmation. */
-export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false }: {
-  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean;
+/** Danger entry point; destructive action always requires confirmation. */
+export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false, showLabel = false }: {
+  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean; showLabel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="danger" size="sm" disabled={disabled} aria-label={label} title={label}
-        className="!size-8 !min-h-8 !p-0 !rounded-md" onClick={() => setOpen(true)}>
+      <Button
+        variant="danger"
+        size="sm"
+        disabled={disabled}
+        aria-label={label}
+        title={label}
+        className={showLabel ? "h-8 gap-2 px-3 text-xs" : "!size-8 !min-h-8 !p-0 !rounded-md"}
+        onClick={() => setOpen(true)}
+      >
         <Trash2 className="size-3.5" aria-hidden="true" />
+        {showLabel ? <span>{label}</span> : null}
       </Button>
       <ConfirmDialog
         open={open}
