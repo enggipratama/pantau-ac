@@ -31,11 +31,11 @@ function CompactPagination({page,pages,total,onChange,label}:{page:number;pages:
 }
 
 function EmployeePage(){
- const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const superadmin=useSnapshot().role==="superadmin";const router=useRouter();
+ const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const snapshot=useSnapshot();const superadmin=snapshot.role==="superadmin";const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
- const [draft,setDraft]=useState<Draft|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
+ const [draft,setDraft]=useState<Draft|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  async function refresh(){
   setLoading(true);setNotice("");
@@ -60,7 +60,7 @@ function EmployeePage(){
  const productivityPageSize=8;
  const productivityPages=Math.max(1,Math.ceil(productivity.length/productivityPageSize));
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
- const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
+ const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);\n const selectedMechanicEvents=useMemo(()=>{if(!selectedMechanic)return [];const target=selectedMechanic.full_name.trim().toLocaleLowerCase("id-ID");return snapshot.events.filter(event=>event.jenis==="GANTI KOMPONEN"&&(event.mechanicNameDisplay??event.mechanicName??"").split(",").some(name=>name.trim().replace(/\\s+/g," ").toLocaleLowerCase("id-ID")===target)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);},[selectedMechanic,snapshot.events]);
  useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);
  const pending=reviews.filter(r=>r.status!=="verified");
  function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
@@ -181,7 +181,7 @@ function EmployeePage(){
    </Card>
    <Card className="min-w-0">
     <div className="mb-3"><h2 className="text-sm font-bold">Ringkasan pekerjaan mekanik</h2><p className="mt-1 text-xs text-muted">Dihitung dari riwayat pergantian yang identitas mekaniknya sudah terverifikasi.</p></div>
-    <div className="max-h-[24rem] overflow-auto rounded-xl border border-line"><table className="w-full min-w-[30rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-card"><tr className="border-b border-line text-xs text-muted"><th className="px-3 py-2">Mekanik</th><th className="px-3 py-2 text-right">Pergantian</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2">Aktivitas terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-b border-line/70 last:border-0"><td className="px-3 py-2.5"><span className="block font-medium">{p.full_name}</span><span className="text-[11px] text-muted">{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2.5 text-right font-semibold tabular-nums">{p.replacement_count}</td><td className="px-3 py-3 text-right tabular-nums">{p.unit_count}</td><td className="px-3 py-2.5 text-xs text-muted">{p.last_activity??"—"}</td></tr>)}</tbody></table></div>
+    <div className="max-h-[24rem] overflow-auto rounded-xl border border-line"><table className="w-full min-w-[30rem] text-left text-sm"><thead className="sticky top-0 z-10 bg-card"><tr className="border-b border-line text-xs text-muted"><th className="px-3 py-2">Mekanik</th><th className="px-3 py-2 text-right">Pergantian</th><th className="px-3 py-2 text-right">Unit</th><th className="px-3 py-2">Aktivitas terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-b border-line/70 last:border-0"><td className="px-3 py-2.5"><button type="button" className="block max-w-full text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="text-[11px] text-muted">{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2.5 text-right font-semibold tabular-nums">{p.replacement_count}</td><td className="px-3 py-3 text-right tabular-nums">{p.unit_count}</td><td className="px-3 py-2.5 text-xs text-muted">{p.last_activity??"—"}</td></tr>)}</tbody></table></div>
     <CompactPagination page={safeProductivityPage} pages={productivityPages} total={productivity.length} label="Produktivitas" onChange={setProductivityPage}/>
     {!loading&&!productivity.length?<p className="py-5 text-center text-sm text-muted">Belum ada aktivitas yang terhubung ke identitas mekanik terverifikasi.</p>:null}
    </Card>
@@ -197,6 +197,12 @@ function EmployeePage(){
     <p className="rounded-lg bg-soft/70 p-3 text-xs text-muted">NRP, nama, jabatan, dan status merupakan identitas karyawan bersama. Perubahan nama akan tampil di semua site yang memakai identitas ini pada riwayat yang sudah terhubung. Teks mentah catatan lama tetap disimpan.</p>
     <DialogFooter>{superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus karyawan" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:<span/>}<div className="ml-auto flex w-full min-w-0 gap-2 sm:w-auto"><Button type="button" variant="secondary" disabled={busy} className="flex-1 sm:flex-none" onClick={()=>setDraft(null)}>Batal</Button><Button type="submit" loading={busy} className="flex-1 sm:flex-none"><UserCheck className="size-4"/>Simpan</Button></div></DialogFooter>
    </form>:null}
+  </Modal>
+  <Modal open={selectedMechanic!==null} size="lg" title={selectedMechanic?.full_name??"Ringkasan mekanik"} description={selectedMechanic?selectedMechanic.nrp+" · "+(selectedMechanic.job_title||"Jabatan tidak diisi")+" · Seluruh riwayat pergantian terverifikasi":""} onClose={()=>setSelectedMechanic(null)}>
+   {selectedMechanic?<div className="space-y-3">
+    <div className="grid grid-cols-3 gap-2"><div className="rounded-xl border border-line bg-soft/60 p-3"><p className="text-[11px] text-muted">Pergantian</p><p className="mt-1 text-lg font-bold tabular-nums">{selectedMechanicEvents.length}</p></div><div className="rounded-xl border border-line bg-soft/60 p-3"><p className="text-[11px] text-muted">Unit</p><p className="mt-1 text-lg font-bold tabular-nums">{new Set(selectedMechanicEvents.map(e=>e.cn)).size}</p></div><div className="rounded-xl border border-line bg-soft/60 p-3"><p className="text-[11px] text-muted">Jenis part</p><p className="mt-1 text-lg font-bold tabular-nums">{new Set(selectedMechanicEvents.map(e=>e.komponen).filter(Boolean)).size}</p></div></div>
+    <div className="overflow-hidden rounded-xl border border-line"><div className="border-b border-line bg-soft px-3 py-2"><h3 className="text-xs font-bold">Riwayat pekerjaan</h3></div><div className="max-h-[min(55dvh,26rem)] divide-y divide-line overflow-y-auto overscroll-contain">{selectedMechanicEvents.map(event=><div key={event.id} className="grid min-w-0 gap-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"><div className="min-w-0"><p className="break-words text-sm font-semibold">{event.cn} · {event.komponen||"Part tidak tercatat"}</p><p className="mt-1 break-words text-xs text-muted">{event.tanggal} · {event.hm==null?"HM tidak tercatat":event.hm.toLocaleString("id-ID")+" HM"}</p>{event.problem?<p className="mt-1 break-words text-xs">{event.problem}</p>:null}</div><span className="text-[11px] text-muted sm:text-right">Pergantian part</span></div>)}{!selectedMechanicEvents.length?<p className="p-5 text-center text-sm text-muted">Belum ada riwayat pergantian terverifikasi untuk mekanik ini.</p>:null}</div></div>
+   </div>:null}
   </Modal>
  </div>;
 }
