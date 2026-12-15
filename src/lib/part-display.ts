@@ -45,6 +45,12 @@ export function signedHm(value: number | null): string {
   return `${value < 0 ? "−" : ""}${Math.abs(Math.round(value)).toLocaleString("id-ID")}`;
 }
 
+/** One display value for Sisa HM across dashboard lists and unit Part cards. */
+export function displaySisaHm(part: PartRow, today: string): number | null {
+  const figure = hmFigure(part, today);
+  return figure?.sisaHm ?? cardNumbers(part, today).sisaHm;
+}
+
 /* ------------------------------------------------------------------------ */
 /* One primary HM figure per part (DISPLAY ONLY: status and KPIs still come  */
 /* from the engine, which matches Excel v6).                                 */
