@@ -441,7 +441,7 @@ function ChatPage() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {overview ? <button type="button" onClick={() => setOnlineOpen(true)} aria-label={`Lihat ${overview.onlineUsers.length} pengguna online`} className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-ok/20 bg-ok-bg/70 px-2 text-[11px] font-semibold text-ok"><span className="h-1.5 w-1.5 rounded-full bg-ok"/>{overview.onlineUsers.length} online <ChevronDown className="h-3 w-3"/></button> : null}
+              {overview ? <button type="button" onClick={() => setOnlineOpen(true)} aria-label={`Lihat ${overview.onlineUsers.length} pengguna online`} className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full border border-ok/20 bg-ok-bg/70 px-2.5 text-[11px] font-semibold text-ok"><span className="h-1.5 w-1.5 rounded-full bg-ok"/>{overview.onlineUsers.length} online <ChevronDown className="h-3 w-3"/></button> : null}
               <button type="button" aria-label="Cari pesan" title="Cari pesan" className="rounded-lg p-2 text-steel hover:bg-soft" onClick={() => setSearchOpen((v) => !v)}><Search className="h-4 w-4" /></button>
               {selection.kind === "dm" ? (
                 <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-10 items-center gap-1 !px-1.5" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
@@ -493,15 +493,15 @@ function ChatPage() {
                     </Bubble>
                       {message.reactions?.length ? <ReactionRow reactions={message.reactions} align={mine ? "end" : "start"} disabled={messageBusy} onToggle={(emoji) => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }} /> : null}
                     <div className={`flex items-center gap-0.5 ${mine ? "justify-end" : ""}`}>
-                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
+                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
                         <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="flex w-auto max-w-[calc(100vw-2rem)] gap-0.5 p-1.5">
                           {(["👍","❤️","👏","✅","😂"] as const).map((emoji) => <button type="button" key={emoji} disabled={messageBusy} aria-label={`Reaksi ${emoji}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-lg hover:bg-soft" onClick={() => { setReactionMenu(null); if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }}>{emoji}</button>)}
                         </PopoverContent>
                       </Popover>
                       <Popover open={messageMenu === message.id} onOpenChange={(open) => { setMessageMenu(open ? message.id : null); if (open) setReactionMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
                         <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="w-48 max-w-[calc(100vw-2rem)] space-y-0.5 p-1.5 text-xs">
                           <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { void navigator.clipboard.writeText(message.body).then(() => showToast("Pesan disalin.")).catch(() => showErrorToast("Gagal menyalin.")); setMessageMenu(null); }}><Copy className="h-3.5 w-3.5 shrink-0"/>Salin pesan</button>
                           <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { setReplyingTo(message); setEditing(null); setMessageMenu(null); textareaRef.current?.focus(); }}><CornerUpLeft className="h-3.5 w-3.5 shrink-0"/>Balas</button>
@@ -518,7 +518,7 @@ function ChatPage() {
           </div>
 
           <form onSubmit={submitMessage} className="shrink-0 border-t border-line bg-card px-2.5 py-2 sm:px-3 sm:py-3">
-            {replyingTo || editing ? <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate">{editing ? "Mengedit pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }}><X className="h-4 w-4"/></button></div> : null}
+            {replyingTo || editing ? <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate">{editing ? "Mengedit pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
             <div className="flex min-w-0 items-end gap-2">
               <div className="relative min-w-0 flex-1">
                 <Textarea

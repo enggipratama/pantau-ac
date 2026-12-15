@@ -28,11 +28,43 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
   );
 }
 
+export type ChartDetailItem = { key: string; label: string; onPick: () => void };
+
+/**
+ * Keyboard path for charts whose segments only respond to pointer clicks:
+ * the same popup, opened from plain buttons that name the period/category and its count.
+ */
+export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <details className="mt-3 border-t border-line pt-1">
+      <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-steel">
+        Rincian grafik
+      </summary>
+      <ul className="grid gap-2 pb-1 sm:grid-cols-2">
+        {items.map((item) => (
+          <li key={item.key} className="min-w-0">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={item.onPick}
+              className="min-h-10 w-full rounded-lg border border-line bg-card px-3 py-2 text-left text-sm text-ink hover:bg-soft"
+            >
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
 /** `slots`: reserve height for this many rows so side-by-side charts share one plot height and their axes line up. */
 export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   return (
+    <>
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
@@ -58,6 +90,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
         );
       }}
     </FitBox>
+    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    </>
   );
 }
 

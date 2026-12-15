@@ -20,11 +20,13 @@ function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage(null);
+    setEmailError(null);
     const result = await authClient
       .requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` })
       .catch(() => ({ error: { status: 0 } }));
@@ -34,7 +36,16 @@ function ForgotPassword() {
       return;
     }
     if (result.error) {
-      setMessage(result.error.status === 404 ? "Email tidak terdaftar. Pastikan alamat email benar atau hubungi Superadmin." : "Permintaan reset gagal. Coba lagi nanti.");
+      if (result.error.status === 404) {
+        setEmailError("Email tidak terdaftar. Pastikan alamat email benar atau hubungi Superadmin.");
+        requestAnimationFrame(() => {
+          const input = document.getElementById("lupa-email") as HTMLInputElement | null;
+          input?.focus();
+          input?.select();
+        });
+      } else {
+        setMessage("Permintaan reset gagal. Coba lagi nanti.");
+      }
       return;
     }
     setSent(true);
@@ -53,10 +64,10 @@ function ForgotPassword() {
       ) : (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
           <h2 className="text-base font-semibold">Lupa kata sandi</h2>
-          <Field label="Email">
-            <Input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          <Field label="Email" error={emailError}>
+            <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
-          {message ? <Alert tone="danger" title={message.startsWith("Email tidak terdaftar") ? "Email tidak terdaftar" : "Belum terkirim"}>{message}</Alert> : null}
+          {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
           <Button type="submit" variant="primary" full loading={busy} loadingText="Mengirim…">
             Kirim tautan reset
           </Button>

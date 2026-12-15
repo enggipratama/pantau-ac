@@ -11,7 +11,7 @@ const MAX_VISIBLE = 4;
 
 function pillClass(mine: boolean) {
   return cn(
-    "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs leading-none shadow-sm transition-colors hover:border-steel/50 disabled:opacity-60",
+    "inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-xs leading-none shadow-sm transition-colors hover:border-steel/50 disabled:opacity-60",
     mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink",
   );
 }

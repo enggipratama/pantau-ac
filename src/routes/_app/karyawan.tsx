@@ -23,6 +23,8 @@ type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:str
 type Candidate={id:number;nrp:string;name:string};
 type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null};
 type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
+type ImportRow={nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
+type ImportReview={fileName:string;total:number;rows:ImportRow[];added:number;updated:number;duplicate:number;errors:string[];samples:string[]};
 
 function CompactPagination({page,pages,total,onChange,label}:{page:number;pages:number;total:number;onChange:(page:number)=>void;label:string}){
  if(pages<=1)return null;
@@ -36,6 +38,7 @@ function EmployeePage(){
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
  const [draft,setDraft]=useState<Draft|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
+ const [importReview,setImportReview]=useState<ImportReview|null>(null);const [importError,setImportError]=useState("");
  async function refresh(){
   setLoading(true);setNotice("");
   try{
@@ -97,19 +100,54 @@ function EmployeePage(){
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  async function importFile(file?:File){
-  if(!file)return;setBusy(true);setNotice("");
+  if(!file)return;setNotice("");setImportError("");
+  if(file.size>20_000_000){setNotice("File Excel terlalu besar (maksimal 20 MB).");if(fileRef.current)fileRef.current.value="";return;}
+  setBusy(true);
   try{
    const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];
    const raw=XLSX.utils.sheet_to_json<Record<string,unknown>>(ws,{defval:""});
-   const rows=raw.map(row=>{
+   const headers=new Set(raw.flatMap(row=>Object.keys(row).map(k=>k.trim().toLocaleUpperCase("id-ID"))));
+   if(!headers.has("NRP")||(!headers.has("NAMA")&&!headers.has("NAMA KARYAWAN")))
+    throw new Error("Kolom NRP dan NAMA tidak ditemukan. Gunakan template Master Karyawan.");
+   const existing=new Map(employees.map(e=>[e.nrp.trim().toUpperCase(),e]));
+   const seen=new Set<string>();const rows:ImportRow[]=[];const errors:string[]=[];const samples:string[]=[];
+   let total=0,added=0,updated=0,duplicate=0;
+   raw.forEach((row,index)=>{
     const v:Record<string,string>={};for(const [k,val] of Object.entries(row))v[k.toString().trim().toLocaleUpperCase("id-ID")]=String(val??"").trim();
-    return {nrp:v.NRP??"",name:v.NAMA??v["NAMA KARYAWAN"]??"",jobTitle:v.JABATAN??"",status:(v.STATUS||"Aktif").toLowerCase()==="nonaktif"?"Nonaktif" as const:"Aktif" as const};
-   }).filter(r=>r.nrp&&r.name);
-   if(!rows.length)throw new Error("Tidak ada baris valid. Pastikan kolom NRP dan NAMA tersedia.");
-   const result=await importEmployees({data:{site,rows}});
-   if(!result.ok)throw new Error(result.message);
-   showToast(result.count+" karyawan berhasil diimpor.");await refresh();await router.invalidate();
+    const nrp=v.NRP??"",name=(v.NAMA??v["NAMA KARYAWAN"]??"").replace(/\s+/g," "),jobTitle=v.JABATAN??"",statusRaw=(v.STATUS??"").trim();
+    if(!nrp&&!name&&!jobTitle&&!statusRaw)return; // baris kosong di akhir file
+    total++;const line="Baris "+(index+2);
+    if(nrp==="123456"&&name.toLocaleLowerCase("id-ID")==="nama karyawan"){errors.push(line+": baris contoh template, hapus sebelum impor.");return;}
+    if(!nrp){errors.push(line+": NRP kosong.");return;}
+    if(!name){errors.push(line+": nama kosong untuk NRP "+nrp+".");return;}
+    if(nrp.length>40||name.length>160||jobTitle.length>120){errors.push(line+": NRP/nama/jabatan terlalu panjang untuk NRP "+nrp+".");return;}
+    const status=statusRaw===""?"Aktif":statusRaw.toLocaleLowerCase("id-ID")==="aktif"?"Aktif":statusRaw.toLocaleLowerCase("id-ID")==="nonaktif"?"Nonaktif":null;
+    if(!status){errors.push(line+': status "'+statusRaw+'" tidak dikenal untuk NRP '+nrp+". Isi Aktif atau Nonaktif.");return;}
+    const key=nrp.toUpperCase();
+    if(seen.has(key)){duplicate++;return;}
+    seen.add(key);
+    const found=existing.get(key);
+    if(found&&found.name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID")!==name.toLocaleLowerCase("id-ID")){
+     errors.push(line+": NRP "+nrp+" sudah ada dengan nama berbeda ("+found.name+"). Periksa datanya.");return;
+    }
+    rows.push({nrp,name,jobTitle,status});
+    if(found)updated++;else added++;
+    if(samples.length<8)samples.push(nrp+" · "+name+(jobTitle?" · "+jobTitle:"")+" · "+status+(found?" (update)":" (baru)"));
+   });
+   if(!total)throw new Error("Tidak ada baris data. Pastikan kolom NRP dan NAMA terisi.");
+   setImportReview({fileName:file.name,total,rows,added,updated,duplicate,errors,samples});
   }catch(e){setNotice(e instanceof Error?e.message:"File Excel tidak dapat dibaca.");}finally{setBusy(false);if(fileRef.current)fileRef.current.value="";}
+ }
+ async function confirmImport(){
+  if(!importReview||busy||!importReview.rows.length||importReview.rows.length>2000)return;
+  setBusy(true);setNotice("");setImportError("");
+  try{
+   const result=await importEmployees({data:{site,rows:importReview.rows}});
+   if(!result.ok)throw new Error(result.message);
+   const skipped=importReview.duplicate+importReview.errors.length;
+   showToast(result.count+" karyawan berhasil diimpor."+(skipped?" "+skipped+" baris dilewati (duplikat/error).":""));
+   setImportReview(null);await refresh();await router.invalidate();
+  }catch(e){setImportError(e instanceof Error?e.message:"Impor gagal. Periksa file lalu coba lagi.");}finally{setBusy(false);}
  }
  function exportEmployees(){
   const rows=filtered.map((e,index)=>({NO:index+1,NRP:e.nrp,NAMA:e.name,JABATAN:e.jobTitle,STATUS:e.status,STATUS_SITE:e.siteActive?"Aktif":"Tidak aktif"}));
@@ -187,6 +225,23 @@ function EmployeePage(){
    </Card>
   </div>
 
+  <Modal open={importReview!==null} size="lg" title="Review impor karyawan" description={importReview?"File: "+importReview.fileName+" · Site tujuan: "+(app.active?.nama??site)+". Belum ada data yang disimpan.":""} onClose={()=>!busy&&setImportReview(null)}>
+   {importReview?<div className="space-y-3">
+    {importError?<Alert tone="danger" title="Impor belum berhasil">{importError}</Alert>:null}
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+     {[{label:"Total",value:importReview.total},{label:"Data baru",value:importReview.added},{label:"Update",value:importReview.updated},{label:"Duplikat",value:importReview.duplicate},{label:"Error",value:importReview.errors.length}].map(item=><div key={item.label} className="min-w-0 rounded-lg border border-line bg-soft/30 p-2.5"><p className="text-[11px] text-muted">{item.label}</p><p className="mt-1 text-lg font-bold tabular-nums">{item.value.toLocaleString("id-ID")}</p></div>)}
+    </div>
+    {importReview.samples.length?<div className="rounded-lg border border-line p-3"><p className="text-xs font-semibold">Contoh data yang terbaca</p><ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">{importReview.samples.map((s,i)=><li key={i} className="break-words">{s}</li>)}</ul></div>:null}
+    {importReview.errors.length?<div className="rounded-lg border border-danger bg-danger-bg p-3" role="alert"><p className="text-xs font-bold text-danger">{importReview.errors.length} baris error tidak akan disimpan.</p><ul className="mt-2 max-h-36 list-disc space-y-1 overflow-y-auto pl-4 text-xs text-danger">{importReview.errors.slice(0,15).map((s,i)=><li key={i}>{s}</li>)}</ul>{importReview.errors.length>15?<p className="mt-1 text-xs text-danger">+{importReview.errors.length-15} error lainnya.</p>:null}</div>:null}
+    {importReview.duplicate>0?<p className="text-xs text-muted">{importReview.duplicate.toLocaleString("id-ID")} baris duplikat NRP di dalam file dilewati; baris pertama yang dipakai.</p>:null}
+    {importReview.rows.length>2000?<p className="text-xs font-medium text-danger" role="alert">Baris valid {importReview.rows.length.toLocaleString("id-ID")} melebihi batas 2.000 baris per impor. Pecah file menjadi beberapa bagian.</p>:null}
+    {!importReview.rows.length?<p className="text-xs text-muted">Tidak ada baris valid untuk disimpan. Perbaiki file lalu impor ulang.</p>:null}
+    <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
+     <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setImportReview(null)}>Batal</Button>
+     <Button type="button" variant="primary" loading={busy} loadingText="Mengimpor…" disabled={!importReview.rows.length||importReview.rows.length>2000} className="w-full" onClick={()=>void confirmImport()}>Impor {importReview.rows.length.toLocaleString("id-ID")} karyawan</Button>
+    </div>
+   </div>:null}
+  </Modal>
   <Modal open={draft!==null} title={draft?.id==null?"Tambah karyawan":"Edit karyawan"} description="NRP digunakan sebagai identitas utama pada seluruh riwayat mekanik." onClose={()=>!busy&&setDraft(null)}>
    {notice?<Alert tone="danger" title="Data belum tersimpan" className="mb-3">{notice}</Alert>:null}
    {draft?<form className="space-y-3" onSubmit={e=>void submitEmployee(e)}>

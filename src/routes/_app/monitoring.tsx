@@ -21,7 +21,7 @@ import { EditEvent } from "@/components/edit-event";
 import { ExcelBar } from "@/components/excel-bar";
 
 
-import { avgChecksByUnit } from "@/lib/part-display";
+import { avgChecksByUnit, cardNumbers, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
 
 import { formatDate, formatHm } from "@/lib/format";
 import { countStatus } from "@/lib/insights";
@@ -168,6 +168,7 @@ function MonitoringParts() {
     search.section ? { key: "section" as const, label: `Section: ${search.section}` } : null,
     search.month ? { key: "month" as const, label: `Jadwal: ${monthLabel(search.month)}` } : null,
     search.pasang ? { key: "pasang" as const, label: `Dipasang: ${monthLabel(search.pasang)}` } : null,
+    query.trim() ? { key: "query" as const, label: `Cari: ${query.trim()}` } : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
@@ -211,7 +212,8 @@ function MonitoringParts() {
         </BentoGrid>
       </section>
 
-      <section aria-label="Pencarian dan filter monitoring" className="min-w-0 space-y-2.5">
+      {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
+      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[6.5rem] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
         <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
@@ -229,19 +231,34 @@ function MonitoringParts() {
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-haspopup="dialog" onClick={openAdvancedFilters}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
-                {activeFilters.filter((item) => item.key !== "status").length > 0 ? <span className="text-[10px]">({activeFilters.filter((item) => item.key !== "status").length})</span> : null}
+                {activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length > 0 ? <span className="text-[10px]">({activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length})</span> : null}
               </button>
             </div>
           </div>
 
         </div>
-        <div className="flex min-w-0 items-center justify-end">
-          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-            <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
-            <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
-          </div>
-        </div>
       </section>
+
+      {activeFilters.length > 0 ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Filter aktif">
+          <span className="text-xs font-semibold text-muted">Filter aktif:</span>
+          {activeFilters.map((item) => (
+            <button key={item.key} type="button" aria-label={`Hapus filter ${item.label}`}
+              onClick={() => item.key === "query" ? setQuery("") : patch({ [item.key]: undefined } as Partial<MonitoringSearch>)}
+              className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+              <span className="min-w-0 break-words text-left">{item.label}</span>
+              <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 items-center justify-end">
+        <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
+          <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "kartu" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</button>
+          <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${view === "tabel" ? "bg-card text-steel shadow-sm" : "text-muted"}`}><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</button>
+        </div>
+      </div>
 
       <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan hasil monitoring sesuai kebutuhan." onClose={() => setFiltersOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyAdvancedFilters(); }}>
@@ -356,7 +373,10 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line lg:hidden" aria-label="Daftar monitoring part">
-          {visible.map((part) => (
+          {visible.map((part) => {
+            const sisaHm = displaySisaHm(part, today);
+            const sisaHari = cardNumbers(part, today).sisaHari;
+            return (
             <div key={part.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-3 py-2 even:bg-soft/30">
               <Link to="/unit/$cn" params={{ cn: part.cn }} className="min-w-0 break-all font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
               <div className="flex justify-end">{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}</div>
@@ -366,13 +386,19 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <span>{part.section || part.site || "-"}</span><span aria-hidden="true">·</span>
                   <span className="tabular-nums">Jadwal: {formatDate(part.tglPlan)}</span>
                 </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium leading-tight tabular-nums">
+                  <span className={sisaHm != null && sisaHm < 0 ? "text-danger" : "text-ink"}>Sisa {signedHm(sisaHm)} HM</span>
+                  <span aria-hidden="true" className="text-muted">·</span>
+                  <span className={sisaHari != null && sisaHari < 0 ? "text-danger" : "text-ink"}>{signedDays(sisaHari)}</span>
+                </div>
               </div>
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex flex-col items-stretch justify-end gap-1">
                 <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
                 {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
               </div>
             </div>
-          ))}
+            );
+          })}
           {!visible.length ? <div className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></div> : null}
         </div>
         <div className="hidden min-w-0 overflow-auto lg:block lg:max-h-[48vh]" role="region" aria-label="Tabel monitoring part" tabIndex={0}>

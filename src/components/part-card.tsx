@@ -145,13 +145,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className="flex min-w-0 items-center justify-end gap-0.5 border-t border-line px-2.5 py-0.5 sm:gap-1.5 sm:px-3 sm:py-1.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 border-t border-line px-2.5 py-1.5 sm:gap-1.5 sm:px-3">
         {isAdmin ? (
-          <RowAction kind="edit" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+          <RowAction kind="edit" className="flex-1 justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
+        <RowAction kind="view" className="flex-1 justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </div>
       <Modal
         open={open}
