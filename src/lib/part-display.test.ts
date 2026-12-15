@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
-import { applyWorstCase, avgCheck, cardNumbers, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
+import { applyWorstCase, avgCheck, cardNumbers, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today = "2026-11-17";
@@ -18,6 +18,8 @@ describe("Daftar card numbers", () => {
     assert.equal(n.used, p.estimasi);
     assert.ok((n.percent ?? 0) > 100);
     assert.ok((n.sisaHm ?? 0) < 0);
+    assert.equal(displaySisaHm(p, today), hmFigure(p, today)?.sisaHm);
+    assert.equal(displaySisaHm(p, today), n.sisaHm);
     assert.equal(n.sisaHari, -10);
     assert.equal(signedDays(n.sisaHari), "−10 hari");
   });
