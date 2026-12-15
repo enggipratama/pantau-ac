@@ -111,13 +111,13 @@ function Settings() {
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
         <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-2 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
-          {tabs.map((item, index) => {
+          {tabs.map((item) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex min-h-14 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 sm:p-3 ${index === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                className="flex min-h-12 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2.5 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block truncate text-[11px] leading-tight text-muted">{item.desc}</span></span>
+                <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
             );
           })}
@@ -205,15 +205,15 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji pemulihan gagal.");showErrorToast("Permintaan uji pemulihan gagal.");}finally{setTesting(false);}
   }
   return <Section title="Cadangan" note="Production terenkripsi · 30 hari">
-    <div className="mb-2 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 lg:flex-row lg:items-center lg:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi. Super admin tetap bisa masuk.</p></div></div><Button className="w-full min-w-0 shrink-0 lg:w-auto" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri":"Aktifkan"}</Button></div>
-    <div className="mb-4 space-y-2 rounded-xl border border-line p-3"><Label htmlFor="maintenance-note">Catatan</Label><textarea id="maintenance-note" className="min-h-20 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 truncate text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan</Button>}</div></div>
+    <div className="mb-2 flex flex-col gap-3 rounded-xl border border-line bg-soft/30 p-3 lg:flex-row lg:items-center lg:justify-between"><div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi. Super admin tetap bisa masuk.</p></div></div><Button className="w-[calc(50%-0.25rem)] min-w-0 shrink-0 self-start lg:w-auto lg:self-center" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri":"Aktifkan"}</Button></div>
+    <div className="mb-3 space-y-2 rounded-xl border border-line p-3"><Label htmlFor="maintenance-note">Catatan</Label><textarea id="maintenance-note" className="min-h-20 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-[calc(50%-0.25rem)] shrink-0 sm:w-auto" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan</Button>}</div></div>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
-      {[["Berhasil",data&&!data.error?String(success.length):"—","text-ok"],["Gagal",data&&!data.error?String(failed.length):"—",failed.length?"text-danger":"text-muted"],["Terakhir",success[0]?date(success[0].updated_at):"—","text-ink"],["Jadwal","03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 bg-card p-3"><p className="truncate text-xs text-muted">{label}</p><p title={value} className={`mt-1 truncate text-base font-bold tabular-nums ${tone}`}>{value}</p></div>)}
+      {[["Berhasil",data&&!data.error?String(success.length):"—","text-ok"],["Gagal",data&&!data.error?String(failed.length):"—",failed.length?"text-danger":"text-muted"],["Terakhir",success[0]?date(success[0].updated_at):"—","text-ink"],["Jadwal","03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[15px] font-bold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>
-    <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+    <div className="mt-2.5 grid grid-cols-2 gap-2 lg:grid-cols-3 [&>*]:min-w-0">
       <Button className="w-full min-w-0 justify-center" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
       <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")+" w-full min-w-0 justify-center gap-1.5"}><ExternalLink className="h-4 w-4 shrink-0"/>GitHub Actions</a>
-      <Button className="w-full min-w-0 justify-center min-[360px]:col-span-2 lg:col-span-1" aria-label="Cadangkan sekarang" title="Cadangkan sekarang" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Cadangkan</Button>
+      <Button className="w-full min-w-0 justify-center" aria-label="Cadangkan sekarang" title="Cadangkan sekarang" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Cadangkan</Button>
     </div>
     {running?<p role="status" className="mt-2 text-xs text-muted">Pencadangan sedang menunggu atau berjalan. Tombol aktif kembali setelah selesai.</p>:null}
     {isPreview?<p className="mt-2 text-xs text-muted">Lingkungan pengembangan · Pencadangan memakai database production. Uji pemulihan menggunakan database sementara.</p>:null}
@@ -228,7 +228,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Pencadangan terakhir tidak berhasil. Periksa detailnya.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 py-2">
-        <p title={date(r.created_at)} className="min-w-0 truncate text-xs font-semibold tabular-nums">{date(r.created_at)}</p>
+        <p title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</p>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"} restore/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
         <a className="inline-flex min-h-9 items-center justify-end whitespace-nowrap text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Log</a>
@@ -240,7 +240,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <p className="mb-2 text-xs text-muted">100 workflow terbaru dari main.</p>
     <div className="divide-y divide-line rounded-xl border border-line">
       {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-3">
-        <p title={date(r.created_at)} className="min-w-0 truncate text-xs font-semibold tabular-nums">{date(r.created_at)}</p>
+        <p title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</p>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
         <RowAction kind="view" label="Detail" aria-label="Lihat detail cadangan" className="col-span-2 mt-1 justify-self-end" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} />
@@ -435,7 +435,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       </div>
       {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-3">{message}</Alert> : null}
       <CardActions className="-mx-3 -mb-3 mt-3 sm:-mx-4 sm:-mb-4">
-        <label className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
+        <label className="inline-flex min-h-10 w-full min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
@@ -468,7 +468,7 @@ function EmailPreview() {
     <Section title="Email reset" note="Pratinjau persis seperti terkirim.">
       {mail ? (
         <>
-          <p className="mb-2 truncate text-sm" title={mail.subject}>
+          <p className="mb-2 break-words text-sm" title={mail.subject}>
             Subjek: <span className="font-medium">{mail.subject}</span>
           </p>
           <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="h-[26rem] w-full rounded-lg border border-line bg-white" />
@@ -590,7 +590,7 @@ function UsersTab({ data }: { data: Data }) {
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
               <Card className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl p-0 sm:p-0">
-                <div className="flex min-w-0 items-start gap-2.5 px-3 pt-3 sm:px-4 sm:pt-4">
+                <div className="flex min-w-0 items-start gap-2.5 px-3 pt-3">
                   <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={u.name}>
@@ -601,7 +601,7 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                   {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <dl className="mx-3 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:mx-4">
+                <dl className="mx-3 mt-2.5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
                   <div className="col-span-2 min-w-0 bg-card px-2.5 py-2">
                     <dt className="text-[11px] text-muted">Akses</dt>
                     <dd className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5" title={roleSummary(u, data.sites)}>
@@ -623,7 +623,7 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                 </dl>
                 {(u.mustChangePassword || u.badgeIds.length > 0) ? (
-                  <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 px-3 sm:px-4">
+                  <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 px-3">
                     {u.mustChangePassword ? <Badge tone="warning" className="whitespace-nowrap" title="Wajib ganti kata sandi">Ganti sandi</Badge> : null}
                     {u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}
                   </div>
@@ -880,7 +880,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           <div className="grid min-w-0 gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end [&>*]:min-w-0">
             <Field label="Nama badge baru"><Input value={newBadgeLabel} maxLength={20} onChange={(e) => setNewBadgeLabel(e.target.value)} placeholder="Contoh: Mekanik AC"/></Field>
             <SelectField label="Warna badge" value={newBadgeTone} onChange={(v) => setNewBadgeTone(v as ChatCustomBadge["tone"])} options={CHAT_BADGE_TONES}/>
-            <Button type="button" variant="secondary" className="w-full sm:w-auto" aria-label="Buat badge kustom" disabled={badgeBusy || !newBadgeLabel.trim()} onClick={() => void createBadgeInline()}><Plus className="h-4 w-4 shrink-0"/>Buat</Button>
+            <Button type="button" variant="secondary" className="w-[calc(50%-0.25rem)] justify-self-start sm:w-auto" aria-label="Buat badge kustom" disabled={badgeBusy || !newBadgeLabel.trim()} onClick={() => void createBadgeInline()}><Plus className="h-4 w-4 shrink-0"/>Buat</Button>
           </div>
           <p className="text-[11px] tabular-nums text-muted">{badgeIds.length}/2 dipilih</p>
           </div>
@@ -909,7 +909,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         ) : null}
         {user ? (
           <SectionCard title="Hapus" description={deleteBlock ?? "Akun, sesi, dan akses dihapus. Log tetap tersimpan."}>
-            <Button variant="dangerSoft" className="w-full sm:w-auto" aria-label="Hapus pengguna" disabled={busy || deleteBlock !== null} onClick={() => setDialog("delete")}>
+            <Button variant="dangerSoft" className="w-[calc(50%-0.25rem)] sm:w-auto" aria-label="Hapus pengguna" disabled={busy || deleteBlock !== null} onClick={() => setDialog("delete")}>
               Hapus
             </Button>
           </SectionCard>
@@ -1142,7 +1142,7 @@ function SitesTab({ data }: { data: Data }) {
                   </div>
                   {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <div className="mx-3 mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line sm:mx-4">
+                <div className="mx-3 mt-2.5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
                   <div className="min-w-0 bg-card px-2.5 py-2">
                     <p className="truncate text-[11px] text-muted">Unit</p>
                     <p className="mt-0.5 text-base font-bold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")}</p>
@@ -1243,7 +1243,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
         )}
         {site ? (
           <SectionCard title="Hapus" description={data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus." : "Site dan semua datanya dihapus permanen."}>
-            <Button variant="dangerSoft" className="w-full sm:w-auto" aria-label="Hapus site" disabled={data.sites.length <= 1} onClick={() => setDeleting(true)}>
+            <Button variant="dangerSoft" className="w-[calc(50%-0.25rem)] sm:w-auto" aria-label="Hapus site" disabled={data.sites.length <= 1} onClick={() => setDeleting(true)}>
               Hapus
             </Button>
           </SectionCard>
@@ -1442,7 +1442,7 @@ function AuditTab({ data }: { data: Data }) {
           <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Atur ulang</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
         </div>
       </Modal>
-      <p className="mb-2 truncate text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>
+      <p className="mb-2 text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
       <ul className="min-w-0 max-h-[55vh] space-y-2 overflow-y-auto overflow-x-hidden rounded-2xl border border-line bg-soft/30 p-2 sm:p-3" aria-label="Log aktivitas">
         {visible.map((r) => (

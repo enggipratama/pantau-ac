@@ -104,20 +104,18 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-52"
             search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-52">
-              <Picker label="Status HM" value={filter} placeholder="Semua unit" options={[
+            filters={<Picker label="Status HM" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Ada HM" },
                 { value: "belum", label: "Belum HM" },
                 { value: "syarat", label: "Data cukup" },
-              ]} onChange={(value) => setFilter(value as Filter)} />
-            </div>}
+              ]} onChange={(value) => setFilter(value as Filter)} />}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
@@ -250,20 +248,20 @@ function HmList({ rows }: { rows: HmRow[] }) {
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-line bg-soft/50 p-3 sm:p-4">
+          <div className="space-y-3">
+            <div className="rounded-xl border border-line bg-soft/50 p-3">
               <p className="text-xs text-muted">HM terakhir</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
               <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
             </div>
-            <dl className="grid grid-cols-2 items-stretch gap-2 text-xs sm:gap-3 lg:grid-cols-3">
-              <div className="min-w-0"><dt className="truncate text-muted">Update HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">Rentang</dt><dd className="break-words tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">Kelayakan</dt><dd className="line-clamp-2 break-words" title={selected.qualifies ? "Cukup untuk analisis" : selected.reason || "Belum memenuhi syarat"}>{selected.qualifies ? "Cukup analisis" : selected.reason || "Belum syarat"}</dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">Sumber jadwal</dt><dd className="truncate">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
-              <div className="min-w-0"><dt className="truncate text-muted">Status unit</dt><dd className="truncate" title={selected.status}>{selected.status}</dd></div>
+            <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3">
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Update HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Kelayakan</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk analisis" : selected.reason || "Belum memenuhi syarat"}>{selected.qualifies ? "Cukup analisis" : selected.reason || "Belum syarat"}</dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
+              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Status unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
             </dl>
             <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM terakhir dari catatan terbaru. HM/hari catatan perlu 2 update berjarak 7 hari; jadwal memakai HM/hari unit/kategori.</p>
           </div>

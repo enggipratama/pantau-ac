@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/button";
 import { Alert } from "@/components/alert";
 import { AuthFrame } from "@/components/auth-frame";
+import { btnGhost } from "@/lib/button-style";
 import { authClient } from "@/lib/auth/client";
 import { pageTitle } from "@/lib/page-title";
 
@@ -57,8 +58,8 @@ function ResetPassword() {
           Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Minta tautan baru</Link>.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
-          <div className="space-y-1 border-b border-line pb-3 text-center">
+        <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+          <div className="space-y-1 border-b border-line pb-2.5 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Kata sandi baru</h2>
             <p className="text-[13px] leading-relaxed text-pretty text-muted">Setelah disimpan, masuk lagi dengan kata sandi baru.</p>
           </div>
@@ -69,8 +70,11 @@ function ResetPassword() {
             <Input id="reset-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setAgainError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <div className="border-t border-line pt-3">
-            <Button type="submit" variant="primary" full className="min-h-10 w-full" loading={busy} aria-label="Simpan kata sandi" title="Simpan kata sandi">
+          <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 w-full px-2 text-center`}>
+              Kembali
+            </Link>
+            <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi" title="Simpan kata sandi">
               Simpan
             </Button>
           </div>

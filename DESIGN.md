@@ -48,7 +48,7 @@ Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran 
 - Pilihan jenis catatan memakai segmented control (radio) selebar wadah dengan segmen sama lebar; tabs sama.
 - PageHeader: judul 22-26px + deskripsi singkat kiri, grup aksi kanan sejajar dengan primer paling akhir; di HP aksi turun jadi grid sama lebar di bawah judul, tanpa tombol yatim selebar aneh (satu tombol selebar penuh, dua tombol berbagi rata).
 - Toolbar daftar/tabel (`Toolbar`): cari tumbuh, lalu filter, lalu aksi; desktop flex rata kanan (sekunder dulu, primer akhir), HP bertumpuk simetris dengan filter/aksi grid sama lebar tanpa tombol yatim. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
-- Footer form (`FormActions`) dan modal/drawer: sekunder/Batal dulu, primer/Simpan akhir; di HP sticky di bawah berlatar kartu bergaris atas, tombol 40px sama lebar (satu tombol selebar penuh). Footer kartu (`CardActions`) aksi kecil 32px sama lebar membagi ruang.
+- Footer form (`FormActions`) dan modal/drawer: sekunder/Batal dulu, primer/Simpan akhir; di HP sticky di bawah berlatar kartu bergaris atas, tombol 40px grid 2 kolom sama lebar berbingkai (satu tombol tetap setengah lebar, tidak penuh). Footer kartu (`CardActions`) aksi kecil 32px sama lebar membagi ruang.
 - Form memakai kartu section (`SectionCard`: header judul+keterangan, body) dan `FormGrid` dua kolom mulai sm untuk field pendek, satu kolom HP.
 - Modal/drawer: header tetap (judul 15px clamp 2 baris), body gulir, footer tetap simetris sama lebar. Empty state tengah ringkas dengan ikon, judul, keterangan, dan aksi pemulihan sama lebar.
 
@@ -104,7 +104,18 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 - Ikon wajib: Unduh/Tampil/Semua `Download`, Template `FileDown`, Impor `Upload`, Cetak `Printer` (`size-4 shrink-0`).
 - Tombol tunggal tidak `w-full` kecuali footer form/modal dan aksi utama auth. Grup Excel/aksi flex-wrap lebar alami; di HP grid 2 kolom sama lebar, tombol ganjil terakhir tetap setengah, tidak melebar.
 - Toolbar: field dan tombol sama tinggi 40px HP / 36px mulai `md`; filter toolbar tanpa label atas (aria-label).
-- Badge pendek, berwarna, inline (`w-fit`), tidak memanjang selebar kartu. `RoleBadge` satu komponen: Super admin danger, Admin site warning, Lihat semua steel, Lihat saja soft steel. Badge peringatan kartu (Lewat X hari, Cek rata-rata) badge inline kecil, bukan strip penuh. Alert inline `w-fit max-w-full`.
-- Popup: AlertDialog struktur sama Modal (header bergaris, deskripsi 12px, footer `DialogFooter` grid sama lebar). Popover padding `p-2`, radius `rounded-xl`. Pemilih site cukup lebar, nama site utuh, RoleBadge pendek di kanan.
+- Badge pendek, berwarna, inline (`w-fit`), tidak memanjang selebar kartu. `RoleBadge` satu komponen: Super admin danger, Admin site warning, Lihat semua steel, Lihat saja soft steel. Badge peringatan kartu (Lewat X hari, Cek rata-rata) badge inline kecil, bukan strip penuh. Alert selebar penuh sama card lain (`w-full`), bukan `w-fit` menyempit.
+- Popup: AlertDialog struktur sama Modal (header bergaris, deskripsi 12px, footer `DialogFooter` grid sama lebar). Popover padding `p-2`, radius `rounded-xl`. Pemilih site cukup lebar, nama site utuh di baris atas, RoleBadge kecil (10px) di bawah nama, centang di kanan tengah.
 - Teks penting tidak di-clamp di HP: deskripsi halaman, judul/meta SectionCard/ListRow, chip header wrap utuh tanpa ellipsis.
 - Hitungan: persen umur pakai >100% benar (lewat target), teks tidak di-cap dan berwarna merah + label "lewat target", bar di-cap 100%. Lifetime riwayat HM mundur/tanggal tidak maju = null dan tidak dirata-rata. Sisa HM ekspor bertanda negatif seperti kartu; status/plan engine tetap clamp paritas Excel. SPO 0 = belum ada target. Estimasi basi menampilkan umur data HM; HM mundur tampil "perlu dicek".
+
+## Kepadatan & popup seragam 15 Des 2026 (malam 4)
+
+- Card/KPI/ListRow/SectionCard padat: padding 12px HP, tanpa tinggi kosong; KPI tile ikon 28px, angka 22px. Grid KPI 2 kolom HP; kartu ganjil terakhir tetap setengah lebar, tidak melebar penuh.
+- Popup menu satu gaya card: header judul + keterangan pendek, item tile ikon + judul + deskripsi + chevron, padding 12px, radius sama. Notifikasi dan pencarian lebar sama, inset kiri-kanan simetris di HP, posisi sama di bawah topbar. Menu akun dan Lainnya gaya yang sama.
+- Modal/Drawer/Dialog/Sheet/AlertDialog: header tombol tutup ikon X konsisten (aria-label "Tutup"), footer grid 2 kolom sama lebar berbingkai (sekunder putih, primer steel; tidak ada teks telanjang di samping tombol penuh), satu aksi tutup saja (footer tidak menduplikasi "Tutup" bila header sudah punya X).
+- Popup detail: metrik grid 2 kolom, field detail grid 2 kolom tile label kecil + nilai di HP; bukan campuran teks telanjang dan card, bukan card penuh bertumpuk.
+- Toolbar filter simetris: cari selebar penuh baris pertama, baris berikutnya grid 2 kolom sama lebar dan sama tinggi; tidak ada tombol bertumpuk di kanan dengan ruang kosong di kiri.
+- Ikon status part: `StatusTile`, ikon putih di tengah tile berwarna status; bukan kotak warna terpisah dari ikon.
+- Chip header dan tombol tunggal lebar alami/setengah grid, tidak selebar penuh. Pagination simetris: pilihan baris kiri, navigasi halaman kanan.
+- Info card: grid padat 2 kolom tile label + nilai; tanggal/angka tidak terpotong.

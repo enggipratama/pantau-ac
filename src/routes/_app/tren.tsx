@@ -138,19 +138,15 @@ function TrenPage() {
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-40"
             filters={<>
-            <div className="w-full min-w-0 [&_label]:sr-only sm:w-40">
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
                 { value: "tahun", label: "Per tahun" },
                 { value: "bulan", label: "Per bulan" },
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
-            </div>
-            <div className="w-full min-w-0 [&_label]:sr-only sm:w-32">
               <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
                 onChange={(value) => setYear(Number(value))} />
-            </div>
             </>}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
@@ -537,8 +533,8 @@ function OperationalReport() {
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-3">
     <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
-      <Toolbar
-        filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-56"><Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/></div>}
+      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-56"
+        filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Cetak atau PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak</Button>
@@ -560,7 +556,7 @@ function OperationalReport() {
       <Panel compact title="Aktivitas mekanik" note={involvement+" keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
         <div className="max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
-            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block truncate text-muted">Kali</span><strong className="tabular-nums text-ink">{g.count}</strong></span><span className="min-w-0"><span className="block truncate text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size}</strong></span><span className="min-w-0"><span className="block truncate text-muted">Part</span><strong className="tabular-nums text-ink">{g.parts.size}</strong></span></span>}
+            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Kali</span><strong className="tabular-nums text-ink">{g.count}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Part</span><strong className="tabular-nums text-ink">{g.parts.size}</strong></span></span>}
             value={g.count} valueLabel="kali"
             actions={!g.missing ? <RowAction kind="view" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} /> : undefined}
           />)}
@@ -570,7 +566,7 @@ function OperationalReport() {
       <Panel compact title="Lifetime pemasang" note="Interval berakhir bulan laporan" icon={BarChart3}>
         <div className="max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
-            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block truncate text-muted">Interval</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0}</strong></span><span className="min-w-0"><span className="block truncate text-muted">Rata-rata</span><strong className="truncate tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block truncate text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
+            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"
             actions={<RowAction kind="view" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} />}
           />)}
@@ -580,10 +576,10 @@ function OperationalReport() {
     </div>
     <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Panel compact title="Aktivitas" note={selectedJobs.length+" kali"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="truncate" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
-        <Panel compact title="Lifetime" note={selectedLifetime.length+" interval"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toFixed(1)}% SPO`}><span className="truncate">{r.pct.toFixed(1)}% SPO</span></Badge><p className="line-clamp-2 break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></Panel>
+        <Panel compact title="Aktivitas" note={selectedJobs.length+" kali"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
+        <Panel compact title="Lifetime" note={selectedLifetime.length+" interval"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toFixed(1)}% SPO`}><span className="truncate">{r.pct.toFixed(1)}% SPO</span></Badge><p className="line-clamp-2 break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></Panel>
       </div>
     </Modal>
-    <p className="line-clamp-3 text-xs leading-relaxed text-muted sm:line-clamp-none" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari {lifetimes.length} interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari {lifetimes.length} interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.</p>
   </section>;
 }

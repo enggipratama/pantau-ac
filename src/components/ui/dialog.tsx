@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { buttonClass } from "@/lib/button-style";
+import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const Dialog = BaseDialog.Root;
@@ -18,13 +18,13 @@ export function DialogContent({ className, children, ...props }: React.Component
   </BaseDialog.Portal>;
 }
 export function DialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4", className)} {...props}>
+  return <div data-slot="dialog-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-3.5", className)} {...props}>
     <div className="min-w-0">{children}</div>
-    <BaseDialog.Close className={buttonClass("ghost", {size:"sm",className:"-mr-2 shrink-0 sm:-mr-3"})}>Tutup</BaseDialog.Close>
+    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
   </div>;
 }
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-4", className)} {...props}/>;
+  return <div data-slot="dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-3.5", className)} {...props}/>;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
   return <BaseDialog.Title data-slot="dialog-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
@@ -35,5 +35,5 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
 
 /** One shared footer: Batal left, primary right; sticky at the dialog bottom, equal-width on phones. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center sm:-mx-4 sm:px-4 sm:pb-4", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
 }

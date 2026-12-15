@@ -29,16 +29,16 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <span className="min-w-0 truncate text-xs font-semibold leading-tight text-muted" title={typeof label === "string" ? label : undefined}>{label}</span>
       </span>
-      <span className="mt-1.5 flex min-w-0 items-baseline gap-x-1.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-lg sm:text-xl" : "min-w-0 truncate text-2xl")}>{value}</strong>
+      <span className="mt-1 flex min-w-0 items-baseline gap-x-1.5">
+        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-base sm:text-lg" : "min-w-0 truncate text-[22px] sm:text-2xl")}>{value}</strong>
         {unit != null && value !== "-" ? <span className="min-w-0 truncate text-xs font-medium leading-tight text-muted">{unit}</span> : null}
       </span>
-      {hint != null ? <span className="mt-auto block truncate pt-1.5 text-[11px] leading-tight text-muted sm:text-xs" title={typeof hint === "string" ? hint : undefined}>{hint}</span> : null}
+      {hint != null ? <span className="mt-auto block truncate pt-1 text-[11px] leading-tight text-muted sm:text-xs" title={typeof hint === "string" ? hint : undefined}>{hint}</span> : null}
     </span>
   );
 }
@@ -47,13 +47,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className })}>
+      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-0 p-3 sm:min-h-0", className) })}>
         <KpiCardContent {...content} />
       </button>
     );
   }
   return (
-    <div className={kpiCardClass({ className })}>
+    <div className={kpiCardClass({ className: cn("min-h-0 p-3 sm:min-h-0", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

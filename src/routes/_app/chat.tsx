@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/alert";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Bell, ChevronDown, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
@@ -436,7 +436,7 @@ function ChatPage() {
 
       <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
-          <div className="flex min-h-[52px] shrink-0 items-center gap-2 border-b border-line bg-card px-2.5 py-2 sm:px-4">
+          <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-steel sm:flex" aria-hidden="true">{selection.kind === "dm" ? <MessageCircle className="h-4 w-4" /> : <Users className="h-4 w-4" />}</span>
             <div className="min-w-0 flex-1">
@@ -459,7 +459,7 @@ function ChatPage() {
 
 
           {searchOpen ? (
-            <div className="shrink-0 border-b border-line bg-soft/40 px-3 py-2 sm:px-4">
+            <div className="shrink-0 border-b border-line bg-soft/40 px-3 py-2">
               <Toolbar
                 className="flex-row flex-nowrap items-center sm:flex-row"
                 search={(
@@ -478,7 +478,7 @@ function ChatPage() {
               ) : null}
             </div>
           ) : null}
-          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain bg-bg px-3 py-3 sm:px-4" aria-live="polite" aria-label="Riwayat pesan">
+          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-bg px-3 py-2.5" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? (
               <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3">
                 <span className="sr-only">Memuat percakapan…</span>
@@ -510,7 +510,7 @@ function ChatPage() {
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
                     </div> : null}
                     <Bubble align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className="min-w-0 max-w-[min(88%,32rem)]" title={grouped ? `${message.senderName} · ${formatTime(message.createdAt)}` : undefined}>
-                      <BubbleContent align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className={`px-3.5 py-2.5 ${grouped ? (mine ? "rounded-tr-md" : "rounded-tl-md") : ""}`}>
+                      <BubbleContent align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className={`px-3 py-2 ${grouped ? (mine ? "rounded-tr-md" : "rounded-tl-md") : ""}`}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="line-clamp-2 break-words opacity-80" title={message.replyToBody ?? undefined}>{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
                       </BubbleContent>
@@ -520,18 +520,18 @@ function ChatPage() {
                       <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
                         <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
-                        <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="flex w-auto max-w-[calc(100vw-2rem)] gap-0.5 rounded-xl p-2">
-                          {(["👍","❤️","👏","✅","😂"] as const).map((emoji) => <button type="button" key={emoji} disabled={messageBusy} aria-label={`Reaksi ${emoji}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-lg hover:bg-soft" onClick={() => { setReactionMenu(null); if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }}>{emoji}</button>)}
+                        <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="grid w-auto max-w-[calc(100vw-2rem)] grid-cols-5 gap-1 rounded-2xl p-2">
+                          {(["👍","❤️","👏","✅","😂"] as const).map((emoji) => <button type="button" key={emoji} disabled={messageBusy} aria-label={`Reaksi ${emoji}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-soft/40 text-lg hover:bg-soft" onClick={() => { setReactionMenu(null); if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }}>{emoji}</button>)}
                         </PopoverContent>
                       </Popover>
                       <Popover open={messageMenu === message.id} onOpenChange={(open) => { setMessageMenu(open ? message.id : null); if (open) setReactionMenu(null); }}>
                         <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
-                        <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="w-44 max-w-[calc(100vw-2rem)] space-y-0.5 rounded-xl p-2 text-[13px]">
-                          <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { void navigator.clipboard.writeText(message.body).then(() => showToast("Pesan disalin.")).catch(() => showErrorToast("Gagal menyalin.")); setMessageMenu(null); }}><Copy className="h-3.5 w-3.5 shrink-0"/>Salin</button>
-                          <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { setReplyingTo(message); setEditing(null); setMessageMenu(null); textareaRef.current?.focus(); }}><CornerUpLeft className="h-3.5 w-3.5 shrink-0"/>Balas</button>
-                          {mine ? <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-soft" onClick={() => { setEditing(message); setReplyingTo(null); setDraft(message.body); setMessageMenu(null); textareaRef.current?.focus(); }}><Edit3 className="h-3.5 w-3.5 shrink-0"/>Ubah</button> : null}
-                          <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-danger hover:bg-danger-bg" aria-label="Hapus untuk saya" onClick={() => { setConfirmMessageDelete({ id: message.id, scope: "mine" }); setMessageMenu(null); }}><Trash2 className="h-3.5 w-3.5 shrink-0"/>Hapus (saya)</button>
-                          {(mine || app.user.globalRole === "superadmin") ? <button type="button" className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-danger hover:bg-danger-bg" aria-label="Hapus untuk semua" onClick={() => { setConfirmMessageDelete({ id: message.id, scope: "all" }); setMessageMenu(null); }}><Trash2 className="h-3.5 w-3.5 shrink-0"/>{mine ? "Hapus (semua)" : "Hapus (semua)"}</button> : null}
+                        <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="w-52 max-w-[calc(100vw-2rem)] space-y-1 rounded-2xl p-2 text-[13px]">
+                          <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 text-left hover:bg-soft" onClick={() => { void navigator.clipboard.writeText(message.body).then(() => showToast("Pesan disalin.")).catch(() => showErrorToast("Gagal menyalin.")); setMessageMenu(null); }}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Copy className="h-3.5 w-3.5"/></span><span className="min-w-0 flex-1 font-medium">Salin</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/></button>
+                          <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 text-left hover:bg-soft" onClick={() => { setReplyingTo(message); setEditing(null); setMessageMenu(null); textareaRef.current?.focus(); }}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></span><span className="min-w-0 flex-1 font-medium">Balas</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/></button>
+                          {mine ? <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 text-left hover:bg-soft" onClick={() => { setEditing(message); setReplyingTo(null); setDraft(message.body); setMessageMenu(null); textareaRef.current?.focus(); }}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Edit3 className="h-3.5 w-3.5"/></span><span className="min-w-0 flex-1 font-medium">Ubah</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/></button> : null}
+                          <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 text-left text-danger hover:bg-danger-bg" aria-label="Hapus untuk saya" onClick={() => { setConfirmMessageDelete({ id: message.id, scope: "mine" }); setMessageMenu(null); }}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger"><Trash2 className="h-3.5 w-3.5"/></span><span className="min-w-0 flex-1 font-medium">Hapus (saya)</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/></button>
+                          {(mine || app.user.globalRole === "superadmin") ? <button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 text-left text-danger hover:bg-danger-bg" aria-label="Hapus untuk semua" onClick={() => { setConfirmMessageDelete({ id: message.id, scope: "all" }); setMessageMenu(null); }}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger"><Trash2 className="h-3.5 w-3.5"/></span><span className="min-w-0 flex-1 font-medium">{mine ? "Hapus (semua)" : "Hapus (semua)"}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/></button> : null}
                         </PopoverContent>
                       </Popover>
                     </div>
@@ -541,7 +541,7 @@ function ChatPage() {
             })}
           </div>
 
-          <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-2.5 py-2.5 sm:px-4 sm:py-3">
+          <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-3 py-2.5">
             {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
             <div className="mx-auto flex w-full min-w-0 max-w-3xl items-end gap-2 rounded-2xl border border-line bg-soft/40 p-2">
               <div className="relative min-w-0 flex-1">
@@ -568,7 +568,7 @@ function ChatPage() {
                   }, 150)}
                 />
                 {mentionMenuOpen ? (
-                  <div id="chat-mention-listbox" role="listbox" aria-label="Saran sebutan" className="absolute bottom-full left-0 z-50 mb-2 max-h-56 w-full overflow-y-auto rounded-xl border border-line bg-card p-2 shadow-lg">
+                  <div id="chat-mention-listbox" role="listbox" aria-label="Saran sebutan" className="absolute bottom-full left-0 z-50 mb-2 max-h-56 w-full space-y-1 overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-lg">
                     {mentionSuggestions.length > 0 ? mentionSuggestions.map((person, index) => (
                       <button
                         key={person.id}
@@ -579,12 +579,14 @@ function ChatPage() {
                         tabIndex={-1}
                         onPointerDown={(event) => { if (event.pointerType === "mouse") event.preventDefault(); }}
                         onClick={() => chooseMention(person)}
-                        className={`flex min-h-10 w-full min-w-0 items-center rounded-lg px-2.5 py-1.5 text-left md:min-h-9 ${index === activeMentionIndex ? "bg-soft" : "hover:bg-soft"}`}
+                        className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left md:min-h-9 ${index === activeMentionIndex ? "border-steel/30 bg-soft" : "border-line bg-soft/30 hover:bg-soft"}`}
                       >
-                        <span className="min-w-0">
+                        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[11px] font-bold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/>{person.online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>
+                        <span className="min-w-0 flex-1">
                           <span className="block break-words text-[13px] font-medium" title={person.name}>{person.name}</span>
                           <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-[11px] text-muted"><RoleBadge role={normalizeRole(person.role)} className="max-w-[8.5rem]"/><span className="min-w-0 break-words">{person.online ? "Daring" : person.lastSeenAt ? `Terakhir ${formatTime(person.lastSeenAt)}` : "Tidak daring"}</span></span>
                         </span>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true"/>
                       </button>
                     )) : (
                       <div role="option" aria-selected="false" aria-disabled="true" className="px-2 py-3 text-sm text-muted">
@@ -604,7 +606,7 @@ function ChatPage() {
         </Card>
 
         <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
-          <div className="shrink-0 border-b border-line px-3 py-3 sm:px-4">
+          <div className="shrink-0 border-b border-line px-3 py-2.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
@@ -618,37 +620,39 @@ function ChatPage() {
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <section className={`border-b border-line px-3 py-3 sm:px-4 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
+            <section className={`border-b border-line px-3 py-2.5 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
                 <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">2 ruang</span>
               </div>
               <div className="space-y-1">
-                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-[52px] w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left ${isSelectedRoom("general") ? "border-steel/30 bg-soft" : "border-transparent hover:bg-soft"}`}>
+                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left ${isSelectedRoom("general") ? "border-steel/40 bg-soft" : "border-line bg-soft/30 hover:bg-soft"}`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("general") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold text-ink" title="Umum">Umum</span>
                     <span className="block break-words text-xs text-muted">Semua site</span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="flex shrink-0 items-center gap-1">
                     {overview?.generalRoomId && unread(overview.generalRoomId) > 0 ? <UnreadBadge count={unread(overview.generalRoomId)} /> : isSelectedRoom("general") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
                   </span>
                 </button>
-                <button type="button" onClick={() => selectRoom({ kind: "site" })} aria-pressed={isSelectedRoom("site")} className={`flex min-h-[52px] w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left ${isSelectedRoom("site") ? "border-steel/30 bg-soft" : "border-transparent hover:bg-soft"}`}>
+                <button type="button" onClick={() => selectRoom({ kind: "site" })} aria-pressed={isSelectedRoom("site")} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left ${isSelectedRoom("site") ? "border-steel/40 bg-soft" : "border-line bg-soft/30 hover:bg-soft"}`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("site") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><Users className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold text-ink" title={overview?.site.nama ?? "Site aktif"}>{overview?.site.nama ?? "Site aktif"}</span>
                     <span className="block break-words text-xs text-muted">Ruang site</span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="flex shrink-0 items-center gap-1">
                     {overview?.siteRoomId && unread(overview.siteRoomId) > 0 ? <UnreadBadge count={unread(overview.siteRoomId)} /> : isSelectedRoom("site") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
                   </span>
                 </button>
               </div>
             </section>
 
-            <button type="button" onClick={() => setOnlineOpen(true)} className="hidden min-h-[52px] w-full min-w-0 items-center justify-between gap-2 border-b border-line px-3 py-2 text-left hover:bg-soft sm:px-4 lg:flex">
-              <span className="flex min-w-0 items-center gap-3">
+            <button type="button" onClick={() => setOnlineOpen(true)} className="hidden min-h-12 w-full min-w-0 items-center justify-between gap-2 border-b border-line px-3 py-2 text-left hover:bg-soft lg:flex">
+              <span className="flex min-w-0 items-center gap-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ok-bg" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-ok"/></span>
                 <span className="min-w-0">
                   <span className="block break-words text-sm font-semibold text-ink">Daring</span>
@@ -657,7 +661,7 @@ function ChatPage() {
               </span>
               <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold tabular-nums text-ok">{overview?.onlineUsers.length ?? 0} <ChevronDown className="h-3 w-3"/></span>
             </button>
-            <section className={`border-b border-line px-3 py-3 sm:px-4 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
+            <section className={`border-b border-line px-3 py-2.5 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
                 <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{conversations.length}</span>
@@ -678,7 +682,7 @@ function ChatPage() {
               ) : <EmptyState compact message="Belum ada percakapan langsung." />}
             </section>
 
-            <section className={`px-3 py-3 sm:px-4 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
+            <section className={`px-3 py-2.5 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink"><Users className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="min-w-0 break-words">Orang di {overview?.site.nama ?? "site ini"}</span></h2>
                 <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{filteredPeople.length}</span>
@@ -702,7 +706,7 @@ function ChatPage() {
                 {filteredPeople.map((person) => {
                   const activeDm = conversations.find((item) => item.peerId === person.id);
                   return (
-                    <li key={person.id} className="flex min-h-[52px] min-w-0 items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-soft">
+                    <li key={person.id} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5 hover:bg-soft">
                       <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel" aria-hidden="true"><UserAvatar name={person.name} image={person.image} size="sm"/>{person.online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>
                       <button type="button" className="min-h-9 min-w-0 flex-1 py-1 text-left" aria-expanded={activityDetail===person.id} onClick={()=>setActivityDetail(activityDetail===person.id?null:person.id)}>
                         <span className="flex min-w-0 flex-wrap items-center gap-1"><span className="min-w-0 break-words text-sm font-medium text-ink" title={person.name}>{person.name}</span><RoleBadge role={normalizeRole(person.role)} className="max-w-[8.5rem]"/></span>
@@ -723,7 +727,7 @@ function ChatPage() {
       </div>
 
       <Modal open={onlineOpen} title={`Daring · ${overview?.onlineUsers.length ?? 0}`} description={overview?.onlineSite.nama ?? "Site aktif"} onClose={() => setOnlineOpen(false)}>
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
             <label className="relative block min-w-0"><span className="sr-only">Cari pengguna</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="h-10 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-9" placeholder="Cari pengguna…" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></label>
@@ -734,12 +738,12 @@ function ChatPage() {
               <button type="button" onClick={() => setOnlineFilter("")} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-steel/30 bg-soft px-2.5 text-xs font-semibold text-steel hover:bg-card md:min-h-9"aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="h-3.5 w-3.5" aria-hidden="true" /></button>
             </ChipRow>
           ) : null}
-          <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (dari IP) ke pengguna site.</span></label>
+          <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/30 px-2.5 py-2 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (dari IP) ke pengguna site.</span></label>
           <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
-            {onlineFiltered.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-line p-2">
+            {onlineFiltered.map((person) => <li key={person.id} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-line bg-soft/30 px-2 py-1.5">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/>{person.online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>
               <button type="button" className="min-h-9 min-w-0 flex-1 text-left" onClick={()=>setActivityDetail(activityDetail===person.id?null:person.id)}><span className="flex min-w-0 flex-wrap items-center gap-1"><span className="min-w-0 break-words text-[13px] font-semibold" title={person.name}>{person.id === overview?.selfId ? "Anda" : `@${person.name}`}</span><RoleBadge role={normalizeRole(person.role)} className="max-w-[8.5rem]"/></span><span className="block break-words text-[11px] leading-snug text-muted">{person.city ? person.city + " · " : ""}{person.online ? "Daring" : person.lastSeenAt ? activityTime(person.lastSeenAt) : "Belum tercatat"}</span>{activityDetail===person.id ? <span className="block text-[11px] text-muted">Masuk: {activityTime(person.lastLoginAt)}<br/>Aktif: {activityTime(person.lastSeenAt)}</span>:null}</button>
-              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: person.online }); }}><MessageCircle className="h-5 w-5"/></button> : null}
+              {person.id !== overview?.selfId && onlineSite === siteCode ? <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-steel hover:bg-soft" aria-label={`Pesan ke ${person.name}`} onClick={() => { setOnlineOpen(false); void openDirectChat({ id: person.id, name: person.name, image: person.image, role: person.role, online: person.online }); }}><MessageCircle className="h-5 w-5"/></button> : null}
             </li>)}
             {!onlineFiltered.length ? <li className="py-6 text-center text-sm text-muted">Tidak ada pengguna yang cocok.</li> : null}
           </ul>
@@ -796,7 +800,7 @@ function formatDay(value: string) {
 
 function ConversationButton({ conversation, active, onClick, online }: { conversation: ChatConversation; active: boolean; onClick: () => void; online: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-h-[52px] w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left ${active ? "border-steel/30 bg-soft" : "border-transparent hover:bg-soft"}`}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left ${active ? "border-steel/40 bg-soft" : "border-line bg-soft/30 hover:bg-soft"}`}>
       <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-steel ${active ? "bg-card" : "bg-soft"}`} aria-hidden="true"><UserAvatar name={conversation.peerName} image={conversation.peerImage} size="sm"/>{online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-semibold text-ink" title={conversation.peerName}>{conversation.peerName}</span>

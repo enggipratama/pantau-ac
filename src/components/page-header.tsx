@@ -24,12 +24,12 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] items-stretch gap-2 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>[data-slot=header-chip]]:w-auto [&>[data-slot=header-chip]]:justify-self-start [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
     </header>
   );
 }
 
 /** Small read-only chip beside a page title ("495 unit terdaftar"). */
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex min-h-8 max-w-full items-center justify-center rounded-lg py-1 border border-line bg-card px-2.5 text-xs font-medium text-muted", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
+  return <span data-slot="header-chip" className={cn("inline-flex min-h-8 w-auto max-w-full justify-self-start items-center justify-center rounded-lg py-1 border border-line bg-card px-2.5 text-xs font-medium text-muted", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }

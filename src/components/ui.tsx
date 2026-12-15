@@ -1,15 +1,15 @@
 import { STATUS_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
-import { STATUS_ICON } from "@/lib/status-style";
-import { buttonClass, type BadgeTone } from "@/lib/button-style";
+import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
+import { type BadgeTone } from "@/lib/button-style";
 import { useMediaQuery } from "@/lib/use-media";
 import { Badge } from "@/components/ui/badge";
 export { RoleBadge, type AppRole } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
-import { CircleHelp } from "lucide-react";
+import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 
@@ -43,6 +43,18 @@ export function StatusBadge({ status }: { status: StatusName | null }) {
 export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: StatusName; className?: string }) {
   const Icon = STATUS_ICON[status];
   return <Icon className={`shrink-0 ${className}`} aria-hidden="true" strokeWidth={2.25} />;
+}
+
+/** Status indicator: one tile in the status colour with the white icon centred in it
+ *  (never a colour square beside a separate icon). */
+export function StatusTile({ status, size = "md", className }: { status: StatusName; size?: "sm" | "md"; className?: string }) {
+  const Icon = STATUS_ICON[status];
+  return (
+    <span aria-hidden="true" title={STATUS_LABEL[status]}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-6 w-6" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
+      <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} strokeWidth={2.5} />
+    </span>
+  );
 }
 
 /**
@@ -114,11 +126,11 @@ export function Modal({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
-          <DialogHeader className={`px-3 sm:px-4 ${scrollList ? "shrink-0" : ""}`}>
+          <DialogHeader className={`px-3 sm:px-3.5 ${scrollList ? "shrink-0" : ""}`}>
             <DialogTitle className="line-clamp-2 text-[15px] font-semibold leading-snug">{title}</DialogTitle>
             {description ? <DialogDescription className="mt-0.5 line-clamp-3 text-xs">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={`px-3 py-3 sm:px-4 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
+          <DialogBody className={`px-3 py-3 sm:px-3.5 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
       </Dialog>
     );
@@ -126,14 +138,14 @@ export function Modal({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
-        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-3 sm:px-4 ${scrollList ? "shrink-0" : ""}`}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-3 sm:px-3.5 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
-          <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
+          <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose>
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-3 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-4 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-3.5 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );
@@ -160,9 +172,9 @@ export function Toolbar({ search, filters, actions, children, className }: {
     <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center", className)}>
       {search ? <div className="min-w-0 w-full sm:w-auto sm:flex-1">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-32 sm:[&>*]:flex-none sm:[&>*]:basis-auto [&_button]:min-h-10 md:[&_button]:min-h-9">
+        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-9 sm:flex sm:flex-wrap sm:items-center sm:[&_a]:w-auto sm:[&_button]:w-auto">
           {filters}
-          {actions ? <div className="grid min-w-0 flex-1 basis-40 grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 sm:flex sm:flex-none sm:basis-auto sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
+          {actions ? <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">{actions}</div> : null}
         </div>
       ) : null}
       {children}
@@ -186,7 +198,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-center gap-2 border-t border-line bg-card px-3 py-3",
+        "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
         "sm:static sm:mx-0 sm:flex sm:justify-between sm:px-0 sm:pb-0 sm:[&_a]:w-auto sm:[&_button]:min-h-9 sm:[&_button]:w-auto lg:bottom-0",
         className,
@@ -201,7 +213,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 border-t border-line px-3 py-2 sm:px-4",
+        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3",
         "[&>*]:min-w-0 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
         className,
       )}>
@@ -216,14 +228,14 @@ export function SectionCard({ title, description, actions, children, className }
 }) {
   return (
     <section data-slot="section-card" className={cn("min-w-0 rounded-2xl border border-line bg-card", className)}>
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-3.5">
         <div className="min-w-0">
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
+        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
       </header>
-      <div className="min-w-0 px-3 py-3 sm:p-4">{children}</div>
+      <div className="min-w-0 p-3 sm:p-3.5">{children}</div>
     </section>
   );
 }
@@ -240,7 +252,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   badge?: ReactNode; actions?: ReactNode; className?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-3 py-3 sm:px-4", className)}>
+    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-3.5", className)}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
@@ -258,7 +270,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
         ) : null}
       </div>
       {actions ? (
-        <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center">
+        <div className="mt-2.5 grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center">
           {actions}
         </div>
       ) : null}
