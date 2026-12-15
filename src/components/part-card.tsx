@@ -109,7 +109,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </div>
       ) : null}
       <dl className={`mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 ${compact ? "sm:mx-3.5" : "sm:mx-5"} [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""} ${denseMobile ? "hidden lg:grid" : ""}`}>
-        <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={`${signedHm(fig ? fig.sisaHm : nums.sisaHm)} HM`} danger={((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0} />
+        <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={`${signedHm(remainingHm)} HM`} danger={(remainingHm ?? 0) < 0} />
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
       </dl>
