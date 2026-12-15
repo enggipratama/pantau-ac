@@ -55,7 +55,7 @@ function ForgotPassword() {
   return (
     <AuthFrame subtitle="Atur ulang kata sandi">
       {!brand.emailReset ? (
-        <Alert tone="info" title="Atur ulang lewat email belum aktif">
+        <Alert tone="info" title="Email belum aktif">
           Minta super admin membuat kata sandi sementara untuk akun Anda.
         </Alert>
       ) : sent ? (
@@ -63,23 +63,23 @@ function ForgotPassword() {
           Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+        <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
           <div className="border-b border-line pb-3 text-center">
-            <h2 className="text-2xl font-bold leading-tight text-ink">Lupa kata sandi</h2>
+            <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Lupa kata sandi</h2>
           </div>
           <Field label="Email" error={emailError}>
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
           <div className="border-t border-line pt-3">
-            <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy} loadingText="Mengirim…">
-              Kirim tautan atur ulang
+            <Button type="submit" variant="primary" full className="min-h-10 w-full" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
+              Kirim tautan
             </Button>
           </div>
         </form>
       )}
-      <Link to="/login" className={`${btnGhost} mt-3 min-h-10 w-full`}>
-        Kembali ke Masuk
+      <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} mt-2 min-h-10 w-full`}>
+        Kembali
       </Link>
     </AuthFrame>
   );

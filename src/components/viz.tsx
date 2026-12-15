@@ -52,7 +52,7 @@ export function Panel({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
             {Icon ? <Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}
-            <CardTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug tracking-tight sm:text-base">{title}</CardTitle>
+            <CardTitle title={typeof title === "string" ? title : undefined}>{title}</CardTitle>
           </div>
           {note ? <CardDescription className="leading-snug">{note}</CardDescription> : null}
         </div>
@@ -120,11 +120,11 @@ const GUIDE = [
 
 export function StatusGuide() {
   return (
-    <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
           <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusSwatch status={item.key} />
               <StatusIcon status={item.key} className="h-4 w-4 text-ink/70" />
               {item.title}
@@ -142,6 +142,6 @@ export function StatusGuide() {
 /**
  * Side-by-side dashboard panels share the same row height; children may opt out with self-start.
  */
-export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3 sm:gap-4", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
+export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
   return <div className={`grid min-w-0 items-stretch ${gap} ${cols} ${className}`}>{children}</div>;
 }

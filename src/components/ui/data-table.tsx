@@ -48,14 +48,14 @@ export function DataTable<TData>({
               const meta = cell.column.columnDef.meta as { align?: "left" | "center" | "right"; sticky?: "right" } | undefined;
               const align = meta?.align;
               return (
-              <TableCell key={cell.id} className={cn("border-b border-line", align === "right" && "text-right tabular-nums", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-10 border-l border-line bg-card")}>
+              <TableCell key={cell.id} className={cn("border-b border-line", align === "right" && "text-right tabular-nums", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-10 max-w-none border-l border-line bg-card")}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
               );
             })}
           </TableRow>
         )) : (
-          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-8 text-center text-sm text-muted">{emptyMessage}</TableCell></TableRow>
+          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-6 text-center text-[13px] text-muted">{emptyMessage}</TableCell></TableRow>
         )}
       </TableBody>
     </Table>

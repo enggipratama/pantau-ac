@@ -161,11 +161,11 @@ function Login() {
   if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
-      <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+      <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
         <div className="space-y-1 border-b border-line pb-3 text-center">
-          <h2 className="text-2xl font-bold leading-tight text-ink">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
+          <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">{firstAccount ? "Buat super admin" : "Masuk"}</h2>
           {firstAccount ? (
-            <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
+            <p className="text-[13px] text-pretty text-muted">Akun pertama jadi super admin. Akun lain dibuat di Pengaturan.</p>
           ) : null}
         </div>
         {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}
@@ -194,15 +194,15 @@ function Login() {
             {message}
           </Alert>
         ) : null}
-        <div className="space-y-2 border-t border-line pt-3">
-          <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy} loadingText="Sebentar…">
-            {firstAccount ? "Buat akun" : "Masuk"}
-          </Button>
+        <div className={`grid gap-2 border-t border-line pt-3 ${brand.emailReset && !firstAccount ? "grid-cols-2 [&>*]:min-w-0" : "grid-cols-1"}`}>
           {brand.emailReset && !firstAccount ? (
-            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full`}>
-              Lupa kata sandi?
+            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full truncate px-2`}>
+              Lupa sandi?
             </Link>
           ) : null}
+          <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} loadingText="Sebentar…">
+            {firstAccount ? "Buat akun" : "Masuk"}
+          </Button>
         </div>
       </form>
       {!firstAccount ? (

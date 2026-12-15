@@ -39,7 +39,7 @@ export function DatePicker({
           {label}
         </FieldLabel>
         <PopoverTrigger id={`${labelId}-trigger`} aria-labelledby={`${labelId} ${labelId}-v`} aria-invalid={invalid || undefined} className={cn(fieldTriggerClass)}>
-          <span id={`${labelId}-v`} className={cn("min-w-0 truncate", selected ? "" : "text-muted")}>
+          <span id={`${labelId}-v`} title={selected ? formatDayLong(selected) : undefined} className={cn("min-w-0 truncate", selected ? "" : "text-muted")}>
             {selected ? formatDayLong(selected) : "Pilih tanggal"}
           </span>
           <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />

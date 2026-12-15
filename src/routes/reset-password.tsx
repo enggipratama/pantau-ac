@@ -57,20 +57,20 @@ function ResetPassword() {
           Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="underline">Minta tautan baru</Link>.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+        <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
           <div className="border-b border-line pb-3 text-center">
-            <h2 className="text-2xl font-bold leading-tight text-ink">Kata sandi baru</h2>
+            <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Kata sandi baru</h2>
           </div>
-          <Field label="Kata sandi baru (min. 8 karakter)">
+          <Field label="Kata sandi baru" helper="Min. 8 karakter.">
             <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
           </Field>
-          <Field label="Ulangi kata sandi baru" error={againError}>
+          <Field label="Ulangi kata sandi" error={againError}>
             <Input id="reset-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setAgainError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <div className="border-t border-line pt-3">
-            <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy}>
-              Simpan kata sandi
+            <Button type="submit" variant="primary" full className="min-h-10 w-full" loading={busy} aria-label="Simpan kata sandi" title="Simpan kata sandi">
+              Simpan
             </Button>
           </div>
         </form>

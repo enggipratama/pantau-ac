@@ -6,10 +6,10 @@ export const Drawer = BaseDrawer.Root;
 export const DrawerTrigger = BaseDrawer.Trigger;
 export const DrawerClose = BaseDrawer.Close;
 export function DrawerTitle({ className, ...props }: React.ComponentProps<typeof BaseDrawer.Title>) {
-  return <BaseDrawer.Title data-slot="drawer-title" className={cn("text-base font-semibold text-pretty", className)} {...props}/>;
+  return <BaseDrawer.Title data-slot="drawer-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
 }
 export function DrawerDescription({ className, ...props }: React.ComponentProps<typeof BaseDrawer.Description>) {
-  return <BaseDrawer.Description data-slot="drawer-description" className={cn("mt-0.5 text-xs leading-relaxed text-muted", className)} {...props}/>;
+  return <BaseDrawer.Description data-slot="drawer-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 export function DrawerContent({ className, children, ...props }: React.ComponentProps<typeof BaseDrawer.Popup>) {
   return <BaseDrawer.Portal>
@@ -26,5 +26,5 @@ export function DrawerHeader({ className, ...props }: React.ComponentProps<"div"
   return <div data-slot="drawer-header" className={cn("flex shrink-0 flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-4", className)} {...props}/>;
 }
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center", className)} {...props}/>;
+  return <div data-slot="drawer-footer" className={cn("grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center", className)} {...props}/>;
 }

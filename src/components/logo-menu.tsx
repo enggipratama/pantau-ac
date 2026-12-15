@@ -6,8 +6,8 @@ function logoSrc(logo: string | null | undefined): string {
 }
 
 const BRAND_LOGO_SIZE = {
-  sm: "h-9 max-w-[6.75rem] p-0.5 sm:h-10 sm:max-w-[8rem] sm:p-1",
-  md: "h-12 max-w-[11rem] p-1.5",
+  sm: "h-9 max-w-[6.75rem] p-0.5 sm:max-w-[8rem] sm:p-1",
+  md: "h-10 max-w-[10rem] p-1",
   lg: "h-16 max-w-[13rem] p-1.5",
 } as const;
 
