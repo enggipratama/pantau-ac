@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Field } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/button";
+import { btnGhost } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { AuthFrame } from "@/components/auth-frame";
 import { useBranding } from "@/lib/brand-hooks";
@@ -62,18 +63,22 @@ function ForgotPassword() {
           Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
-        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-          <h2 className="text-2xl font-bold leading-tight text-ink">Lupa kata sandi</h2>
+        <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+          <div className="border-b border-line pb-3 text-center">
+            <h2 className="text-2xl font-bold leading-tight text-ink">Lupa kata sandi</h2>
+          </div>
           <Field label="Email" error={emailError}>
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
-          <Button type="submit" variant="primary" full loading={busy} loadingText="Mengirim…">
-            Kirim tautan atur ulang
-          </Button>
+          <div className="border-t border-line pt-3">
+            <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy} loadingText="Mengirim…">
+              Kirim tautan atur ulang
+            </Button>
+          </div>
         </form>
       )}
-      <Link to="/login" className="mt-4 inline-flex min-h-10 items-center text-sm text-steel underline underline-offset-4">
+      <Link to="/login" className={`${btnGhost} mt-3 min-h-10 w-full`}>
         Kembali ke Masuk
       </Link>
     </AuthFrame>

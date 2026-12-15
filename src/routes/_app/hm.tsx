@@ -5,14 +5,16 @@ import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
-import { Modal, Picker } from "@/components/ui";
+import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/empty-state";
 
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
@@ -90,7 +92,7 @@ function HmPage() {
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         {stats.map((stat) => {
           const active = filter === stat.id;
           return (
@@ -102,35 +104,56 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
-            <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
+          <Toolbar
+            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit, kategori, section..." value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <div className="min-w-0 flex-[1_1_10rem] sm:max-w-60">
+            </label>}
+            filters={<div className="w-44 min-w-0 sm:w-52">
               <Picker label="Status HM" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Sudah ada HM" },
                 { value: "belum", label: "Belum ada HM" },
                 { value: "syarat", label: "Data HM cukup" },
               ]} onChange={(value) => setFilter(value as Filter)} />
-            </div>
-            <div className="flex shrink-0 items-center gap-2 pb-px">
+            </div>}
+            actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} title="Reset semua filter" aria-label="Reset filter HM" onClick={resetFilters}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" onClick={() => { setDraftSort(`${sort.key}:${sort.desc ? "desc" : "asc"}`); setFilterOpen(true); }}>
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
               </button>
-            </div>
-          </div>
+            </>}
+          />
+          {filter !== "semua" || query.trim() ? (
+            <ChipRow className="mt-2 border-t border-line pt-2">
+              <span className="text-xs font-semibold text-muted">Filter aktif:</span>
+              {filter !== "semua" ? (
+                <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  {filter === "ada" ? "Sudah ada HM" : filter === "belum" ? "Belum ada HM" : "Data HM cukup"}
+                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ) : null}
+              {query.trim() ? (
+                <button type="button" aria-label={`Hapus filter Cari: ${query.trim()}`} onClick={() => setQuery("")}
+                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  <span className="min-w-0 break-words text-left">Cari: {query.trim()}</span>
+                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ) : null}
+            </ChipRow>
+          ) : null}
         </div>
       </section>
 
       <Modal open={filterOpen} size="md" title="Filter lanjutan" description="Atur urutan data HM yang ditampilkan." onClose={() => setFilterOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applySort(); }}>
-          <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
+          <FormGrid>
+            <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
+          </FormGrid>
           <DialogFooter>
             <button type="button" className={btnSecondary} onClick={() => setDraftSort("cn:asc")}>Atur ulang</button>
             <button type="submit" className={btnPrimary}>Terapkan filter</button>
@@ -166,24 +189,21 @@ function HmList({ rows }: { rows: HmRow[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="divide-y divide-line xl:hidden" aria-label="Daftar HM unit mobile">
+        <div className="space-y-2 bg-soft/30 p-2 xl:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
-            <article key={row.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/40">
-              <div className="min-w-0 flex-1">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-sm font-bold text-steel hover:underline">{row.cn}</Link>
-                <p className="mt-0.5 truncate text-xs text-muted">{row.kategori || "Kategori belum ada"} · {row.section || "-"}</p>
-                <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update HM: {row.readings} kali</p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[11px] font-normal text-muted">HM</span></p>
-                <RowAction kind="view" className="mt-1.5" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />
-              </div>
-            </article>
+            <ListRow key={row.cn}
+              title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-all font-mono text-steel hover:underline">{row.cn}</Link>}
+              meta={<>{row.kategori || "Kategori belum ada"} · {row.section || "-"}<span className="block">Catatan: {formatDate(row.tglTerakhir)} · Update HM: {row.readings} kali</span></>}
+              value={formatHm(row.hmTerakhir)}
+              valueLabel="HM"
+              badge={<Badge tone={row.qualifies ? "ok" : "neutral"}>{row.qualifies ? "Data cukup" : row.status}</Badge>}
+              actions={<RowAction kind="view" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />}
+            />
           ))}
-          {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</p> : null}
+          {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto xl:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="w-full table-auto text-left">
+          <Table className="table-sticky-action w-full min-w-[980px] table-auto text-left">
             <TableHeader>
               <TableRow>
                 <TableHead className={th}>No</TableHead>
@@ -220,7 +240,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
@@ -233,7 +253,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
               <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
             </div>
-            <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               <div><dt className="text-muted">Jumlah update HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
               <div><dt className="text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
               <div><dt className="text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>

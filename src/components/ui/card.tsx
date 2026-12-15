@@ -25,3 +25,8 @@ export function CardAction({ className, ...props }: React.ComponentProps<"div">)
 export function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="card-content" className={cn("min-w-0", className)} {...props} />;
 }
+
+/** Card footer: actions share the width equally, separated by a top border. */
+export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-footer" className={cn("mt-3 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-stretch gap-2 border-t border-line pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
+}

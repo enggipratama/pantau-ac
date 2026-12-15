@@ -17,7 +17,7 @@ import { ChartContainer } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
-import { Modal } from "@/components/ui";
+import { ListRow, Modal, SectionCard } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { ChartDetailList } from "@/components/excel-charts";
@@ -72,12 +72,13 @@ function UnitPage() {
 
   if (!unit) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Unit tidak ditemukan</h1>
-        <p className="mt-1 text-sm text-muted">Kode unit ini belum ada di data master site aktif.</p>
-        <Link to="/master" className={buttonClass("secondary", { size: "sm", className: "mt-3" })}>
-          Tambah di master
-        </Link>
+      <div className="min-w-0">
+        <PageHeader icon={Gauge} eyebrow="Detail unit" title="Unit tidak ditemukan"
+          description="Kode unit ini belum ada di data master site aktif."
+          actions={<>
+            <Link to="/monitoring" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part</Link>
+            <Link to="/master" className={buttonClass("primary", { size: "sm" })}>Tambah di master</Link>
+          </>} />
       </div>
     );
   }
@@ -107,8 +108,8 @@ function UnitPage() {
           </p>
         </>}
         actions={<>
-          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className={buttonClass("secondary", { size: "sm" })}>Backlog Unit</Link>
           <Link to="/monitoring" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Daftar Part</Link>
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} className={buttonClass("primary", { size: "sm" })}>Backlog Unit</Link>
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part melewati jadwal ganti`}>
@@ -120,21 +121,16 @@ function UnitPage() {
           {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
         <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data belum cukup" : "Dari riwayat"} />
       </BentoGrid>
       {last?.hm != null ? (
-        <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4" aria-labelledby="hm-now">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="hm-now" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />
-              HM unit hari ini
-            </h2>
-            {check?.suspect ? <Badge tone="warning">Rata-rata HM/hari unit ini perlu dicek</Badge> : null}
-          </div>
-          <p className="mt-2 text-2xl font-bold text-ink">
+        <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
+          actions={check?.suspect ? <Badge tone="warning">Rata-rata HM/hari unit ini perlu dicek</Badge> : undefined}>
+          <p className="text-2xl font-bold text-ink">
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
             <Badge tone={stale ? "neutral" : "ok"} className="align-middle">{stale ? "estimasi" : "aktual"}</Badge>
           </p>
@@ -159,7 +155,7 @@ function UnitPage() {
             </p>
           ) : null}
           <p className="mt-2 text-xs text-pretty text-muted">Hanya tampilan. Status dan jadwal ganti tetap dihitung seperti Excel.</p>
-        </section>
+        </SectionCard>
       ) : null}
       <p className="text-xs text-pretty text-muted">
         Jadwal ganti memakai{" "}
@@ -217,7 +213,7 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState message="Belum ada riwayat ganti part untuk unit ini." />
         ) : (
-          <div className={`grid min-w-0 items-stretch gap-2.5 sm:gap-3 ${aktif.length > 1 ? "grid-cols-2" : "grid-cols-1"} xl:grid-cols-2`}>
+          <div className="grid min-w-0 grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-2">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
           </div>
         )}
@@ -248,20 +244,20 @@ function History({ events }: { events: EventRec[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="divide-y divide-line xl:hidden" aria-label="Riwayat unit mobile">
+        <div className="space-y-2 bg-soft/30 p-2 xl:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
-            <div key={event.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/40">
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-semibold text-ink">{what(event)}</p>
-                <p className="mt-1 text-xs text-muted">{formatDate(event.tanggal)} · HM {formatHm(event.hm)}</p>
-                <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan angka HM" : "Tanpa keterangan")}</p>
-              </div>
-              <RowAction kind="view" className="shrink-0" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />
-            </div>
+            <ListRow key={event.id}
+              title={what(event)}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan angka HM" : "Tanpa keterangan")}</span></>}
+              value={formatHm(event.hm)}
+              valueLabel="HM"
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "neutral" : "prepare"}>{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</Badge>}
+              actions={<RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
+            />
           ))}
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="min-w-[900px] w-full table-auto text-left text-xs">
+          <Table className="table-sticky-action min-w-[900px] w-full table-auto text-left text-xs">
             <TableHeader className="sticky top-0 z-10 bg-card">
               <TableRow className="bg-soft">
                 {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
@@ -287,7 +283,7 @@ function History({ events }: { events: EventRec[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
@@ -295,7 +291,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {([
               ["Jenis catatan", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"],
               ["Tanggal", formatDate(selected.tanggal)],
@@ -304,7 +300,7 @@ function History({ events }: { events: EventRec[] }) {
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 p-2.5">
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
                 <dt className="text-muted">{label}</dt>
                 <dd className="mt-1 break-words font-semibold text-ink">{value}</dd>
               </div>

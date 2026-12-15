@@ -57,8 +57,10 @@ function ResetPassword() {
           Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="underline">Minta tautan baru</Link>.
         </Alert>
       ) : (
-        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-          <h2 className="text-2xl font-bold leading-tight text-ink">Kata sandi baru</h2>
+        <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+          <div className="border-b border-line pb-3 text-center">
+            <h2 className="text-2xl font-bold leading-tight text-ink">Kata sandi baru</h2>
+          </div>
           <Field label="Kata sandi baru (min. 8 karakter)">
             <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
           </Field>
@@ -66,9 +68,11 @@ function ResetPassword() {
             <Input id="reset-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setAgainError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <Button type="submit" variant="primary" full loading={busy}>
-            Simpan kata sandi
-          </Button>
+          <div className="border-t border-line pt-3">
+            <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy}>
+              Simpan kata sandi
+            </Button>
+          </div>
         </form>
       )}
     </AuthFrame>

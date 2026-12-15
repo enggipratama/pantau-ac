@@ -13,7 +13,7 @@ Sumber tunggal: token di `src/styles.css` (`@theme`). Nilai default merek di `sr
 - Latar `#f6f3ee`, kartu `#ffffff`, garis `#dce4e5`. Garis kontrol isian `#7a8a91` supaya kotak isian terlihat (kontras minimal 3:1). Tinta `#172b3b`, teks redup `#586978`.
 - Baja `#07515c` dengan tinta `#f7f9fd`. Alasan: satu aksen untuk menu, tautan, dan tombol utama. Warna aksen custom (Pengaturan → Website) menggantikan `--color-steel`; rail dan header HP berwarna steel solid dari variabel itu, jadi tidak ada hex aksen yang ditulis langsung dan tidak ada gradien dekoratif.
 - Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#5fa57e`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA. Warna status tidak dipakai untuk data netral.
-- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token. Pengecualian eksplisit: warna badge chat kustom adalah pilihan pengguna sendiri (steel/biru/hijau/emas/ungu di `src/lib/chat-badge-style.ts`), bukan warna sistem, dan tidak dipakai di luar badge chat. Kartu KPI ringkas: tile ikon 32px di semua layar, label 11-12px, angka text-lg (xl dari sm), keterangan 2-3 kata dalam satu baris (truncate hanya pengaman), semua kartu dalam satu baris sama tinggi.
+- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token. Pengecualian eksplisit: warna badge chat kustom adalah pilihan pengguna sendiri (steel/biru/hijau/emas/ungu di `src/lib/chat-badge-style.ts`), bukan warna sistem, dan tidak dipakai di luar badge chat. Kartu KPI: ikon tile 32px dan label 12px sebaris di atas, angka besar 24px di bawahnya, keterangan paling bawah, semua kartu dalam satu baris sama tinggi.
 
 ## Huruf
 
@@ -25,11 +25,11 @@ Skala tetap: badge `rounded-md`; kontrol (tombol, isian, select, textarea, segme
 
 ## Navigasi
 
-Breakpoint navigasi 1024px (`lg`). Mulai 1024px: rail ikon steel solid di kiri dan topbar terang (`bg-card`, `border-b`) di atas workspace cream. Di bawah 1024px (HP dan tablet): header steel solid dan menu pindah ke bar bawah: tamu Hari ini, Daftar, Tren, HM, Lainnya; admin Hari ini, Catat, Daftar, HM, Lainnya. Lainnya membuka daftar halaman sisanya. Masuk admin/Keluar tetap di header. Bar bawah memakai jarak aman layar (safe-area) dan konten diberi ruang bawah agar tidak tertutup; dialog dan lembar bawah tampil di atas bar. Tidak ada menu yang terpotong. Desktop dan HP berbagi struktur informasi yang sama; bentuk navigasi boleh berbeda, tujuan dan aturan akses sama.
+Breakpoint navigasi 1024px (`lg`). Mulai 1024px: rail steel solid selebar 96px di kiri dengan label menu penuh tidak terpotong ("Kebutuhan Part" tampil dua baris) dan topbar terang (`bg-card`, `border-b`) di atas workspace cream; pencarian di kiri-tengah topbar, aksi kanan berkelompok rapi. Di bawah 1024px (HP dan tablet): header steel solid dan menu pindah ke bar bawah: tamu Hari ini, Daftar, Tren, HM, Lainnya; admin Hari ini, Catat, Daftar, HM, Lainnya. Catat sama persis dengan menu lain (ikon+label, aktif latar soft teks steel bold) dan bukan tombol primer terisi steel. Lainnya membuka daftar halaman sisanya. Masuk admin/Keluar tetap di header. Bar bawah memakai jarak aman layar (safe-area) dan konten diberi ruang bawah agar tidak tertutup; dialog dan lembar bawah tampil di atas bar. Tidak ada menu yang terpotong. Desktop dan HP berbagi struktur informasi yang sama; bentuk navigasi boleh berbeda, tujuan dan aturan akses sama.
 
 ## Tabel dan detail
 
-Tabel data memakai kotak gulir berbatas: header 40px berlatar soft dan sticky, baris ±40px, zebra halus, hover latar soft, angka tabular (`tabular-nums`) rata kanan untuk kolom angka, judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, jumlah baris selalu tampil. Pagination berada di luar area scroll dan selalu terlihat (bukan tombol Tampilkan lagi di dalam scroll). Kotak cari menempel di bawah header. Di HP tabel lebar menjadi list/kartu ringkas: judul 14-15px, meta 12px, badge status, angka kunci (Sisa HM) terlihat tanpa membuka detail, aksi Lihat/Ubah berteks. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
+Tabel data memakai kotak gulir berbatas: header 40px berlatar soft dan sticky, baris ±40px, zebra halus, hover latar soft, angka tabular (`tabular-nums`) rata kanan untuk kolom angka, judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, jumlah baris selalu tampil. Kolom aksi menempel kanan berlatar kartu saat tabel digulir horizontal (kelas `table-sticky-action` atau `meta.sticky` pada DataTable). Footer tabel: jumlah dan pagination satu baris, di HP bertumpuk. Pagination berada di luar area scroll dan selalu terlihat (bukan tombol Tampilkan lagi di dalam scroll). Kotak cari menempel di bawah header. Di HP tabel lebar menjadi list dua tingkat: kiri judul+meta, kanan angka kunci + badge, aksi di baris bawah sama lebar. Kartu part: rel status 4px di kiri, baris atas CN mono + badge, komponen 16px, Sisa HM besar 20-24px tabular, grid meta 3 kolom (Sisa hari, Jadwal, Umur pakai), footer aksi sama lebar. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
 
 ## Dropdown dan form
 
@@ -38,14 +38,19 @@ Dropdown/select/combobox: trigger 40px `rounded-lg` border field, isi popover `r
 ## Tombol
 
 Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran `default` 40px (padding 14px), `sm` 36px untuk aksi di baris daftar (Lihat/Ubah/Detail, selalu ikon + teks, sama di HP dan desktop), `icon`/`iconSm` persegi 40/36px. Huruf 14px semibold di semua layar; jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
-- Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah. Di HP aksi utama form selebar layar.
+- Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah, dan selalu paling kanan dalam grup aksinya. Menu Catat bukan primer. Di HP aksi utama form selebar tersedia.
 - Sekunder (border, latar kartu, teks steel): Batal, Ubah, Unduh, Impor. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
 - Ghost: Tutup, Semua indikator, tautan aksi ringan.
 - Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Pintu masuk hapus di form/dialog berupa tombol `dangerSoft` berbingkai; teks merah polos hanya untuk ikon hapus di header chat.
 - Aksi baris (Lihat/Ubah) di semua daftar, kartu dan tabel memakai `RowAction` (`src/components/row-action.tsx`): tombol sekunder 36px, ikon + teks pendek "Lihat" / "Ubah", sama di HP dan desktop. Tidak ada versi ikon saja per halaman.
 - Aksi di header halaman (Atur plan, Backlog Unit, Tambah Backlog, Lihat monitoring) ukuran `sm`, sejajar dengan chip header 36px.
 - Saat menyimpan: spinner + "Menyimpan…" (prop opsional `loading` pada Button, atau spinner manual setara), tombol terkunci supaya tidak terkirim dua kali.
-- Pilihan jenis catatan memakai segmented control (radio).
+- Pilihan jenis catatan memakai segmented control (radio) selebar wadah dengan segmen sama lebar; tabs sama.
+- PageHeader: judul+deskripsi kiri, grup aksi kanan sejajar dengan primer paling kanan; di HP aksi turun jadi baris penuh di bawah judul dan membagi lebar sama rata.
+- Toolbar daftar/tabel (`Toolbar`): cari di kiri tumbuh, filter di tengah, aksi Unduh/Impor/Tambah di kanan; HP bertumpuk cari penuh lalu filter dan aksi dalam baris gulir horizontal. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
+- Footer form (`FormActions`) dan modal/drawer: Batal kiri, Simpan kanan; di HP sticky di bawah berlatar kartu bergaris atas dengan dua tombol sama lebar. Footer kartu (`CardActions`) aksi sama lebar membagi ruang.
+- Form memakai kartu section (`SectionCard`: header judul+keterangan, body) dan `FormGrid` dua kolom mulai sm untuk field pendek, satu kolom HP.
+- Modal/drawer: header tetap, body gulir, footer tetap tombol sama lebar di HP. Empty state tengah dengan ikon, judul, keterangan, dan satu aksi pemulihan.
 
 ## Peringatan dan notifikasi
 
@@ -88,4 +93,4 @@ Keputusan rombak UI: compact, palet cream, cakupan seluruh aplikasi, balanced de
 
 ### Aturan perubahan aman
 
-Redesign total dikerjakan sekaligus dalam satu PR ke development (keputusan 15 Des 2026), dengan kontrak visual di atas berlaku sama untuk semua halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Verifikasi akhir: typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.
+Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke development (keputusan 15 Des 2026), dengan kontrak visual dan layout di atas berlaku sama untuk semua halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Verifikasi akhir: typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.

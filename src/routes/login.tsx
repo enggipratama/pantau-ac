@@ -161,11 +161,13 @@ function Login() {
   if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
-      <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        <h2 className="text-center text-2xl font-bold leading-tight text-ink">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
-        {firstAccount ? (
-          <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
-        ) : null}
+      <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+        <div className="space-y-1 border-b border-line pb-3 text-center">
+          <h2 className="text-2xl font-bold leading-tight text-ink">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
+          {firstAccount ? (
+            <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
+          ) : null}
+        </div>
         {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}
         {search.reset ? <Alert tone="success" title="Kata sandi diganti">Masuk dengan kata sandi baru.</Alert> : null}
         {firstAccount ? (
@@ -192,17 +194,19 @@ function Login() {
             {message}
           </Alert>
         ) : null}
-        <Button type="submit" variant="primary" full loading={busy} loadingText="Sebentar…">
-          {firstAccount ? "Buat akun" : "Masuk"}
-        </Button>
-        {brand.emailReset && !firstAccount ? (
-          <Link to="/lupa-password" className={`${btnGhost} w-full`}>
-            Lupa kata sandi?
-          </Link>
-        ) : null}
+        <div className="space-y-2 border-t border-line pt-3">
+          <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy} loadingText="Sebentar…">
+            {firstAccount ? "Buat akun" : "Masuk"}
+          </Button>
+          {brand.emailReset && !firstAccount ? (
+            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full`}>
+              Lupa kata sandi?
+            </Link>
+          ) : null}
+        </div>
       </form>
       {!firstAccount ? (
-        <p className="mt-4 text-xs text-pretty text-muted">
+        <p className="mt-4 border-t border-line pt-3 text-center text-xs text-pretty text-muted">
           Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
         </p>
       ) : null}

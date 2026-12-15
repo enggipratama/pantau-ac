@@ -23,3 +23,13 @@ export function SheetContent({ className, side = "bottom", children, ...props }:
     </BaseDialog.Popup>
   </BaseDialog.Portal>;
 }
+
+export function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="sheet-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4", className)} {...props}/>;
+}
+export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4", className)} {...props}/>;
+}
+export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="sheet-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center", className)} {...props}/>;
+}

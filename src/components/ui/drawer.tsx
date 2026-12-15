@@ -23,8 +23,8 @@ export function DrawerContent({ className, children, ...props }: React.Component
   </BaseDrawer.Portal>;
 }
 export function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-header" className={cn("flex flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-4", className)} {...props}/>;
+  return <div data-slot="drawer-header" className={cn("flex shrink-0 flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-4", className)} {...props}/>;
 }
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-footer" className={cn("flex gap-2 border-t border-line px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_button]:min-h-10", className)} {...props}/>;
+  return <div data-slot="drawer-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center", className)} {...props}/>;
 }

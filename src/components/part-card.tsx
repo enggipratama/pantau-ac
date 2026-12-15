@@ -2,7 +2,7 @@ import { useState } from "react";
 import { RowAction } from "@/components/row-action";
 import { ClipboardPenLine, UserRound } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { Modal, StatusBadge } from "@/components/ui";
+import { CardActions, Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { buttonClass } from "@/lib/button-style";
@@ -23,6 +23,13 @@ const MEANING: Record<StatusName, string> = {
   OVERDUE: "Jadwal ganti sudah lewat.",
 };
 
+const STATUS_RAIL: Record<StatusName, string> = {
+  AMAN: "border-l-s-aman",
+  "PREPARE PART": "border-l-s-prepare",
+  "URGENT PREPARE": "border-l-s-urgent",
+  OVERDUE: "border-l-s-overdue",
+};
+
 export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false, denseMobile = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean; denseMobile?: boolean }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -39,25 +46,25 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/40">
-      <div className={`flex flex-wrap items-start justify-between gap-2 p-3 pb-0 sm:flex-nowrap sm:p-4 sm:pb-0 ${denseMobile ? "!gap-1.5" : ""}`}>
-        <div className="min-w-0 flex-1 basis-[9rem]">
+    <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/40 ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+      <div className="min-w-0 p-3 pb-0 sm:p-4 sm:pb-0">
+        <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-3 inline-flex min-h-10 items-center font-mono text-xs font-medium text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-2 inline-flex min-h-9 min-w-0 items-center break-all font-mono text-[13px] font-semibold text-steel">
               {part.cn}
             </Link>
-          ) : null}
-          <h3 className={`break-words text-[15px] font-semibold leading-snug text-ink ${compact || denseMobile ? "text-sm sm:text-[15px]" : ""}`} title={part.komponen}>
-            {part.komponen}
-          </h3>
-          <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">
-            {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
-          </p>
-          {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
+          ) : <span aria-hidden="true" />}
+          <div className="flex max-w-full shrink-0 justify-end [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
+          </div>
         </div>
-        <div className="flex max-w-full shrink-0 justify-end [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
-          {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
-        </div>
+        <h3 className={`mt-1 break-words text-base font-semibold leading-snug text-ink ${compact || denseMobile ? "text-[15px] sm:text-base" : ""}`} title={part.komponen}>
+          {part.komponen}
+        </h3>
+        <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">
+          {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
+        </p>
+        {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
       </div>
 
       <div className="min-w-0 px-3 pt-3 sm:px-4">
@@ -102,17 +109,16 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      {denseMobile ? (
-        <div className="mx-3 mt-2 space-y-1 rounded-xl bg-soft/60 px-3 py-2 text-[11px] leading-snug lg:hidden">
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(remainingHm)} <small className="font-normal text-muted">HM</small></strong></div>
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</strong></div>
-          <div className="flex items-start justify-between gap-1"><span className="shrink-0 text-muted">Jadwal</span><strong className="break-words text-right text-ink">{days == null ? formatDate(part.tglPlan) : relativeDay(days)}</strong></div>
-        </div>
-      ) : null}
-      <dl className={`mx-3 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-4 [&>*:last-child]:col-span-2 min-[470px]:grid-cols-3 min-[470px]:[&>*:last-child]:col-span-1 ${compact ? "xl:grid-cols-2 xl:[&>*:last-child]:col-span-2 2xl:grid-cols-3 2xl:[&>*:last-child]:col-span-1" : ""} ${denseMobile ? "hidden lg:grid" : ""}`}>
-        <Meter label={fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"} value={`${signedHm(remainingHm)} HM`} danger={(remainingHm ?? 0) < 0} />
+      <div className="mx-3 mt-3 sm:mx-4">
+        <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
+        <p className={`mt-0.5 text-[22px] font-bold leading-none tabular-nums sm:text-2xl ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
+          {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
+        </p>
+      </div>
+      <dl className="mx-3 mt-2.5 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-4">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
+        <Meter label="Umur pakai" value={percent == null ? "-" : `${percent.toLocaleString("id-ID")}%`} />
       </dl>
 
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
@@ -146,14 +152,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       ) : null}
 
       <div className="mt-auto h-3" />
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-line px-3 py-2 sm:px-4">
+      <CardActions>
         {isAdmin ? (
-          <RowAction kind="edit" className="flex-1 justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
+          <RowAction kind="edit" className="justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" className="flex-1 justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
-      </div>
+        <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
+      </CardActions>
       <Modal
         open={open}
         size="lg"
@@ -224,7 +230,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3">
+            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 sm:flex sm:flex-wrap sm:items-center">
               {part.aktif ? (
                 <Link
                   to="/backlog"
@@ -253,9 +259,9 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
 
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="min-w-0 border-l border-line px-3 py-2 first:border-l-0 [&:last-child]:border-t min-[470px]:[&:last-child]:border-t-0">
+    <div className="min-w-0 border-l border-line px-2 py-2 first:border-l-0 sm:px-3">
       <dt className="text-[11px] leading-snug text-muted sm:text-xs">{label}</dt>
-      <dd className={`mt-1 break-words text-sm leading-snug font-semibold tabular-nums sm:text-base ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
+      <dd className={`mt-1 break-words text-[13px] leading-snug font-semibold tabular-nums sm:text-sm ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
     </div>
   );
 }

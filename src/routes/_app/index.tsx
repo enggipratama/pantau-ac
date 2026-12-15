@@ -19,7 +19,7 @@ import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
-import { StatusBadge, StatusIcon } from "@/components/ui";
+import { ListRow, SectionCard, StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import {
@@ -138,7 +138,7 @@ function Dashboard() {
     <div className="min-w-0 space-y-3 pb-4 sm:space-y-4">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
         description={<>Data per {formatDate(kpis.today)} · Berdasarkan part yang masih terpasang.</>}
-        actions={<Link to="/monitoring" className={buttonClass("secondary", { size: "sm", className: "hidden sm:inline-flex" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
+        actions={<Link to="/monitoring" className={buttonClass("secondary", { size: "sm", className: "w-full sm:w-auto" })}>Lihat monitoring <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2.5 xl:grid-cols-12 xl:gap-3">
         <div className="min-w-0 xl:col-span-7">
@@ -183,12 +183,8 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-5">
-          <section aria-label="Sambutan pengguna" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-            <div className="flex min-w-0 items-start justify-between gap-2">
-              <h2 className="min-w-0 text-[15px] font-semibold leading-tight text-ink sm:text-base">Selamat datang</h2>
-              <Badge tone="neutral">{roleName}</Badge>
-            </div>
-            <div className="mt-1.5 flex min-w-0 items-center gap-2">
+          <SectionCard title="Selamat datang" actions={<Badge tone="neutral">{roleName}</Badge>}>
+            <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold leading-tight text-ink">{displayName}</p>
@@ -196,8 +192,8 @@ function Dashboard() {
               </div>
             </div>
             <WelcomeClock />
-          </section>
-          <section className="grid min-w-0 grid-cols-2 content-start items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
+          </SectionCard>
+          <section className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Periksa catatan" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
@@ -270,7 +266,7 @@ function Dashboard() {
                   <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">{SLICE_LABEL[status]}</span>
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
-                  <span className="min-w-0 break-words text-xl font-bold leading-tight tabular-nums text-ink">{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
+                  <span className="min-w-0 break-words text-2xl font-bold leading-none tabular-nums text-ink">{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
                   <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
                 </span>
               </Link>
@@ -348,7 +344,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-3">
-              <Link to="/monitoring" search={{ month: picked }} className={btnSecondary}>
+              <Link to="/monitoring" search={{ month: picked }} className={`${btnSecondary} w-full justify-center sm:w-auto`}>
                 Buka daftar {monthLabel(picked)}
               </Link>
             </div>
@@ -373,7 +369,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-3">
-              <Link to="/monitoring" search={{ pasang: picked }} className={btnSecondary}>
+              <Link to="/monitoring" search={{ pasang: picked }} className={`${btnSecondary} w-full justify-center sm:w-auto`}>
                 Buka yang dipasang {monthLabel(picked)}
               </Link>
             </div>
@@ -582,17 +578,17 @@ function RankCard({
       {rows.length === 0 ? (
         <EmptyState compact className="mt-3" message={empty} />
       ) : (
-        <ol className="mt-3 space-y-3">
+        <ol className="mt-3 space-y-2">
           {rows.map((row) => (
             <li key={row.name}>
-              <button type="button" onClick={()=>onPick(row.name)} className="block min-h-10 w-full rounded-lg px-1 py-1 text-left hover:bg-soft">
-                <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-1 text-xs sm:text-sm">
+              <button type="button" onClick={()=>onPick(row.name)} className="block min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2.5 text-left transition-colors hover:border-steel/40 hover:bg-soft/60">
+                <span className="mb-1.5 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs sm:text-sm">
                   <span className="min-w-0 break-words font-medium leading-snug">{row.name}</span>
                   <span className="max-w-full break-words text-right font-mono text-[11px] tabular-nums text-muted">
                     {row.attention > 0 ? `${row.attention} part perlu perhatian` : `${row.total} part aman`} · {row.total} part total
                   </span>
                 </span>
-                <span className="block px-1 pb-1">
+                <span className="block pb-0.5">
                   <StackMeter counts={row.counts} />
                 </span>
               </button>
@@ -634,25 +630,20 @@ function PartList({
       {rows.length === 0 ? (
         <div className="p-3"><EmptyState compact message={empty} /></div>
       ) : (
-        <ul>
+        <ul className="space-y-2 p-2 sm:p-3">
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
+            const sisa = displaySisaHm(row, today);
             return (
-              <li key={row.id} className="border-b border-line last:border-b-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2.5 transition-colors hover:bg-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-nowrap sm:px-4">
-                  <span className="min-w-0 flex-1 break-words">
-                    <span className="block break-all font-mono text-xs font-semibold sm:text-sm">{row.cn}</span>
-                    <span className="block break-words text-xs leading-relaxed text-muted">
-                      {row.komponen}
-                      {row.section ? ` · ${row.section}` : ""}
-                      {displaySisaHm(row, today) != null ? ` · sisa ${formatHm(displaySisaHm(row, today)!)} HM` : ""}
-                    </span>
-                  </span>
-                  <span className="min-w-0 max-w-full shrink-0 break-words text-right">
-                    <StatusBadge status={row.status} />
-                    <span className="mt-1 block break-words text-[11px] leading-snug text-muted">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span>
-                  </span>
-                </Link>
+              <li key={row.id} className="min-w-0">
+                <ListRow
+                  title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
+                  meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · {days == null ? formatDate(row.tglPlan) : relativeDay(days)}</>}
+                  value={sisa != null ? formatHm(sisa) : undefined}
+                  valueLabel={sisa != null ? "HM sisa" : undefined}
+                  badge={<StatusBadge status={row.status} />}
+                  actions={<Link to="/unit/$cn" params={{ cn: row.cn }} className={buttonClass("secondary", { size: "sm" })}>Lihat unit</Link>}
+                />
               </li>
             );
           })}

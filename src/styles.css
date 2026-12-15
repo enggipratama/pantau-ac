@@ -345,6 +345,32 @@ body {
 }
 
 
+
+/* Layout rombak 2026-12-15: opt-in sticky action column for plain tables.
+   Add className="table-sticky-action" to a Table whose last column is actions. */
+@layer components {
+  .table-sticky-action :is(th, td):last-child {
+    position: sticky;
+    right: 0;
+    border-left: 1px solid var(--color-line);
+    background: var(--color-card);
+  }
+  .table-sticky-action th:last-child {
+    z-index: 20;
+    background: var(--color-soft);
+  }
+  .table-sticky-action td:last-child {
+    z-index: 10;
+  }
+  /* Horizontal chip/filter rows scroll without visible scrollbar chrome. */
+  [data-slot="chip-row"], [data-slot="toolbar"] {
+    scrollbar-width: none;
+  }
+  [data-slot="chip-row"]::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Hide scrollbar chrome only. Preserve overflow, scrolling and touch gestures,
    including portaled dialogs, drawers and nested scroll containers. */
 html, body, * {
@@ -447,4 +473,11 @@ html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
   display: none;
   width: 0;
   height: 0;
+}
+
+/* FormActions inside overlays sticks to the overlay bottom, not above the phone nav. */
+[data-slot="dialog-content"] [data-slot="form-actions"],
+[data-slot="drawer-content"] [data-slot="form-actions"],
+[data-slot="sheet-content"] [data-slot="form-actions"] {
+  bottom: 0;
 }

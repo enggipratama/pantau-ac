@@ -31,7 +31,7 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
+        <div className="sticky bottom-0 -mx-3 mt-4 grid grid-cols-2 gap-2 border-t border-line bg-card px-3 pb-3 pt-3 sm:-mx-4 sm:px-4 sm:pb-4">
           <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0`} disabled={busy}>
             Batal
           </AlertDialogCancel>
