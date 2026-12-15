@@ -45,8 +45,8 @@ export function ConfirmDialog({
 }
 
 /** Danger entry point; destructive action always requires confirmation. */
-export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false, showLabel = false }: {
-  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean; showLabel?: boolean;
+export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false, showLabel = false, fullWidth = false }: {
+  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean; showLabel?: boolean; fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -57,7 +57,7 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
         disabled={disabled}
         aria-label={label}
         title={label}
-        className={showLabel ? "h-9 min-h-9 gap-2 px-3 text-xs" : "!size-8 !min-h-8 !p-0 !rounded-md"}
+        className={showLabel ? "h-9 min-h-9 gap-2 px-3 text-xs" + (fullWidth ? " w-full justify-center" : "") : "!size-8 !min-h-8 !p-0 !rounded-md"}
         onClick={() => setOpen(true)}
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
