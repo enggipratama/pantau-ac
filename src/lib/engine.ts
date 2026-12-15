@@ -226,15 +226,17 @@ export function buildReport(input: {
     let sisaHari: number | null = null;
     let tglPlan: string | null = null;
     let status: StatusName | null = null;
-    // Parity with Excel v6 MONITORING!O (HM_SISA = MAX(0, SPO - LIFETIME_AKTUAL))
-    // and S/T (plan = TGL_DASAR + HM_SISA / AVG; status from plan vs today).
-    // Known behaviour, kept on purpose: once a part is past its SPO the clamp
-    // makes sisaHm 0, so the plan date equals TGL_DASAR. If that HM reading is
-    // dated today the status reads URGENT PREPARE instead of OVERDUE until the
-    // next day. Change this only together with the Excel workbook.
-    if (!missingHm && spoHm != null && aktual != null) sisaHm = Math.max(0, spoHm - aktual);
-    if (sisaHm != null && avg != null && avg > 0) {
-      sisaHari = sisaHm / avg;
+    // Keep the plan/status calculation aligned with Excel v6: it uses
+    // actual lifetime and clamps remaining HM at zero.
+    const sisaHmUntukPlan = !missingHm && spoHm != null && aktual != null
+      ? Math.max(0, spoHm - aktual)
+      : null;
+    // The displayed remaining HM follows the same 7-day stale-reading rule
+    // as PartCard on every page: use the projected lifetime when available,
+    // and keep negative values visible after the SPO target is exceeded.
+    if (spoHm != null && estimasi != null) sisaHm = Math.round(spoHm - estimasi);
+    if (sisaHmUntukPlan != null && avg != null && avg > 0) {
+      sisaHari = sisaHmUntukPlan / avg;
       const planMs = utcMidnight(tglDasar) + sisaHari * 86400000;
       tglPlan = isoFromMs(planMs);
       status = statusOf(planMs, today, thresholds);
