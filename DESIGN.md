@@ -48,7 +48,7 @@ Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran 
 - Pilihan jenis catatan memakai segmented control (radio) selebar wadah dengan segmen sama lebar; tabs sama.
 - PageHeader: judul 22-26px + deskripsi singkat kiri, grup aksi kanan sejajar dengan primer paling akhir; di HP aksi turun jadi grid sama lebar di bawah judul, tanpa tombol yatim selebar aneh (satu tombol selebar penuh, dua tombol berbagi rata).
 - Toolbar daftar/tabel (`Toolbar`): cari tumbuh, lalu filter, lalu aksi; desktop flex rata kanan (sekunder dulu, primer akhir), HP bertumpuk simetris dengan filter/aksi grid sama lebar tanpa tombol yatim. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
-- Footer form (`FormActions`) dan modal/drawer: sekunder/Batal dulu, primer/Simpan akhir; di HP sticky di bawah berlatar kartu bergaris atas, tombol 40px grid 2 kolom sama lebar berbingkai (satu tombol tetap setengah lebar, tidak penuh). Footer kartu (`CardActions`) aksi kecil 32px sama lebar membagi ruang.
+- Footer form (`FormActions`) dan modal/drawer: sekunder/Batal dulu, primer/Simpan akhir; di HP sticky di bawah berlatar kartu bergaris atas, tombol 40px grid 2 kolom sama lebar berbingkai (satu tombol tetap setengah lebar, tidak penuh). Footer kartu (`CardActions`) aksi kecil 32px: HP grid 2 sama lebar (tunggal penuh), mulai sm grup rata kanan lebar alami min 7rem max 11rem, urutan Lihat kiri Ubah kanan.
 - Form memakai kartu section (`SectionCard`: header judul+keterangan, body) dan `FormGrid` dua kolom mulai sm untuk field pendek, satu kolom HP.
 - Modal/drawer: header tetap (judul 15px clamp 2 baris), body gulir, footer tetap simetris sama lebar. Empty state tengah ringkas dengan ikon, judul, keterangan, dan aksi pemulihan sama lebar.
 
@@ -102,7 +102,7 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 
 - Pagination satu gaya `PageControls` di semua halaman, pilihan baris seragam [10, 20, 50]; footer `border-t px-3 py-2.5`. Tombol "Lagi n" hanya pencarian global/TableFrame dan tidak selebar penuh.
 - Ikon wajib: Unduh/Tampil/Semua `Download`, Template `FileDown`, Impor `Upload`, Cetak `Printer` (`size-4 shrink-0`).
-- Tombol tunggal tidak `w-full` kecuali footer form/modal dan aksi utama auth. Grup Excel/aksi flex-wrap lebar alami; di HP grid 2 kolom sama lebar, tombol ganjil terakhir tetap setengah, tidak melebar.
+- Tombol tunggal tidak `w-full` kecuali footer form/modal dan aksi utama auth. Grup Excel/aksi flex-wrap lebar alami; di HP grid 2 kolom sama lebar; tombol ganjil terakhir di grup aksi kartu/indikator span penuh, footer form/modal tetap setengah.
 - Toolbar: field dan tombol sama tinggi 40px HP / 36px mulai `md`; filter toolbar tanpa label atas (aria-label).
 - Badge pendek, berwarna, inline (`w-fit`), tidak memanjang selebar kartu. `RoleBadge` satu komponen: Super admin danger, Admin site warning, Lihat semua steel, Lihat saja soft steel. Badge peringatan kartu (Lewat X hari, Cek rata-rata) badge inline kecil, bukan strip penuh. Alert selebar penuh sama card lain (`w-full`), bukan `w-fit` menyempit.
 - Popup: AlertDialog struktur sama Modal (header bergaris, deskripsi 12px, footer `DialogFooter` grid sama lebar). Popover padding `p-2`, radius `rounded-xl`. Pemilih site cukup lebar, nama site utuh di baris atas, RoleBadge kecil (10px) di bawah nama, centang di kanan tengah.
@@ -111,11 +111,22 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 
 ## Kepadatan & popup seragam 15 Des 2026 (malam 4)
 
-- Card/KPI/ListRow/SectionCard padat: padding 12px HP, tanpa tinggi kosong; KPI tile ikon 28px, angka 22px. Grid KPI 2 kolom HP; kartu ganjil terakhir tetap setengah lebar, tidak melebar penuh.
+- Card/KPI/ListRow/SectionCard padat: padding 12px HP, tanpa tinggi kosong; KPI tile ikon 28px, angka 22px. Grid KPI 2 kolom HP, 4 kolom lg; kartu ganjil terakhir span penuh di <md dengan isi horizontal (KPI `wide`), kembali satu sel mulai md.
 - Popup menu satu gaya card: header judul + keterangan pendek, item tile ikon + judul + deskripsi + chevron, padding 12px, radius sama. Notifikasi dan pencarian lebar sama, inset kiri-kanan simetris di HP, posisi sama di bawah topbar. Menu akun dan Lainnya gaya yang sama.
 - Modal/Drawer/Dialog/Sheet/AlertDialog: header tombol tutup ikon X konsisten (aria-label "Tutup"), footer grid 2 kolom sama lebar berbingkai (sekunder putih, primer steel; tidak ada teks telanjang di samping tombol penuh), satu aksi tutup saja (footer tidak menduplikasi "Tutup" bila header sudah punya X).
 - Popup detail: metrik grid 2 kolom, field detail grid 2 kolom tile label kecil + nilai di HP; bukan campuran teks telanjang dan card, bukan card penuh bertumpuk.
 - Toolbar filter simetris: cari selebar penuh baris pertama, baris berikutnya grid 2 kolom sama lebar dan sama tinggi; tidak ada tombol bertumpuk di kanan dengan ruang kosong di kiri.
 - Ikon status part: `StatusTile`, ikon putih di tengah tile berwarna status; bukan kotak warna terpisah dari ikon.
-- Chip header dan tombol tunggal lebar alami/setengah grid, tidak selebar penuh. Pagination simetris: pilihan baris kiri, navigasi halaman kanan.
+- Chip header lebar alami; chip panjang (>28 karakter) span penuh di HP tidak berbagi baris sempit. Tombol tunggal kartu penuh di HP, rata kanan terbatas sm+. Pagination simetris: pilihan baris kiri, navigasi halaman kanan.
 - Info card: grid padat 2 kolom tile label + nilai; tanggal/angka tidak terpotong.
+
+## Audit desktop+mobile 16 Des 2026
+
+- Aturan cap tombol: sama lebar hanya HP <640px. Mulai sm tombol footer kartu/dialog/drawer/sheet/form lebar alami min 7rem max 11rem, grup rata kanan, primer/Ubah paling kanan, urutan baku Lihat kiri Ubah kanan. Meniru ExcelBar/Toolbar.
+- Aksi tunggal kartu/ListRow: penuh di HP, rata kanan terbatas sm+. Footer form/modal tunggal tetap setengah di HP.
+- FormActions: grup rapat rata kanan mulai sm, sticky sampai lg (nav bawah), statis mulai lg.
+- Modal menjadi Dialog mulai md (768px), Drawer hanya di bawah md.
+- KPI nilai/label/hint tidak truncate: break-words, hint line-clamp-2; varian `wide` horizontal untuk kartu span.
+- BentoGrid default grid-cols-2 lg:grid-cols-4; ganjil terakhir span penuh <md.
+- Popup pencarian desktop 24rem sama notifikasi. TableFrame footer satu baris justify-between di semua lebar.
+- Meter PartCard dibatasi lg:max-w-96, padding footer sejajar isi (px-3.5 sm).

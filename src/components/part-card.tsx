@@ -118,7 +118,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
-      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
+      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5 lg:max-w-96">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
         <Meter label="Umur pakai" value={percentText ?? "-"} danger={overTarget || hmMundur} />
@@ -158,12 +158,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
       <div className="mt-auto h-3" />
       <CardActions>
+        <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
         {isAdmin ? (
           <RowAction kind="edit" className="justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
         ) : null}
-        <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
       </CardActions>
       <Modal
         open={open}
@@ -235,7 +235,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 sm:flex sm:flex-wrap sm:items-center">
+            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*:only-child]:col-span-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:min-w-28 sm:[&_button]:max-w-44">
               {part.aktif ? (
                 <Link
                   to="/backlog"

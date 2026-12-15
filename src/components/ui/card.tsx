@@ -26,7 +26,7 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
   return <div data-slot="card-content" className={cn("min-w-0", className)} {...props} />;
 }
 
-/** Card footer: actions share the width equally, separated by a top border. */
+/** Card footer: HP grid 2 sama lebar (tunggal penuh); sm+ rata kanan lebar alami min 7rem max 11rem. */
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_a]:min-h-8 [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_a]:min-h-8 [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center sm:flex sm:flex-wrap sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44", className)} {...props} />;
 }
