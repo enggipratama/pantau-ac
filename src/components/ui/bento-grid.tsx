@@ -9,5 +9,5 @@ export function BentoGrid({ className, ...props }: React.ComponentProps<"div">) 
 }
 
 export function BentoItem({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="bento-item" className={cn("min-w-0 overflow-hidden rounded-2xl border border-line bg-card shadow-sm", className)} {...props} />;
+  return <section data-slot="bento-item" className={cn("min-w-0 overflow-hidden rounded-2xl border border-line bg-card", className)} {...props} />;
 }

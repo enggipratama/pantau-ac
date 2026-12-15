@@ -32,7 +32,7 @@ const styles: Record<BubbleVariant, string> = {
   default: "border-steel bg-steel text-steel-ink",
   secondary: "border-line bg-card text-ink",
   muted: "border-line bg-soft text-ink",
-  tinted: "border-steel/20 bg-[#e1eeee] text-ink",
+  tinted: "border-steel/30 bg-soft text-ink",
   outline: "border-field bg-transparent text-ink",
   ghost: "border-transparent bg-transparent text-ink shadow-none",
   destructive: "border-danger bg-danger-bg text-danger",
@@ -48,7 +48,7 @@ export function BubbleContent({
     <div
       data-slot="bubble-content"
       className={cn(
-        "min-w-0 rounded-2xl border px-3 py-2 text-sm leading-relaxed",
+        "min-w-0 rounded-2xl border px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere]",
         align === "end" ? "rounded-br-md" : "rounded-bl-md",
         styles[variant],
         className,

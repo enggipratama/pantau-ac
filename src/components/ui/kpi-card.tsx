@@ -28,7 +28,7 @@ export type KpiContentProps = {
 export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false }: KpiContentProps) {
   return (
     <>
-      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9", TONE[tone])}>
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

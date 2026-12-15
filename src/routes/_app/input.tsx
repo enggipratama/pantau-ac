@@ -71,7 +71,7 @@ function InputPage() {
 function GuestInput() {
   return (
     <div className="max-w-xl">
-      <PageHeader icon={PageIcon} eyebrow="Data entry / Maintenance" title="Catat"
+      <PageHeader icon={PageIcon} eyebrow="Pencatatan / Perawatan" title="Catat"
         description="Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site." />
     </div>
   );
@@ -216,15 +216,14 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-2.5 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-3">
-      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-3.5 lg:min-h-0 lg:overflow-hidden">
+    <div className="grid min-w-0 items-start gap-3 sm:gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
+      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-4 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-3">
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel"><PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Data entry / Maintenance</div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Catat</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
+          <PageHeader icon={PageIcon} eyebrow="Pencatatan / Perawatan" title="Catat"
+            description="Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan." />
         </div>
         <div className="min-w-0 flex-1 space-y-3 pt-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
-        {restored ? <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-soft p-2 text-xs"><span>Draft sebelumnya dipulihkan. Periksa sebelum menyimpan.</span><button type="button" className="font-semibold text-steel" onClick={discardDraft}>Hapus draft</button></div> : null}
+        {restored ? <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-soft p-3 text-xs"><span>Draft sebelumnya dipulihkan. Periksa sebelum menyimpan.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center px-2 font-semibold text-steel" onClick={discardDraft}>Hapus draft</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}
@@ -280,7 +279,7 @@ function InputForm({draftKey}:{draftKey:string}) {
               <p
                 id="hm-note"
                 role={hmProblem || hmDrop ? "alert" : undefined}
-                className={`mt-1.5 flex min-h-4 items-start gap-1 text-[11px] leading-4 ${hmProblem || hmDrop ? "font-medium text-danger" : "text-muted"}`}
+                className={`mt-1.5 flex min-h-4 items-start gap-1 text-xs leading-5 ${hmProblem || hmDrop ? "font-medium text-danger" : "text-muted"}`}
               >
                 {hmProblem || hmDrop
                   ? <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -353,13 +352,13 @@ function InputForm({draftKey}:{draftKey:string}) {
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
           <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-relaxed text-muted">Periksa HM dan part sebelum menyimpan.</p>
+            <p className="text-xs leading-relaxed text-muted">Periksa HM dan part sebelum menyimpan.</p>
             <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem)} onClick={() => void submit()}>
               Simpan catatan
             </Button>
           </div>
           <details className="group rounded-xl border border-line bg-soft/30">
-            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor & ekspor Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
+            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor dan unduh Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
             <div className="border-t border-line p-3"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
@@ -367,7 +366,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       </section>
       <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:h-full lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4">
-          <h2 className="text-sm font-bold">Daftar catatan</h2>
+          <h2 className="text-[15px] font-semibold sm:text-base">Daftar catatan</h2>
           <span className="text-xs tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil pencarian` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-3 py-2 sm:px-4">
@@ -380,12 +379,12 @@ function InputForm({draftKey}:{draftKey:string}) {
           {recent.map((event) => (
             <li
               key={event.id}
-              className="flex min-w-0 cursor-pointer items-center gap-2.5 px-3 py-2.5 even:bg-soft/45 hover:bg-soft sm:gap-3 sm:px-4"
+              className="flex min-w-0 cursor-pointer items-center gap-2.5 px-3 py-3 even:bg-soft/45 hover:bg-soft sm:gap-3 sm:px-4"
               onClick={() => setEditing(event)}
             >
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-semibold text-ink sm:text-sm">{event.cn}</p>
-                <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-relaxed text-muted sm:text-xs">
+                <p className="font-mono text-sm font-semibold text-ink">{event.cn}</p>
+                <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-relaxed text-muted">
                   <span className="whitespace-nowrap">{formatDate(event.tanggal)}</span>
                   {event.hm == null ? (
                     <Badge tone="warning">HM belum diisi</Badge>
@@ -411,7 +410,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <li className="p-3"><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3 py-3 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
             onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />

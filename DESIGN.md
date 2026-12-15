@@ -11,36 +11,40 @@ Kertas bengkel, bukan dashboard teknologi. Latar hangat, tinta gelap, satu aksen
 Sumber tunggal: token di `src/styles.css` (`@theme`). Nilai default merek di `src/lib/site-rules.ts` (`DEFAULT_ACCENT`, `PAGE_BG`, `INK`) harus sama dengan token ini; email reset, manifest PWA, favicon dan pemilih warna Pengaturan memakainya.
 
 - Latar `#f6f3ee`, kartu `#ffffff`, garis `#dce4e5`. Garis kontrol isian `#7a8a91` supaya kotak isian terlihat (kontras minimal 3:1). Tinta `#172b3b`, teks redup `#586978`.
-- Baja `#07515c` dengan tinta `#f7f9fd`. Alasan: satu aksen untuk menu, tautan, dan tombol utama. Warna aksen custom (Pengaturan → Website) menggantikan `--color-steel`; gradien rail dan header dibangun dari variabel itu (`color-mix`), jadi tidak ada hex aksen yang ditulis langsung.
+- Baja `#07515c` dengan tinta `#f7f9fd`. Alasan: satu aksen untuk menu, tautan, dan tombol utama. Warna aksen custom (Pengaturan → Website) menggantikan `--color-steel`; rail dan header HP berwarna steel solid dari variabel itu, jadi tidak ada hex aksen yang ditulis langsung dan tidak ada gradien dekoratif.
 - Status: empat kondisi dari aturan jadwal, bukan dekorasi. Isian grafik naik dari terang ke gelap: Aman `#5fa57e`, Siapkan `#d99a1c`, Segera `#a8370a` (plus arsir), Lewat `#3f0b0b`. Alasan: tetap terbedakan saat buta warna. Badge dan legenda selalu memakai ikon dan teks, teks tetap AA. Warna status tidak dipakai untuk data netral.
-- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token. Kartu KPI ringkas: tile 32px, angka text-lg (xl dari sm). Keterangan 2-3 kata dalam satu baris (truncate hanya pengaman), semua kartu dalam satu baris sama tinggi.
+- Tile ikon KPI hanya memakai tone token: steel, ok, prepare (amber), danger, neutral. Tidak ada biru/ungu di luar token. Pengecualian eksplisit: warna badge chat kustom adalah pilihan pengguna sendiri (steel/biru/hijau/emas/ungu di `src/lib/chat-badge-style.ts`), bukan warna sistem, dan tidak dipakai di luar badge chat. Kartu KPI ringkas: tile ikon 32px di semua layar, label 11-12px, angka text-lg (xl dari sm), keterangan 2-3 kata dalam satu baris (truncate hanya pengaman), semua kartu dalam satu baris sama tinggi.
 
 ## Huruf
 
-IBM Plex Sans untuk teks. Alasan: terbaca di lapangan, karakter industri, bukan font bawaan model. IBM Plex Mono hanya untuk nomor unit dan angka HM, supaya angka tidak tertukar dengan teks.
+IBM Plex Sans 400/500/600/700 untuk teks (700 wajib dimuat di `__root.tsx`). Alasan: terbaca di lapangan, karakter industri, bukan font bawaan model. IBM Plex Mono hanya untuk nomor unit (CN) dan angka HM, supaya angka tidak tertukar dengan teks. Skala: judul halaman 24-28px/700, judul section 15-16px/600, body 14px, meta 12px, teks mikro minimal 11px. Satu-satunya pengecualian 10px adalah sumbu grafik di HP. Tidak ada eyebrow berbahasa Inggris; istilah konsisten Bahasa Indonesia: Unduh/Impor, Ubah, Lihat saja, super admin.
 
 ## Radius dan jarak
 
-Skala tetap: kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; badge `rounded-md`; kartu, panel, dialog dan popover besar `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar, titik status, chip online dan reaksi chat. Kontrol standar 40px; aksi baris 36px.
+Skala tetap: badge `rounded-md`; kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; panel kecil (popover, dropdown, alert, toast, tabs) `rounded-xl`; kartu, panel besar dan dialog `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar, titik status, chip online dan reaksi chat. Flat: border lembut membentuk hierarchy di atas canvas cream dan kartu putih; tidak ada shadow dekoratif dan tidak ada hover lift kartu. Shadow hanya untuk overlay (dialog, popover, dropdown, toast). Kontrol utama 40px; aksi baris 36px; target sentuh minimal 36px dan aksi sering 44px di HP. Padding kartu 12px di HP / 16px desktop; jarak antarkelompok 12-16px, di dalam grup 8-12px.
 
 ## Navigasi
 
-Mulai 768px (tablet ke atas): menu penuh di header, sudah diukur muat di 768px untuk tamu dan admin. Di bawah 768px menu pindah ke bar bawah: tamu Hari ini, Daftar, Tren, HM, Lainnya; admin Hari ini, Catat, Daftar, HM, Lainnya. Lainnya membuka daftar halaman sisanya. Masuk admin/Keluar tetap di header. Bar bawah memakai jarak aman layar (safe-area) dan konten diberi ruang bawah agar tidak tertutup; dialog dan lembar bawah tampil di atas bar. Tidak ada menu yang terpotong.
+Breakpoint navigasi 1024px (`lg`). Mulai 1024px: rail ikon steel solid di kiri dan topbar terang (`bg-card`, `border-b`) di atas workspace cream. Di bawah 1024px (HP dan tablet): header steel solid dan menu pindah ke bar bawah: tamu Hari ini, Daftar, Tren, HM, Lainnya; admin Hari ini, Catat, Daftar, HM, Lainnya. Lainnya membuka daftar halaman sisanya. Masuk admin/Keluar tetap di header. Bar bawah memakai jarak aman layar (safe-area) dan konten diberi ruang bawah agar tidak tertutup; dialog dan lembar bawah tampil di atas bar. Tidak ada menu yang terpotong. Desktop dan HP berbagi struktur informasi yang sama; bentuk navigasi boleh berbeda, tujuan dan aturan akses sama.
 
 ## Tabel dan detail
 
-Tabel data memakai kotak gulir berbatas: judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, baris berselang warna, jumlah baris selalu tampil, daftar panjang memakai Tampilkan lagi. Kotak cari menempel di bawah header. Di HP tabel lebar menjadi kartu ringkas. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
+Tabel data memakai kotak gulir berbatas: header 40px berlatar soft dan sticky, baris ±40px, zebra halus, hover latar soft, angka tabular (`tabular-nums`) rata kanan untuk kolom angka, judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, jumlah baris selalu tampil. Pagination berada di luar area scroll dan selalu terlihat (bukan tombol Tampilkan lagi di dalam scroll). Kotak cari menempel di bawah header. Di HP tabel lebar menjadi list/kartu ringkas: judul 14-15px, meta 12px, badge status, angka kunci (Sisa HM) terlihat tanpa membuka detail, aksi Lihat/Ubah berteks. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
+
+## Dropdown dan form
+
+Dropdown/select/combobox: trigger 40px `rounded-lg` border field, isi popover `rounded-xl` border + shadow overlay, item minimal 36px (`min-h-9`), sorotan latar soft, centang untuk yang terpilih, pencarian sticky bila ada, keadaan kosong berteks jelas, dan keyboard berfungsi penuh. Form: label 13-14px, input 40px `rounded-lg` border field, helper 12px, error di bawah field, fokus ring steel terlihat, field wajib bertanda. Tabs, switch dan radio memakai target minimal 36px; pagination dan page-controls `min-h-9` dengan teks 14px.
 
 ## Tombol
 
-Satu sistem (`src/lib/button-style.ts`, `src/components/button.tsx`). Ukuran `default` 40px (padding 14px), `sm` 36px untuk aksi di baris daftar (Lihat/Ubah/Detail; di HP cukup ikon + aria-label), `icon`/`iconSm` persegi 40/36px. Huruf 14px semibold di semua layar; jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
+Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran `default` 40px (padding 14px), `sm` 36px untuk aksi di baris daftar (Lihat/Ubah/Detail, selalu ikon + teks, sama di HP dan desktop), `icon`/`iconSm` persegi 40/36px. Huruf 14px semibold di semua layar; jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
 - Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah. Di HP aksi utama form selebar layar.
-- Sekunder (garis steel, latar kartu, teks steel): Batal, Ubah, Unduh Excel, Impor Excel, Tampilkan lagi. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
+- Sekunder (border, latar kartu, teks steel): Batal, Ubah, Unduh, Impor. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
 - Ghost: Tutup, Semua indikator, tautan aksi ringan.
 - Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Pintu masuk hapus di form/dialog berupa tombol `dangerSoft` berbingkai; teks merah polos hanya untuk ikon hapus di header chat.
 - Aksi baris (Lihat/Ubah) di semua daftar, kartu dan tabel memakai `RowAction` (`src/components/row-action.tsx`): tombol sekunder 36px, ikon + teks pendek "Lihat" / "Ubah", sama di HP dan desktop. Tidak ada versi ikon saja per halaman.
 - Aksi di header halaman (Atur plan, Backlog Unit, Tambah Backlog, Lihat monitoring) ukuran `sm`, sejajar dengan chip header 36px.
-- Saat menyimpan: spinner + "Menyimpan…", tombol terkunci supaya tidak terkirim dua kali.
+- Saat menyimpan: spinner + "Menyimpan…" (prop opsional `loading` pada Button, atau spinner manual setara), tombol terkunci supaya tidak terkirim dua kali.
 - Pilihan jenis catatan memakai segmented control (radio).
 
 ## Peringatan dan notifikasi
@@ -54,7 +58,7 @@ Satu angka utama per kartu: aktual bila catatan HM unit paling lama 7 hari, sela
 
 ## Komponen
 
-Dialog dan daftar pilih memakai Radix (sudah terpasang) supaya fokus dan Escape benar. Gaya tetap token Pantau AC, bukan tema netral shadcn. File `components.json` mencatat setup itu.
+Dialog, daftar pilih, tabs, switch, radio dan toast memakai Base UI (`@base-ui/react`, bukan Radix) supaya fokus dan Escape benar. Gaya tetap token Pantau AC, bukan tema netral shadcn. File `components.json` mencatat setup itu.
 
 
 ENERGY 1 / RHYTHM 1 / MOTION 1. Halaman seragam karena pemakai memindai status, bukan karena template. Gerak hanya hover dan fokus.
@@ -75,13 +79,13 @@ Keputusan rombak UI: compact, palet cream, cakupan seluruh aplikasi, balanced de
 - Canvas cream tetap dominan; steel/navy adalah aksen dan navigasi, bukan latar besar di seluruh halaman.
 - Kurangi padding kartu default menjadi 12px mobile dan 16px desktop. Jarak antarkelompok 12–16px; jarak di dalam grup 8–12px.
 - Kontrol utama tetap 40px agar mudah disentuh; aksi baris 36px. Jangan mengecilkan area sentuh mobile di bawah 36px.
-- Card header lebih rapat; judul 14–16px, deskripsi 12px. Angka KPI boleh lebih besar tetapi tidak menambah tinggi kartu secara tidak perlu.
+- Card header lebih rapat; judul section 15-16px/600, deskripsi 12px. Angka KPI text-lg/xl tetapi tidak menambah tinggi kartu secara tidak perlu; tile ikon 32px, label 11-12px, keterangan 2-3 kata, sama tinggi dalam satu baris.
 - Tabel memakai header 40px dan baris sekitar 40px; area tabel dibatasi tinggi dengan scroll internal. Pagination tetap terlihat di luar area scroll.
 - Hindari shadow dekoratif. Gunakan border lembut dan perbedaan surface untuk membentuk hierarchy.
 - Semua halaman memakai satu pola PageHeader, Card, Button, Badge, Field, Alert, Table, Modal/Drawer. Hindari utility class yang membuat varian komponen baru tanpa alasan.
 - Desktop dan mobile berbagi struktur informasi yang sama. Navigasi boleh berbeda bentuk, tetapi tujuan dan aturan akses harus sama.
 - Warna cream harus tetap terlihat sebagai identitas walau accent custom diubah. Accent custom hanya menggantikan steel sesuai mekanisme branding yang ada.
 
-### Aturan migrasi aman
+### Aturan perubahan aman
 
-Satu PR/commit sebaiknya fokus pada design system atau satu kelompok halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Setelah tiap tahap jalankan typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.
+Redesign total dikerjakan sekaligus dalam satu PR ke development (keputusan 15 Des 2026), dengan kontrak visual di atas berlaku sama untuk semua halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Verifikasi akhir: typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.

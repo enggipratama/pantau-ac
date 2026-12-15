@@ -106,7 +106,7 @@ function MasterPage() {
         try {
           setMasterReview(await previewMasters({ data: { site, data: result.data } }));
         } catch (error) {
-          setMasterReview({ groups: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba lagi."], canImport: false });
+          setMasterReview({ groups: [], errors: [adminErrorMessage(error) || "Tinjauan server gagal. Coba lagi."], canImport: false });
         }
       }
     } catch (error) {
@@ -184,13 +184,13 @@ function MasterPage() {
 
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
-      <PageHeader icon={PageIcon} eyebrow="Asset registry / Master data" title="Data master"
+      <PageHeader icon={PageIcon} eyebrow="Data induk" title="Data Master"
         description={<>Kelola data unit, part, jenis kerusakan, dan kategori alat.</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit terdaftar</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 gap-2.5 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 items-stretch gap-3">
         {cards.map((card) => (
           <KpiCard key={card.id} pressed={tab === card.id} onClick={() => { setTab(card.id); setQuery(""); }}
             icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={card.id === "problem" ? "jenis" : TAB_META[card.id].noun} hint={KPI_HINT[card.id]} />
@@ -198,7 +198,7 @@ function MasterPage() {
       </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="space-y-3 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+        <div className="space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
@@ -220,9 +220,9 @@ function MasterPage() {
               </button>
             ) : null}
             {(q || (tab === "unit" && search.catatan === "belum")) ? (
-              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Reset filter" title="Reset filter"
+              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter" title="Atur ulang filter"
                 onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             ) : null}
             {isAdmin ? (
@@ -239,18 +239,18 @@ function MasterPage() {
           </div>
         </div>
       </section>
-      <section aria-label="Kelola Excel Data Master" className="rounded-2xl border border-line bg-card p-3  sm:p-3.5">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Export & Import Data Master</h2>
-            <p className="mt-0.5 text-[11px] text-muted">Satu file Excel berisi Unit, Part, Kerusakan, dan Kategori.</p>
-          </div>
-          <span className="text-[11px] text-muted">Maks. 2.000 baris / file · 20 MB</span>
-        </div>
-        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+      <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold text-ink">Unduh dan impor Excel</span>
+            <span className="mt-0.5 block text-xs text-muted">Satu file Excel berisi Unit, Part, Kerusakan, dan Kategori.</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-xs text-muted">Maks. 2.000 baris / file · 20 MB <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
+        </summary>
+        <div className="grid min-w-0 grid-cols-1 gap-2 border-t border-line p-3 sm:grid-cols-3 sm:p-4">
           <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
-            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Export Master Data gagal dibuat."))}>
-            Export Semua Data
+            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
+            Unduh Semua Data
           </button>
           <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
@@ -258,24 +258,24 @@ function MasterPage() {
           </button>
           {isAdmin ? <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`}
             disabled={masterBusy} onClick={() => masterFile.current?.click()}>
-            {masterBusy ? "Memproses File…" : "Import Excel"}
+            {masterBusy ? "Memproses File…" : "Impor Excel"}
           </button> : null}
           <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
             onChange={(event) => void pickMaster(event.target.files)}/>
         </div>
-      </section>
+      </details>
       {masterError ? <Alert tone="danger" title="Impor data master belum berhasil">{masterError}</Alert> : null}
       <ImportReviewDialog
         open={pendingMaster !== null}
-        title="Review impor data master"
+        title="Tinjau impor data master"
         fileName={pendingMaster?.fileName ?? ""}
         siteName={site}
         groups={masterReview?.groups ?? []}
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
-          ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${v.spoHm} HM`),
+          ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${formatHm(v.spoHm)} HM`),
           ...pendingMaster.data.problems.slice(0, 2).map((v) => `Kerusakan: ${v.nama}`),
-          ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${v.avgHmHari} HM/hari`),
+          ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${formatAvg(v.avgHmHari)} HM/hari`),
         ] : []}
         errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
         busy={masterBusy}
@@ -284,7 +284,7 @@ function MasterPage() {
         onConfirm={() => void submitMaster()}
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
+        <h2 className="text-[15px] font-semibold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
         <span className="text-xs text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
       </div>
 
@@ -340,7 +340,7 @@ function MasterPage() {
             <div className="flex min-w-0 items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">{item.nama}</p>
-                <p className="mt-1 text-xs text-muted">{item.avgHmHari} HM/hari</p>
+                <p className="mt-1 text-xs text-muted">{formatAvg(item.avgHmHari)} HM/hari</p>
               </div>
               {isAdmin ? <RowAction kind="edit" aria-label={`Ubah kategori ${item.nama}`} onClick={() => setCategory(item)} /> : null}
             </div>
@@ -441,16 +441,16 @@ function PagedMasterList<T>({ items, noun, render }: { items: T[]; noun: string;
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
     <div className="min-w-0 space-y-3">
-      <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-2">
+      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
-            <Card className="flex h-full min-w-0 items-center rounded-xl p-2.5 transition-colors hover:border-steel/40 sm:min-h-[5rem] sm:p-4">
+            <Card className="flex h-full min-w-0 items-center p-3 transition-colors hover:border-steel/40 sm:p-4">
               <div className="w-full min-w-0">{render(item)}</div>
             </Card>
           </li>
         ))}
       </ul>
-      <div className="overflow-hidden rounded-2xl border border-line bg-card ">
+      <div className="overflow-hidden rounded-2xl border border-line bg-card">
         <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />
       </div>
@@ -472,23 +472,23 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
   const catatan = (item: UnitRec) => noted.has(item.cn) ? item.status : "Belum dicatat";
   return (
     <>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card ">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line xl:hidden" aria-label="Daftar unit mobile">
           {visible.map((item) => (
             <div key={item.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm font-semibold text-ink">{item.cn}</p>
                 <p className="mt-0.5 break-words text-xs text-muted">{[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}</p>
-                <p className="mt-1 text-[11px] text-muted">{catatan(item)}</p>
+                <p className="mt-1 text-xs text-muted">{catatan(item)}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-0.5 lg:gap-1.5">
+              <div className="flex shrink-0 flex-col items-stretch gap-1">
                 <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
                 {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${item.cn}`} onClick={() => onEdit(item)} /> : null}
               </div>
             </div>
           ))}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
+        <div className="hidden max-h-[32rem] min-w-0 overflow-auto xl:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
           <DataTable<UnitRec>
             data={visible}
             getRowId={(item) => item.cn}
@@ -515,7 +515,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail unit · ${selected.cn}` : "Detail unit"}
         description={selected ? [selected.model, selected.kategori].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             {([
               ["Kode unit", selected.cn],
               ["Model", selected.model || "-"],
@@ -528,7 +528,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Catatan", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
-                <dt className="text-muted">{label}</dt>
+                <dt className="text-xs text-muted">{label}</dt>
                 <dd className="mt-1 break-words font-semibold text-ink">{value}</dd>
               </div>
             ))}
@@ -631,7 +631,7 @@ function UnitModal({
           options={[
             { value: "", label: "Belum diisi" },
             ...(kategori && !categories.some((item) => item.nama === kategori) ? [{ value: kategori, label: `${kategori} · belum ada di daftar` }] : []),
-            ...categories.map((item) => ({ value: item.nama, label: `${item.nama} · ${item.avgHmHari} HM/hari` })),
+            ...categories.map((item) => ({ value: item.nama, label: `${item.nama} · ${formatAvg(item.avgHmHari)} HM/hari` })),
           ]}
         />
         <KategoriHint eqType={eqType} kategori={kategori} manual={kategoriManual} categories={categories} onUse={(nama) => {
@@ -857,7 +857,7 @@ function KategoriHint({
     <p className="-mt-1 text-xs text-muted">
       Saran dari tipe alat: {saran}.{" "}
       {manual ? (
-        <button type="button" className="text-steel underline underline-offset-4" onClick={() => onUse(saran)}>
+        <button type="button" className="inline-flex min-h-9 items-center text-steel underline underline-offset-4" onClick={() => onUse(saran)}>
           Pakai saran
         </button>
       ) : null}

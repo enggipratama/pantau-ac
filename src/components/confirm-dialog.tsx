@@ -31,11 +31,11 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
+          <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0`} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="w-full min-w-0">
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="min-h-10 w-full min-w-0">
             {confirmLabel}
           </Button>
         </div>
@@ -52,15 +52,15 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
   return (
     <>
       <Button
-        variant={showLabel ? "dangerSoft" : "danger"}
+        variant="dangerSoft"
         size={showLabel ? "default" : "sm"}
         disabled={disabled}
         aria-label={label}
         title={label}
-        className={showLabel ? "min-h-10 gap-2 px-3 text-sm" + (fullWidth ? " w-full justify-center" : "") : "!size-8 !min-h-8 !p-0 !rounded-md"}
+        className={showLabel ? "min-h-10 gap-2 px-3 text-sm" + (fullWidth ? " w-full justify-center" : "") : "!size-9 !min-h-9 !p-0 !rounded-lg"}
         onClick={() => setOpen(true)}
       >
-        <Trash2 className="size-3.5" aria-hidden="true" />
+        <Trash2 className="size-4" aria-hidden="true" />
         {showLabel ? <span>{label}</span> : null}
       </Button>
       <ConfirmDialog

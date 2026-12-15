@@ -94,7 +94,7 @@ export function EditEvent({
         {event.jenis === "GANTI KOMPONEN" && (
           <>
             <div className="min-w-0" role="group" aria-label="Nama mekanik">
-                <span className="mb-1.5 block text-sm text-muted">Nama mekanik</span>
+                <span className="mb-1.5 block text-sm font-medium text-ink">Nama mekanik</span>
                 <MechanicPicker value={mechanicName} onChange={setMechanicName} />
               </div>
             <Picker
@@ -123,7 +123,7 @@ export function EditEvent({
         </div>
       </form>
       <div className="mt-4 border-t border-line pt-3">
-        <Button variant="dangerSoft" size="sm" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
+        <Button variant="dangerSoft" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan ini
         </Button>
       </div>

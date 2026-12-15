@@ -14,7 +14,7 @@ const BRAND_LOGO_SIZE = {
 type BrandLogoSize = keyof typeof BRAND_LOGO_SIZE;
 
 /** Light frame so dark and light logos stay visible; width follows the image, never stretches. */
-const FRAME = "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-black/10 bg-white";
+const FRAME = "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-card";
 
 export function BrandLogo({
   logo,

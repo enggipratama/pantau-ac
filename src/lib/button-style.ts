@@ -11,18 +11,18 @@ import { cn } from "@/lib/cn";
  * dangerSoft: the delete entry point in a form or dialog (Hapus catatan ini): framed soft red.
  * Controls share one token: 40px tall (sm: 36px for row actions), rounded-lg, 14px semibold text on every screen.
  * Never override the text size per button: every button in a group must read the same.
- * Radius scale (DESIGN.md): controls rounded-lg, badges rounded-md, cards/panels rounded-2xl.
+ * Radius scale (DESIGN.md): badges rounded-md, controls rounded-lg, small panels rounded-xl, cards/dialogs rounded-2xl. Flat: no decorative shadow (overlay only).
  */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold leading-tight whitespace-nowrap transition-[background-color,box-shadow,border-color,transform] duration-150 " +
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold leading-tight whitespace-nowrap transition-[background-color,border-color] duration-150 " +
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-wait [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "border border-steel bg-steel text-white shadow-sm hover:brightness-110 hover:shadow-md active:brightness-90",
+        primary: "border border-steel bg-steel text-white hover:brightness-110 active:brightness-90",
         secondary:
-          "border border-line bg-card text-steel shadow-sm hover:border-steel/60 hover:bg-soft active:bg-steel/15 " +
+          "border border-line bg-card text-steel hover:border-steel/60 hover:bg-soft active:bg-steel/15 " +
           "aria-pressed:border-steel aria-pressed:bg-steel/15 aria-pressed:font-semibold aria-pressed:text-ink",
         ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
         danger: "border border-danger bg-danger text-white hover:brightness-90 active:brightness-75",

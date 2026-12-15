@@ -40,6 +40,9 @@ export function SelectField({
           <span className="block min-w-0 truncate">{options.find((option) => option.value === value)?.label ?? options.find((option) => option.value === "")?.label ?? "Pilih opsi"}</span>
         </SelectTrigger>
         <SelectContent>
+          {options.length === 0 ? (
+            <SelectItem value="__tidak_ada__" disabled>Tidak ada pilihan</SelectItem>
+          ) : null}
           {options.map((option) => (
             <SelectItem key={option.value || EMPTY} value={option.value === "" ? EMPTY : option.value}>
               {option.label}

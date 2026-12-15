@@ -37,14 +37,14 @@ function ForgotPassword() {
     }
     if (result.error) {
       if (result.error.status === 404) {
-        setEmailError("Email tidak terdaftar. Pastikan alamat email benar atau hubungi Superadmin.");
+        setEmailError("Email tidak terdaftar. Pastikan alamat email benar atau hubungi super admin.");
         requestAnimationFrame(() => {
           const input = document.getElementById("lupa-email") as HTMLInputElement | null;
           input?.focus();
           input?.select();
         });
       } else {
-        setMessage("Permintaan reset gagal. Coba lagi nanti.");
+        setMessage("Permintaan atur ulang gagal. Coba lagi nanti.");
       }
       return;
     }
@@ -54,7 +54,7 @@ function ForgotPassword() {
   return (
     <AuthFrame subtitle="Atur ulang kata sandi">
       {!brand.emailReset ? (
-        <Alert tone="info" title="Reset lewat email belum aktif">
+        <Alert tone="info" title="Atur ulang lewat email belum aktif">
           Minta super admin membuat kata sandi sementara untuk akun Anda.
         </Alert>
       ) : sent ? (
@@ -63,13 +63,13 @@ function ForgotPassword() {
         </Alert>
       ) : (
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-          <h2 className="text-base font-semibold">Lupa kata sandi</h2>
+          <h2 className="text-2xl font-bold leading-tight text-ink">Lupa kata sandi</h2>
           <Field label="Email" error={emailError}>
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
           <Button type="submit" variant="primary" full loading={busy} loadingText="Mengirim…">
-            Kirim tautan reset
+            Kirim tautan atur ulang
           </Button>
         </form>
       )}

@@ -2,13 +2,13 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Empty({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-card px-4 py-8 text-center sm:py-10", className)} {...props} />;
+  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-card px-3 py-6 text-center sm:px-4 sm:py-8", className)} {...props} />;
 }
 export function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="empty-header" className={cn("flex max-w-md flex-col items-center gap-1", className)} {...props} />;
 }
 export function EmptyTitle({ className, ...props }: React.ComponentProps<"h3">) {
-  return <h3 data-slot="empty-title" className={cn("text-sm font-semibold text-ink", className)} {...props} />;
+  return <h3 data-slot="empty-title" className={cn("text-[15px] font-semibold text-ink", className)} {...props} />;
 }
 export function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   return <p data-slot="empty-description" className={cn("text-sm leading-relaxed text-muted", className)} {...props} />;

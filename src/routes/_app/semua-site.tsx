@@ -83,20 +83,20 @@ function CompareSites() {
 
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
-      <PageHeader icon={PageIcon} eyebrow="Site management / Overview" title="Semua site"
+      <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
         description={<>Ringkasan operasional lintas site. Data hanya-baca dan mengikuti angka pada masing-masing site.</>}
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · Lihat saja</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-2.5 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5  sm:p-3.5">
+      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
           <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_18rem]">
             <span className="sr-only">Cari site</span>
@@ -114,7 +114,7 @@ function CompareSites() {
               options={[{ value: "tindakan", label: "Perlu tindakan" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
               onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
           </div>
-          <button type="button" className={`${btnSecondary} min-w-0 shrink-0 px-2.5`} aria-label="Reset filter" title="Reset filter" onClick={reset}>
+          <button type="button" className={`${btnSecondary} min-w-0 shrink-0 px-2.5`} aria-label="Atur ulang filter" title="Atur ulang filter" onClick={reset}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -123,12 +123,12 @@ function CompareSites() {
       <section aria-label="Perbandingan per site" className="min-w-0 space-y-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <SlidersHorizontal className="h-4 w-4 text-steel" aria-hidden="true" /> Perbandingan site
             </h2>
             <p className="mt-0.5 text-xs text-muted">{n(filtered.length)} hasil · Ringkasan per site</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-soft px-2.5 py-1.5 text-[11px] text-muted">
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-muted">
             <ShieldCheck className="h-3.5 w-3.5 text-steel" aria-hidden="true" /> Hanya lihat
           </span>
         </div>
@@ -136,38 +136,38 @@ function CompareSites() {
         {visible.length ? (
           <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visible.map((row) => (
-              <article key={row.kode} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card ">
-                <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
+              <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
+                <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 px-3 pt-3 sm:px-4 sm:pt-4">
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words text-sm font-bold text-ink sm:text-base">{row.nama}</h3>
                     <p className="mt-0.5 font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <SiteBadge row={row} />
                 </div>
-                <div className="mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/40 sm:mx-4">
+                <div className="mx-3 mt-3 grid grid-cols-2 divide-x divide-line overflow-hidden rounded-xl border border-line bg-soft/40 sm:mx-4">
                   <Metric label="Unit" value={n(row.units)} />
                   <Metric label="Part aktif" value={n(row.partAktif)} />
                 </div>
-                <div className="grid grid-cols-4 gap-2 px-3.5 py-3 text-xs sm:px-4">
+                <div className="grid grid-cols-4 gap-2 px-3 py-3 text-xs sm:px-4">
                   <MetricMini label="Lewat jadwal" value={n(row.overdue)} color="text-danger" />
                   <MetricMini label="Segera" value={n(row.urgent)} color="text-s-urgent" />
                   <MetricMini label="Siapkan" value={n(row.prepare)} color="text-prepare" />
                   <MetricMini label="Aman" value={n(row.aman)} color="text-ok" />
                 </div>
-                <div className="mt-auto flex justify-end border-t border-line p-2.5 sm:p-3">
+                <div className="mt-auto flex justify-end border-t border-line p-3 sm:p-4">
                   <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <p className="rounded-2xl border border-line bg-card px-4 py-8 text-center text-sm text-muted">
-            {rows.length ? "Tidak ada site yang cocok dengan filter." : "Belum ada site aktif."}
+          <p className="rounded-2xl border border-dashed border-line bg-card px-4 py-8 text-center text-sm text-muted">
+            {rows.length ? "Tidak ada site yang cocok. Ubah kata cari atau filter." : "Belum ada site aktif."}
           </p>
         )}
 
         {filtered.length > perPage ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-3  sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
             <p className="text-xs tabular-nums text-muted">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
             <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[5, 10, 20]}
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
@@ -216,8 +216,8 @@ function Stat({ label, value, hint, icon, tone }: { label: string; value: string
   return <KpiCard label={label} value={value} unit={label === "Total unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[10px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
+  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: string; color: string }) {
-  return <div className="min-w-0"><dt className="text-[10px] leading-tight text-muted">{label}</dt><dd className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>{value} <span className="text-[10px] font-normal">part</span></dd></div>;
+  return <div className="min-w-0"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>{value} <span className="text-[11px] font-normal">part</span></dd></div>;
 }

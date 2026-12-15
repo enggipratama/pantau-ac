@@ -31,13 +31,13 @@ export function ImportReviewDialog({
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
     <AlertDialogContent className="max-h-[min(92dvh,850px)] max-w-xl overflow-y-auto">
       <AlertDialogTitle>{title}</AlertDialogTitle>
-      <AlertDialogDescription>File: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
-      {onToggleMechanics ? <div className="mt-3 rounded-lg border border-line bg-soft/40 p-3">
-        <label className="flex cursor-pointer items-start gap-2.5 text-xs">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-current" checked={updateMechanics}
+      <AlertDialogDescription>Berkas: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
+      {onToggleMechanics ? <div className="mt-3 rounded-xl border border-line bg-soft/40 p-3">
+        <label className="flex min-h-9 cursor-pointer items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-steel" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
           <span><strong className="block text-ink">Perbarui nama mekanik pada aktivitas yang sudah ada</strong>
-            <span className="mt-1 block leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan kerusakannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Update HM tidak diubah.</span>
+            <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan kerusakannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Catatan HM tidak diubah.</span>
           </span>
         </label>
       </div> : null}
@@ -45,28 +45,28 @@ export function ImportReviewDialog({
         {[
           { label: "Total", value: total },
           { label: "Data baru", value: added },
-          ...(onToggleMechanics ? [{ label: "Update mekanik", value: updated }] : []),
+          ...(onToggleMechanics ? [{ label: "Ubah mekanik", value: updated }] : []),
           { label: "Duplikat", value: duplicate },
-        ].map((item) => <div key={item.label} className="min-w-0 rounded-lg border border-line bg-soft/30 p-2.5">
-          <p className="text-[11px] text-muted">{item.label}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
+        ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-3">
+          <p className="text-xs text-muted">{item.label}</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
         </div>)}
       </div>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-line">
+      <div className="mt-3 overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[340px] text-xs">
-          <thead className="bg-soft text-left text-muted"><tr>
-            <th className="p-2">Jenis data</th><th className="p-2 text-right">Total</th>
-            <th className="p-2 text-right">Baru</th>{onToggleMechanics ? <th className="p-2 text-right">Update</th> : null}<th className="p-2 text-right">Duplikat</th>
+          <thead className="bg-soft text-left text-xs font-semibold text-ink"><tr>
+            <th className="h-10 px-3">Jenis data</th><th className="h-10 px-3 text-right">Total</th>
+            <th className="h-10 px-3 text-right">Baru</th>{onToggleMechanics ? <th className="h-10 px-3 text-right">Diubah</th> : null}<th className="h-10 px-3 text-right">Duplikat</th>
           </tr></thead>
-          <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line">
-            <td className="p-2 font-medium">{g.label}</td><td className="p-2 text-right">{g.total}</td>
-            <td className="p-2 text-right">{g.added}</td>{onToggleMechanics ? <td className="p-2 text-right">{g.updated ?? 0}</td> : null}<td className="p-2 text-right">{g.duplicate}</td>
+          <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line even:bg-soft/40 hover:bg-soft/70">
+            <td className="h-10 px-3 py-2 font-medium">{g.label}</td><td className="h-10 px-3 py-2 text-right tabular-nums">{g.total}</td>
+            <td className="h-10 px-3 py-2 text-right tabular-nums">{g.added}</td>{onToggleMechanics ? <td className="h-10 px-3 py-2 text-right tabular-nums">{g.updated ?? 0}</td> : null}<td className="h-10 px-3 py-2 text-right tabular-nums">{g.duplicate}</td>
           </tr>)}</tbody>
         </table>
       </div>
       {reviewing ? <p className="mt-3 text-xs font-medium text-muted" role="status">Memeriksa seluruh baris dan perubahan nama mekanik dengan data server…</p> : null}
-      {updates.length ? <div className="mt-3 rounded-lg border border-line p-3">
-        <p className="text-xs font-semibold">Contoh pembaruan nama mekanik ({updated.toLocaleString("id-ID")} data)</p>
+      {updates.length ? <div className="mt-3 rounded-xl border border-line p-3">
+        <p className="text-sm font-semibold">Contoh pembaruan nama mekanik ({updated.toLocaleString("id-ID")} data)</p>
         <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto text-xs">
           {updates.map((u) => <li key={u.id} className="break-words border-b border-line/60 pb-2 last:border-0 last:pb-0">
             <span className="block font-medium">{u.cn} · {u.tanggal} · HM {u.hm ?? "-"} · {u.komponen}</span>
@@ -74,13 +74,13 @@ export function ImportReviewDialog({
           </li>)}
         </ul>
       </div> : null}
-      {samples.length ? <div className="mt-3 rounded-lg border border-line p-3">
-        <p className="text-xs font-semibold">Contoh data yang terbaca</p>
+      {samples.length ? <div className="mt-3 rounded-xl border border-line p-3">
+        <p className="text-sm font-semibold">Contoh data yang terbaca</p>
         <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">
           {samples.slice(0, 8).map((s, i) => <li key={i} className="break-words">{s}</li>)}
         </ul>
       </div> : null}
-      {errors.length ? <div className="mt-3 rounded-lg border border-danger bg-danger-bg p-3" role="alert">
+      {errors.length ? <div className="mt-3 rounded-xl border border-danger bg-danger-bg p-3" role="alert">
         <p className="text-xs font-bold text-danger">{errors.length} masalah ditemukan. Tidak ada data yang akan disimpan.</p>
         <ul className="mt-2 max-h-36 list-disc space-y-1 overflow-y-auto pl-4 text-xs text-danger">
           {errors.slice(0, 15).map((s, i) => <li key={i}>{s}</li>)}
@@ -89,10 +89,10 @@ export function ImportReviewDialog({
       </div> : null}
       {!errors.length && duplicate > 0 ? <p className="mt-3 text-xs text-muted">{duplicate.toLocaleString("id-ID")} data tanpa perubahan dilewati; tidak dibuat duplikat.</p> : null}
       {!errors.length && !added && !updated && !reviewing ? <p className="mt-3 text-xs text-muted">Tidak ada data baru atau perubahan nama mekanik untuk disimpan.</p> : null}
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
         <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-10 w-full`}>Batal</AlertDialogCancel>
         <Button variant="primary" className="min-h-10 w-full" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
-          {updated > 0 ? `Impor ${added} · Update ${updated}` : `Import ${added} data`}
+          {updated > 0 ? `Impor ${added} · Ubah ${updated}` : `Impor ${added} data`}
         </Button>
       </div>
     </AlertDialogContent>

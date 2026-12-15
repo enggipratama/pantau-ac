@@ -162,7 +162,7 @@ function Login() {
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        <h2 className="text-center text-base font-semibold">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
+        <h2 className="text-center text-2xl font-bold leading-tight text-ink">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
         {firstAccount ? (
           <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
         ) : null}

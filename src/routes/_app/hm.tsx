@@ -84,13 +84,13 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
-      <PageHeader icon={PageIcon} eyebrow="Hour meter / Fleet" title="HM terakhir"
+      <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
         description={<>Ringkasan HM terbaru, tanggal pencatatan, dan rata-rata penggunaan tiap unit.</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         {stats.map((stat) => {
           const active = filter === stat.id;
           return (
@@ -101,7 +101,7 @@ function HmPage() {
       </BentoGrid>
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
-        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <label className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_20rem]">
               <span className="sr-only">Cari unit, kategori, atau section</span>
@@ -132,7 +132,7 @@ function HmPage() {
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applySort(); }}>
           <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => setDraftSort("cn:asc")}>Reset</button>
+            <button type="button" className={btnSecondary} onClick={() => setDraftSort("cn:asc")}>Atur ulang</button>
             <button type="submit" className={btnPrimary}>Terapkan filter</button>
           </DialogFooter>
         </form>
@@ -140,7 +140,7 @@ function HmPage() {
 
       <section aria-label="Daftar HM per unit" className="min-w-0 space-y-3">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
             <PageIcon className="h-4 w-4 text-steel" aria-hidden="true" /> Daftar HM unit
           </h2>
           <p className="mt-0.5 text-xs text-muted">{shown.length.toLocaleString("id-ID")} hasil · HM terbaru per unit</p>
@@ -160,7 +160,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
   const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, rows.length);
-  const th = "border-b border-line bg-soft/70 px-3 py-2.5 text-left text-[11px] font-semibold text-muted";
+  const th = "sticky top-0 z-10 h-10 border-b border-line bg-soft px-3 py-2 text-left text-xs font-semibold text-ink";
   const td = "border-b border-line px-3 py-2 align-middle text-xs";
 
   return (
@@ -168,49 +168,49 @@ function HmList({ rows }: { rows: HmRow[] }) {
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line xl:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
-            <article key={row.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/30">
+            <article key={row.cn} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/40">
               <div className="min-w-0 flex-1">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-xs font-bold text-steel hover:underline">{row.cn}</Link>
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono text-sm font-bold text-steel hover:underline">{row.cn}</Link>
                 <p className="mt-0.5 truncate text-xs text-muted">{row.kategori || "Kategori belum ada"} · {row.section || "-"}</p>
                 <p className="mt-1 text-[11px] text-muted">Catatan: {formatDate(row.tglTerakhir)} · Update HM: {row.readings} kali</p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[10px] font-normal text-muted">HM</span></p>
+                <p className="text-sm font-bold tabular-nums text-ink">{formatHm(row.hmTerakhir)} <span className="text-[11px] font-normal text-muted">HM</span></p>
                 <RowAction kind="view" className="mt-1.5" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />
               </div>
             </article>
           ))}
           {!visible.length ? <p className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</p> : null}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
+        <div className="hidden max-h-[52vh] min-w-0 overflow-auto xl:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
           <Table className="w-full table-auto text-left">
             <TableHeader>
               <TableRow>
                 <TableHead className={th}>No</TableHead>
                 <TableHead className={th}>Unit / Kategori</TableHead>
                 <TableHead className={th}>Section</TableHead>
-                <TableHead className={th}>HM Terakhir</TableHead>
+                <TableHead className={`${th} text-right`}>HM Terakhir</TableHead>
                 <TableHead className={th}>Tanggal</TableHead>
-                <TableHead className={th}>Update HM</TableHead>
-                <TableHead className={th}>HM/hari jadwal</TableHead>
-                <TableHead className={th}>HM/hari catatan</TableHead>
+                <TableHead className={`${th} text-right`}>Update HM</TableHead>
+                <TableHead className={`${th} text-right`}>HM/hari jadwal</TableHead>
+                <TableHead className={`${th} text-right`}>HM/hari catatan</TableHead>
                 <TableHead className={`${th} text-center`}>Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((row, index) => (
-                <TableRow key={row.cn} className="even:bg-soft/30 hover:bg-soft/70">
-                  <TableCell className={`${td} tabular-nums text-muted`}>{start + index}</TableCell>
+                <TableRow key={row.cn} className="even:bg-soft/40 hover:bg-soft">
+                  <TableCell className={`${td} text-right tabular-nums text-muted`}>{start + index}</TableCell>
                   <TableCell className={td}>
                     <Link to="/unit/$cn" params={{ cn: row.cn }} className="font-mono font-bold text-steel hover:underline">{row.cn}</Link>
                     <p className="mt-0.5 text-[11px] text-muted">{row.kategori || "Kategori belum ada"}</p>
                   </TableCell>
                   <TableCell className={td}>{row.section || "-"}</TableCell>
-                  <TableCell className={`${td} font-semibold tabular-nums`}>{formatHm(row.hmTerakhir)}</TableCell>
-                  <TableCell className={td}>{formatDate(row.tglTerakhir)}</TableCell>
-                  <TableCell className={`${td} tabular-nums`}>{row.readings}</TableCell>
-                  <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgUsed)}</TableCell>
-                  <TableCell className={`${td} tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
+                  <TableCell className={`${td} text-right font-semibold tabular-nums`}>{formatHm(row.hmTerakhir)}</TableCell>
+                  <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
+                  <TableCell className={`${td} text-right tabular-nums`}>{row.readings}</TableCell>
+                  <TableCell className={`${td} text-right tabular-nums`}>{formatAvg(row.avgUsed)}</TableCell>
+                  <TableCell className={`${td} text-right tabular-nums`}>{formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={`${td} text-center`}>
                     <RowAction kind="view" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
                   </TableCell>
@@ -228,7 +228,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-line bg-soft/50 p-4">
+            <div className="rounded-xl border border-line bg-soft/50 p-3 sm:p-4">
               <p className="text-xs text-muted">HM terakhir</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
               <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>

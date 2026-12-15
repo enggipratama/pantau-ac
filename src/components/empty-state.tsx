@@ -15,8 +15,8 @@ export function EmptyState({ message, action, children, compact = false, classNa
   className?: string;
 }) {
   return (
-    <Empty className={cn(compact ? "rounded-xl border-0 bg-soft/60 px-4 py-6 sm:py-6" : "", className)}>
-      <EmptyHeader><EmptyDescription>{message}</EmptyDescription></EmptyHeader>
+    <Empty className={cn(compact ? "rounded-xl border-0 bg-soft/60 px-3 py-6 sm:px-4" : "px-3 py-6 sm:px-4 sm:py-8", className)}>
+      <EmptyHeader><EmptyDescription className="text-sm leading-relaxed">{message}</EmptyDescription></EmptyHeader>
       {action || children ? (
         <EmptyContent>
           {action ? <Button variant="primary" onClick={action.onClick}>{action.label}</Button> : null}
