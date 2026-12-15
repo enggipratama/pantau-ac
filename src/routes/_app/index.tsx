@@ -216,8 +216,9 @@ function Dashboard() {
         <Link to="/monitoring" search={{ month: nextKey }} className={kpiCardClass({ interactive: true, className: QUICK })}>
           <KpiCardContent icon={CalendarClock} tone="steel" label={`Jadwal ${kpis.bulanDepanLabel}`} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
         </Link>
-        <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={Layers3} tone="neutral" label="Tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" />
+        <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: `${QUICK} max-md:col-span-2 max-md:min-h-0` })}>
+          <span className="flex min-w-0 flex-1 md:hidden"><KpiCardContent wide icon={Layers3} tone="neutral" label="Tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" /></span>
+          <span className="hidden min-w-0 flex-1 md:flex"><KpiCardContent icon={Layers3} tone="neutral" label="Tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" /></span>
         </Link>
       </section>
         </div>
@@ -639,7 +640,7 @@ function PartList({
       {rows.length === 0 ? (
         <div className="p-3"><EmptyState compact message={empty} /></div>
       ) : (
-        <ul className="space-y-2 p-2 sm:p-3">
+        <ul className="grid gap-2 p-2 sm:grid-cols-2 sm:p-3 lg:grid-cols-1 xl:grid-cols-2">
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             const sisa = displaySisaHm(row, today);

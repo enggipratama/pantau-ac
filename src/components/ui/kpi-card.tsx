@@ -22,23 +22,44 @@ export type KpiContentProps = {
   tone?: KpiTone;
   /** Smaller value for long text values such as "16 Okt 2026" or "46,9 HM/hari". */
   compact?: boolean;
+  /** Horizontal layout for a full-width (odd, spanned) KPI on phones. */
+  wide?: boolean;
 };
 
 /** Layout: icon tile + label on one row, big value (24px) under it, hint pinned to the bottom. */
-export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false }: KpiContentProps) {
+export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, wide = false }: KpiContentProps) {
+  if (wide) {
+    return (
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block break-words text-xs font-semibold leading-tight text-muted">{label}</span>
+            {hint != null ? <span className="mt-0.5 block line-clamp-2 text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-baseline gap-x-1.5 text-right">
+          <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-[22px] sm:text-2xl")}>{value}</strong>
+          {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="flex min-w-0 items-center gap-2">
         <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <span className="min-w-0 truncate text-xs font-semibold leading-tight text-muted" title={typeof label === "string" ? label : undefined}>{label}</span>
+        <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
       </span>
       <span className="mt-1 flex min-w-0 items-baseline gap-x-1.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-base sm:text-lg" : "min-w-0 truncate text-[22px] sm:text-2xl")}>{value}</strong>
-        {unit != null && value !== "-" ? <span className="min-w-0 truncate text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 break-words text-base leading-tight sm:text-lg" : "min-w-0 break-words text-[22px] leading-tight sm:text-2xl")}>{value}</strong>
+        {unit != null && value !== "-" ? <span className="min-w-0 break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
       </span>
-      {hint != null ? <span className="mt-auto block truncate pt-1 text-[11px] leading-tight text-muted sm:text-xs" title={typeof hint === "string" ? hint : undefined}>{hint}</span> : null}
+      {hint != null ? <span className="mt-auto block line-clamp-2 break-words pt-1 text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
     </span>
   );
 }

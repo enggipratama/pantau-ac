@@ -554,7 +554,7 @@ function OperationalReport() {
     </div>
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
       <Panel compact title="Aktivitas mekanik" note={involvement+" keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
-        <div className="max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
+        <div className="grid max-h-80 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 xl:grid-cols-1 xl:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Kali</span><strong className="tabular-nums text-ink">{g.count}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Part</span><strong className="tabular-nums text-ink">{g.parts.size}</strong></span></span>}
             value={g.count} valueLabel="kali"
@@ -564,7 +564,7 @@ function OperationalReport() {
         </div>
       </Panel>
       <Panel compact title="Lifetime pemasang" note="Interval berakhir bulan laporan" icon={BarChart3}>
-        <div className="max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5">
+        <div className="grid max-h-80 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 xl:grid-cols-1 xl:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"

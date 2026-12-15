@@ -117,7 +117,7 @@ export function Modal({
   scrollList?: boolean;
   children: ReactNode;
 }) {
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 768px)");
   const onOpenChange = (next: boolean) => {
     if (!next) onClose();
   };
@@ -200,7 +200,8 @@ export function FormActions({ children, className }: { children: ReactNode; clas
       className={cn(
         "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
-        "sm:static sm:mx-0 sm:flex sm:justify-between sm:px-0 sm:pb-0 sm:[&_a]:w-auto sm:[&_button]:min-h-9 sm:[&_button]:w-auto lg:bottom-0",
+        "sm:flex sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:min-h-9 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44",
+        "lg:static lg:mx-0 lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0",
         className,
       )}>
       {children}
@@ -208,13 +209,14 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   );
 }
 
-/** Card footer actions share the width equally (Lihat/Ubah), never stacked on the right. */
+/** Card footer: HP grid 2 sama lebar (tunggal penuh); sm+ grup rata kanan lebar alami min 7rem max 11rem. Urutan Lihat kiri, Ubah/primer kanan. */
 export function CardActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3",
-        "[&>*]:min-w-0 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
+        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:flex sm:flex-wrap sm:justify-end sm:px-3.5",
+        "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
+        "sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44",
         className,
       )}>
       {children}
@@ -270,7 +272,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
         ) : null}
       </div>
       {actions ? (
-        <div className="mt-2.5 grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center">
+        <div className="mt-2.5 grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center sm:flex sm:flex-wrap sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44">
           {actions}
         </div>
       ) : null}

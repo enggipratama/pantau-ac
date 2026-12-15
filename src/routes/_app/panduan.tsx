@@ -113,7 +113,7 @@ function Panduan() {
       <Section n={1} title="Alur mencatat" description="Lima langkah dari data master sampai melihat hasil.">
         <ol className="grid auto-rows-fr items-stretch gap-2 sm:grid-cols-2 sm:gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40">
+            <li key={step.title} className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40 ${index === STEPS.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}>
               <span className="flex items-center gap-2 border-b border-line px-3 py-2">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-card font-mono text-xs font-semibold text-steel">{index + 1}</span>
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>
@@ -143,7 +143,7 @@ function Panduan() {
               <dt className="min-w-0 break-words font-medium text-muted">Kerusakan</dt>
               <dd className="min-w-0 break-words">alasan ganti (wajib)</dd>
             </dl>
-            <p className="mt-2.5 text-xs text-pretty text-muted">
+            <p className="mt-2.5 max-w-3xl text-xs text-pretty text-muted">
               Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
             </p>
           </div>
@@ -159,7 +159,7 @@ function Panduan() {
               <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
               <dd className="min-w-0 break-words">kosongkan</dd>
             </dl>
-            <p className="mt-2.5 text-xs text-pretty text-muted">
+            <p className="mt-2.5 max-w-3xl text-xs text-pretty text-muted">
               Contoh: update HM semua unit tiap akhir bulan, satu catatan per unit. Makin rutin, HM per hari dan tanggal rencana makin akurat.
             </p>
           </div>
@@ -198,7 +198,7 @@ function Panduan() {
             </TableBody>
           </Table>
         </div>
-        <p className="mt-2.5 text-xs text-pretty text-muted">
+        <p className="mt-2.5 max-w-3xl text-xs text-pretty text-muted">
           Catatan: pada baris riwayat (part sudah diganti lagi) umur aktual dan perkiraan tetap dihitung sampai HM terakhir unit, jadi angkanya terus
           naik. Untuk umur part riwayat pakai umur riwayat. Sisa HM negatif dan persen di atas 100% sama-sama berarti part sudah melewati target SPO.
         </p>
@@ -223,7 +223,7 @@ function Panduan() {
             <span className="min-w-0 break-words leading-relaxed">Tanggal rencana sudah lewat. Segera ganti, atau cek apakah HM dan data sudah di-update.</span>
           </li>
         </ul>
-        <p className="mt-2.5 text-xs text-pretty text-muted">
+        <p className="mt-2.5 max-w-3xl text-xs text-pretty text-muted">
           Hari ini dan ringkasan hanya menghitung part yang masih terpasang. Part yang sudah diganti lagi menjadi riwayat. Ambang persiapan dan segera diatur admin pada aturan site, jadi batasnya bisa berbeda antar-site.
         </p>
       </Section>

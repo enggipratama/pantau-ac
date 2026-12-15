@@ -7,6 +7,7 @@ import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field, Toolbar, SectionCard, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -167,12 +168,12 @@ function EmployeePage(){
    description="Identitas, status, dan verifikasi mekanik."
    actions={<><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 items-center justify-center rounded-lg border border-line bg-card px-3 text-xs text-muted"><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}</>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
-  <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4">
+  <BentoGrid className="gap-3">
    <KpiCard label="Total" value={employees.length} hint="Di site ini" icon={Users} tone="steel"/>
    <KpiCard label="Aktif" value={activeCount} hint="Siap dipilih" icon={UserCheck} tone="ok"/>
    <KpiCard label="Nonaktif" value={inactiveCount} hint="Tidak dipilih" icon={UserX} tone="neutral"/>
    <KpiCard label="Verifikasi" value={pending.length} hint="Nama lama" icon={ShieldCheck} tone="prepare"/>
-  </div>
+  </BentoGrid>
 
   <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site."
    actions={<>
@@ -224,7 +225,7 @@ function EmployeePage(){
    {importReview?<div className="space-y-3">
     {importError?<Alert tone="danger" title="Impor belum berhasil">{importError}</Alert>:null}
     <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 lg:grid-cols-5">
-     {[{label:"Total",value:importReview.total,tone:"text-ink"},{label:"Baru",value:importReview.added,tone:"text-ok"},{label:"Diperbarui",value:importReview.updated,tone:"text-steel"},{label:"Duplikat",value:importReview.duplicate,tone:importReview.duplicate?"text-amber":"text-muted"},{label:"Error",value:importReview.errors.length,tone:importReview.errors.length?"text-danger":"text-muted"}].map(item=><div key={item.label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/30 px-3 py-2.5"><p className="text-xs leading-tight text-muted">{item.label}</p><p className={`mt-auto pt-1 text-lg font-bold tabular-nums ${item.tone}`}>{item.value.toLocaleString("id-ID")}</p></div>)}
+     {[{label:"Total",value:importReview.total,tone:"text-ink"},{label:"Baru",value:importReview.added,tone:"text-ok"},{label:"Diperbarui",value:importReview.updated,tone:"text-steel"},{label:"Duplikat",value:importReview.duplicate,tone:importReview.duplicate?"text-amber":"text-muted"},{label:"Error",value:importReview.errors.length,tone:importReview.errors.length?"text-danger":"text-muted"}].map((item,index)=><div key={item.label} className={`flex min-w-0 rounded-xl border border-line bg-soft/30 px-3 py-2.5 ${index===4?"col-span-2 flex-row items-center justify-between gap-3 min-[420px]:col-span-1 min-[420px]:flex-col min-[420px]:items-stretch":"flex-col"}`}><p className="text-xs leading-tight text-muted">{item.label}</p><p className={`text-lg font-bold tabular-nums ${item.tone} ${index===4?"min-[420px]:mt-auto min-[420px]:pt-1":"mt-auto pt-1"}`}>{item.value.toLocaleString("id-ID")}</p></div>)}
     </div>
     {importReview.samples.length?<div className="rounded-xl border border-line p-3"><p className="text-xs font-semibold">Contoh data</p><ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">{importReview.samples.map((s,i)=><li key={i} className="break-words" title={s}>{s}</li>)}</ul></div>:null}
     {importReview.errors.length?<div className="rounded-xl border border-danger/40 bg-danger-bg p-3" role="alert"><p className="text-xs font-bold text-danger">{importReview.errors.length} baris error tidak akan disimpan.</p><ul className="mt-2 max-h-36 list-disc space-y-1 overflow-y-auto pl-4 text-xs text-danger">{importReview.errors.slice(0,15).map((s,i)=><li key={i}>{s}</li>)}</ul>{importReview.errors.length>15?<p className="mt-1 text-xs text-danger">+{importReview.errors.length-15} error lainnya.</p>:null}</div>:null}

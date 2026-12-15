@@ -10,7 +10,7 @@ test("mobile navigation is visible below 1024px and desktop rail starts at 1024p
   assert.match(shell, /Menu utama mobile[^\n]*lg:hidden/);
   assert.match(shell, /app-layout flex min-h-dvh flex-col lg:flex-row/);
   assert.match(styles, /@media \(max-width: 1023\.98px\)/);
-  assert.match(styles, /@media \(min-width: 1024px\)/);
+  assert.match(styles, /@media \(min-width: 768px\)/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
@@ -34,7 +34,7 @@ test("HM progress fill uses the same height as mobile track", () => {
   assert.doesNotMatch(source, /className=\{\x60h-2 rounded-md \$\{part\.status/);
 });
 
-test("form modal uses mobile drawer below 1024px", () => {
+test("form modal uses mobile drawer below 768px", () => {
   const source = file("src/components/ui.tsx");
-  assert.match(source, /useMediaQuery\("\(min-width: 1024px\)"\)/);
+  assert.match(source, /useMediaQuery\("\(min-width: 768px\)"\)/);
 });

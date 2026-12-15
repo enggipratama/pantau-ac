@@ -201,7 +201,7 @@ function MasterPage() {
           ) : null}
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan data master" className="grid-cols-2 items-stretch gap-3 lg:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan data master" className="gap-3">
         {cards.map((card) => (
           <KpiCard key={card.id} pressed={tab === card.id} onClick={() => { setTab(card.id); setQuery(""); }}
             icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={card.id === "problem" ? "jenis" : TAB_META[card.id].noun} hint={KPI_HINT[card.id]} />

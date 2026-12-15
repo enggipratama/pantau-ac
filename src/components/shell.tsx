@@ -284,7 +284,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     void router.navigate({ to: "/unit/$cn", params: { cn } });
   }
   return (
-    <div className="relative w-full max-w-[28rem]">
+    <div className="relative w-full max-w-[24rem]">
       <label className="relative block">
         <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />

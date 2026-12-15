@@ -24,12 +24,20 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>[data-slot=header-chip]]:w-auto [&>[data-slot=header-chip]]:justify-self-start [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>[data-slot=header-chip]]:w-auto [&>[data-slot=header-chip]]:justify-self-start [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:w-auto sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:max-w-44">{actions}</div> : null}
     </header>
   );
 }
 
 /** Small read-only chip beside a page title ("495 unit terdaftar"). */
+function textLength(node: ReactNode): number {
+  if (typeof node === "string" || typeof node === "number") return String(node).length;
+  if (Array.isArray(node)) return node.reduce((sum, child) => sum + textLength(child), 0);
+  if (node && typeof node === "object" && "props" in node) return textLength((node as { props?: { children?: ReactNode } }).props?.children);
+  return 0;
+}
+
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span data-slot="header-chip" className={cn("inline-flex min-h-8 w-auto max-w-full justify-self-start items-center justify-center rounded-lg py-1 border border-line bg-card px-2.5 text-xs font-medium text-muted", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
+  const long = textLength(children) > 28;
+  return <span data-slot="header-chip" className={cn("inline-flex min-h-8 max-w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted", long ? "col-span-2 w-full justify-self-stretch sm:col-span-1 sm:w-auto sm:justify-self-start" : "w-auto justify-self-start", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }
