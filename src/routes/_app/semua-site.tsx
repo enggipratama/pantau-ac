@@ -96,7 +96,7 @@ function CompareSites() {
         <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
+      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3">
         <Toolbar
           search={
             <label className="block min-w-0">
@@ -121,9 +121,9 @@ function CompareSites() {
             </div>
           </>}
           actions={
-            <div className="flex min-w-0 flex-1 flex-col sm:flex-none">
+            <div className="flex min-w-0 flex-1 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
-              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 shrink-0 justify-center gap-1.5 self-start md:min-h-9`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-full min-w-0 shrink-0 justify-center gap-1.5 md:min-h-9`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>
@@ -155,10 +155,10 @@ function CompareSites() {
       <section aria-label="Perbandingan per site" className="min-w-0 space-y-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex min-w-0 items-center gap-2 truncate text-[15px] font-semibold text-ink sm:text-base">
+            <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
               <SlidersHorizontal className="h-4 w-4 text-steel" aria-hidden="true" /> Perbandingan site
             </h2>
-            <p className="mt-0.5 truncate text-xs tabular-nums text-muted">{n(filtered.length)} hasil</p>
+            <p className="mt-0.5 text-xs tabular-nums text-muted">{n(filtered.length)} hasil</p>
           </div>
           <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-xs text-muted">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" /> Lihat saja
@@ -169,14 +169,14 @@ function CompareSites() {
           <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {visible.map((row) => (
               <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-                <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
+                <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
-                    <p title={row.kode} className="mt-0.5 truncate font-mono text-[11px] text-muted">{row.kode}</p>
+                    <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <SiteBadge row={row} />
                 </header>
-                <dl className="mx-3 my-3 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40 sm:mx-4">
+                <dl className="mx-3 my-2.5 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part aktif" value={n(row.partAktif)} />
@@ -195,7 +195,7 @@ function CompareSites() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line bg-card px-4 py-8 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line bg-card px-3 py-6 text-center">
             <Search className="h-5 w-5 text-muted" aria-hidden="true" />
             <p className="text-sm font-medium text-ink">{rows.length ? "Tidak ada site yang cocok" : "Belum ada site aktif"}</p>
             {rows.length ? <>
@@ -208,7 +208,7 @@ function CompareSites() {
         )}
 
         {filtered.length ? (
-          <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs tabular-nums text-muted" aria-live="polite">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
             <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Site"
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
@@ -221,7 +221,7 @@ function CompareSites() {
         onClose={() => setSelected(null)}>
         {selected ? (
           <div className="space-y-3">
-            <dl className="flex min-w-0 flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28">
+            <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
               {([
                 ["Unit", selected.units, "text-ink"],
                 ["Part aktif", selected.partAktif, "text-steel"],
@@ -231,9 +231,9 @@ function CompareSites() {
                 ["Lewat", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
-                <div key={label} className="flex flex-col rounded-xl border border-line bg-soft/40 p-3">
-                  <dt className="truncate text-xs text-muted">{label}</dt>
-                  <dd className={`mt-auto truncate pt-1 text-lg font-bold tabular-nums ${color}`} title={`${n(value)} ${label === "Unit" ? "unit" : "part"}`}>{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
+                <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+                  <dt className="text-[11px] leading-tight text-muted">{label}</dt>
+                  <dd className={`mt-0.5 break-words text-lg font-bold leading-snug tabular-nums ${color}`} title={`${n(value)} ${label === "Unit" ? "unit" : "part"}`}>{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
                 </div>
               ))}
             </dl>
@@ -257,8 +257,8 @@ function Stat({ label, value, hint, icon, tone }: { label: string; value: string
   return <KpiCard label={label} value={value} unit={label === "Unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 px-3 py-2"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-1 truncate text-sm font-bold tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
+  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-sm font-bold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="min-w-0 px-1.5 py-2 text-center"><dt className="truncate text-[11px] leading-tight text-muted" title={label}>{label}</dt><dd className={`mt-1 truncate text-sm font-bold tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
+  return <div className="min-w-0 px-1.5 py-2 text-center"><dt className="break-words text-[11px] leading-tight text-muted" title={label}>{label}</dt><dd className={`mt-0.5 break-words text-sm font-bold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
 }

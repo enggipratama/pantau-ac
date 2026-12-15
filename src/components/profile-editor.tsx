@@ -83,14 +83,14 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
   return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Ubah profil" : mode==="devices"?"Sesi & perangkat":"Ganti kata sandi"}>
     {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
           <UserAvatar image={image} name={name} size="lg"/>
-          <div className="flex min-w-0 flex-col gap-2">
-            <label className={buttonClass("secondary", { className: "cursor-pointer shadow-none hover:shadow-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
+          <div className="grid min-w-0 flex-1 gap-2">
+            <label className={buttonClass("secondary", { className: "w-full justify-center cursor-pointer shadow-none hover:shadow-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
               <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
-            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { className: "shadow-none hover:shadow-none" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
+            {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { className: "w-full justify-center shadow-none hover:shadow-none" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>
         </div>
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>
@@ -100,7 +100,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
         <Button type="button" variant="secondary" onClick={()=>setMode("devices")}>Sesi & perangkat</Button>
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
+          <Button type="button" variant="secondary" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
       </form>

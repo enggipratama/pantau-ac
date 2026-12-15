@@ -113,7 +113,7 @@ export function EditEvent({
             />
           </>
         )}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 pt-1 [&_button]:min-h-10 sm:[&_button]:min-h-9">
+        <div className="grid grid-cols-2 gap-2 pt-1 [&_button]:min-h-10 sm:[&_button]:min-h-9">
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
           </Button>

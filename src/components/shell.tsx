@@ -105,12 +105,12 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           </span>
         </span>
       </SelectTrigger>
-      <SelectContent className="min-w-[min(18rem,calc(100vw-1rem))]">
+      <SelectContent className="min-w-[min(16rem,calc(100vw-1rem))]">
         {app.sites.map((site) => (
           <SelectItem key={site.kode} value={site.kode}>
-            <span className="flex min-w-0 items-center justify-between gap-2">
-              <span className="min-w-0 break-words">{site.nama}</span>
-              <RoleBadge role={site.role} />
+            <span className="flex min-w-0 flex-col items-start gap-0.5 py-0.5">
+              <span className="min-w-0 break-words leading-snug">{site.nama}</span>
+              <RoleBadge role={site.role} size="sm" />
             </span>
           </SelectItem>
         ))}
@@ -127,7 +127,8 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] hover:bg-soft";
+  const item = "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft";
+  const tile = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel";
   const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -135,45 +136,47 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </PopoverTrigger>
       
-        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(16rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
-          <div className="border-b border-line px-2.5 pb-2.5 pt-1.5">
+        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
+          <div className="mb-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
             <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
             <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
             {role ? <p className="mt-1.5"><RoleBadge role={role} /></p> : null}
           </div>
+          <div className="space-y-1">
           {app.isSuperAdmin ? (
             <Link to="/pengaturan" className={item}>
-              <Settings className="h-4 w-4 text-steel" aria-hidden="true" />
-              Pengaturan
+              <span className={tile}><Settings className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 truncate">Pengaturan</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           {app.canCompare ? (
             <Link to="/semua-site" className={item}>
-              <LayoutGrid className="h-4 w-4 text-steel" aria-hidden="true" />
-              Semua site
+              <span className={tile}><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 truncate">Semua site</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("profile"); setProfileOpen(true); }}>
-            <UserRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Ubah profil
+            <span className={tile}><UserRound className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Ubah profil</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("password"); setProfileOpen(true); }}>
-            <KeyRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Ganti kata sandi
+            <span className={tile}><KeyRound className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Ganti kata sandi</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button
             type="button"
-            className={`${item} border-t border-line`}
+            className={item}
             disabled={busy}
             onClick={() => {
               setBusy(true);
               signOut("/login").catch(() => setBusy(false));
             }}
           >
-            <LogOut className="h-4 w-4 text-steel" aria-hidden="true" />
-            {busy ? "Keluar…" : "Keluar"}
+            <span className={tile}><LogOut className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">{busy ? "Keluar…" : "Keluar"}</span>
           </button>
+          </div>
         </PopoverContent>
       
       <ProfileEditor open={profileOpen} initialMode={profileMode} onClose={() => setProfileOpen(false)} />
@@ -191,7 +194,7 @@ const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; classNam
 };
 function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
   const { icon: Icon, className } = NOTICE_STYLE[id];
-  return <span className={`mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
+  return <span className={`flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
 }
 
 function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
@@ -208,23 +211,23 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
-        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={10} collisionPadding={16} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] lg:w-[22rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-          <div className="px-3 pb-2 pt-2">
+        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] lg:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+          <div className="px-3 pb-2 pt-1">
             <h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
           </div>
           {notices.length ? (
-            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1">
+            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
               {notices.map((notice) => (
                 <li key={notice.id}>
                   {notice.hash ? (
-                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-lg px-2.5 py-2 hover:bg-soft">
+                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </a>
                   ) : (
-                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-lg px-2.5 py-2 hover:bg-soft">
+                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
@@ -234,7 +237,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
               ))}
             </ul></ScrollArea>
           ) : (
-            <p role="status" className="rounded-lg bg-soft px-3 py-3 text-[13px] text-muted">
+            <p role="status" className="rounded-xl border border-line bg-soft/40 px-3 py-3 text-[13px] text-muted">
               {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
             </p>
           )}
@@ -312,7 +315,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
           {filtered.length ? filtered.slice(0,limit).map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
-              title={`${item.title} · ${item.detail || item.type}`} className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-soft focus-visible:bg-soft">
+              title={`${item.title} · ${item.detail || item.type}`} className="mb-1.5 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-left last:mb-0 hover:bg-soft focus-visible:bg-soft">
               <span className="min-w-0">
                 <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
@@ -428,7 +431,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-1 lg:rounded-xl lg:border lg:border-line lg:bg-soft/50 lg:p-1">
               <div className="hidden lg:block">{modeBadge}</div>
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] rounded-xl bg-card p-2 text-ink shadow-lg lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-[13px] font-semibold">Cari</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl lg:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
@@ -496,26 +499,27 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
+                className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="px-3 pb-2 pt-1"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="space-y-1">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      title={link.label} className={"flex min-h-9 min-w-0 items-center gap-2.5 rounded-lg px-3 text-[13px] transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
-                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      title={link.label} className={"flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[13px] transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
                         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread + " pesan belum dibaca"}>
                           {chatUnread > 99 ? "99+" : chatUnread}
                         </span>
                       ) : null}
-                      <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
                     </Link>
                   );
                 })}
+                </div>
               </PopoverContent>
             
           </Popover>

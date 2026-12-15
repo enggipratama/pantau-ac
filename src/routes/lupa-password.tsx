@@ -63,8 +63,8 @@ function ForgotPassword() {
           Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
-          <div className="space-y-1 border-b border-line pb-3 text-center">
+        <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+          <div className="space-y-1 border-b border-line pb-2.5 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Lupa kata sandi</h2>
             <p className="text-[13px] leading-relaxed text-pretty text-muted">Tautan atur ulang dikirim ke email akun dan berlaku 30 menit.</p>
           </div>
@@ -72,18 +72,23 @@ function ForgotPassword() {
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
-          <div className="border-t border-line pt-3">
-            <Button type="submit" variant="primary" full className="min-h-10 w-full" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
+          <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 w-full px-2 text-center`}>
+              Kembali
+            </Link>
+            <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
               Kirim tautan
             </Button>
           </div>
         </form>
       )}
-      <div className="mt-2 flex justify-center">
-        <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 px-4`}>
-          Kembali
-        </Link>
-      </div>
+      {!brand.emailReset || sent ? (
+        <div className="mt-3 flex justify-center border-t border-line pt-2.5">
+          <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 px-4`}>
+            Kembali
+          </Link>
+        </div>
+      ) : null}
     </AuthFrame>
   );
 }

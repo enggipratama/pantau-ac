@@ -209,7 +209,7 @@ function MasterPage() {
       </BentoGrid>
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="space-y-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
+        <div className="space-y-2.5 rounded-2xl border border-line bg-card p-3">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
@@ -252,12 +252,12 @@ function MasterPage() {
       <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
         <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold text-ink">Excel master</span>
-            <span className="mt-0.5 block truncate text-xs text-muted">Unit, part, kerusakan, kategori.</span>
+            <span className="block text-[15px] font-semibold text-ink">Excel master</span>
+            <span className="mt-0.5 block text-xs text-muted">Unit, part, kerusakan, kategori.</span>
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line p-3 sm:flex sm:flex-wrap sm:p-4 [&>*]:min-w-0">
+        <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line p-3 sm:flex sm:flex-wrap [&>*]:min-w-0">
           <button type="button" aria-label="Unduh semua data master" title="Unduh semua data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
             <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh
@@ -294,7 +294,7 @@ function MasterPage() {
         onConfirm={() => void submitMaster()}
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-[15px] font-semibold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
+        <h2 className="min-w-0 text-[15px] font-semibold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
         <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
       </div>
 
@@ -318,12 +318,12 @@ function MasterPage() {
         ) : (
           <PagedMasterList key="komponen" items={components} noun="part" render={(item) => (
             <>
-              <div className="min-w-0 flex-1 p-3 sm:p-4">
+              <div className="min-w-0 flex-1 p-3">
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                   <Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-3 [&>div]:py-2.5 [&>div:first-child]:border-r [&>div]:border-line">
+                <dl className="mt-2.5 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-3 [&>div]:py-2.5 [&>div:first-child]:border-r [&>div]:border-line">
                   <div><dt className="truncate text-[11px] font-medium text-muted">Target</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
                   <div><dt className="truncate text-[11px] font-medium text-muted">Merek</dt><dd className="mt-0.5 truncate" title={item.brand || undefined}>{item.brand || "-"}</dd></div>
                 </dl>
@@ -340,7 +340,7 @@ function MasterPage() {
         ) : (
           <PagedMasterList key="problem" items={problems} noun="kerusakan" render={(item) => (
             <>
-              <div className="min-w-0 flex-1 p-3 sm:p-4">
+              <div className="min-w-0 flex-1 p-3">
                 <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <p className="mt-1 text-xs text-muted">Jenis kerusakan</p>
               </div>
@@ -356,9 +356,9 @@ function MasterPage() {
         ) : (
           <PagedMasterList key="kategori" items={categories} noun="kategori" render={(item) => (
             <>
-              <div className="min-w-0 flex-1 p-3 sm:p-4">
+              <div className="min-w-0 flex-1 p-3">
                 <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-3 overflow-hidden rounded-xl border border-line text-xs">
+                <dl className="mt-2.5 overflow-hidden rounded-xl border border-line text-xs">
                   <div className="min-w-0 px-3 py-2.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div>
                 </dl>
               </div>
@@ -445,7 +445,7 @@ function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, on
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5 sm:px-4">
-      <p className="min-w-0 truncate text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
+      <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
       <PageControls page={page} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={onPage} onPerPage={onPerPage} />
     </div>
   );
@@ -547,7 +547,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail unit · ${selected.cn}` : "Detail unit"}
         description={selected ? [selected.model, selected.kategori].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
             {([
               ["Kode unit", selected.cn],
               ["Model", selected.model || "-"],
@@ -559,9 +559,9 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Status", selected.status],
               ["Catatan", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
-                <dt className="truncate text-xs text-muted">{label}</dt>
-                <dd className="mt-1 line-clamp-2 break-words font-semibold text-ink" title={value}>{value}</dd>
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+                <dt className="text-[11px] leading-tight text-muted">{label}</dt>
+                <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -696,7 +696,7 @@ function UnitModal({
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /></div> : null}
+        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /></div> : null}
       </form>
     </Modal>
   );
@@ -765,7 +765,7 @@ function ComponentModal({
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /></div> : null}
+        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -815,7 +815,7 @@ function NameModal({
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /></div> : null}
+        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -870,7 +870,7 @@ function CategoryModal({
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /></div> : null}
+        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );

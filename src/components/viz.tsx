@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { StatusCounts } from "@/lib/insights";
 import type { StatusName } from "@/lib/engine";
-import { StatusIcon } from "@/components/ui";
+import { StatusTile } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -47,7 +47,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-full min-w-0 rounded-2xl p-3 sm:p-4">
+    <Card className="h-full min-w-0 rounded-2xl p-3 sm:p-3.5">
       <CardHeader className={compact ? "mb-2" : undefined}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
@@ -87,8 +87,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="inline-flex items-center gap-1.5">
-            <StatusSwatch status={segment.key} />
-            <StatusIcon status={segment.key} className="h-3.5 w-3.5 text-ink/70" />
+            <StatusTile status={segment.key} size="sm" />
             {segment.label} <span className="font-semibold tabular-nums text-ink">{counts[segment.key].toLocaleString("id-ID")}</span>
           </li>
         ))}
@@ -102,8 +101,7 @@ export function StatusKey() {
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex items-center gap-1.5">
-          <StatusSwatch status={segment.key} />
-          <StatusIcon status={segment.key} className="h-3.5 w-3.5 text-ink/70" />
+          <StatusTile status={segment.key} size="sm" />
           {segment.label}
         </li>
       ))}
@@ -123,10 +121,9 @@ export function StatusGuide() {
     <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
+          <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-3.5">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
-              <StatusSwatch status={item.key} />
-              <StatusIcon status={item.key} className="h-4 w-4 text-ink/70" />
+              <StatusTile status={item.key} size="sm" />
               {item.title}
             </p>
             <p className="mt-1 text-xs text-pretty text-muted">{item.text}</p>

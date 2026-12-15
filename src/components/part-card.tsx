@@ -50,7 +50,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
   return (
     <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/40 ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
-      <div className="min-w-0 p-3 pb-0 sm:p-4 sm:pb-0">
+      <div className="min-w-0 p-3 pb-0 sm:p-3.5 sm:pb-0">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1.5 inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[13px] font-semibold text-steel">
@@ -70,7 +70,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact ? <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={`Mekanik: ${part.mechanicName || "Belum dicatat"}`}><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">Mekanik: {part.mechanicName || "Belum dicatat"}</span></p> : null}
       </div>
 
-      <div className="min-w-0 px-3 pt-3 sm:px-4">
+      <div className="min-w-0 px-3 pt-2.5 sm:px-3.5">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
             <p className="truncate text-[11px] leading-snug text-muted">Umur pakai</p>
@@ -112,13 +112,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <div className="mx-3 mt-3 sm:mx-4">
+      <div className="mx-3 mt-2.5 sm:mx-3.5">
         <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
         <p className={`mt-0.5 text-[22px] font-bold leading-none tabular-nums sm:text-2xl ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
-      <dl className="mx-3 mt-2.5 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-4">
+      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
         <Meter label="Umur pakai" value={percentText ?? "-"} danger={overTarget || hmMundur} />
@@ -132,10 +132,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </p>
       ) : null}
       <div className={denseMobile ? "hidden lg:block" : ""}>
-        <DueAlert part={part} days={days} className="mx-3 mt-2 sm:mx-4" />
+        <DueAlert part={part} days={days} className="mx-3 mt-2 sm:mx-3.5" />
       </div>
       {avgCheck?.suspect ? (
-        <p className="mx-3 mt-2 sm:mx-4">
+        <p className="mx-3 mt-2 sm:mx-3.5">
           <Badge
             tone="warning"
             className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
@@ -146,12 +146,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </p>
       ) : null}
       {part.hmGanti == null ? (
-        <Alert tone="warning" compact live="off" className="mx-3 mt-3 sm:mx-4" title="Angka HM belum diisi">
+        <Alert tone="warning" compact live="off" className="mx-3 mt-2.5 sm:mx-3.5" title="Angka HM belum diisi">
           Jadwal ganti belum bisa dihitung.
         </Alert>
       ) : null}
       {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-3 mt-3 sm:mx-4" title="Catatan perlu dicek">
+        <Alert tone="danger" compact live="off" className="mx-3 mt-2.5 sm:mx-3.5" title="Catatan perlu dicek">
           {part.cek}
         </Alert>
       ) : null}
@@ -194,7 +194,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
 export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   return (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
             {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
@@ -275,11 +275,11 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
   return (
     <section>
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
-      <dl className="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">
+      <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 border-b border-line/70 py-1.5">
-            <dt className="truncate text-xs text-muted" title={label}>{label}</dt>
-            <dd title={value} className="line-clamp-2 break-words text-[13px] leading-snug text-pretty">{value}</dd>
+          <div key={label} className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5">
+            <dt className="truncate text-[11px] text-muted" title={label}>{label}</dt>
+            <dd title={value} className="line-clamp-2 break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
           </div>
         ))}
       </dl>
@@ -288,7 +288,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
 }
 
 /** Overdue: red with the real days late. Due within a month: orange with days left. */
-export function DueAlert({ part, days, className = "mx-3 mt-3 sm:mx-4" }: { part: PartRow; days: number | null; className?: string }) {
+export function DueAlert({ part, days, className = "mx-3 mt-2.5 sm:mx-3.5" }: { part: PartRow; days: number | null; className?: string }) {
   if (!part.aktif || days == null || !part.tglPlan) return null;
   if (part.status === "OVERDUE") {
     const late = Math.max(1, -days);

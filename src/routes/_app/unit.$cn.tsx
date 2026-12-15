@@ -98,7 +98,7 @@ function UnitPage() {
     <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={Gauge} eyebrow="Detail unit" title={unit.cn} titleClassName="break-all font-mono"
         description={<>
-          <p className="line-clamp-2 break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
+          <p className="break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
           <p className="mt-1 text-xs">
             {aktif.length === 0
               ? "Belum ada part yang tercatat pada unit ini."
@@ -113,13 +113,13 @@ function UnitPage() {
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
-          <span className="line-clamp-2 break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>
           Paling lama lewat <strong className="tabular-nums text-danger">{maxLate.toLocaleString("id-ID")} hari</strong>.
         </Alert>
       ) : null}
       {soon.length > 0 ? (
         <Alert tone="caution" live="off" title={`${soon.length} part ganti ≤30 hari`}>
-          <span className="line-clamp-2 break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
@@ -304,7 +304,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 items-stretch gap-2 text-xs sm:gap-3 lg:grid-cols-3">
+          <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3">
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],
@@ -313,9 +313,9 @@ function History({ events }: { events: EventRec[] }) {
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
-                <dt className="truncate text-muted">{label}</dt>
-                <dd className="mt-1 line-clamp-2 break-words font-semibold text-ink" title={value}>{value}</dd>
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5">
+                <dt className="break-words text-muted">{label}</dt>
+                <dd className="mt-0.5 break-words font-semibold tabular-nums text-ink" title={value}>{value}</dd>
               </div>
             ))}
           </dl>

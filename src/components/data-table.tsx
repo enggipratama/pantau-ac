@@ -32,7 +32,7 @@ export function TableFrame({
       <div className={`relative isolate ${maxHeight} overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel`} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
-      <div className="flex min-w-0 flex-col items-start gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+      <div className="flex min-w-0 flex-col items-start gap-2 border-t border-line px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-3.5">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {shown < total
             ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
