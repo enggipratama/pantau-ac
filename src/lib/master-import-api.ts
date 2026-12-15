@@ -12,6 +12,7 @@ const dataSchema = z.object({
   site: siteKode,
   data: z.object({
     units: z.array(z.object({ cn: z.string().min(1).max(40), model: short, eqType: short, kategori: short, section: short, status, avgOverride: z.number().min(0).max(24).nullable() })).max(2000),
+    // Impor tetap menerima SPO 0 (file lama / ekspor ulang master lama); engine membacanya sebagai belum ada target.
     components: z.array(z.object({ nama: z.string().min(1).max(120), spoHm: z.number().int().min(0).max(1_000_000), brand: short, status })).max(2000),
     problems: z.array(z.object({ nama: z.string().min(1).max(120) })).max(2000),
     categories: z.array(z.object({ nama: z.string().min(1).max(120), avgHmHari: z.number().min(0).max(24) })).max(2000),

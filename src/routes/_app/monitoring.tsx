@@ -6,7 +6,7 @@ import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, CalendarCog } from "lucide-react";
+import { LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, CalendarCog, Download } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
@@ -178,8 +178,8 @@ function MonitoringParts() {
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
         actions={<>
-          <HeaderChip>Plan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</HeaderChip>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
+          <HeaderChip className="whitespace-normal">Plan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today).replace(/ \d{4}$/, "") : "Hari ini"}</HeaderChip>
           {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} aria-label="Atur plan monitoring" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Plan</button> : null}
         </>} />
 
@@ -221,13 +221,13 @@ function MonitoringParts() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<div className="w-full min-w-0 sm:w-52">
+            filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-52">
               <Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />
             </div>}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter monitoring" title="Atur ulang semua filter"
                 onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-haspopup="dialog" aria-label="Filter lainnya monitoring" onClick={openAdvancedFilters}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
@@ -246,7 +246,7 @@ function MonitoringParts() {
               onClick={() => item.key === "query" ? setQuery("") : patch({ [item.key]: undefined } as Partial<MonitoringSearch>)}
               title={item.label}
               className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-              <span className="min-w-0 max-w-40 truncate text-left sm:max-w-64">{item.label}</span>
+              <span className="min-w-0 break-words text-left">{item.label}</span>
               <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             </button>
           ))}
@@ -314,7 +314,7 @@ function MonitoringParts() {
 /** Paginated card layout. Matches table pagination while preserving compact cards. */
 function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string; avgChecks: ReturnType<typeof avgChecksByUnit> }) {
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(12);
+  const [perPage, setPerPage] = useState(10);
   const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
   const currentPage = Math.min(page, pageCount);
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
@@ -335,11 +335,11 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
           );
         })}
       </div>
-      <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
+      <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part
         </p>
-        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} sizes={[8, 12, 24, 48]} noun="Kartu" />
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} noun="Kartu" />
       </div>
     </div>
   );
@@ -380,7 +380,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
               meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className="break-all font-mono font-bold text-steel hover:underline">{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="tabular-nums">{formatDate(part.tglPlan)}</span> · <span className={sisaHari != null && sisaHari < 0 ? "font-semibold text-danger" : ""}>{signedDays(sisaHari)}</span></>}
               value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{signedHm(sisaHm)}</span>}
               valueLabel="HM sisa"
-              badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+              badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
               actions={<>
                 <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
                 {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
@@ -420,9 +420,9 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{formatHm(part.hmTerakhir)}</TableCell>
                   <TableCell className={`${cell} ${wide} whitespace-nowrap text-right tabular-nums`}>{formatHm(part.spoHm)}</TableCell>
-                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${part.sisaHm != null && part.sisaHm < 0 ? "text-danger" : part.sisaHm != null && part.sisaHm < 1000 ? "text-amber" : "text-ok"}`}>{part.sisaHm == null ? "-" : formatHm(part.sisaHm)}</TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{signedHm(displaySisaHm(part, today))}</TableCell>
                   <TableCell className={`${cell} min-w-0`}>
-                    {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+                    {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
                     <span className={`mt-1 block whitespace-nowrap text-[11px] font-medium tabular-nums ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{signedDays(cardNumbers(part, today).sisaHari)}</span>
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
@@ -439,7 +439,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
@@ -578,15 +578,15 @@ function ReplacementHistory() {
       <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
         <Toolbar
           search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
-          filters={<div className="w-full min-w-0 sm:w-52"><Picker label="Urutan" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Berulang (ke-2+)"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} /></div>}
+          filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-52"><Picker label="Urutan" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Berulang (ke-2+)"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} /></div>}
           actions={<>
-            <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblem("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="h-4 w-4" aria-hidden="true"/></button>
+            <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblem("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang</button>
             <button type="button" className={btnSecondary+" min-w-0 gap-1.5 px-2.5"} aria-haspopup="dialog" aria-label="Filter lainnya riwayat" onClick={()=>{setDraft({month,part,problem,mechanic,quality});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter</span>{[month,part,problem,mechanic,quality].filter(Boolean).length ? <span className="text-[11px]">({[month,part,problem,mechanic,quality].filter(Boolean).length})</span>:null}</button>
-            <button type="button" className={btnSecondary} aria-label="Unduh Excel riwayat pergantian" disabled={busy || !rows.length} onClick={()=>void exportHistory()}>{busy?"Menyiapkan…":"Unduh"}</button>
+            <button type="button" className={btnSecondary} aria-label="Unduh Excel riwayat pergantian" disabled={busy || !rows.length} onClick={()=>void exportHistory()}><Download className="size-4 shrink-0" aria-hidden="true"/> {busy?"Menyiapkan…":"Unduh"}</button>
           </>}
         />
       </div>
-      <ChipRow>{[{value:month?monthLabel(month):"",clear:()=>setMonth("")},{value:part,clear:()=>setPart("")},{value:problem,clear:()=>setProblem("")},{value:mechanic==="__empty"?"Mekanik belum diisi":mechanic,clear:()=>setMechanic("")},{value:quality,clear:()=>setQuality("")}].filter(f=>f.value).map((f,i)=><button key={i} type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium hover:bg-soft" onClick={()=>{f.clear();setPage(1);}}><span className="max-w-40 truncate sm:max-w-64" title={f.value}>{f.value}</span><X className="h-3 w-3 shrink-0"/></button>)}</ChipRow>
+      <ChipRow>{[{value:month?monthLabel(month):"",clear:()=>setMonth("")},{value:part,clear:()=>setPart("")},{value:problem,clear:()=>setProblem("")},{value:mechanic==="__empty"?"Mekanik belum diisi":mechanic,clear:()=>setMechanic("")},{value:quality,clear:()=>setQuality("")}].filter(f=>f.value).map((f,i)=><button key={i} type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium hover:bg-soft" onClick={()=>{f.clear();setPage(1);}}><span className="break-words text-left" title={f.value}>{f.value}</span><X className="h-3 w-3 shrink-0"/></button>)}</ChipRow>
       {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
       <Modal open={filtersOpen} size="md" title="Filter riwayat" onClose={()=>setFiltersOpen(false)}>
         <FormGrid>        <Picker label="Periode" value={draft.month} options={[{value:"",label:"Semua periode"},...[...new Set(history.map(e=>monthKey(e.tanggal)))].sort().reverse().map(value=>({value,label:monthLabel(value)}))]} onChange={v=>setDraft(d=>({...d,month:v}))} />
@@ -599,10 +599,10 @@ function ReplacementHistory() {
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-      <div className="space-y-2 bg-soft/30 p-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-bold text-steel hover:underline">{e.cn}</Link> · {formatDate(e.tanggal)} · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Lifetime {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="neutral">Ke-{e.sequence}</Badge>} actions={<RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} />} />)}</div>
+      <div className="space-y-2 bg-soft/30 p-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-bold text-steel hover:underline">{e.cn}</Link> · {formatDate(e.tanggal)} · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Lifetime {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} actions={<RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} />} />)}</div>
       <div className="hidden min-w-0 overflow-auto lg:block lg:max-h-[48vh]"><Table className="table-sticky-action min-w-[720px] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:px-2.5 xl:min-w-[980px]"><TableHeader className="sticky top-0 z-10"><TableRow className="bg-soft">{["Tanggal","Unit","Part","HM Ganti","Ke-","Lifetime","Problem","Mekanik","Aksi"].map(label=><TableHead key={label} className={`h-9 whitespace-nowrap text-[11px] font-semibold text-ink ${["Problem","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM Ganti","Ke-","Lifetime"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="even:bg-soft/40 hover:bg-soft"><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block max-w-52 line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatHm(e.hm)}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{formatHm(e.lifetime)}{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-48 line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-40 truncate" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="text-center"><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></TableCell></TableRow>)}</TableBody></Table></div>
       {!rows.length ? <EmptyState message="Tidak ada riwayat pergantian sesuai filter." /> : null}
-      <div className="flex min-w-0 flex-col gap-2 border-t border-line p-3 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
+      <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
     <Modal open={analysisPart!==null} size="md" title={analysisPart||"Analisis part"} onClose={()=>setAnalysisPart(null)}>
       {activeAnalysis?<div className="space-y-3">{analysisBar(activeAnalysis)}

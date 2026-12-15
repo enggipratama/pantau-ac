@@ -110,7 +110,7 @@ function HmPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<div className="w-full min-w-0 sm:w-52">
+            filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-52">
               <Picker label="Status HM" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Ada HM" },
@@ -120,7 +120,7 @@ function HmPage() {
             </div>}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" aria-label="Filter lainnya HM" onClick={() => { setDraftSort(`${sort.key}:${sort.desc ? "desc" : "asc"}`); setFilterOpen(true); }}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
@@ -141,7 +141,7 @@ function HmPage() {
                 <button type="button" aria-label={`Hapus filter Cari: ${query.trim()}`} onClick={() => setQuery("")}
                   title={`Cari: ${query.trim()}`}
                   className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  <span className="min-w-0 max-w-40 truncate text-left sm:max-w-64">Cari: {query.trim()}</span>
+                  <span className="min-w-0 break-words text-left">Cari: {query.trim()}</span>
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
               ) : null}
@@ -167,7 +167,7 @@ function HmPage() {
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
             <PageIcon className="h-4 w-4 text-steel" aria-hidden="true" /> Daftar HM unit
           </h2>
-          <p className="mt-0.5 truncate text-xs text-muted">{shown.length.toLocaleString("id-ID")} hasil · HM terbaru</p>
+          <p className="mt-0.5 break-words text-xs text-muted">{shown.length.toLocaleString("id-ID")} hasil · HM terbaru</p>
         </div>
         <HmList key={`${q}|${filter}|${sort.key}|${sort.desc}`} rows={shown} />
       </section>
@@ -243,7 +243,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>

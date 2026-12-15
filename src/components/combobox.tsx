@@ -46,7 +46,7 @@ export function Combobox({
             <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted md:h-9 md:text-[13px]"/>
           </div>
           <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">Tidak ada pilihan yang cocok.</BaseCombobox.Empty>
-          <BaseCombobox.List className="max-h-72 overflow-y-auto overscroll-contain p-1">
+          <BaseCombobox.List className="max-h-72 overflow-y-auto overscroll-contain p-2">
             {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
               title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
               <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>

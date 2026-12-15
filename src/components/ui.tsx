@@ -5,6 +5,7 @@ import { STATUS_ICON } from "@/lib/status-style";
 import { buttonClass, type BadgeTone } from "@/lib/button-style";
 import { useMediaQuery } from "@/lib/use-media";
 import { Badge } from "@/components/ui/badge";
+export { RoleBadge, type AppRole } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
@@ -159,7 +160,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
     <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center", className)}>
       {search ? <div className="min-w-0 w-full sm:w-auto sm:flex-1">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex min-w-0 flex-wrap items-end gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-32 sm:[&>*]:flex-none sm:[&>*]:basis-auto [&_button]:min-h-9">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-32 sm:[&>*]:flex-none sm:[&>*]:basis-auto [&_button]:min-h-10 md:[&_button]:min-h-9">
           {filters}
           {actions ? <div className="grid min-w-0 flex-1 basis-40 grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 sm:flex sm:flex-none sm:basis-auto sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
         </div>
@@ -217,8 +218,8 @@ export function SectionCard({ title, description, actions, children, className }
     <section data-slot="section-card" className={cn("min-w-0 rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
         <div className="min-w-0">
-          <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{description}</p> : null}
+          <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
+          {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
       </header>
@@ -242,13 +243,13 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
     <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-3 py-3 sm:px-4", className)}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 line-clamp-2 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
+          <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
+          {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex shrink-0 flex-col items-end gap-1 text-right">
             {value != null ? (
-              <span className="max-w-full truncate text-lg font-bold leading-none tabular-nums text-ink">{value}
+              <span className="max-w-full break-words text-lg font-bold leading-none tabular-nums text-ink">{value}
                 {valueLabel ? <span className="ml-1 text-[11px] font-medium text-muted">{valueLabel}</span> : null}
               </span>
             ) : null}

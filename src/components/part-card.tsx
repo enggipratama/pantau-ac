@@ -42,6 +42,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const fig = hmFigure(part, today);
   const remainingHm = displaySisaHm(part, today);
   const percent = fig ? fig.percent : nums.percent;
+  const overTarget = percent != null && percent > 100;
+  const hmMundur = part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti;
+  const percentText = hmMundur ? "perlu dicek" : percent == null ? null : `${percent.toLocaleString("id-ID")}%`;
   const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
@@ -75,8 +78,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
               {fig ? `${formatHm(fig.used)} / ${fig.spo == null ? "-" : formatHm(fig.spo)} HM` : "Belum dihitung"}
             </p>
             <div className="mt-1 flex min-w-0 items-center justify-between gap-1 text-[11px] text-muted">
-              <span className="truncate">{fig ? (fig.kind === "estimasi" ? "Estimasi" : "Aktual") : "Data HM"}</span>
-              <span className="shrink-0 font-bold tabular-nums text-ink">{percent == null ? "-" : `${percent.toLocaleString("id-ID")}%`}</span>
+              <span className="break-words">{fig ? (fig.kind === "estimasi" ? `Estimasi · data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : "Aktual") : "Data HM"}</span>
+              <span className={`shrink-0 font-bold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`}>{percentText ?? "-"}{overTarget ? " lewat target" : ""}</span>
             </div>
           </div>
         ) : null}
@@ -87,12 +90,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
                 Umur pakai {formatHm(fig.used)}
                 {fig.spo != null ? ` / ${formatHm(fig.spo)}` : ""} HM
               </span>
-              <Badge tone={fig.kind === "estimasi" ? "neutral" : "ok"}>
+              <Badge tone={fig.kind === "estimasi" ? "warning" : "ok"}>
                 {fig.kind === "estimasi" ? "est." : "aktual"}
               </Badge>
               {fig.kind === "estimasi" ? (
                 <span className="break-words tabular-nums">
-                  dicatat {formatHm(fig.actualUsed)} ({formatDate(fig.actualDate)})
+                  dicatat {formatHm(fig.actualUsed)} ({formatDate(fig.actualDate)}), data HM {fig.days.toLocaleString("id-ID")} hari lalu
                 </span>
               ) : (
                 <span className="break-words">per {formatDate(fig.actualDate)}</span>
@@ -101,7 +104,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           ) : (
             <span className="min-w-0 break-words">Umur pakai belum dihitung</span>
           )}
-          <span className="shrink-0 font-semibold tabular-nums">{percent == null ? "Belum ada target" : `${percent.toLocaleString("id-ID")}%`}</span>
+          <span className={`shrink-0 font-semibold tabular-nums ${overTarget || hmMundur ? "text-danger" : ""}`}>{percentText ?? "Belum ada target"}{overTarget ? " lewat target" : ""}</span>
         </div>
         <div className={`${denseMobile ? "h-1.5 lg:h-2" : "h-2"} overflow-hidden rounded-md bg-soft`} aria-hidden="true">
           <div className={`h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
@@ -118,12 +121,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <dl className="mx-3 mt-2.5 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-4">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
-        <Meter label="Umur pakai" value={percent == null ? "-" : `${percent.toLocaleString("id-ID")}%`} />
+        <Meter label="Umur pakai" value={percentText ?? "-"} danger={overTarget || hmMundur} />
       </dl>
 
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
-        <p className="mx-3 mt-2 rounded-xl bg-amber-bg px-3 py-2 text-[11px] font-semibold leading-snug text-amber lg:hidden">
-          {part.status === "OVERDUE" ? `Lewat ${Math.max(1, -(days ?? 0))} hari` : days == null ? "Segera disiapkan" : `Ganti dalam ${Math.max(0, days)} hari`}
+        <p className="mx-3 mt-2 lg:hidden">
+          <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
+            {part.status === "OVERDUE" ? `Lewat ${Math.max(1, -(days ?? 0))} hari` : days == null ? "Segera disiapkan" : `Ganti dalam ${Math.max(0, days)} hari`}
+          </Badge>
         </p>
       ) : null}
       <div className={denseMobile ? "hidden lg:block" : ""}>
@@ -288,16 +293,18 @@ export function DueAlert({ part, days, className = "mx-3 mt-3 sm:mx-4" }: { part
   if (part.status === "OVERDUE") {
     const late = Math.max(1, -days);
     return (
-      <Alert tone="danger" compact live="off" className={className} title={`Lewat ${late.toLocaleString("id-ID")} hari`}>
-        Jadwal ganti {formatDate(part.tglPlan)} sudah lewat.
-      </Alert>
+      <p className={className}>
+        <Badge tone="danger" title={`Jadwal ganti ${formatDate(part.tglPlan)} sudah lewat.`}>Lewat {late.toLocaleString("id-ID")} hari</Badge>
+        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
+      </p>
     );
   }
   if (part.status === "URGENT PREPARE") {
     return (
-      <Alert tone="caution" compact live="off" className={className} title={days <= 0 ? "Jatuh tempo hari ini" : `Ganti dalam ${days.toLocaleString("id-ID")} hari`}>
-        Siapkan part sebelum {formatDate(part.tglPlan)}.
-      </Alert>
+      <p className={className}>
+        <Badge tone="warning" title={`Siapkan part sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jatuh tempo hari ini" : `Ganti dalam ${days.toLocaleString("id-ID")} hari`}</Badge>
+        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
+      </p>
     );
   }
   return null;

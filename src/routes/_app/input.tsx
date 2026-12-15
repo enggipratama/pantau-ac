@@ -1,5 +1,5 @@
 import { MechanicPicker } from "@/components/mechanic-picker";
-import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, FileSpreadsheet, Trash2 } from "lucide-react";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -341,14 +341,14 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </div>
                   </FormGrid>
                   {lines.length > 1 && (
-                    <Button variant="dangerSoft" size="sm" className="mt-3 w-full justify-center sm:w-auto" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
-                      Hapus baris
+                    <Button variant="dangerSoft" size="sm" className="mt-3 justify-center" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
+                      <Trash2 className="size-4 shrink-0" aria-hidden="true" /> Hapus baris
                     </Button>
                   )}
                 </div>
               ))}
-              <Button variant="secondary" fullOnMobile aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
-                <Plus className="h-4 w-4" aria-hidden="true" /> Tambah part
+              <Button variant="secondary" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+                <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
               </Button>
             </div>
             </SectionCard>
@@ -365,7 +365,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </Button>
           </FormActions>
           <details className="group rounded-xl border border-line bg-soft/30">
-            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor / unduh Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-3"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
@@ -378,7 +378,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         <div className="shrink-0 border-b border-line px-3 py-2.5 sm:px-4">
           <Toolbar search={
             <label className="relative block min-w-0">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part / mekanik" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
             </label>
           } />
@@ -394,9 +394,9 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </span>}
                 value={event.hm == null ? undefined : formatHm(event.hm)}
                 valueLabel={event.hm == null ? undefined : "HM"}
-                badge={<span className="flex max-w-full flex-wrap justify-end gap-1">
-                  <Badge tone={event.jenis === "UPDATE HM" ? "neutral" : "info"} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
-                  {event.hm == null ? <Badge tone="warning" title="HM belum diisi">HM kosong</Badge> : null}
+                badge={<span className="flex w-fit max-w-full flex-wrap justify-end gap-1">
+                  <Badge className="shrink-0" tone={event.jenis === "UPDATE HM" ? "steel" : "info"} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
+                  {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi">HM kosong</Badge> : null}
                 </span>}
                 actions={
                   <RowAction
@@ -415,9 +415,9 @@ function InputForm({draftKey}:{draftKey:string}) {
             <li><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
-        <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-card px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+        <div className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-line bg-card px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")}</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]}
             onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </section>

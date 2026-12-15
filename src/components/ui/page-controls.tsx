@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 /** Shared pagination controls for lists and tables. Keeps search/filter state in the caller. */
 export function PageControls({
   page, pageCount, perPage, onPage, onPerPage,
-  sizes = [8, 10, 20, 50], noun = "Baris", showPageCount = true,
+  sizes = [10, 20, 50], noun = "Baris", showPageCount = true,
 }: {
   page: number;
   pageCount: number;
@@ -18,6 +18,7 @@ export function PageControls({
   showPageCount?: boolean;
 }) {
   const id = React.useId();
+  const options = [...new Set([...sizes, perPage])].sort((a, b) => a - b);
   return (
     <div data-slot="page-controls" className="flex min-w-0 flex-wrap items-center gap-2">
       <div className="flex items-center gap-1.5">
@@ -27,7 +28,7 @@ export function PageControls({
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
-            {sizes.map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}
+            {options.map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

@@ -10,6 +10,7 @@ import { Button } from "@/components/button";
 import { importEvents, previewImportEvents } from "@/lib/api";
 import { downloadWorkbook, downloadActivityTemplate, parseImport } from "@/lib/excel";
 import { useBranding } from "@/lib/brand-hooks";
+import { Download, FileDown, Upload } from "lucide-react";
 import type { EventRec, PartRow } from "@/lib/engine";
 
 type ImportOutcome =
@@ -161,22 +162,26 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2"}>
-        <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3" : ""}` })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
-          {all ? "Tampil" : mode === "monitoring" ? "Unduh laporan" : "Unduh riwayat"}
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto sm:px-3" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
+          <Download className="size-4 shrink-0" aria-hidden="true" />
+          {all ? "Tampil" : "Unduh"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3" : ""}` })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto sm:px-3" })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+            <Download className="size-4 shrink-0" aria-hidden="true" />
             Semua
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full min-w-0 px-2.5 shadow-none hover:shadow-none" })}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto sm:px-3" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
+          <FileDown className="size-4 shrink-0" aria-hidden="true" />
           Template
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="w-full min-w-0 px-2.5" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="min-h-10 w-full min-w-0 px-2.5 sm:min-h-9 sm:w-auto sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+              <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
@@ -201,7 +206,7 @@ export function ExcelBar({
         </Alert>
       ) : null}
       {quiet ? null : (
-        <p className="line-clamp-3 max-w-sm text-xs leading-relaxed text-pretty text-muted">
+        <p className="max-w-sm break-words text-xs leading-relaxed text-pretty text-muted">
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all

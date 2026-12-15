@@ -207,7 +207,9 @@ export function buildReport(input: {
     const dasarHm = useLast ? hmTerakhir : e.hm;
     const tglDasar = useLast ? tglHm : e.tanggal;
     const aktual = missingHm || dasarHm == null ? null : Math.max(0, dasarHm - e.hm!);
-    const spoHm = spoMap.get(e.komponen ?? "") ?? null;
+    const spoRaw = spoMap.get(e.komponen ?? "");
+    // SPO 0 (data lama) = belum ada target, bukan target 0 HM.
+    const spoHm = spoRaw != null && spoRaw > 0 ? spoRaw : null;
     let avg: number | null = null;
     let avgSumber: PartRow["avgSumber"] = "kosong";
     // Excel v6 MONITORING!P takes AVG HM/hari from the unit's category only (the
@@ -266,10 +268,11 @@ export function buildReport(input: {
       tglPlan,
       hmPlanNext,
       status,
-      cek: cekBaris(e, unit, spoHm != null, today, events),
+      cek: cekBaris(e, unit, spoRaw != null, today, events),
       ket: aktif ? "Aktif" : "Riwayat (sudah diganti lagi)",
       aktif,
-      lifetimeRiwayat: next && next.hm != null && e.hm != null ? next.hm - e.hm : null,
+      // HM mundur / tanggal tidak maju: umur riwayat tidak valid, jangan dirata-rata.
+      lifetimeRiwayat: next && next.tanggal > e.tanggal && next.hm != null && e.hm != null && next.hm >= e.hm ? next.hm - e.hm : null,
     };
   });
 

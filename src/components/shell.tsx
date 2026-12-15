@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } 
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
@@ -14,7 +14,7 @@ import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
+import { setActiveSite, type AppContext } from "@/lib/session-api";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
@@ -44,12 +44,6 @@ const LINKS: NavLink[] = [
 const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
 const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
-const ROLE_LABEL: Record<AppSite["role"], string> = {
-  superadmin: "Super admin",
-  admin: "Admin site",
-  viewer: "Lihat saja",
-  viewer_all: "Lihat semua site",
-};
 
 
 
@@ -111,11 +105,13 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           </span>
         </span>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="min-w-[min(18rem,calc(100vw-1rem))]">
         {app.sites.map((site) => (
           <SelectItem key={site.kode} value={site.kode}>
-            {site.nama}
-            <span className="ml-2 text-xs text-muted">{ROLE_LABEL[site.role]}</span>
+            <span className="flex min-w-0 items-center justify-between gap-2">
+              <span className="min-w-0 break-words">{site.nama}</span>
+              <RoleBadge role={site.role} />
+            </span>
           </SelectItem>
         ))}
         {app.canCompare ? <SelectItem value={COMPARE}>Semua site (bandingkan)</SelectItem> : null}
@@ -131,20 +127,20 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-9 w-full min-w-0 items-center gap-2.5 px-3 text-left text-[13px] hover:bg-soft";
-  const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
+  const item = "flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] hover:bg-soft";
+  const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-lg text-white/85 hover:bg-white/15" : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </PopoverTrigger>
       
-        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(16rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card text-ink">
-          <div className="border-b border-line px-3 py-2.5">
+        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(16rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
+          <div className="border-b border-line px-2.5 pb-2.5 pt-1.5">
             <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
             <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
-            {role ? <p className="mt-1 text-xs text-muted">{role}</p> : null}
+            {role ? <p className="mt-1.5"><RoleBadge role={role} /></p> : null}
           </div>
           {app.isSuperAdmin ? (
             <Link to="/pengaturan" className={item}>
@@ -321,10 +317,10 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
                 <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
+              <Badge tone="info" className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
             </button>
           )) : <p className="px-3 py-3 text-[13px] text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
-          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="min-h-8 w-full rounded-lg py-1.5 text-xs font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
+          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-lg border border-steel/45 bg-card px-3 py-1.5 text-xs font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
           </div>
           {filtered.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
         </div>
@@ -432,7 +428,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-1 lg:rounded-xl lg:border lg:border-line lg:bg-soft/50 lg:p-1">
               <div className="hidden lg:block">{modeBadge}</div>
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-[13px] font-semibold">Cari</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] rounded-xl bg-card p-2 text-ink shadow-lg lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-[13px] font-semibold">Cari</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>

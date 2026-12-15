@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
-import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, RotateCcw } from "lucide-react";
+import { Database as PageIcon, Plus, ListFilter, Search, Layers3, Wrench, AlertTriangle, Tags, RotateCcw, Download, FileDown, Upload } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, ChipRow, CardActions, FormGrid, ListRow } from "@/components/ui";
@@ -228,13 +228,13 @@ function MasterPage() {
             filters={<>
             {tab === "unit" ? (
               <button type="button" aria-pressed={search.catatan === "belum"}
-                className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`}
+                className={`${btnSecondary} min-h-10 min-w-0 justify-center gap-1.5 px-2.5 md:min-h-9`}
                 onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
                 <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat
               </button>
             ) : null}
             {(q || (tab === "unit" && search.catatan === "belum")) ? (
-              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter" title="Atur ulang filter"
+              <button type="button" className={`${btnSecondary} min-h-10 min-w-0 justify-center gap-1.5 px-2.5 md:min-h-9`} aria-label="Atur ulang filter" title="Atur ulang filter"
                 onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
@@ -257,18 +257,18 @@ function MasterPage() {
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <div className="flex min-w-0 flex-wrap gap-2 border-t border-line p-3 sm:p-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28">
-          <button type="button" aria-label="Unduh semua data master" title="Unduh semua data master" className={`${btnSecondary} w-full min-w-0 justify-center`}
+        <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line p-3 sm:flex sm:flex-wrap sm:p-4 [&>*]:min-w-0">
+          <button type="button" aria-label="Unduh semua data master" title="Unduh semua data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
-            Unduh
+            <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh
           </button>
-          <button type="button" aria-label="Unduh template master" title="Unduh template master" className={`${btnSecondary} w-full min-w-0 justify-center`}
+          <button type="button" aria-label="Unduh template master" title="Unduh template master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
-            Template
+            <FileDown className="size-4 shrink-0" aria-hidden="true" /> Template
           </button>
-          {isAdmin ? <button type="button" aria-label="Impor Excel master" title="Impor Excel master" className={`${btnSecondary} w-full min-w-0 justify-center`}
+          {isAdmin ? <button type="button" aria-label="Impor Excel master" title="Impor Excel master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             disabled={masterBusy} onClick={() => masterFile.current?.click()}>
-            {masterBusy ? "Memproses…" : "Impor"}
+            <Upload className="size-4 shrink-0" aria-hidden="true" /> {masterBusy ? "Memproses…" : "Impor"}
           </button> : null}
           <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
             onChange={(event) => void pickMaster(event.target.files)}/>
@@ -321,7 +321,7 @@ function MasterPage() {
               <div className="min-w-0 flex-1 p-3 sm:p-4">
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                  <Badge tone={item.status === "Aktif" ? "ok" : "neutral"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
+                  <Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-3 [&>div]:py-2.5 [&>div:first-child]:border-r [&>div]:border-line">
                   <div><dt className="truncate text-[11px] font-medium text-muted">Target</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
@@ -446,7 +446,7 @@ function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, on
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5 sm:px-4">
       <p className="min-w-0 truncate text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")} {noun}</p>
-      <PageControls page={page} pageCount={pageCount} perPage={perPage} onPage={onPage} onPerPage={onPerPage} />
+      <PageControls page={page} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={onPage} onPerPage={onPerPage} />
     </div>
   );
 }
@@ -528,8 +528,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="max-w-[14rem] truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
                   <td className="hidden max-w-[12rem] truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
                   <td className="hidden max-w-[12rem] truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
-                  <td className="px-3 py-2"><Badge tone={item.status === "Aktif" ? "ok" : "neutral"} className="whitespace-nowrap">{item.status}</Badge></td>
-                  <td className="hidden px-3 py-2 lg:table-cell"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : "neutral"} className="whitespace-nowrap">{catatan(item)}</Badge></td>
+                  <td className="px-3 py-2"><Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{item.status}</Badge></td>
+                  <td className="hidden px-3 py-2 lg:table-cell"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{catatan(item)}</Badge></td>
                   <td className="sticky right-0 z-10 border-l border-line bg-card px-3 py-2">
                     <div className="flex items-center justify-end gap-1.5">
                       <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
@@ -639,10 +639,10 @@ function UnitModal({
       >
         <FormGrid>
         <Field label="CN unit" error={fieldErrors.cn}>
-          <Input id="master-unit-cn" aria-required="true" value={cn} onChange={(event) => { setCn(event.target.value); setFieldErrors((e) => ({ ...e, cn: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-cn" aria-required="true" value={cn} onChange={(event) => { setCn(event.target.value); setFieldErrors((e) => ({ ...e, cn: undefined })); }} />
         </Field>
         <Field label="Model">
-          <Input value={model} onChange={(event) => setModel(event.target.value)} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={model} onChange={(event) => setModel(event.target.value)} />
         </Field>
         <Field label="Tipe alat">
           <Input
@@ -654,7 +654,7 @@ function UnitModal({
             }}
           />
         </Field>
-        <SelectField
+        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
           label="Kategori"
           value={kategori}
           onChange={(next) => {
@@ -672,9 +672,9 @@ function UnitModal({
           setKategoriManual(false);
         }} />
         <Field label="Section">
-          <Input value={section} onChange={(event) => setSection(event.target.value)} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={section} onChange={(event) => setSection(event.target.value)} />
         </Field>
-        <SelectField
+        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
           label="Status"
           value={status}
           onChange={setStatus}
@@ -684,7 +684,7 @@ function UnitModal({
           ]}
         />
         <Field label="HM/hari khusus" error={fieldErrors.avg}>
-          <Input id="master-unit-avg" inputMode="decimal" placeholder="Kosong = ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-avg" inputMode="decimal" placeholder="Kosong = ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -742,15 +742,15 @@ function ComponentModal({
       >
         <FormGrid>
         <Field label="Nama" error={fieldErrors.nama}>
-          <Input id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="Target HM" error={fieldErrors.spo}>
-          <Input id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
         </Field>
         <Field label="Merek">
-          <Input value={brand} onChange={(event) => setBrand(event.target.value)} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={brand} onChange={(event) => setBrand(event.target.value)} />
         </Field>
-        <SelectField
+        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
           label="Status"
           value={status}
           onChange={setStatus}
@@ -808,7 +808,7 @@ function NameModal({
       >
         <FormGrid>
         <Field label="Nama" error={namaError}>
-          <Input id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
         </FormGrid>
         <DialogFooter>
@@ -859,10 +859,10 @@ function CategoryModal({
       >
         <FormGrid>
         <Field label="Nama kategori" error={fieldErrors.nama}>
-          <Input id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="Rata-rata HM/hari" error={fieldErrors.avg}>
-          <Input id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri.</p>
         </FormGrid>

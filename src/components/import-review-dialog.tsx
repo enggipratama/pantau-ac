@@ -1,4 +1,5 @@
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogBody, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 
@@ -30,9 +31,12 @@ export function ImportReviewDialog({
   const canImport = !reviewing && !busy && !errors.length && (added + updated) > 0;
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
     <AlertDialogContent className="max-h-[min(92dvh,850px)] max-w-xl overflow-y-auto">
-      <AlertDialogTitle>{title}</AlertDialogTitle>
-      <AlertDialogDescription>Berkas: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
-      {onToggleMechanics ? <div className="mt-3 rounded-xl border border-line bg-soft/40 p-3">
+      <AlertDialogHeader>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogDescription>Berkas: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogBody>
+      {onToggleMechanics ? <div className="rounded-xl border border-line bg-soft/40 p-3">
         <label className="flex min-h-9 cursor-pointer items-start gap-2.5 text-[13px]">
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-steel" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
@@ -89,12 +93,13 @@ export function ImportReviewDialog({
       </div> : null}
       {!errors.length && duplicate > 0 ? <p className="mt-3 text-xs text-muted">{duplicate.toLocaleString("id-ID")} data tanpa perubahan dilewati; tidak dibuat duplikat.</p> : null}
       {!errors.length && !added && !updated && !reviewing ? <p className="mt-3 text-xs text-muted">Tidak ada data baru atau perubahan nama mekanik untuk disimpan.</p> : null}
-      <div className="sticky bottom-0 -mx-3 mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 border-t border-line bg-card px-3 pb-3 pt-3 sm:-mx-4 sm:px-4 sm:pb-4">
+      </AlertDialogBody>
+      <DialogFooter className="mt-0">
         <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-10 w-full min-w-0 sm:min-h-9`}>Batal</AlertDialogCancel>
         <Button variant="primary" className="min-h-10 w-full min-w-0 sm:min-h-9" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
           {updated > 0 ? `Impor ${added} · Ubah ${updated}` : `Impor ${added} data`}
         </Button>
-      </div>
+      </DialogFooter>
     </AlertDialogContent>
   </AlertDialog>;
 }

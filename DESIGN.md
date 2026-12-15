@@ -98,3 +98,13 @@ Uji lebar 320, 390, 768, 1024, 1280, dan 1440px: tidak ada gulir horizontal hala
 ### Aturan perubahan aman
 
 Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke development (keputusan 15 Des 2026), dengan kontrak visual dan layout di atas berlaku sama untuk semua halaman. Perubahan UI tidak boleh mengubah route, search params, loader/server function, schema, API call, event handler, role check, atau rumus data. Verifikasi akhir: typecheck, lint, auth invariant, unit/integration tests, dan build tanpa migrasi database.
+## Seragam audit 15 Des 2026 (malam 3)
+
+- Pagination satu gaya `PageControls` di semua halaman, pilihan baris seragam [10, 20, 50]; footer `border-t px-3 py-2.5`. Tombol "Lagi n" hanya pencarian global/TableFrame dan tidak selebar penuh.
+- Ikon wajib: Unduh/Tampil/Semua `Download`, Template `FileDown`, Impor `Upload`, Cetak `Printer` (`size-4 shrink-0`).
+- Tombol tunggal tidak `w-full` kecuali footer form/modal dan aksi utama auth. Grup Excel/aksi flex-wrap lebar alami; di HP grid 2 kolom sama lebar, tombol ganjil terakhir tetap setengah, tidak melebar.
+- Toolbar: field dan tombol sama tinggi 40px HP / 36px mulai `md`; filter toolbar tanpa label atas (aria-label).
+- Badge pendek, berwarna, inline (`w-fit`), tidak memanjang selebar kartu. `RoleBadge` satu komponen: Super admin danger, Admin site warning, Lihat semua steel, Lihat saja soft steel. Badge peringatan kartu (Lewat X hari, Cek rata-rata) badge inline kecil, bukan strip penuh. Alert inline `w-fit max-w-full`.
+- Popup: AlertDialog struktur sama Modal (header bergaris, deskripsi 12px, footer `DialogFooter` grid sama lebar). Popover padding `p-2`, radius `rounded-xl`. Pemilih site cukup lebar, nama site utuh, RoleBadge pendek di kanan.
+- Teks penting tidak di-clamp di HP: deskripsi halaman, judul/meta SectionCard/ListRow, chip header wrap utuh tanpa ellipsis.
+- Hitungan: persen umur pakai >100% benar (lewat target), teks tidak di-cap dan berwarna merah + label "lewat target", bar di-cap 100%. Lifetime riwayat HM mundur/tanggal tidak maju = null dan tidak dirata-rata. Sisa HM ekspor bertanda negatif seperti kartu; status/plan engine tetap clamp paritas Excel. SPO 0 = belum ada target. Estimasi basi menampilkan umur data HM; HM mundur tampil "perlu dicek".

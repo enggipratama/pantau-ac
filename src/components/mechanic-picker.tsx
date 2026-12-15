@@ -100,7 +100,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
               </div>
             </div>
 
-            <div role="listbox" aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain p-1">
+            <div role="listbox" aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain p-2">
               {loading ? (
                 <p className="p-3 text-xs text-muted">Memuat master karyawan…</p>
               ) : filtered.length ? filtered.map((employee) => (

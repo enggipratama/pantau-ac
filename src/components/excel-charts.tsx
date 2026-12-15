@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
-import { Check, ClipboardCheck, History, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
@@ -37,8 +37,9 @@ export type ChartDetailItem = { key: string; label: string; onPick: () => void }
 export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   if (items.length === 0) return null;
   return (
-    <details className="mt-3 border-t border-line pt-1">
-      <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-semibold text-steel">
+    <details className="group mt-3 border-t border-line pt-1">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
         Rincian grafik
       </summary>
       <ul className="grid gap-2 pb-1 sm:grid-cols-2">
@@ -48,7 +49,7 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
               type="button"
               aria-haspopup="dialog"
               onClick={item.onPick}
-              className="min-h-9 w-full min-w-0 truncate rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft"
+              className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft"
             >
               {item.label}
             </button>
