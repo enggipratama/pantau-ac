@@ -98,7 +98,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         <Field label="Email akun" helper="Hanya super admin yang dapat mengganti."><Input disabled value={email}/></Field>
         <p className="text-xs leading-relaxed text-muted">Peran, akses site, status akun, dan pengaturan ulang kata sandi pengguna lain tetap dikelola super admin.</p>
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
-        <Button type="button" variant="secondary" className="w-full" onClick={()=>setMode("devices")}>Sesi & perangkat</Button>
+        <Button type="button" variant="secondary" onClick={()=>setMode("devices")}>Sesi & perangkat</Button>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>

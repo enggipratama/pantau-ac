@@ -62,9 +62,10 @@ function ChangePassword() {
   return (
     <AuthFrame subtitle="Ganti kata sandi">
       <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
-        {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} min-h-9 w-full`}>← Kembali</Link> : null}
-        <div className="border-b border-line pb-3 text-center">
+        {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} min-h-10 self-start px-3 md:min-h-9`}>← Kembali</Link> : null}
+        <div className="space-y-1 border-b border-line pb-3 text-center">
           <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Ganti kata sandi</h2>
+          <p className="text-[13px] leading-relaxed text-pretty text-muted">Kata sandi baru dipakai untuk masuk berikutnya.</p>
         </div>
         {forced ? (
           <Alert tone="info" title="Kata sandi sementara">

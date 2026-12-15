@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Users, UserCheck, UserX, Upload, Download, Plus, Search, RefreshCw, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck } from "lucide-react";
 import * as XLSX from "xlsx";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
@@ -10,6 +10,7 @@ import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEm
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field, Toolbar, SectionCard, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
+import { PageControls } from "@/components/ui/page-controls";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
@@ -28,16 +29,11 @@ type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"
 type ImportRow={nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
 type ImportReview={fileName:string;total:number;rows:ImportRow[];added:number;updated:number;duplicate:number;errors:string[];samples:string[]};
 
-function CompactPagination({page,pages,total,onChange,label}:{page:number;pages:number;total:number;onChange:(page:number)=>void;label:string}){
- if(pages<=1)return null;
- return <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5 text-xs text-muted sm:px-4"><span className="min-w-0 truncate tabular-nums">{label}: {page}/{pages} · {total.toLocaleString("id-ID")} data</span><div className="flex shrink-0 items-center gap-1"><button type="button" aria-label="Halaman sebelumnya" disabled={page<=1} onClick={()=>onChange(page-1)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronLeft className="size-4"/></button><button type="button" aria-label="Halaman berikutnya" disabled={page>=pages} onClick={()=>onChange(page+1)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-ink transition-colors hover:bg-soft disabled:pointer-events-none disabled:opacity-40"><ChevronRight className="size-4"/></button></div></div>;
-}
-
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const snapshot=useSnapshot();const superadmin=snapshot.role==="superadmin";const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
- const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);
+ const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
  const [draft,setDraft]=useState<Draft|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  const [importReview,setImportReview]=useState<ImportReview|null>(null);const [importError,setImportError]=useState("");
@@ -57,11 +53,11 @@ function EmployeePage(){
   const active=e.siteActive&&e.status==="Aktif";
   return match&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
  }),[employees,query,statusFilter]);
- const employeePageSize=10;
+ const employeePageSize=employeePerPage;
  const employeePages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
  const safeEmployeePage=Math.min(employeePage,employeePages);
  const visibleEmployees=filtered.slice((safeEmployeePage-1)*employeePageSize,safeEmployeePage*employeePageSize);
- const productivityPageSize=8;
+ const productivityPageSize=productivityPerPage;
  const productivityPages=Math.max(1,Math.ceil(productivity.length/productivityPageSize));
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
  const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
@@ -180,7 +176,7 @@ function EmployeePage(){
 
   <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site."
    actions={<>
-     <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><Download className="size-4 shrink-0"/>Template</Button>
+     <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Segarkan</Button>
    </>}>
@@ -194,17 +190,17 @@ function EmployeePage(){
       {visibleEmployees.map(e=><ListRow key={e.id}
        title={<span className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-steel/10 text-xs font-bold text-steel">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</span><span className="min-w-0 line-clamp-2" title={e.name}>{e.name}</span></span>}
        meta={<><span className="font-mono">{e.nrp}</span> · {e.jobTitle||"Jabatan belum diisi"}</>}
-       badge={<Badge tone={e.status==="Aktif"&&e.siteActive?"ok":"neutral"} className="shrink-0 whitespace-nowrap" title={e.siteActive?e.status:"Tidak aktif di site"}>{e.siteActive?e.status:"Tidak aktif"}</Badge>}
+       badge={<Badge tone={e.status==="Aktif"&&e.siteActive?"ok":"danger"} className="shrink-0 whitespace-nowrap" title={e.siteActive?e.status:"Tidak aktif di site"}>{e.siteActive?e.status:"Tidak aktif"}</Badge>}
        actions={admin?<RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/>:undefined}
       />)}
      </div>
      <div className="hidden max-h-[28rem] min-w-0 overflow-auto md:block" role="region" aria-label="Tabel karyawan" tabIndex={0}>
-      <table className="w-full min-w-[32rem] text-left text-[13px] lg:min-w-[42rem]"><thead className="sticky top-0 z-20 bg-soft text-[11px] text-muted"><tr><th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th><th scope="col" className="h-10 px-3 py-2 font-semibold">NRP</th><th scope="col" className="h-10 px-3 py-2 font-semibold">Nama</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Jabatan</th><th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>{admin?<th scope="col" className="sticky right-0 z-20 h-10 border-l border-line bg-soft px-3 py-2 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="max-w-[9rem] truncate px-3 py-2 font-mono" title={e.nrp}>{e.nrp}</td><td className="max-w-[16rem] truncate px-3 py-2 font-semibold" title={e.name}>{e.name}</td><td className="hidden max-w-[14rem] truncate px-3 py-2 text-muted lg:table-cell" title={e.jobTitle||undefined}>{e.jobTitle||"—"}</td><td className="px-3 py-2"><Badge tone={e.status==="Aktif"&&e.siteActive?"ok":"neutral"} className="whitespace-nowrap" title={e.siteActive?e.status:"Tidak aktif di site"}>{e.siteActive?e.status:"Tidak aktif"}</Badge></td>{admin?<td className="sticky right-0 z-10 border-l border-line bg-card px-3 py-2"><div className="flex justify-end"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/></div></td>:null}</tr>)}</tbody></table>
+      <table className="w-full min-w-[32rem] text-left text-[13px] lg:min-w-[42rem]"><thead className="sticky top-0 z-20 bg-soft text-[11px] text-muted"><tr><th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th><th scope="col" className="h-10 px-3 py-2 font-semibold">NRP</th><th scope="col" className="h-10 px-3 py-2 font-semibold">Nama</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Jabatan</th><th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>{admin?<th scope="col" className="sticky right-0 z-20 h-10 border-l border-line bg-soft px-3 py-2 text-right font-semibold">Aksi</th>:null}</tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="max-w-[9rem] truncate px-3 py-2 font-mono" title={e.nrp}>{e.nrp}</td><td className="max-w-[16rem] truncate px-3 py-2 font-semibold" title={e.name}>{e.name}</td><td className="hidden max-w-[14rem] truncate px-3 py-2 text-muted lg:table-cell" title={e.jobTitle||undefined}>{e.jobTitle||"—"}</td><td className="px-3 py-2"><Badge tone={e.status==="Aktif"&&e.siteActive?"ok":"danger"} className="whitespace-nowrap" title={e.siteActive?e.status:"Tidak aktif di site"}>{e.siteActive?e.status:"Tidak aktif"}</Badge></td>{admin?<td className="sticky right-0 z-10 border-l border-line bg-card px-3 py-2"><div className="flex justify-end"><RowAction kind="edit" aria-label={"Ubah "+e.name} onClick={()=>openEdit(e)}/></div></td>:null}</tr>)}</tbody></table>
      </div>
-     <CompactPagination page={safeEmployeePage} pages={employeePages} total={filtered.length} label="Daftar karyawan" onChange={setEmployeePage}/>
+     <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4"><p className="text-xs tabular-nums text-muted" aria-live="polite">{filtered.length?(safeEmployeePage-1)*employeePageSize+1:0}–{Math.min(safeEmployeePage*employeePageSize,filtered.length)} dari {filtered.length.toLocaleString("id-ID")} karyawan</p><PageControls page={safeEmployeePage} pageCount={employeePages} perPage={employeePerPage} sizes={[10,20,50]} noun="Karyawan" onPage={setEmployeePage} onPerPage={n=>{setEmployeePerPage(n);setEmployeePage(1);}}/></div>
     </>:<div className="p-6 text-center sm:p-8"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata cari atau filter.</p>{admin?<Button className="mt-3" size="sm" aria-label="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}</div>}
    </div>
-   <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 truncate tabular-nums">{filtered.length} dari {employees.length} karyawan · 10/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
+   <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 truncate tabular-nums">{filtered.length} dari {employees.length} karyawan · {employeePerPage}/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
   </SectionCard>
 
   <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
@@ -213,13 +209,13 @@ function EmployeePage(){
     <div className="max-h-[24rem] space-y-2 overflow-y-auto overscroll-contain pr-1">
      {loading?<p className="p-4 text-sm text-muted">Memuat data…</p>:pending.length?pending.map(row=><div key={row.id} className="rounded-xl border border-line p-3">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
-      {admin?<div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="w-full sm:w-auto" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
+      {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="h-full min-h-10 shrink-0 justify-center md:min-h-9" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
      </div>):<p className="rounded-xl bg-soft p-4 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
     </div>
    </SectionCard>
    <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi.">
     <div className="max-h-[24rem] min-w-0 overflow-auto rounded-xl border border-line" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full text-left text-[13px]"><thead className="sticky top-0 z-10 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold md:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="max-w-[14rem] px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted md:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
-    <CompactPagination page={safeProductivityPage} pages={productivityPages} total={productivity.length} label="Produktivitas" onChange={setProductivityPage}/>
+    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{productivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,productivity.length)} dari {productivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
     {!loading&&!productivity.length?<p className="py-5 text-center text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:null}
    </SectionCard>
   </div>
@@ -237,7 +233,7 @@ function EmployeePage(){
     {!importReview.rows.length?<p className="text-xs text-muted">Tidak ada baris valid untuk disimpan. Perbaiki file lalu impor ulang.</p>:null}
     <DialogFooter>
      <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setImportReview(null)}>Batal</Button>
-     <Button type="button" variant="primary" aria-label={`Impor ${importReview.rows.length} karyawan`} loading={busy} loadingText="Mengimpor…" disabled={!importReview.rows.length||importReview.rows.length>2000} className="w-full" onClick={()=>void confirmImport()}>Impor {importReview.rows.length.toLocaleString("id-ID")}</Button>
+     <Button type="button" variant="primary" aria-label={`Impor ${importReview.rows.length} karyawan`} loading={busy} loadingText="Mengimpor…" disabled={!importReview.rows.length||importReview.rows.length>2000} className="w-full" onClick={()=>void confirmImport()}><Upload className="size-4 shrink-0"/>Impor {importReview.rows.length.toLocaleString("id-ID")}</Button>
     </DialogFooter>
    </div>:null}
   </Modal>

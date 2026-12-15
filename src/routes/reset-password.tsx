@@ -54,12 +54,13 @@ function ResetPassword() {
     <AuthFrame subtitle="Buat kata sandi baru">
       {!search.token || search.error ? (
         <Alert tone="danger" title="Tautan tidak berlaku">
-          Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="underline">Minta tautan baru</Link>.
+          Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Minta tautan baru</Link>.
         </Alert>
       ) : (
         <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
-          <div className="border-b border-line pb-3 text-center">
+          <div className="space-y-1 border-b border-line pb-3 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Kata sandi baru</h2>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Setelah disimpan, masuk lagi dengan kata sandi baru.</p>
           </div>
           <Field label="Kata sandi baru" helper="Min. 8 karakter.">
             <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />

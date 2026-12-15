@@ -1,4 +1,5 @@
 import { isRealIsoDate, type EventRec, type PartRow } from "@/lib/engine";
+import { displaySisaHm } from "@/lib/part-display";
 
 /** SheetJS is ~400 kB; load it only when someone imports or exports Excel. */
 async function loadXlsx() {
@@ -55,7 +56,8 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     LIFETIME_AKTUAL: part.aktual,
     LIFETIME_ESTIMASI: part.estimasi,
     HM_PLAN_NEXT: blank(part.hmPlanNext),
-    HM_SISA: blank(part.sisaHm),
+    // Bertanda negatif bila lewat target, sama seperti kartu (engine tetap clamp untuk status/plan).
+    HM_SISA: blank(displaySisaHm(part, today)),
     AVG_HM_HARI: round1(part.avg),
     AVG_SUMBER: part.avgSumber,
     SISA_HARI: round1(part.sisaHari),

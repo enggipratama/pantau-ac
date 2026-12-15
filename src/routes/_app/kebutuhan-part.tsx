@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Modal, Picker, Toolbar, ChipRow, FormGrid } from "@/components/ui";
+import { Modal, Picker, ChipRow, FormGrid } from "@/components/ui";
 import { RowAction } from "@/components/row-action";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -93,23 +93,22 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-3 sm:space-y-4">
-    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Unduh"}</button>}/>
+    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<span className="justify-self-start"><button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button></span>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-      <Toolbar
-        filters={<div className="grid min-w-0 grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 lg:grid-cols-4">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tgl"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
-        <div className={`grid min-w-0 gap-2.5 ${period==="monthly"?"grid-cols-1":"grid-cols-1 sm:grid-cols-2"}`}>
-        {period!=="custom"&&<Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/>}
-        {period==="range"&&<Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/>}
-        {period==="custom"&&<><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/><DatePicker label="Tgl akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></>}
-        </div>
-        </div>}
-        actions={<>
-          <button type="button" className={btnSecondary+" min-w-0 justify-center px-3"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
-          <button type="button" className={btnSecondary+" min-w-0 justify-center px-3"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="h-4 w-4 shrink-0"/><span className="truncate">Atur ulang</span></button>
-        </>}
-      />
-      <p className={`mt-2 text-xs tabular-nums ${rangeOK?"font-medium text-ink":"font-medium text-danger"}`}>{rangeOK?formatDate(begin)+" – "+formatDate(end):"Rentang harus berakhir hari ini atau setelahnya."}</p>
+        {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
+        {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
+        {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tgl akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
+        <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
+        <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
+      </div>
+      <dl className="mt-2.5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-xs">
+        <dt className="font-medium text-muted">Periode</dt>
+        <dd className={`min-w-0 break-words font-semibold tabular-nums ${rangeOK?"text-ink":"text-danger"}`}>{rangeOK?formatDate(begin)+" – "+formatDate(end):"Rentang harus berakhir hari ini atau setelahnya."}</dd>
+        <dt className="font-medium text-muted">Lewat jadwal</dt>
+        <dd className="min-w-0 break-words tabular-nums text-ink">Sebelum {formatDate(today)}, tetap dihitung</dd>
+      </dl>
       {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
     </section>
     <Modal open={filtersOpen} title="Filter" onClose={()=>setFiltersOpen(false)}>
@@ -162,13 +161,17 @@ function ForecastPage() {
       </table>
       </div>
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-3 flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      {groups.length>0&&<div className="mt-3 flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
-        <PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
+        <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
       </div>}
     </Panel>
     </div>
-    <p className="rounded-xl border border-line bg-soft px-3 py-2.5 text-xs leading-relaxed text-muted">Satu ganti berikutnya per part aktif. Bukan pengadaan bersih. Tanpa estimasi ≠ kebutuhan nol.</p>
+    <dl className="grid min-w-0 gap-2 rounded-xl border border-line bg-soft px-3 py-2.5 text-xs sm:grid-cols-3">
+      <div className="min-w-0"><dt className="font-medium text-muted">Cakupan</dt><dd className="mt-0.5 font-semibold text-ink">1 ganti berikutnya per part aktif</dd></div>
+      <div className="min-w-0"><dt className="font-medium text-muted">Bukan</dt><dd className="mt-0.5 font-semibold text-ink">Pengadaan bersih</dd></div>
+      <div className="min-w-0"><dt className="font-medium text-muted">Tanpa estimasi</dt><dd className="mt-0.5 font-semibold text-ink">Bukan kebutuhan nol</dd></div>
+    </dl>
     <ChartDetailPopup detail={detail===null?null:{title:groupedDetail?"Ringkasan kebutuhan Part":"Detail "+detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),grouped:groupedDetail}} onClose={()=>setDetail(null)}/>
   </div>;
 }

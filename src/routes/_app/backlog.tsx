@@ -62,15 +62,15 @@ function DropField({label,value,onChange,options}: {label:string;value:string;on
     placeholder={`Cari ${label.toLowerCase()}...`}/>;
 }
 function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
-  return <div className="min-w-0 space-y-1">
+  return <div className="relative min-w-0">
     <DatePicker label={label} value={value} onChange={onChange}/>
-    {value ? <button type="button" onClick={()=>onChange("")} aria-label="Kosongkan tanggal" title="Kosongkan tanggal" className="inline-flex min-h-8 items-center rounded-lg px-1 text-xs font-medium text-steel hover:underline">Kosongkan</button> : null}
+    {value ? <button type="button" onClick={()=>onChange("")} aria-label={`Kosongkan ${label.toLowerCase()}`} title={`Kosongkan ${label.toLowerCase()}`} className="absolute right-0 top-0 inline-flex min-h-5 items-center rounded-lg px-1 text-xs font-medium leading-snug text-steel hover:underline">Kosongkan</button> : null}
   </div>;
 }
 const textareaClass = "min-h-[4.5rem] w-full min-w-0 resize-y rounded-lg border border-field bg-card px-3 py-2 text-base text-ink md:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
-const priorityTone = (p: Item["priority"]) => p==="critical"?"danger" as const:p==="high"?"warning" as const:"neutral" as const;
-const workTone = (p: Item["workStatus"]) => p==="done"?"ok" as const:p==="cancelled"?"danger" as const:p==="scheduled"?"info" as const:"neutral" as const;
-const procurementTone = (p: Item["procurementStatus"]) => p==="available"?"ok" as const:p==="partial"?"warning" as const:p==="shipping"?"info" as const:p==="ordered"?"prepare" as const:"neutral" as const;
+const priorityTone = (p: Item["priority"]) => p==="critical"?"danger" as const:p==="high"?"warning" as const:"info" as const;
+const workTone = (p: Item["workStatus"]) => p==="done"?"ok" as const:p==="cancelled"?"danger" as const:p==="scheduled"?"info" as const:"warning" as const;
+const procurementTone = (p: Item["procurementStatus"]) => p==="available"?"ok" as const:p==="partial"?"warning" as const:p==="shipping"?"steel" as const:p==="ordered"?"prepare" as const:p==="requested"?"warning" as const:"info" as const;
 function Summary({ icon, title, count, unit = "backlog", tone = "steel", hint }: {icon:typeof ClipboardList;title:string;count:number;unit?:string;tone?:KpiTone;hint?:string}) {
   return <KpiCard label={title} value={count.toLocaleString("id-ID")} unit={unit} hint={hint} icon={icon} tone={tone} />;
 }
@@ -125,9 +125,7 @@ function BacklogPage() {
   return <div className="min-w-0 space-y-3 sm:space-y-4">
     <PageHeader icon={ClipboardList} eyebrow="Perawatan" title="Backlog Part"
       description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
-      actions={<>
-        {admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="h-4 w-4"/> Tambah</button> : null}
-      </>} />
+      actions={admin ? <span className="justify-self-start"><button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah</button></span> : undefined} />
     <section className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Aktif" icon={ClipboardList} hint="Belum selesai" count={active.length}/>
       <Summary title="Menunggu part" icon={Truck} tone="prepare" hint="Belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
@@ -142,27 +140,30 @@ function BacklogPage() {
           <TabsTrigger value="all">Semua ({items.length})</TabsTrigger>
         </TabsList>
       </Tabs>
-      <p className="text-xs leading-relaxed text-muted">
-        {scope==="history"
-          ? `Riwayat: ${completed.length.toLocaleString("id-ID")} selesai, ${(closed.length-completed.length).toLocaleString("id-ID")} dibatalkan.`
-          : scope==="active"
-            ? "Belum selesai atau terjadwal."
-            : "Aktif, selesai, dan dibatalkan."}
-      </p>
+      <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 text-xs">
+        <dt className="font-medium text-muted">Kelompok</dt>
+        <dd className="min-w-0 break-words font-semibold tabular-nums text-ink">
+          {scope==="history"
+            ? `${completed.length.toLocaleString("id-ID")} selesai · ${(closed.length-completed.length).toLocaleString("id-ID")} dibatalkan`
+            : scope==="active"
+              ? "Belum selesai atau terjadwal"
+              : "Aktif, selesai, dan dibatalkan"}
+        </dd>
+      </dl>
       <div className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
         <Toolbar
           search={
             <label className="relative block min-w-0">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/>
+              <Search className="absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true"/>
               <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit / part / PO / PIC" aria-label="Cari backlog" className="pl-9"/>
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex min-h-9 min-w-0 flex-1 basis-32 items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium sm:flex-none ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-10 min-w-0 flex-1 basis-32 items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 sm:flex-none ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="truncate">Lewat target</span>
             </label> : null}
-            <div className="min-w-0 flex-1 basis-32 sm:w-44 sm:flex-none">
+            <div className="min-w-0 flex-1 basis-32 sm:w-44 sm:flex-none [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only">
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
                 {value:"all",label:"Semua jenis"},{value:"corrective",label:"Korektif"},{value:"preventive",label:"Preventif"},
               ]}/>
@@ -179,12 +180,12 @@ function BacklogPage() {
               <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{item.component}</div>
               <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa section"}`}>{item.model || "Unit"} · {item.section || "Tanpa section"}</div>
             </div>
-            <Badge tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
+            <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <Badge tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
-            <Badge tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
-            <Badge tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
+            <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
+            <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
+            <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
           </div>
           <dl className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:px-2.5 [&>div]:py-2.5 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+2)]:border-b">
             <div><dt className="text-[11px] font-medium text-muted">Butuh</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
@@ -204,9 +205,9 @@ function BacklogPage() {
           </CardActions>
         </li>)}
       </ul>:<EmptyState message={scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."} />}
-      <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+      <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <span className="text-xs tabular-nums text-muted">{(filtered.length ? (currentPage-1)*perPage+1 : 0).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>
-        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div>
     </section>
     <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti aktual.">
@@ -307,25 +308,25 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   }
   return <div className="min-w-0 w-full max-w-full space-y-3 overflow-x-clip">
     <div className="flex flex-wrap gap-1.5">
-      <Badge tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
-      <Badge tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
-      <Badge tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
-      <Badge tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
+      <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
+      <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
+      <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
+      <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
     </div>
-    <div className="grid min-w-0 grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:bg-soft/35 [&>div]:px-2.5 [&>div]:py-2.5 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:not(:nth-last-child(-n+2))]:border-b [&_b]:break-words">
-      <div><span className="block text-muted">Butuh</span><b className="block truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</b></div>
-      <div><span className="block text-muted">Diterima</span><b className={`block truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</b></div>
-      <div><span className="block text-muted">Problem</span><b className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</b></div>
-      <div><span className="block text-muted">Section</span><b className="block truncate" title={item.section||"-"}>{item.section||"-"}</b></div>
-      <div><span className="block text-muted">Tgl butuh</span><b className="block truncate tabular-nums">{day(item.requiredDate)}</b></div>
-      <div><span className="block text-muted">Dibuat</span><b className="block truncate tabular-nums">{day(item.createdAt)}</b></div>
-    </div>
+    <dl className="grid min-w-0 grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:bg-soft/35 [&>div]:px-2.5 [&>div]:py-2.5 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:not(:nth-last-child(-n+2))]:border-b [&_dd]:break-words [&_dd]:font-semibold">
+      <div><dt className="block text-[11px] font-medium text-muted">Butuh</dt><dd className="block truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Diterima</dt><dd className={`block truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Problem</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Section</dt><dd className="block truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Tgl butuh</dt><dd className="block truncate tabular-nums">{day(item.requiredDate)}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Dibuat</dt><dd className="block truncate tabular-nums">{day(item.createdAt)}</dd></div>
+    </dl>
     {error?<p role="alert" className="rounded-xl border border-danger/40 bg-danger-bg p-3 text-xs text-danger">{error}</p>:null}
     {editable?<div className="border-t border-line pt-3"><FormGrid>
       {totalReceived > 0 ? <div className="min-w-0 space-y-1.5">
         <span className="block text-[13px] font-medium text-ink">Pengadaan</span>
         <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-line bg-soft/40 px-3 md:min-h-9">
-          <Badge tone={procurementTone(effectiveProcurementStatus)} title={procurementFull[effectiveProcurementStatus]}><span className="truncate">{procurementLabels[effectiveProcurementStatus]}</span></Badge>
+          <Badge className="shrink-0" tone={procurementTone(effectiveProcurementStatus)} title={procurementFull[effectiveProcurementStatus]}><span className="truncate">{procurementLabels[effectiveProcurementStatus]}</span></Badge>
           <span className="min-w-0 truncate text-xs font-semibold tabular-nums text-ink">{totalReceived} / {item.qtyNeeded} {item.unitName}</span>
         </div>
         <p className="text-xs leading-relaxed text-muted">Otomatis dari jumlah diterima.</p>
@@ -388,7 +389,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setReopening(false);setReason("");}}>Batal</button>
           <button type="button" className={btnPrimary} aria-label="Ya, batalkan penyelesaian" title="Ya, batalkan penyelesaian" disabled={busy||reason.trim().length<3} onClick={()=>void reopen()}>{busy?"Memproses…":"Ya, batalkan"}</button>
         </div>
-      </div>:<button type="button" className={btnSecondary+" w-full justify-center sm:w-auto"} onClick={()=>setReopening(true)}>Batalkan penyelesaian</button>}
+      </div>:<button type="button" className={btnSecondary+" justify-center"} onClick={()=>setReopening(true)}>Batalkan penyelesaian</button>}
     </div>:null}
     {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-3">
       {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-3">
@@ -403,11 +404,11 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
             {busy ? "Menghapus…" : "Ya, hapus"}
           </button>
         </div>
-      </div> : <button type="button" className={buttonClass("dangerSoft",{size:"sm"})+" w-full justify-center sm:w-auto"} aria-label={`Hapus backlog ${item.id}`} title={`Hapus backlog ${item.id}`} onClick={()=>setDeleting(true)}>
-        <Trash2 className="h-3.5 w-3.5"/> Hapus
+      </div> : <button type="button" className={buttonClass("dangerSoft",{size:"sm"})+" justify-center"} aria-label={`Hapus backlog ${item.id}`} title={`Hapus backlog ${item.id}`} onClick={()=>setDeleting(true)}>
+        <Trash2 className="size-4 shrink-0" aria-hidden="true"/> Hapus
       </button>}
     </div> : null}
-    <div className="border-t border-line pt-3"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Clock3 className="h-4 w-4 shrink-0 text-steel"/>Riwayat</h3>
+    <div className="border-t border-line pt-3"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Clock3 className="size-4 shrink-0 text-steel" aria-hidden="true"/>Riwayat</h3>
       {history.length?<ul className="space-y-2">{history.map(x=><li key={x.id} className="min-w-0 rounded-xl border border-line p-3 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 truncate capitalize" title={x.action}>{x.action}</b><span className="shrink-0 tabular-nums text-muted">{formatDate(x.at)}</span></div><p className="mt-1 line-clamp-2 break-words text-muted" title={`${x.detail} · ${x.actor}`}>{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Tidak ada riwayat.</p>}
     </div>
   </div>;

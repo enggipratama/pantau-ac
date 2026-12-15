@@ -69,7 +69,7 @@ export const fieldClass =
 export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left");
 
 /** Badges: one size, rounded-md, icon and text centred. */
-export const badgeVariants = cva("inline-flex min-h-5 max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
+export const badgeVariants = cva("inline-flex min-h-5 w-fit max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
   variants: {
     tone: {
       neutral: "bg-soft text-muted",
@@ -80,6 +80,7 @@ export const badgeVariants = cva("inline-flex min-h-5 max-w-full shrink-0 items-
       warning: "bg-amber-bg text-amber",
       danger: "bg-danger-bg text-danger",
       info: "bg-steel/10 text-steel",
+      steel: "bg-steel text-white",
     },
   },
   defaultVariants: { tone: "neutral" },

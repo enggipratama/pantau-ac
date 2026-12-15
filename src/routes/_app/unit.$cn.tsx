@@ -76,8 +76,8 @@ function UnitPage() {
         <PageHeader icon={Gauge} eyebrow="Detail unit" title="Unit tidak ditemukan"
           description="Kode unit belum ada di master site aktif."
           actions={<>
-            <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm", className: "w-full sm:w-auto" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm", className: "w-full sm:w-auto" })}>Tambah</Link>
+            <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
+            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah</Link>
           </>} />
       </div>
     );
@@ -108,8 +108,8 @@ function UnitPage() {
           </p>
         </>}
         actions={<>
-          <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm", className: "w-full sm:w-auto" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm", className: "w-full sm:w-auto" })}>Backlog</Link>
+          <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
@@ -136,27 +136,38 @@ function UnitPage() {
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
             <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>
           </p>
-          <p className="mt-1 text-sm text-pretty text-muted">
-            {stale ? (
-              <>
-                = HM terakhir <span className="tabular-nums">{formatHm(last.hm)}</span> ({formatDate(last.tanggal)}) + {formatAvg(avgUsed)} HM/hari × {sinceLast.toLocaleString("id-ID")} hari.
-                Catatan &gt;{STALE_HM_DAYS} hari = estimasi.
-              </>
-            ) : (
-              <>
-                Dicatat {formatDate(last.tanggal)}
-                {sinceLast > 0 ? `, ${sinceLast.toLocaleString("id-ID")} hari lalu` : ", hari ini"}. Catatan ≤{STALE_HM_DAYS} hari dipakai apa adanya.
-              </>
-            )}
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+            <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
+              <dt className="text-muted">HM terakhir</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatHm(last.hm)} HM</dd>
+            </div>
+            <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
+              <dt className="text-muted">Dicatat</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatDate(last.tanggal)}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
+              <dt className="text-muted">Umur data</dt>
+              <dd className={`mt-0.5 font-semibold tabular-nums ${stale ? "text-amber" : "text-ink"}`}>{sinceLast === 0 ? "Hari ini" : `${sinceLast.toLocaleString("id-ID")} hari`}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
+              <dt className="text-muted">Rata-rata</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatAvg(avgUsed)} HM/hari</dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-xs text-pretty text-muted">
+            {stale
+              ? `Estimasi = HM terakhir + ${formatAvg(avgUsed)} HM/hari × ${sinceLast.toLocaleString("id-ID")} hari. Catatan >${STALE_HM_DAYS} hari dihitung estimasi.`
+              : `Catatan ≤${STALE_HM_DAYS} hari dipakai apa adanya.`}
+            {" "}Hanya tampilan; status dan jadwal tetap seperti Excel.
           </p>
           {check ? (
-            <p className="mt-2 text-xs text-pretty text-muted">
-              Uji rata-rata {formatDate(check.fromDate)}–{formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari): naik{" "}
-              <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)}/hari), perkiraan <span className="tabular-nums">{formatHm(check.predicted)}</span> HM.
-              Selisih <span className={check.suspect ? "font-semibold tabular-nums text-danger" : "tabular-nums"}>{Math.round(check.diffPct * 100).toLocaleString("id-ID")}%</span>{check.suspect ? ` (>${Math.round(AVG_CHECK_TOLERANCE * 100)}%).` : "."}
+            <p className="mt-1.5 text-xs text-pretty text-muted">
+              Uji rata-rata {formatDate(check.fromDate)}–{formatDate(check.toDate)}: naik{" "}
+              <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)}/hari),
+              perkiraan <span className="tabular-nums">{formatHm(check.predicted)}</span> HM.
+              Selisih <span className={check.suspect ? "font-semibold tabular-nums text-danger" : "tabular-nums"}>{Math.round(check.diffPct * 100).toLocaleString("id-ID")}%</span>{check.suspect ? ` (>${Math.round(AVG_CHECK_TOLERANCE * 100)}%, perlu dicek).` : "."}
             </p>
           ) : null}
-          <p className="mt-2 text-xs text-pretty text-muted">Hanya tampilan; status dan jadwal tetap seperti Excel.</p>
         </SectionCard>
       ) : null}
       <p className="text-xs text-pretty text-muted">
@@ -250,10 +261,10 @@ function History({ events }: { events: EventRec[] }) {
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block truncate" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
               value={formatHm(event.hm)}
               valueLabel="HM"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "neutral" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge>}
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge>}
               actions={<RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
             />
           ))}
@@ -272,7 +283,7 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "neutral" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge></TableCell>
+                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge></TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5"><span className="block max-w-56 line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
@@ -285,7 +296,7 @@ function History({ events }: { events: EventRec[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>

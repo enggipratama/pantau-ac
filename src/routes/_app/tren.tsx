@@ -140,21 +140,21 @@ function TrenPage() {
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
           <Toolbar
             filters={<>
-            <div className="w-full min-w-0 sm:w-40">
+            <div className="w-full min-w-0 [&_label]:sr-only sm:w-40">
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
                 { value: "tahun", label: "Per tahun" },
                 { value: "bulan", label: "Per bulan" },
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
             </div>
-            <div className="w-full min-w-0 sm:w-32">
+            <div className="w-full min-w-0 [&_label]:sr-only sm:w-32">
               <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
                 onChange={(value) => setYear(Number(value))} />
             </div>
             </>}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" aria-label="Filter lainnya tren" onClick={openFilters}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
@@ -165,12 +165,12 @@ function TrenPage() {
           {komponen || span === "bulan" ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-              <span className="inline-flex min-h-9 max-w-40 items-center truncate rounded-lg border border-line bg-soft/60 px-2.5 py-1 text-xs font-medium text-ink sm:max-w-64">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
+              <span className="inline-flex min-h-9 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
               {komponen ? (
                 <button type="button" aria-label={`Hapus filter Part: ${komponen}`} onClick={() => setKomponen("")}
                   title={`Part: ${komponen}`}
                   className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  <span className="min-w-0 max-w-40 truncate text-left sm:max-w-64">Part: {komponen}</span>
+                  <span className="min-w-0 break-words text-left">Part: {komponen}</span>
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
               ) : null}
@@ -269,7 +269,7 @@ function TrenPage() {
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
                 <div className="mt-3">
-                  <button type="button" className={`${btnSecondary} w-full justify-center sm:w-auto`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
+                  <button type="button" className={`${btnSecondary} justify-center`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
                     Semua ({ranking.length})
                   </button>
                 </div>
@@ -538,7 +538,7 @@ function OperationalReport() {
   return <section className="min-w-0 space-y-3">
     <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
       <Toolbar
-        filters={<div className="w-full min-w-0 sm:w-56"><Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/></div>}
+        filters={<div className="w-full min-w-0 [&_label]:sr-only sm:w-56"><Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/></div>}
         actions={<>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Cetak atau PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak</Button>

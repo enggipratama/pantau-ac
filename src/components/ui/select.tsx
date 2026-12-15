@@ -29,15 +29,15 @@ export function SelectContent({ className, children, position: _position, align 
   const bars = React.useContext(FloatingBarsCtx);
   return <BaseSelect.Portal>
     <BaseSelect.Positioner sideOffset={4} align={align} alignItemWithTrigger={false} collisionPadding={bars?.collisionPadding ?? 8} className="z-[80]">
-      <BaseSelect.Popup data-slot="select-content" className={cn("max-h-[min(20rem,70dvh)] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(12rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg", className)} {...props}>
-        <BaseSelect.List className="max-h-[min(20rem,70dvh)] overflow-y-auto overscroll-contain p-1">{children}</BaseSelect.List>
+      <BaseSelect.Popup data-slot="select-content" className={cn("max-h-[min(20rem,70dvh)] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(16rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg", className)} {...props}>
+        <BaseSelect.List className="max-h-[min(20rem,70dvh)] overflow-y-auto overscroll-contain p-2">{children}</BaseSelect.List>
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
   </BaseSelect.Portal>;
 }
 export function SelectItem({ className, children, ...props }: React.ComponentProps<typeof BaseSelect.Item>) {
   return <BaseSelect.Item data-slot="select-item" className={cn("relative flex min-h-9 min-w-0 cursor-pointer items-center rounded-lg py-1.5 pl-3 pr-9 text-base outline-none select-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50 md:text-[13px]", className)} {...props}>
-    <BaseSelect.ItemText className="min-w-0 truncate" title={typeof children === "string" ? children : undefined}>{children}</BaseSelect.ItemText>
+    <BaseSelect.ItemText className="min-w-0 flex-1" title={typeof children === "string" ? children : undefined}>{typeof children === "string" ? <span className="block truncate">{children}</span> : children}</BaseSelect.ItemText>
     <BaseSelect.ItemIndicator className="absolute right-2 inline-flex items-center"><Check className="h-4 w-4 text-steel" aria-hidden="true"/></BaseSelect.ItemIndicator>
   </BaseSelect.Item>;
 }

@@ -165,7 +165,7 @@ function Login() {
         <div className="space-y-1 border-b border-line pb-3 text-center">
           <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">{firstAccount ? "Buat super admin" : "Masuk"}</h2>
           {firstAccount ? (
-            <p className="text-[13px] text-pretty text-muted">Akun pertama jadi super admin. Akun lain dibuat di Pengaturan.</p>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama jadi super admin. Akun lain dibuat di Pengaturan.</p>
           ) : null}
         </div>
         {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}
@@ -196,7 +196,7 @@ function Login() {
         ) : null}
         <div className={`grid gap-2 border-t border-line pt-3 ${brand.emailReset && !firstAccount ? "grid-cols-2 [&>*]:min-w-0" : "grid-cols-1"}`}>
           {brand.emailReset && !firstAccount ? (
-            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full truncate px-2`}>
+            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full min-w-0 break-words px-2 text-center`}>
               Lupa sandi?
             </Link>
           ) : null}
@@ -206,7 +206,7 @@ function Login() {
         </div>
       </form>
       {!firstAccount ? (
-        <p className="mt-4 border-t border-line pt-3 text-center text-xs text-pretty text-muted">
+        <p className="mt-4 border-t border-line pt-3 text-center text-[13px] leading-relaxed text-pretty text-muted">
           Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
         </p>
       ) : null}

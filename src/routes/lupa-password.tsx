@@ -64,8 +64,9 @@ function ForgotPassword() {
         </Alert>
       ) : (
         <form className="min-w-0 space-y-3.5" onSubmit={(event) => void submit(event)}>
-          <div className="border-b border-line pb-3 text-center">
+          <div className="space-y-1 border-b border-line pb-3 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Lupa kata sandi</h2>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Tautan atur ulang dikirim ke email akun dan berlaku 30 menit.</p>
           </div>
           <Field label="Email" error={emailError}>
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
@@ -78,9 +79,11 @@ function ForgotPassword() {
           </div>
         </form>
       )}
-      <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} mt-2 min-h-10 w-full`}>
-        Kembali
-      </Link>
+      <div className="mt-2 flex justify-center">
+        <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 px-4`}>
+          Kembali
+        </Link>
+      </div>
     </AuthFrame>
   );
 }

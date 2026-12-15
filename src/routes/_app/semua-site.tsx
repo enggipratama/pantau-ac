@@ -123,7 +123,7 @@ function CompareSites() {
           actions={
             <div className="flex min-w-0 flex-1 flex-col sm:flex-none">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
-              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} w-full shrink-0 justify-center sm:w-auto`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 shrink-0 justify-center gap-1.5 self-start md:min-h-9`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>
@@ -188,8 +188,8 @@ function CompareSites() {
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
-                <CardActions className="mt-auto">
-                  <RowAction kind="view" className="w-full" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
+                <CardActions className="mt-auto grid-cols-1 justify-items-end [&_button]:w-auto">
+                  <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
                 </CardActions>
               </article>
             ))}
@@ -210,7 +210,7 @@ function CompareSites() {
         {filtered.length ? (
           <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <p className="text-xs tabular-nums text-muted" aria-live="polite">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
-            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[5, 10, 20]}
+            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Site"
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
           </div>
         ) : null}

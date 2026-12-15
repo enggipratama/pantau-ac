@@ -12,17 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as GantiPasswordRouteImport } from './routes/ganti-password'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as LupaPasswordRouteImport } from './routes/lupa-password'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppBacklogRouteImport } from './routes/_app/backlog'
-import { Route as AppKebutuhanPartRouteImport } from './routes/_app/kebutuhan-part'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppHmRouteImport } from './routes/_app/hm'
 import { Route as AppInputRouteImport } from './routes/_app/input'
-import { Route as AppMasterRouteImport } from './routes/_app/master'
 import { Route as AppKaryawanRouteImport } from './routes/_app/karyawan'
+import { Route as AppKebutuhanPartRouteImport } from './routes/_app/kebutuhan-part'
+import { Route as AppMasterRouteImport } from './routes/_app/master'
 import { Route as AppMonitoringRouteImport } from './routes/_app/monitoring'
 import { Route as AppPanduanRouteImport } from './routes/_app/panduan'
 import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
@@ -48,14 +48,14 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MaintenanceRoute = MaintenanceRouteImport.update({
-  id: '/maintenance',
-  path: '/maintenance',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LupaPasswordRoute = LupaPasswordRouteImport.update({
   id: '/lupa-password',
   path: '/lupa-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -73,11 +73,6 @@ const AppBacklogRoute = AppBacklogRouteImport.update({
   path: '/backlog',
   getParentRoute: () => AppRoute,
 } as any)
-const AppKebutuhanPartRoute = AppKebutuhanPartRouteImport.update({
-  id: '/kebutuhan-part',
-  path: '/kebutuhan-part',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppChatRoute = AppChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -93,14 +88,19 @@ const AppInputRoute = AppInputRouteImport.update({
   path: '/input',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMasterRoute = AppMasterRouteImport.update({
-  id: '/master',
-  path: '/master',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppKaryawanRoute = AppKaryawanRouteImport.update({
   id: '/karyawan',
   path: '/karyawan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKebutuhanPartRoute = AppKebutuhanPartRouteImport.update({
+  id: '/kebutuhan-part',
+  path: '/kebutuhan-part',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMasterRoute = AppMasterRouteImport.update({
+  id: '/master',
+  path: '/master',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMonitoringRoute = AppMonitoringRouteImport.update({
@@ -158,16 +158,16 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
-  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
+  '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
-  '/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
-  '/master': typeof AppMasterRoute
   '/karyawan': typeof AppKaryawanRoute
+  '/kebutuhan-part': typeof AppKebutuhanPartRoute
+  '/master': typeof AppMasterRoute
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
   '/pengaturan': typeof AppPengaturanRoute
@@ -182,16 +182,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
-  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
+  '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/backlog': typeof AppBacklogRoute
-  '/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/chat': typeof AppChatRoute
   '/hm': typeof AppHmRoute
   '/input': typeof AppInputRoute
-  '/master': typeof AppMasterRoute
   '/karyawan': typeof AppKaryawanRoute
+  '/kebutuhan-part': typeof AppKebutuhanPartRoute
+  '/master': typeof AppMasterRoute
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
   '/pengaturan': typeof AppPengaturanRoute
@@ -209,16 +209,16 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/ganti-password': typeof GantiPasswordRoute
   '/login': typeof LoginRoute
-  '/maintenance': typeof MaintenanceRoute
   '/lupa-password': typeof LupaPasswordRoute
+  '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/backlog': typeof AppBacklogRoute
-  '/_app/kebutuhan-part': typeof AppKebutuhanPartRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/hm': typeof AppHmRoute
   '/_app/input': typeof AppInputRoute
-  '/_app/master': typeof AppMasterRoute
   '/_app/karyawan': typeof AppKaryawanRoute
+  '/_app/kebutuhan-part': typeof AppKebutuhanPartRoute
+  '/_app/master': typeof AppMasterRoute
   '/_app/monitoring': typeof AppMonitoringRoute
   '/_app/panduan': typeof AppPanduanRoute
   '/_app/pengaturan': typeof AppPengaturanRoute
@@ -237,16 +237,16 @@ export interface FileRouteTypes {
     | '/'
     | '/ganti-password'
     | '/login'
-    | '/maintenance'
     | '/lupa-password'
+    | '/maintenance'
     | '/reset-password'
     | '/backlog'
-    | '/kebutuhan-part'
     | '/chat'
     | '/hm'
     | '/input'
-    | '/master'
     | '/karyawan'
+    | '/kebutuhan-part'
+    | '/master'
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
@@ -261,16 +261,16 @@ export interface FileRouteTypes {
   to:
     | '/ganti-password'
     | '/login'
-    | '/maintenance'
     | '/lupa-password'
+    | '/maintenance'
     | '/reset-password'
     | '/backlog'
-    | '/kebutuhan-part'
     | '/chat'
     | '/hm'
     | '/input'
-    | '/master'
     | '/karyawan'
+    | '/kebutuhan-part'
+    | '/master'
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
@@ -287,16 +287,16 @@ export interface FileRouteTypes {
     | '/_app'
     | '/ganti-password'
     | '/login'
-    | '/maintenance'
     | '/lupa-password'
+    | '/maintenance'
     | '/reset-password'
     | '/_app/backlog'
-    | '/_app/kebutuhan-part'
     | '/_app/chat'
     | '/_app/hm'
     | '/_app/input'
-    | '/_app/master'
     | '/_app/karyawan'
+    | '/_app/kebutuhan-part'
+    | '/_app/master'
     | '/_app/monitoring'
     | '/_app/panduan'
     | '/_app/pengaturan'
@@ -314,8 +314,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   GantiPasswordRoute: typeof GantiPasswordRoute
   LoginRoute: typeof LoginRoute
-  MaintenanceRoute: typeof MaintenanceRoute
   LupaPasswordRoute: typeof LupaPasswordRoute
+  MaintenanceRoute: typeof MaintenanceRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiBackupCronRoute: typeof ApiBackupCronRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -346,18 +346,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/maintenance': {
-      id: '/maintenance'
-      path: '/maintenance'
-      fullPath: '/maintenance'
-      preLoaderRoute: typeof MaintenanceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lupa-password': {
       id: '/lupa-password'
       path: '/lupa-password'
       fullPath: '/lupa-password'
       preLoaderRoute: typeof LupaPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -379,13 +379,6 @@ declare module '@tanstack/react-router' {
       path: '/backlog'
       fullPath: '/backlog'
       preLoaderRoute: typeof AppBacklogRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/kebutuhan-part': {
-      id: '/_app/kebutuhan-part'
-      path: '/kebutuhan-part'
-      fullPath: '/kebutuhan-part'
-      preLoaderRoute: typeof AppKebutuhanPartRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chat': {
@@ -414,6 +407,13 @@ declare module '@tanstack/react-router' {
       path: '/karyawan'
       fullPath: '/karyawan'
       preLoaderRoute: typeof AppKaryawanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kebutuhan-part': {
+      id: '/_app/kebutuhan-part'
+      path: '/kebutuhan-part'
+      fullPath: '/kebutuhan-part'
+      preLoaderRoute: typeof AppKebutuhanPartRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master': {
@@ -498,12 +498,12 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBacklogRoute: typeof AppBacklogRoute
-  AppKebutuhanPartRoute: typeof AppKebutuhanPartRoute
   AppChatRoute: typeof AppChatRoute
   AppHmRoute: typeof AppHmRoute
   AppInputRoute: typeof AppInputRoute
-  AppMasterRoute: typeof AppMasterRoute
   AppKaryawanRoute: typeof AppKaryawanRoute
+  AppKebutuhanPartRoute: typeof AppKebutuhanPartRoute
+  AppMasterRoute: typeof AppMasterRoute
   AppMonitoringRoute: typeof AppMonitoringRoute
   AppPanduanRoute: typeof AppPanduanRoute
   AppPengaturanRoute: typeof AppPengaturanRoute
@@ -515,12 +515,12 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBacklogRoute: AppBacklogRoute,
-  AppKebutuhanPartRoute: AppKebutuhanPartRoute,
   AppChatRoute: AppChatRoute,
   AppHmRoute: AppHmRoute,
   AppInputRoute: AppInputRoute,
-  AppMasterRoute: AppMasterRoute,
   AppKaryawanRoute: AppKaryawanRoute,
+  AppKebutuhanPartRoute: AppKebutuhanPartRoute,
+  AppMasterRoute: AppMasterRoute,
   AppMonitoringRoute: AppMonitoringRoute,
   AppPanduanRoute: AppPanduanRoute,
   AppPengaturanRoute: AppPengaturanRoute,
@@ -536,8 +536,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   GantiPasswordRoute: GantiPasswordRoute,
   LoginRoute: LoginRoute,
-  MaintenanceRoute: MaintenanceRoute,
   LupaPasswordRoute: LupaPasswordRoute,
+  MaintenanceRoute: MaintenanceRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiBackupCronRoute: ApiBackupCronRoute,
   ApiHealthRoute: ApiHealthRoute,

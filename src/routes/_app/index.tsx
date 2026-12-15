@@ -6,7 +6,6 @@ import { kpiCardClass } from "@/lib/kpi-card-style";
 import { PageHeader } from "@/components/page-header";
 import { useEffect, useId, useMemo, useState } from "react";
 import { UserAvatar } from "@/components/profile-editor";
-import { Badge } from "@/components/ui/badge";
 import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
@@ -19,7 +18,7 @@ import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs, StatusSwatch } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
-import { ListRow, SectionCard, StatusBadge, StatusIcon } from "@/components/ui";
+import { ListRow, RoleBadge, SectionCard, StatusBadge, StatusIcon } from "@/components/ui";
 import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import {
@@ -91,7 +90,7 @@ function Dashboard() {
   const masterComponents = data.components;
   const displayName = app.user.name.trim() || "Pengguna";
   const siteName = app.active?.nama || data.site.nama;
-  const roleName = app.isSuperAdmin ? "Super admin" : app.sites.some(site => site.role === "admin") ? "Admin site" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : "Lihat saja";
+  const roleName = app.isSuperAdmin ? "superadmin" : app.sites.some(site => site.role === "admin") ? "admin" : app.user.globalRole === "viewer_all" ? "viewer_all" : "viewer";
   const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);
   const perluDicek = useMemo(() => [...checks.values()].filter((value) => value !== "OK").length, [checks]);
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
@@ -154,7 +153,7 @@ function Dashboard() {
     <div className="min-w-0 space-y-3 pb-4 sm:space-y-4">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
         description={<>Data {formatDate(kpis.today)} · part terpasang.</>}
-        actions={<Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm", className: "w-full sm:w-auto" })}>Monitoring <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
+        actions={<Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm", className: "!w-auto justify-self-start" })}>Monitoring <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2.5 xl:grid-cols-12 xl:gap-3">
         <div className="min-w-0 xl:col-span-7">
@@ -199,7 +198,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-5">
-          <SectionCard title="Selamat datang" actions={<Badge tone="neutral">{roleName}</Badge>}>
+          <SectionCard title="Selamat datang" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
@@ -360,7 +359,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-3">
-              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto`}>
+              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} justify-center`}>
                 Lihat daftar
               </Link>
             </div>
@@ -385,7 +384,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-3">
-              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto`}>
+              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} justify-center`}>
                 Lihat dipasang
               </Link>
             </div>

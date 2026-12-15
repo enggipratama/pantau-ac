@@ -29,7 +29,8 @@ export const componentSchema = z.object({
   site: siteKode,
   id: id.nullable(),
   nama: text(),
-  spoHm: z.number().int().min(0).max(1_000_000),
+  // Target SPO harus > 0; 0 berarti belum ada target (engine memperlakukannya begitu untuk data lama).
+  spoHm: z.number().int().min(1).max(1_000_000),
   brand: text(),
   status: text(20),
 });

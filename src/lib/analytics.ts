@@ -55,14 +55,14 @@ export function lifetimeVsSpo(parts: PartRow[], components: ComponentRec[]): Lif
   return components.map((c) => ({
     komponen: c.nama,
     spo: c.spoHm,
-    riwayat: avgRounded(parts.filter((p) => p.komponen === c.nama && p.lifetimeRiwayat != null).map((p) => p.lifetimeRiwayat!)),
-    aktual: avgRounded(parts.filter((p) => p.komponen === c.nama && p.aktif && p.aktual != null).map((p) => p.aktual!)),
+    riwayat: avgRounded(parts.filter((p) => p.komponen === c.nama && p.lifetimeRiwayat != null && p.lifetimeRiwayat >= 0).map((p) => p.lifetimeRiwayat!)),
+    aktual: avgRounded(parts.filter((p) => p.komponen === c.nama && p.aktif && p.aktual != null && p.aktual >= 0).map((p) => p.aktual!)),
   }));
 }
 
 /** DASHBOARD!O6 — average LIFETIME_RIWAYAT across all rows, rounded. */
 export function avgLifetimeRiwayat(parts: PartRow[]): number | null {
-  return avgRounded(parts.filter((p) => p.lifetimeRiwayat != null).map((p) => p.lifetimeRiwayat!));
+  return avgRounded(parts.filter((p) => p.lifetimeRiwayat != null && p.lifetimeRiwayat >= 0).map((p) => p.lifetimeRiwayat!));
 }
 
 /**
