@@ -37,6 +37,7 @@ import {
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
 import { CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
+import { displaySisaHm } from "@/lib/part-display";
 
 
 const SLICE_LABEL: Record<StatusName, string> = {
@@ -631,7 +632,7 @@ function PartList({
                     <span className="block break-words text-xs leading-relaxed text-muted">
                       {row.komponen}
                       {row.section ? ` · ${row.section}` : ""}
-                      {row.sisaHm != null ? ` · sisa ${formatHm(row.sisaHm)} HM` : ""}
+                      {displaySisaHm(row, today) != null ? ` · sisa ${formatHm(displaySisaHm(row, today)!)} HM` : ""}
                     </span>
                   </span>
                   <span className="min-w-0 max-w-full shrink-0 break-words text-right">
