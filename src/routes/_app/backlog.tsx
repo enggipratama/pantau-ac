@@ -346,7 +346,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </Link> : null}
         <p className="text-[11px] text-muted">Pastikan tanggal, HM, dan mekanik sesuai pekerjaan aktual sebelum menutup backlog.</p>
       </div> : null}
-      <div className="sm:col-span-2 flex justify-end"><button className={btnPrimary} disabled={busy||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>{busy?"Menyimpan...":"Simpan Progres"}</button></div>
+      <div className="sm:col-span-2 grid grid-cols-2 gap-2"><button type="button" className={btnSecondary} disabled={busy} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>{busy?"Menyimpan...":"Simpan Progres"}</button></div>
     </div>:<div className="space-y-2">
       <p className="rounded-lg bg-soft p-3 text-xs text-muted">{admin?"Backlog sudah ditutup; data dan histori hanya dapat dilihat.":"Hanya Admin Site yang dapat mengubah backlog."}</p>
       {item.workStatus==="done" ? <div className="rounded-lg border border-line p-3 text-xs">
@@ -363,7 +363,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="text-sm font-semibold">Batalkan penyelesaian backlog?</p>
         <p className="text-xs text-muted">Backlog kembali aktif dan bukti penggantian dilepas. PO, penerimaan part dan seluruh riwayat tetap tersimpan. Catatan penggantian tidak dihapus.</p>
         <FieldLabel label="Alasan pembatalan"><textarea className={textareaClass} value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah memilih catatan penggantian"/></FieldLabel>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setReopening(false);setReason("");}}>Batal</button>
           <button type="button" className={btnPrimary} disabled={busy||reason.trim().length<3} onClick={()=>void reopen()}>{busy?"Memproses...":"Ya, Batalkan Penyelesaian"}</button>
         </div>

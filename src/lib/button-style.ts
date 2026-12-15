@@ -32,7 +32,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: "min-h-10 px-3.5",
-        sm: "min-h-9 px-3 text-[13px]",
+        sm: "min-h-9 px-3",
         icon: "min-h-10 min-w-10 px-0",
         iconSm: "min-h-9 min-w-9 px-0",
       },

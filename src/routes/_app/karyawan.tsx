@@ -142,7 +142,7 @@ function EmployeePage(){
    <div className="mb-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
     <div><h2 className="text-sm font-bold">Daftar karyawan</h2><p className="mt-1 text-xs text-muted">Data identitas, jabatan, dan status keanggotaan pada site aktif.</p></div>
     <div className="flex w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:w-auto">
-     <Button variant="secondary" size="sm" onClick={exportEmployees}><Download className="size-4"/>Export data</Button><Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
+     <Button variant="secondary" size="sm" onClick={exportEmployees}><Download className="size-4"/>Export data</Button><Button variant="secondary" size="sm"  onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4"/>Import Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/>Muat ulang</Button>
     </div>
@@ -197,8 +197,8 @@ function EmployeePage(){
     <p className="rounded-lg bg-soft/70 p-3 text-xs text-muted">NRP, nama, jabatan, dan status merupakan identitas karyawan bersama. Perubahan nama akan tampil di semua site yang memakai identitas ini pada riwayat yang sudah terhubung. Teks mentah catatan lama tetap disimpan.</p>
     <div className="mt-1 space-y-3 border-t border-line pt-3">
      <div className="grid grid-cols-2 gap-2">
-      <Button type="submit" loading={busy} className="w-full"><UserCheck className="size-4"/>Simpan</Button>
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
+      <Button type="submit" variant="primary" loading={busy} className="w-full"><UserCheck className="size-4"/>Simpan</Button>
      </div>
      {superadmin&&draft.id!==null?<DeleteButton showLabel fullWidth label="Hapus karyawan" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
     </div>

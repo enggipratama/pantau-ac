@@ -210,9 +210,9 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {[["Berhasil",data&&!data.error?String(success.length):"—"],["Tidak berhasil",data&&!data.error?String(failed.length):"—"],["Terakhir berhasil",success[0]?date(success[0].updated_at):"—"],["Jadwal harian","03.00 WITA"]].map(([label,value])=><div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-line bg-soft/30 p-3"><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold">{value}</p></div>)}
     </div>
     <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3">
-      <Button className="h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Backup</Button>
+      <Button className="w-full min-w-0 justify-center" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Backup</Button>
       <Button className="h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
-      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" h-11 w-full min-w-0 justify-center gap-1.5 px-2 text-xs whitespace-nowrap min-[360px]:col-span-2 lg:col-span-1"}><ExternalLink className="h-4 w-4 shrink-0"/>GitHub Actions</a>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary",{size:"sm"})+" w-full min-w-0 justify-center gap-1.5"}><ExternalLink className="h-4 w-4 shrink-0"/>GitHub Actions</a>
     </div>
     {running?<p role="status" className="mt-2 text-xs text-muted">Backup sedang menunggu atau berjalan. Tombol aktif kembali setelah backup selesai.</p>:null}
     {isPreview?<p className="mt-2 text-xs text-muted">Development · Backup mencadangkan database production. Uji restore menggunakan database sementara.</p>:null}
@@ -273,8 +273,8 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
         {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
       </div>}
       <div className={`mt-4 grid grid-cols-1 gap-2 border-t border-line pt-3 ${canTest?"grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]":""}`}>
-      {canTest&&detailId!==null?<Button className="min-h-11 w-full min-w-0 whitespace-normal min-w-0" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
-      <a className={buttonClass("secondary")+" min-h-11 w-full min-w-0 whitespace-normal min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
+      {canTest&&detailId!==null?<Button className="w-full min-w-0 whitespace-normal" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji restore arsip ini</Button>:null}
+      <a className={buttonClass("secondary")+" w-full min-w-0 whitespace-normal justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log & unduh arsip</a>
       </div>
     </Modal>
     <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
@@ -1412,7 +1412,7 @@ function SessionSecurity({data}:{data:Data}){
  {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Viewer",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="w-full rounded-lg border border-line bg-card p-2 text-sm" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
  </div>
  <p className="text-xs text-muted">Perubahan berlaku juga untuk sesi yang sedang berjalan. Durasi Admin mengikuti hak akses tertinggi.</p>
- <button type="button" disabled={busy} className="rounded-lg bg-steel px-4 py-2 text-sm font-semibold text-steel-ink" onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan"}</button>
+ <button type="button" disabled={busy} className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan"}</button>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
  </div></Section>;
 }
