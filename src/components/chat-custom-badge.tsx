@@ -12,7 +12,7 @@ const TONE: Record<ChatCustomBadge["tone"], string> = {
   purple: "bg-violet-50 text-violet-800 border-violet-200",
 };
 
-/** Decoration only; never implies account privileges. */
+/** Decoration only; never implies account privileges. Warna pilihan pengguna: pengecualian eksplisit dari palet token. */
 export function ChatCustomBadgeChip({ badge }: { badge: ChatCustomBadge }) {
-  return <Badge title={badge.label} className={`max-w-[8rem] min-w-0 border ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
+  return <Badge title={badge.label} className={`max-w-[8rem] min-w-0 rounded-md border px-1.5 py-0.5 text-[11px] ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
 }

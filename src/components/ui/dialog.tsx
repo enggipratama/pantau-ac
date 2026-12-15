@@ -18,19 +18,19 @@ export function DialogContent({ className, children, ...props }: React.Component
   </BaseDialog.Portal>;
 }
 export function DialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("flex items-center justify-between gap-3 border-b border-line px-4 py-2.5", className)} {...props}>
+  return <div data-slot="dialog-header" className={cn("flex items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4", className)} {...props}>
     <div className="min-w-0">{children}</div>
-    <BaseDialog.Close className={buttonClass("ghost", {className:"-mr-3"})}>Tutup</BaseDialog.Close>
+    <BaseDialog.Close className={buttonClass("ghost", {className:"-mr-2 min-h-9 shrink-0 sm:-mr-3"})}>Tutup</BaseDialog.Close>
   </div>;
 }
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("min-h-0 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))]", className)} {...props}/>;
+  return <div data-slot="dialog-body" className={cn("min-h-0 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-4", className)} {...props}/>;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
   return <BaseDialog.Title data-slot="dialog-title" className={cn("text-base font-semibold text-pretty", className)} {...props}/>;
 }
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
-  return <BaseDialog.Description data-slot="dialog-description" className={cn("text-xs text-muted", className)} {...props}/>;
+  return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 
 /** One shared footer: Batal first, primary last; equal-width actions with consistent 40px controls. */

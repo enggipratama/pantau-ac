@@ -137,7 +137,7 @@ function TrenPage() {
         </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
-        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3.5">
+        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
           <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <div className="min-w-0 flex-[1_1_10rem]">
               <Picker label="Periode" value={span} placeholder="Periode" options={[
@@ -156,7 +156,7 @@ function TrenPage() {
               </button>
               <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" onClick={openFilters}>
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
-                {activeAdvancedCount > 0 ? <span className="text-[10px]">({activeAdvancedCount})</span> : null}
+                {activeAdvancedCount > 0 ? <span className="text-[11px]">({activeAdvancedCount})</span> : null}
               </button>
             </div>
           </div>
@@ -180,13 +180,13 @@ function TrenPage() {
               onChange={(value) => setDraftMonth(Number(value))} />
           ) : null}
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Reset</button>
+            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Atur ulang</button>
             <button type="submit" className={btnPrimary}>Terapkan filter</button>
           </DialogFooter>
         </form>
       </Modal>
 
-      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         {span === "bulan" ? (
           <>
             <Stat label="Total ganti part" value={monthStats.total.toLocaleString("id-ID")} hint={komponen || monthLabel(picked)} icon={Layers3} tone="steel" unit="kali" />
@@ -319,7 +319,7 @@ function RankingList({
               type="button"
               onClick={() => onDetails(row.name)}
               aria-haspopup="dialog"
-              className={`min-h-10 min-w-0 flex-1 rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+              className={`min-h-10 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate">{row.name}</span>
@@ -331,7 +331,7 @@ function RankingList({
                 <span className="block h-2 rounded-full bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
-            <button type="button" aria-pressed={active} className="shrink-0 rounded-md border border-line px-2 py-1.5 text-xs text-steel hover:bg-soft" onClick={()=>onPick(active?"":row.name)}>{active?"Reset":"Filter"}</button>
+            <button type="button" aria-pressed={active} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-2.5 text-xs font-medium text-steel hover:bg-soft" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas":"Filter"}</button>
           </li>
         );
       })}
@@ -384,7 +384,7 @@ function YearChart({
                     dataKey="count"
                     position="top"
                     offset={4}
-                    fontSize={10}
+                    fontSize={11}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
@@ -425,7 +425,7 @@ function LineLegend({ lineName, payload }: { lineName: string; payload?: { value
 }
 
 /** Neutral second series (HM records next to part changes): a tint of the accent, never a status colour. */
-const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, #ffffff)";
+const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, var(--color-card))";
 
 function formatAvg(value: number): string {
   if (!value) return "0";
@@ -518,22 +518,22 @@ function OperationalReport() {
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
       const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini",units.length],["Pergantian aktual",replacements.length],["Mekanik unik",knownMechanics.length],["Keterlibatan",involvement],["Interval valid",lifetimes.length],["Rata-rata SPO",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini",created.length],["Backlog aktif terkini",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan","Unit","Jenis part"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit","Part","HM","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit","Part","Status pekerjaan terkini","Kebutuhan","Diterima"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
-      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:#172b43}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd2d9;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:#eef1f4}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
+      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-3">
-    <Panel compact title="Dashboard Mekanik & Laporan Bulanan" note="Aktivitas pergantian per site · periode laporan independen" icon={UsersRound}>
+    <Panel compact title="Mekanik dan laporan bulanan" note="Aktivitas pergantian per site · periode laporan independen" icon={UsersRound}>
       <div className="grid min-w-0 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
         <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
-        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Excel</Button>
+        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
         <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak / PDF</Button>
       </div>
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-2 rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</div>:null}
     </Panel>
-    <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-2 gap-2.5 lg:grid-cols-4">
       <KpiCard label="Mekanik tercatat" value={knownMechanics.length} unit="orang" icon={UsersRound}/>
       <KpiCard label="Pergantian" value={replacements.length} unit="kali" icon={Activity}/>
       <KpiCard label="Unit ditangani" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" icon={Truck}/>
@@ -543,7 +543,7 @@ function OperationalReport() {
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
       <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
         <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
-          {activityRows.map(g=><div key={g.name} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2">
+          {activityRows.map(g=><div key={g.name} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-2.5">
             <span className="min-w-0 break-words text-sm font-semibold">{g.name}</span>{!g.missing?<RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} />:<span className="row-span-2"/>}
             <div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Keterlibatan</p><strong>{g.count} kali</strong></div><div><p className="text-muted">Unit</p><strong>{g.units.size} unit</strong></div><div><p className="text-muted">Jenis part</p><strong>{g.parts.size} part</strong></div></div>
           </div>)}
@@ -552,7 +552,7 @@ function OperationalReport() {
       </Panel>
       <Panel compact title="Lifetime mekanik pemasang" note="Interval yang berakhir pada bulan laporan" icon={BarChart3}>
         <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
-          {lifetimeRows.map(r=><div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} /><div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
+          {lifetimeRows.map(r=><div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-2.5"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} /><div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
           {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
         </div>
       </Panel>

@@ -3,7 +3,7 @@ import { ImportReviewDialog } from "@/components/import-review-dialog";
 import type { ImportRow } from "@/lib/schemas";
 import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { btnSecondary } from "@/lib/button-style";
+import { buttonClass } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
@@ -147,7 +147,7 @@ export function ExcelBar({
     <div className="min-w-0 space-y-2">
       <ImportReviewDialog
         open={pending !== null}
-        title="Review Import Aktivitas"
+        title="Review Impor Aktivitas"
         fileName={pending?.name ?? ""}
         siteName={siteName}
         groups={serverReview?.groups ?? []}
@@ -162,15 +162,15 @@ export function ExcelBar({
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
       <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
-        <button type="button" className={`${btnSecondary} w-full min-w-0 px-2.5 ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}`} onClick={() => void download(parts, events)}>
-          {compactRow && all ? <><span className="sm:hidden">Export tampil</span><span className="hidden sm:inline">Export yang tampil</span></> : all ? "Export tampil" : mode === "monitoring" ? "Export laporan" : "Export riwayat"}
+        <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}` })} onClick={() => void download(parts, events)}>
+          {compactRow && all ? <><span className="sm:hidden">Unduh tampil</span><span className="hidden sm:inline">Unduh yang tampil</span></> : all ? "Unduh tampil" : mode === "monitoring" ? "Unduh laporan" : "Unduh riwayat"}
         </button>
         {all ? (
-          <button type="button" className={`${btnSecondary} w-full min-w-0 px-2.5 ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}`} onClick={() => void download(all.parts, all.events)}>
-            {compactRow ? <><span className="sm:hidden">Export semua</span><span className="hidden sm:inline">Export semua laporan</span></> : "Export semua"}
+          <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}` })} onClick={() => void download(all.parts, all.events)}>
+            {compactRow ? <><span className="sm:hidden">Unduh semua</span><span className="hidden sm:inline">Unduh semua laporan</span></> : "Unduh semua"}
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={`${btnSecondary} w-full min-w-0 px-2.5`}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full min-w-0 px-2.5 shadow-none hover:shadow-none" })}
           onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
         </button> : null}
@@ -205,10 +205,10 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Export data yang tampil mengikuti filter. Export semua mencakup seluruh catatan site aktif."
+            ? "Unduhan yang tampil mengikuti filter. Unduh semua mencakup seluruh catatan site aktif."
             : isAdmin
-              ? "Export berisi riwayat aktivitas. Nama mekanik dapat diubah pada file export lalu diimpor kembali."
-              : "Export berisi riwayat aktivitas."}
+              ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
+              : "Unduhan berisi riwayat aktivitas."}
         </p>
       )}
     </div>

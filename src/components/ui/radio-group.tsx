@@ -8,12 +8,12 @@ export function RadioGroup({ className, ...props }: React.ComponentProps<typeof 
   return <BaseRadioGroup data-slot="radio-group" className={cn("grid min-w-0 gap-2", className)} {...props} />;
 }
 export function RadioGroupItem({ className, ...props }: React.ComponentProps<typeof Radio.Root>) {
-  return <Radio.Root data-slot="radio-group-item" nativeButton render={<button type="button"/>} className={cn("aspect-square h-5 w-5 shrink-0 rounded-full border border-field bg-card text-steel outline-none focus-visible:ring-2 focus-visible:ring-steel disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:border-steel", className)} {...props}>
-    <Radio.Indicator className="flex items-center justify-center"><Circle className="h-2.5 w-2.5 fill-current"/></Radio.Indicator>
+  return <Radio.Root data-slot="radio-group-item" nativeButton render={<button type="button"/>} className={cn("relative aspect-square h-9 w-9 shrink-0 rounded-full text-steel outline-none before:absolute before:inset-2 before:rounded-full before:border before:border-field before:bg-card focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:before:border-steel", className)} {...props}>
+    <Radio.Indicator className="relative flex items-center justify-center"><Circle className="h-2.5 w-2.5 fill-current"/></Radio.Indicator>
   </Radio.Root>;
 }
 export function RadioGroupSegment({ className, ...props }: React.ComponentProps<typeof Radio.Root>) {
   return <Radio.Root data-slot="radio-group-segment" nativeButton render={<button type="button"/>} className={cn(
-    "flex min-h-10 min-w-0 items-center justify-center rounded-lg px-2.5 py-2 text-center text-base font-medium leading-tight text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-steel data-[checked]:bg-card data-[checked]:font-semibold data-[checked]:text-steel data-[checked]:shadow-sm md:text-sm", className,
+    "flex min-h-10 min-w-0 items-center justify-center rounded-lg px-2.5 py-2 text-center text-base font-medium leading-tight text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-steel data-[checked]:bg-card data-[checked]:font-semibold data-[checked]:text-steel data-[checked]:ring-1 data-[checked]:ring-inset data-[checked]:ring-line md:text-sm", className,
   )} {...props}/>;
 }

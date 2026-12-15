@@ -5,8 +5,12 @@ import { cn } from "@/lib/cn";
 export const Drawer = BaseDrawer.Root;
 export const DrawerTrigger = BaseDrawer.Trigger;
 export const DrawerClose = BaseDrawer.Close;
-export const DrawerTitle = BaseDrawer.Title;
-export const DrawerDescription = BaseDrawer.Description;
+export function DrawerTitle({ className, ...props }: React.ComponentProps<typeof BaseDrawer.Title>) {
+  return <BaseDrawer.Title data-slot="drawer-title" className={cn("text-base font-semibold text-pretty", className)} {...props}/>;
+}
+export function DrawerDescription({ className, ...props }: React.ComponentProps<typeof BaseDrawer.Description>) {
+  return <BaseDrawer.Description data-slot="drawer-description" className={cn("mt-0.5 text-xs leading-relaxed text-muted", className)} {...props}/>;
+}
 export function DrawerContent({ className, children, ...props }: React.ComponentProps<typeof BaseDrawer.Popup>) {
   return <BaseDrawer.Portal>
     <BaseDrawer.Backdrop className="fixed inset-0 z-50 bg-ink/55"/>
@@ -19,8 +23,8 @@ export function DrawerContent({ className, children, ...props }: React.Component
   </BaseDrawer.Portal>;
 }
 export function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-header" className={cn("flex flex-col gap-1 border-b border-line px-4 pb-2.5 pt-1", className)} {...props}/>;
+  return <div data-slot="drawer-header" className={cn("flex flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-4", className)} {...props}/>;
 }
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-footer" className={cn("flex gap-2 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-2.5", className)} {...props}/>;
+  return <div data-slot="drawer-footer" className={cn("flex gap-2 border-t border-line px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_button]:min-h-10", className)} {...props}/>;
 }

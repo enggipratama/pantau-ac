@@ -4,7 +4,7 @@ import { Alert } from "@/components/alert";
 export function NoAccess() {
   return (
     <div className="max-w-xl space-y-3">
-      <h1 className="text-2xl font-semibold">Belum ada akses site</h1>
+      <h1 className="text-2xl font-bold leading-tight text-ink">Belum ada akses site</h1>
       <Alert tone="info" title="Akun sudah aktif, tetapi belum diberi site.">
         Minta super admin memberi akses site (admin atau lihat saja) di Pengaturan, lalu muat ulang halaman ini.
       </Alert>

@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
+import { ChartDetailList } from "@/components/excel-charts";
 import { PartCard } from "@/components/part-card";
 import { Alert } from "@/components/alert";
 import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
@@ -72,8 +73,9 @@ function UnitPage() {
   if (!unit) {
     return (
       <div>
-        <h1 className="text-2xl font-semibold">Unit tidak ditemukan</h1>
-        <Link to="/master" className="mt-3 inline-flex min-h-10 items-center text-sm text-steel">
+        <h1 className="text-2xl font-bold text-ink">Unit tidak ditemukan</h1>
+        <p className="mt-1 text-sm text-muted">Kode unit ini belum ada di data master site aktif.</p>
+        <Link to="/master" className={buttonClass("secondary", { size: "sm", className: "mt-3" })}>
           Tambah di master
         </Link>
       </div>
@@ -93,7 +95,7 @@ function UnitPage() {
 
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
-      <PageHeader icon={Gauge} eyebrow="Asset monitoring / Detail unit" title={unit.cn} titleClassName="break-all font-mono"
+      <PageHeader icon={Gauge} eyebrow="Detail unit" title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
           <p className="mt-1 text-xs">
@@ -118,7 +120,7 @@ function UnitPage() {
           {soon.map((part) => part.komponen).join(", ")}. Paling dekat {nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Angka HM tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal dicatat" value={formatDate(last?.tanggal)} hint="Pencatatan terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Rata-rata kategori"} />
@@ -127,7 +129,7 @@ function UnitPage() {
       {last?.hm != null ? (
         <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4" aria-labelledby="hm-now">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="hm-now" className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />
+            <h2 id="hm-now" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />
               HM unit hari ini
             </h2>
             {check?.suspect ? <Badge tone="warning">Rata-rata HM/hari unit ini perlu dicek</Badge> : null}
@@ -151,7 +153,7 @@ function UnitPage() {
           </p>
           {check ? (
             <p className="mt-2 text-xs text-pretty text-muted">
-              Uji rata-rata: {formatDate(check.fromDate)} ke {formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari) hour meter naik{" "}
+              Uji rata-rata: {formatDate(check.fromDate)} ke {formatDate(check.toDate)} ({check.days.toLocaleString("id-ID")} hari) angka HM naik{" "}
               <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari), perkiraan <span className="tabular-nums">{formatHm(check.predicted)}</span> HM.
               Selisih {Math.round(check.diffPct * 100).toLocaleString("id-ID")}%{check.suspect ? `, lebih dari ${Math.round(AVG_CHECK_TOLERANCE * 100)}%.` : "."}
             </p>
@@ -180,6 +182,7 @@ function UnitPage() {
         {points.length < 2 ? (
           <p className="text-sm text-muted">Catat angka HM lagi dari halaman Catat.</p>
         ) : (
+          <>
           <FitBox>{width => {
             const selected = adaptiveLabels(points.map(p => p.hm), width - 156, formatHm);
             const labeled = points.map((p,i) => ({...p, hmLabel: selected.has(i) ? formatHm(p.hm) : ""}));
@@ -196,17 +199,19 @@ function UnitPage() {
                   allowDataOverflow={false}
                   tickFormatter={(value: number) => formatHm(value)}
                 />
-                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={10} fill="var(--color-ink)" /></Line>
+                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
               </LineChart>
           </ChartContainer>;
           }}</FitBox>
+          <ChartDetailList items={points.map((row) => ({ key: row.date, label: `${row.label} — ${formatHm(row.hm)} HM · ${row.jenis}`, onPick: () => setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}}) }))} />
+          </>
         )}
       </Panel>
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
       <section className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
         </div>
         {aktif.length === 0 ? (
@@ -219,7 +224,7 @@ function UnitPage() {
       </section>
       <section className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>
           <span className="text-xs text-muted">{newest.length.toLocaleString("id-ID")} catatan</span>
         </div>
         <History key={unit.cn} events={newest} />
@@ -245,36 +250,36 @@ function History({ events }: { events: EventRec[] }) {
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="divide-y divide-line xl:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
-            <div key={event.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 even:bg-soft/30">
+            <div key={event.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5 even:bg-soft/40">
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold text-ink">{what(event)}</p>
                 <p className="mt-1 text-xs text-muted">{formatDate(event.tanggal)} · HM {formatHm(event.hm)}</p>
-                <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan hour meter" : "Tanpa keterangan")}</p>
+                <p className="mt-0.5 truncate text-[11px] text-muted">{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan angka HM" : "Tanpa keterangan")}</p>
               </div>
               <RowAction kind="view" className="shrink-0" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />
             </div>
           ))}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
+        <div className="hidden max-h-[52vh] min-w-0 overflow-auto xl:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
           <Table className="min-w-[900px] w-full table-auto text-left text-xs">
             <TableHeader className="sticky top-0 z-10 bg-card">
-              <TableRow className="bg-soft/70">
+              <TableRow className="bg-soft">
                 {["No", "Tanggal", "Jenis catatan", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <TableHead key={label} className="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold text-muted">{label}</TableHead>
+                  <TableHead key={label} className={`h-10 border-b border-line px-3 py-2 text-xs font-semibold text-ink ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "text-center" : "text-left"}`}>{label}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((event, index) => (
-                <TableRow key={event.id} className="even:bg-soft/30 hover:bg-soft/70">
-                  <TableCell className="border-b border-line px-3 py-2 tabular-nums text-muted">{start + index}</TableCell>
+                <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
+                  <TableCell className="border-b border-line px-3 py-2 text-right tabular-nums text-muted">{start + index}</TableCell>
                   <TableCell className="border-b border-line px-3 py-2 whitespace-nowrap">{formatDate(event.tanggal)}</TableCell>
                   <TableCell className="border-b border-line px-3 py-2">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti Part"}</TableCell>
                   <TableCell className="border-b border-line px-3 py-2">{event.komponen || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{event.problem || "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-2 font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
-                  <TableCell className="border-b border-line px-3 py-3">
+                  <TableCell className="border-b border-line px-3 py-2">{event.problem || "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2">{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2 text-right font-semibold tabular-nums">{formatHm(event.hm)}</TableCell>
+                  <TableCell className="border-b border-line px-3 py-2 text-center">
                     <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
                   </TableCell>
                 </TableRow>
@@ -282,7 +287,7 @@ function History({ events }: { events: EventRec[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2.5 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
@@ -299,7 +304,7 @@ function History({ events }: { events: EventRec[] }) {
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
+              <div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 p-2.5">
                 <dt className="text-muted">{label}</dt>
                 <dd className="mt-1 break-words font-semibold text-ink">{value}</dd>
               </div>

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
+import { CircleHelp } from "lucide-react";
 
 
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
@@ -20,7 +21,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 
 
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral">Belum dihitung</Badge>;
+  if (!status) return <Badge tone="neutral"><CircleHelp aria-hidden="true" />Belum dihitung</Badge>;
   return (
     <Badge tone={STATUS_TONE[status]}>
       <StatusIcon status={status} />
@@ -43,7 +44,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
  * wrapped in a <label>. `error` renders under the control and is wired to it
  * with aria-invalid + aria-describedby.
  */
-export function Field({ label, children, error, group = false }: { label: string; children: ReactNode; error?: string | null; group?: boolean }) {
+export function Field({ label, children, error, helper, group = false }: { label: string; children: ReactNode; error?: string | null; helper?: string; group?: boolean }) {
   const id = useId();
   const items = Children.toArray(children);
   const controlIndex = group ? -1 : items.findIndex((item) => isValidElement(item));
@@ -55,21 +56,23 @@ export function Field({ label, children, error, group = false }: { label: string
   const labelable = child != null && (typeof child.type !== "string" || ["input", "select", "textarea"].includes(child.type));
   const controlId = child?.props.id ?? id;
   const errorId = `${controlId}-error`;
-  const describedBy = [child?.props["aria-describedby"], error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const helperId = `${controlId}-helper`;
+  const describedBy = [child?.props["aria-describedby"], helper ? helperId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   const content = labelable && child
     ? items.map((item, index) => index === controlIndex
       ? cloneElement(child, {
           id: controlId,
-          ...(error ? { "aria-invalid": true, "aria-describedby": describedBy } : {}),
+          ...(error || helper ? { ...(error ? { "aria-invalid": true } : {}), "aria-describedby": describedBy } : {}),
         })
       : item)
     : children;
   return (
     <div className="block min-w-0" role={labelable ? undefined : "group"} aria-labelledby={labelable ? undefined : id + "-label"}>
       {labelable
-        ? <label htmlFor={controlId} className="mb-1.5 block text-sm text-muted">{label}</label>
-        : <span id={id + "-label"} className="mb-1.5 block text-sm text-muted">{label}</span>}
+        ? <label htmlFor={controlId} className="mb-1.5 block text-sm font-medium text-ink">{label}</label>
+        : <span id={id + "-label"} className="mb-1.5 block text-sm font-medium text-ink">{label}</span>}
       {content}
+      {helper ? <p id={helperId} className="mt-1.5 text-xs leading-relaxed text-muted">{helper}</p> : null}
       {error ? <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">{error}</p> : null}
     </div>
   );
@@ -101,11 +104,11 @@ export function Modal({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
-          <DialogHeader className={scrollList ? "shrink-0" : undefined}>
-            <DialogTitle>{title}</DialogTitle>
-            {description ? <DialogDescription>{description}</DialogDescription> : null}
+          <DialogHeader className={`px-3 sm:px-4 ${scrollList ? "shrink-0" : ""}`}>
+            <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+            {description ? <DialogDescription className="mt-0.5 text-xs">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : undefined}>{children}</DialogBody>
+          <DialogBody className={`px-3 py-3 sm:px-4 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
       </Dialog>
     );
@@ -113,14 +116,14 @@ export function Modal({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
-        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 ${scrollList ? "shrink-0" : ""}`}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-3 sm:px-4 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <DrawerTitle className="text-base font-semibold text-pretty">{title}</DrawerTitle>
-            {description ? <DrawerDescription className="text-xs text-muted">{description}</DrawerDescription> : null}
+            {description ? <DrawerDescription className="mt-0.5 text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
           <DrawerClose className={buttonClass("ghost", { className: "shrink-0" })}>Tutup</DrawerClose>
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-4 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-3 py-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-4 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );
