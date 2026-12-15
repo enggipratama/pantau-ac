@@ -12,7 +12,6 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/select-field";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
 import { RowAction } from "@/components/row-action";
 import { DeleteButton } from "@/components/confirm-dialog";
