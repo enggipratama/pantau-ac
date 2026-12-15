@@ -6,10 +6,10 @@ export const Sheet = BaseDialog.Root;
 export const SheetTrigger = BaseDialog.Trigger;
 export const SheetClose = BaseDialog.Close;
 export function SheetTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
-  return <BaseDialog.Title data-slot="sheet-title" className={cn("text-base font-semibold text-pretty", className)} {...props}/>;
+  return <BaseDialog.Title data-slot="sheet-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
 }
 export function SheetDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
-  return <BaseDialog.Description data-slot="sheet-description" className={cn("mt-0.5 text-xs leading-relaxed text-muted", className)} {...props}/>;
+  return <BaseDialog.Description data-slot="sheet-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 const SIDE = {
   bottom: "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl border-t",
@@ -31,5 +31,5 @@ export function SheetBody({ className, ...props }: React.ComponentProps<"div">) 
   return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4", className)} {...props}/>;
 }
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center", className)} {...props}/>;
+  return <div data-slot="sheet-footer" className={cn("grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center", className)} {...props}/>;
 }

@@ -50,28 +50,28 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <div className="min-w-0 p-3 pb-0 sm:p-4 sm:pb-0">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} className="-my-2 inline-flex min-h-9 min-w-0 items-center break-all font-mono text-[13px] font-semibold text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1.5 inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[13px] font-semibold text-steel">
               {part.cn}
             </Link>
           ) : <span aria-hidden="true" />}
-          <div className="flex max-w-full shrink-0 justify-end [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
+          <div className="flex max-w-[45%] shrink-0 justify-end">
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
           </div>
         </div>
-        <h3 className={`mt-1 break-words text-base font-semibold leading-snug text-ink ${compact || denseMobile ? "text-[15px] sm:text-base" : ""}`} title={part.komponen}>
+        <h3 className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink" title={part.komponen}>
           {part.komponen}
         </h3>
-        <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">
+        <p className="mt-0.5 line-clamp-2 break-words text-xs leading-relaxed text-muted" title={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}>
           {[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
         </p>
-        {!compact ? <p className="mt-1 flex items-center gap-1.5 break-words text-xs text-muted"><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Mekanik: {part.mechanicName || "Belum dicatat"}</p> : null}
+        {!compact ? <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={`Mekanik: ${part.mechanicName || "Belum dicatat"}`}><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">Mekanik: {part.mechanicName || "Belum dicatat"}</span></p> : null}
       </div>
 
       <div className="min-w-0 px-3 pt-3 sm:px-4">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
-            <p className="break-words text-[11px] leading-snug text-muted">Umur pakai</p>
-            <p className="mt-0.5 break-words text-xs font-bold leading-snug tabular-nums text-ink">
+            <p className="truncate text-[11px] leading-snug text-muted">Umur pakai</p>
+            <p className="mt-0.5 line-clamp-2 break-words text-xs font-bold leading-snug tabular-nums text-ink">
               {fig ? `${formatHm(fig.used)} / ${fig.spo == null ? "-" : formatHm(fig.spo)} HM` : "Belum dihitung"}
             </p>
             <div className="mt-1 flex min-w-0 items-center justify-between gap-1 text-[11px] text-muted">
@@ -99,9 +99,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
               )}
             </span>
           ) : (
-            <span>Umur pakai belum bisa dihitung</span>
+            <span className="min-w-0 break-words">Umur pakai belum dihitung</span>
           )}
-          <span className="shrink-0 font-semibold tabular-nums">{percent == null ? "Target belum diisi" : `${percent.toLocaleString("id-ID")}%`}</span>
+          <span className="shrink-0 font-semibold tabular-nums">{percent == null ? "Belum ada target" : `${percent.toLocaleString("id-ID")}%`}</span>
         </div>
         <div className={`${denseMobile ? "h-1.5 lg:h-2" : "h-2"} overflow-hidden rounded-md bg-soft`} aria-hidden="true">
           <div className={`h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
@@ -133,10 +133,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         <p className="mx-3 mt-2 sm:mx-4">
           <Badge
             tone="warning"
-            className="max-w-full !whitespace-normal"
+            className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
             title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
           >
-            Rata-rata HM/hari unit ini perlu dicek
+            <span>Rata-rata HM/hari perlu dicek</span>
           </Badge>
         </p>
       ) : null}
@@ -189,10 +189,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
 export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   return (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral">Sudah diganti</Badge>}
-            {part.aktif && part.status ? <span className="text-xs text-muted">{MEANING[part.status]}</span> : null}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
           </div>
           <FactGroup
             title="Unit"
@@ -235,21 +235,21 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={buttonClass("secondary", { className: "min-w-0 flex-1 gap-1.5 px-2.5 shadow-none hover:shadow-none sm:flex-none sm:px-3" })}
+                  className={buttonClass("secondary", { size: "sm", className: "min-w-0 flex-1 gap-1 px-2.5 shadow-none hover:shadow-none sm:flex-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                  <span className="truncate">Buat Backlog</span>
+                  <span className="truncate">Backlog</span>
                 </Link>
               ) : null}
               <button
                 type="button"
-                className={buttonClass("secondary", { className: "min-w-0 flex-1 gap-1.5 px-2.5 shadow-none hover:shadow-none sm:flex-none sm:px-3" })}
+                className={buttonClass("secondary", { size: "sm", className: "min-w-0 flex-1 gap-1 px-2.5 shadow-none hover:shadow-none sm:flex-none" })}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}
               >
                 <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                <span className="truncate">{part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"}</span>
+                <span className="truncate">{part.hmGanti == null ? "Isi HM" : "Ubah"}</span>
               </button>
             </div>
           ) : null}
@@ -259,9 +259,9 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
 
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="min-w-0 border-l border-line px-2 py-2 first:border-l-0 sm:px-3">
-      <dt className="text-[11px] leading-snug text-muted sm:text-xs">{label}</dt>
-      <dd className={`mt-1 break-words text-[13px] leading-snug font-semibold tabular-nums sm:text-sm ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
+    <div className="min-w-0 border-l border-line px-2 py-1.5 first:border-l-0 sm:px-2.5">
+      <dt className="truncate text-[11px] leading-snug text-muted" title={label}>{label}</dt>
+      <dd title={value} className={`mt-0.5 line-clamp-2 break-words text-[13px] font-semibold leading-snug tabular-nums ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
     </div>
   );
 }
@@ -270,11 +270,11 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
   return (
     <section>
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
-      <dl className="mt-1 grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+      <dl className="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 border-b border-line/70 py-2">
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="text-sm leading-snug text-pretty">{value}</dd>
+          <div key={label} className="min-w-0 border-b border-line/70 py-1.5">
+            <dt className="truncate text-xs text-muted" title={label}>{label}</dt>
+            <dd title={value} className="line-clamp-2 break-words text-[13px] leading-snug text-pretty">{value}</dd>
           </div>
         ))}
       </dl>

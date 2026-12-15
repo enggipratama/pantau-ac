@@ -17,11 +17,11 @@ Sumber tunggal: token di `src/styles.css` (`@theme`). Nilai default merek di `sr
 
 ## Huruf
 
-IBM Plex Sans 400/500/600/700 untuk teks (700 wajib dimuat di `__root.tsx`). Alasan: terbaca di lapangan, karakter industri, bukan font bawaan model. IBM Plex Mono hanya untuk nomor unit (CN) dan angka HM, supaya angka tidak tertukar dengan teks. Skala: judul halaman 24-28px/700, judul section 15-16px/600, body 14px, meta 12px, teks mikro minimal 11px. Satu-satunya pengecualian 10px adalah sumbu grafik di HP. Tidak ada eyebrow berbahasa Inggris; istilah konsisten Bahasa Indonesia: Unduh/Impor, Ubah, Lihat saja, super admin.
+IBM Plex Sans 400/500/600/700 untuk teks (700 wajib dimuat di `__root.tsx`). Alasan: terbaca di lapangan, karakter industri, bukan font bawaan model. IBM Plex Mono hanya untuk nomor unit (CN) dan angka HM, supaya angka tidak tertukar dengan teks. Skala: judul halaman 22-26px/700, judul section 15px/600, body 13-14px, meta 12px, teks mikro minimal 11px. Teks panjang di kartu/tabel maksimal 2 baris (clamp) dengan teks penuh di `title`, atau dipendekkan. Satu-satunya pengecualian 10px adalah sumbu grafik di HP. Tidak ada eyebrow berbahasa Inggris; istilah konsisten Bahasa Indonesia: Unduh/Impor, Ubah, Lihat saja, super admin.
 
 ## Radius dan jarak
 
-Skala tetap: badge `rounded-md`; kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; panel kecil (popover, dropdown, alert, toast, tabs) `rounded-xl`; kartu, panel besar dan dialog `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar, titik status, chip online dan reaksi chat. Flat: border lembut membentuk hierarchy di atas canvas cream dan kartu putih; tidak ada shadow dekoratif dan tidak ada hover lift kartu. Shadow hanya untuk overlay (dialog, popover, dropdown, toast). Kontrol utama 40px; aksi baris 36px; target sentuh minimal 36px dan aksi sering 44px di HP. Padding kartu 12px di HP / 16px desktop; jarak antarkelompok 12-16px, di dalam grup 8-12px.
+Skala tetap: badge `rounded-md`; kontrol (tombol, isian, select, textarea, segmen) `rounded-lg`; panel kecil (popover, dropdown, alert, toast, tabs) `rounded-xl`; kartu, panel besar dan dialog `rounded-2xl`. Tidak ada override radius di CSS per halaman. Tidak ada bentuk pil kecuali avatar, titik status, chip online dan reaksi chat. Flat: border lembut membentuk hierarchy di atas canvas cream dan kartu putih; tidak ada shadow dekoratif dan tidak ada hover lift kartu. Shadow hanya untuk overlay (dialog, popover, dropdown, toast). Tombol utama 36px (`h-9`, teks 13-14px, padding horizontal 12px); tombol kecil/aksi baris 32px (`h-8`, teks 13px, padding 10px); ikon saja 36/32px. Footer form/modal di HP tetap 40px untuk sentuh dan sama lebar. Isian/select/combobox 40px di HP (huruf 16px anti-zoom iOS) dan 36px mulai `md` (huruf 13px). Padding kartu 12px di HP / 16px desktop; jarak antarkelompok 12-16px, di dalam grup 8-12px.
 
 ## Navigasi
 
@@ -29,28 +29,28 @@ Breakpoint navigasi 1024px (`lg`). Mulai 1024px: rail steel solid selebar 96px d
 
 ## Tabel dan detail
 
-Tabel data memakai kotak gulir berbatas: header 40px berlatar soft dan sticky, baris ±40px, zebra halus, hover latar soft, angka tabular (`tabular-nums`) rata kanan untuk kolom angka, judul kolom dan kolom pertama (unit/komponen) tetap terlihat saat digulir, jumlah baris selalu tampil. Kolom aksi menempel kanan berlatar kartu saat tabel digulir horizontal (kelas `table-sticky-action` atau `meta.sticky` pada DataTable). Footer tabel: jumlah dan pagination satu baris, di HP bertumpuk. Pagination berada di luar area scroll dan selalu terlihat (bukan tombol Tampilkan lagi di dalam scroll). Kotak cari menempel di bawah header. Di HP tabel lebar menjadi list dua tingkat: kiri judul+meta, kanan angka kunci + badge, aksi di baris bawah sama lebar. Kartu part: rel status 4px di kiri, baris atas CN mono + badge, komponen 16px, Sisa HM besar 20-24px tabular, grid meta 3 kolom (Sisa hari, Jadwal, Umur pakai), footer aksi sama lebar. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
+Tabel data memakai kotak gulir berbatas selebar wadahnya: sel 13px, header 11px semibold setinggi 36px berlatar soft dan sticky, baris 36-40px, zebra halus, hover latar soft, angka tabular (`tabular-nums`) rata kanan untuk kolom angka, CN mono, teks sel truncate/clamp 2 baris + `title`, badge tidak membungkus, jumlah baris selalu tampil. Kolom kurang penting disembunyikan bertahap di `md`/`lg`/`xl`; `min-width` hanya selebar kolom yang tampil dan gulir horizontal hanya di dalam wadah tabel. Kolom aksi menempel kanan berlatar kartu saat tabel digulir horizontal (kelas `table-sticky-action` atau `meta.sticky` pada DataTable). Footer tabel: jumlah dan pagination satu baris, di HP bertumpuk. Pagination berada di luar area scroll dan selalu terlihat (bukan tombol Tampilkan lagi di dalam scroll). Kotak cari menempel di bawah header. Di HP tabel lebar menjadi list dua tingkat: kiri judul+meta, kanan angka kunci + badge, aksi di baris bawah sama lebar. Kartu part: rel status 4px di kiri, baris atas CN mono + badge pendek tidak membungkus (Aman/Siapkan/Segera/Lewat, teks penuh di title/aria-label), komponen 15px clamp 2 baris + title, Sisa HM besar 22-24px tabular (merah bila negatif; Segera oranye gelap, Siapkan amber, Aman hijau), grid meta 3 kolom (Sisa hari, Jadwal, Umur pakai), footer Lihat/Ubah kecil sama lebar. Grid kartu part 1 kolom <640px, 2 kolom 640-1023px, 3 kolom 1024-1535px, 4 kolom ≥1536px; grid KPI 2 kolom di HP dan 4 kolom mulai 1024px. Semua kartu dalam satu grid sama tinggi dan sama lebar. Detail tambahan dibuka di dialog (layar lebar) atau lembar bawah (HP), bukan kartu yang memanjang.
 
 ## Dropdown dan form
 
-Dropdown/select/combobox: trigger 40px `rounded-lg` border field, isi popover `rounded-xl` border + shadow overlay, item minimal 36px (`min-h-9`), sorotan latar soft, centang untuk yang terpilih, pencarian sticky bila ada, keadaan kosong berteks jelas, dan keyboard berfungsi penuh. Form: label 13-14px, input 40px `rounded-lg` border field, helper 12px, error di bawah field, fokus ring steel terlihat, field wajib bertanda. Tabs, switch dan radio memakai target minimal 36px; pagination dan page-controls `min-h-9` dengan teks 14px.
+Dropdown/select/combobox: trigger 40px di HP / 36px desktop `rounded-lg` border field, isi popover `rounded-xl` border + shadow overlay dengan lebar maksimum selebar layar, item 36px (`min-h-9`) teks truncate + `title`, sorotan latar soft, centang untuk yang terpilih, pencarian sticky bila ada, keadaan kosong berteks jelas, dan keyboard berfungsi penuh. Form: label 13px, input 40px HP / 36px desktop `rounded-lg` border field, helper 12px, error di bawah field, fokus ring steel terlihat, field wajib bertanda; grid form 1 kolom HP dan 2 kolom mulai 640px untuk field pendek, footer sticky simetris. Tabs 36px teks 13px; switch dan radio target minimal 36px; pagination dan page-controls teks 13px.
 
 ## Tombol
 
-Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran `default` 40px (padding 14px), `sm` 36px untuk aksi di baris daftar (Lihat/Ubah/Detail, selalu ikon + teks, sama di HP dan desktop), `icon`/`iconSm` persegi 40/36px. Huruf 14px semibold di semua layar; jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
-- Primer (isi steel, teks putih): satu per layar, untuk aksi utama seperti Simpan, Masuk, Tambah, dan selalu paling kanan dalam grup aksinya. Menu Catat bukan primer. Di HP aksi utama form selebar tersedia.
-- Sekunder (border, latar kartu, teks steel): Batal, Ubah, Unduh, Impor. Pilihan yang aktif memakai aria-pressed dengan latar steel muda.
+Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran `default` 36px (padding horizontal 12px, teks 13-14px), `sm` 32px (padding 10px, teks 13px) untuk aksi di baris daftar (Lihat/Ubah/Detail, selalu ikon + teks, sama di HP dan desktop), `icon`/`iconSm` persegi 36/32px. Footer form/modal HP menaikkan tombol ke 40px sama lebar. Label tombol pendek (Tambah, Unduh, Impor, Filter, Atur ulang, Lihat, Ubah, Simpan, Batal, Hapus, Cetak, Monitoring, Detail), hindari >18 karakter; penjelasan panjang pindah ke deskripsi/tooltip/aria-label. Teks tombol tidak terpotong (`whitespace-nowrap` + label pendek). jangan override ukuran huruf per tombol supaya satu grup tombol selalu sama. Sudut rounded-lg, fokus terlihat 2px, nonaktif 50% dengan kursor not-allowed. Hapus di form/dialog memakai `dangerSoft` (latar merah lembut berbingkai), konfirmasi akhir memakai `danger`.
+- Primer (isi steel, teks putih): satu per grup aksi, untuk aksi utama seperti Simpan, Masuk, Tambah, dan selalu paling kanan/paling akhir dalam grupnya. Menu Catat bukan primer.
+- Sekunder (border steel, latar kartu putih, teks steel): Batal, Ubah, Unduh, Impor. Filter aktif memakai aria-pressed dengan latar soft + border steel. Ghost tanpa border. Sukses/ok hanya untuk keadaan berhasil, bukan tombol umum.
 - Ghost: Tutup, Semua indikator, tautan aksi ringan.
 - Bahaya: isi merah hanya untuk Hapus di dialog konfirmasi. Pintu masuk hapus di form/dialog berupa tombol `dangerSoft` berbingkai; teks merah polos hanya untuk ikon hapus di header chat.
-- Aksi baris (Lihat/Ubah) di semua daftar, kartu dan tabel memakai `RowAction` (`src/components/row-action.tsx`): tombol sekunder 36px, ikon + teks pendek "Lihat" / "Ubah", sama di HP dan desktop. Tidak ada versi ikon saja per halaman.
-- Aksi di header halaman (Atur plan, Backlog Unit, Tambah Backlog, Lihat monitoring) ukuran `sm`, sejajar dengan chip header 36px.
+- Aksi baris (Lihat/Ubah) di semua daftar, kartu dan tabel memakai `RowAction` (`src/components/row-action.tsx`): tombol sekunder 32px, ikon + teks pendek "Lihat" / "Ubah" / "Selesai" / "Atur ulang" / "Lainnya", sama di HP dan desktop. Tidak ada versi ikon saja per halaman.
+- Aksi di header halaman ukuran utama 36px dalam grup simetris; chip header 32px.
 - Saat menyimpan: spinner + "Menyimpan…" (prop opsional `loading` pada Button, atau spinner manual setara), tombol terkunci supaya tidak terkirim dua kali.
 - Pilihan jenis catatan memakai segmented control (radio) selebar wadah dengan segmen sama lebar; tabs sama.
-- PageHeader: judul+deskripsi kiri, grup aksi kanan sejajar dengan primer paling kanan; di HP aksi turun jadi baris penuh di bawah judul dan membagi lebar sama rata.
-- Toolbar daftar/tabel (`Toolbar`): cari di kiri tumbuh, filter di tengah, aksi Unduh/Impor/Tambah di kanan; HP bertumpuk cari penuh lalu filter dan aksi dalam baris gulir horizontal. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
-- Footer form (`FormActions`) dan modal/drawer: Batal kiri, Simpan kanan; di HP sticky di bawah berlatar kartu bergaris atas dengan dua tombol sama lebar. Footer kartu (`CardActions`) aksi sama lebar membagi ruang.
+- PageHeader: judul 22-26px + deskripsi singkat kiri, grup aksi kanan sejajar dengan primer paling akhir; di HP aksi turun jadi grid sama lebar di bawah judul, tanpa tombol yatim selebar aneh (satu tombol selebar penuh, dua tombol berbagi rata).
+- Toolbar daftar/tabel (`Toolbar`): cari tumbuh, lalu filter, lalu aksi; desktop flex rata kanan (sekunder dulu, primer akhir), HP bertumpuk simetris dengan filter/aksi grid sama lebar tanpa tombol yatim. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
+- Footer form (`FormActions`) dan modal/drawer: sekunder/Batal dulu, primer/Simpan akhir; di HP sticky di bawah berlatar kartu bergaris atas, tombol 40px sama lebar (satu tombol selebar penuh). Footer kartu (`CardActions`) aksi kecil 32px sama lebar membagi ruang.
 - Form memakai kartu section (`SectionCard`: header judul+keterangan, body) dan `FormGrid` dua kolom mulai sm untuk field pendek, satu kolom HP.
-- Modal/drawer: header tetap, body gulir, footer tetap tombol sama lebar di HP. Empty state tengah dengan ikon, judul, keterangan, dan satu aksi pemulihan.
+- Modal/drawer: header tetap (judul 15px clamp 2 baris), body gulir, footer tetap simetris sama lebar. Empty state tengah ringkas dengan ikon, judul, keterangan, dan aksi pemulihan sama lebar.
 
 ## Peringatan dan notifikasi
 
@@ -83,13 +83,17 @@ Keputusan rombak UI: compact, palet cream, cakupan seluruh aplikasi, balanced de
 
 - Canvas cream tetap dominan; steel/navy adalah aksen dan navigasi, bukan latar besar di seluruh halaman.
 - Kurangi padding kartu default menjadi 12px mobile dan 16px desktop. Jarak antarkelompok 12–16px; jarak di dalam grup 8–12px.
-- Kontrol utama tetap 40px agar mudah disentuh; aksi baris 36px. Jangan mengecilkan area sentuh mobile di bawah 36px.
-- Card header lebih rapat; judul section 15-16px/600, deskripsi 12px. Angka KPI text-lg/xl tetapi tidak menambah tinggi kartu secara tidak perlu; tile ikon 32px, label 11-12px, keterangan 2-3 kata, sama tinggi dalam satu baris.
-- Tabel memakai header 40px dan baris sekitar 40px; area tabel dibatasi tinggi dengan scroll internal. Pagination tetap terlihat di luar area scroll.
+- Tombol utama 36px dan aksi baris 32px; footer form/modal HP tetap 40px sama lebar agar mudah disentuh.
+- Card header lebih rapat; judul section 15px/600 clamp 2 baris, deskripsi 12px clamp 2 baris. Angka KPI besar tetapi tidak menambah tinggi kartu secara tidak perlu; tile ikon 32px, label 1-2 kata, keterangan maksimal ±3 kata, sama tinggi dan sama lebar dalam satu grid.
+- Tabel memakai sel 13px, header 11px/36px, baris 36-40px; area tabel dibatasi tinggi dengan scroll internal dan lebar menyesuaikan wadah. Pagination tetap terlihat di luar area scroll.
 - Hindari shadow dekoratif. Gunakan border lembut dan perbedaan surface untuk membentuk hierarchy.
 - Semua halaman memakai satu pola PageHeader, Card, Button, Badge, Field, Alert, Table, Modal/Drawer. Hindari utility class yang membuat varian komponen baru tanpa alasan.
 - Desktop dan mobile berbagi struktur informasi yang sama. Navigasi boleh berbeda bentuk, tetapi tujuan dan aturan akses harus sama.
 - Warna cream harus tetap terlihat sebagai identitas walau accent custom diubah. Accent custom hanya menggantikan steel sesuai mekanisme branding yang ada.
+
+## Responsif semua layar
+
+Uji lebar 320, 390, 768, 1024, 1280, dan 1440px: tidak ada gulir horizontal halaman, teks tombol tidak terpotong, kartu dalam satu grid sama tinggi/lebar, dropdown tidak keluar layar, dan label bar bawah tidak terpotong di 320px. Rail desktop label penuh (dua baris bila perlu) dan topbar simetris; Catat tetap sama dengan menu lain. Informasi monitoring penting tampil jelas: badge status berwarna token + ikon + teks pendek, angka lewat/negatif merah.
 
 ### Aturan perubahan aman
 

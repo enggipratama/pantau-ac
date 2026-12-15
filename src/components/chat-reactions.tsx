@@ -11,7 +11,7 @@ const MAX_VISIBLE = 4;
 
 function pillClass(mine: boolean) {
   return cn(
-    "inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-xs leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
+    "inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border px-2 text-xs leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
     mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink",
   );
 }
@@ -54,7 +54,7 @@ export function ReactionRow({ reactions, align, disabled, onToggle }: {
                 <li key={reaction.emoji}>
                   <button type="button" disabled={disabled} aria-pressed={reaction.mine}
                     onClick={() => { onToggle(reaction.emoji as ReactionEmoji); setOpen(false); }}
-                    className={cn("flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-soft", reaction.mine && "bg-soft")}>
+                    className={cn("flex h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-[13px] hover:bg-soft", reaction.mine && "bg-soft")}>
                     <span className="text-base leading-none">{reaction.emoji}</span>
                     <span className="flex-1 text-xs text-muted">{reaction.mine ? "Termasuk kamu" : "Ketuk untuk ikut"}</span>
                     <span className="text-xs font-semibold tabular-nums text-ink">{reaction.count}</span>

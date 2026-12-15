@@ -59,9 +59,9 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selected.map((name) => (
-            <span key={name.toLocaleLowerCase("id-ID")} className="inline-flex min-h-9 max-w-full items-center gap-0.5 rounded-lg border border-line bg-soft pl-3 pr-0.5 text-xs font-medium text-ink">
+            <span key={name.toLocaleLowerCase("id-ID")} title={name} className="inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg border border-line bg-soft pl-2.5 pr-0.5 text-xs font-medium text-ink">
               <span className="truncate">{name}</span>
-              <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink">
+              <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink">
                 <X className="size-3.5" />
               </button>
             </span>
@@ -75,7 +75,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => { setOpen((current) => !current); setQuery(""); }}
-          className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-field bg-card px-3 text-left text-sm text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-field bg-card px-3 text-left text-base text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
         >
           <span className={selected.length ? "truncate" : "truncate text-muted"}>
             {selected.length ? selected.length + " mekanik dipilih" : "Pilih nama mekanik"}
@@ -84,7 +84,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
         </button>
 
         {open && (
-          <div className="absolute inset-x-0 top-full z-[80] mt-1 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+          <div className="absolute inset-x-0 top-full z-[80] mt-1 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card shadow-lg">
             <div className="border-b border-line p-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
                   placeholder="Cari nama atau NRP..."
                   aria-label="Cari karyawan"
-                  className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-base text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:text-sm"
+                  className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-base text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
                 />
               </div>
             </div>
@@ -110,10 +110,10 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   role="option"
                   aria-selected={false}
                   onClick={() => { toggle(employee.name); setQuery(""); }}
-                  className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left outline-none hover:bg-soft focus:bg-soft"
+                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ink">{employee.name}</span>
+                    <span className="block truncate text-[13px] font-medium text-ink">{employee.name}</span>
                     <span className="block truncate text-xs text-muted">{employee.nrp}{employee.jobTitle ? " · " + employee.jobTitle : ""}</span>
                   </span>
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-line text-transparent">
@@ -128,7 +128,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
               <span className="text-xs tabular-nums text-muted">{selected.length} dipilih</span>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-9 rounded-lg px-3 text-sm font-semibold text-steel hover:bg-soft">Selesai</button>
+              <button type="button" onClick={() => setOpen(false)} className="min-h-8 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
             </div>
           </div>
         )}

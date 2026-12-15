@@ -38,7 +38,7 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   if (items.length === 0) return null;
   return (
     <details className="mt-3 border-t border-line pt-1">
-      <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-steel">
+      <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-semibold text-steel">
         Rincian grafik
       </summary>
       <ul className="grid gap-2 pb-1 sm:grid-cols-2">
@@ -48,7 +48,7 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
               type="button"
               aria-haspopup="dialog"
               onClick={item.onPick}
-              className="min-h-10 w-full rounded-lg border border-line bg-card px-3 py-2 text-left text-sm text-ink hover:bg-soft"
+              className="min-h-9 w-full min-w-0 truncate rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft"
             >
               {item.label}
             </button>
@@ -105,7 +105,7 @@ const LIFE_SERIES = [
  * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">Belum ada komponen di data master.</p>;
+  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen di data master.</p>;
   const shares = rows.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
   const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
   const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
@@ -127,14 +127,14 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         {rows.map((row) => (
           <li key={row.komponen} className="border-b border-line py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="min-w-0 text-sm font-medium break-words">{row.komponen}</span>
+              <span title={row.komponen} className="line-clamp-2 min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
               <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
             </div>
             {LIFE_SERIES.map((series) => {
               const value = row[series.key];
               const pct = percentOfTarget(value, row.spo);
               return (
-                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1.5 block min-h-9 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
+                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-8 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{series.label}</span>
                     <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
@@ -163,16 +163,16 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
   return (
     <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">Belum ada catatan.</p>
+        <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
         <ul className="-mx-1 min-w-0 divide-y divide-line">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-lg px-1 py-2 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
-                    <span className="block font-mono text-xs font-semibold text-ink sm:text-sm">{row.cn}</span>
+                    <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
                     <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
@@ -214,10 +214,10 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}
-              className="flex min-h-12 min-w-0 items-start justify-between gap-2 rounded-lg px-1 py-2 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="flex min-h-11 min-w-0 items-start justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-mono text-sm font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
+                <span className="block truncate font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>

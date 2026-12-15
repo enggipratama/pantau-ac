@@ -33,10 +33,10 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
 
 /** Badge kartu mengikuti status terburuk yang benar-benar ada, bukan hanya Segera+Lewat. */
 function worstStatus(row: CompareRow) {
-  if (row.overdue > 0) return { label: `${n(row.overdue)} lewat jadwal`, className: "bg-danger-bg text-danger", Icon: OctagonX };
-  if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
-  if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  return { label: row.aman > 0 ? `${n(row.aman)} aman` : "Aman", className: "bg-ok-bg text-ok", Icon: CircleCheck };
+  if (row.overdue > 0) return { label: `${n(row.overdue)} lewat`, title: `${n(row.overdue)} part lewat jadwal`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, title: `${n(row.urgent)} part segera disiapkan`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, title: `${n(row.prepare)} part perlu disiapkan`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  return { label: row.aman > 0 ? `${n(row.aman)} aman` : "Aman", title: row.aman > 0 ? `${n(row.aman)} part aman` : "Aman", className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
 function CompareSites() {
@@ -84,46 +84,46 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
-        description={<>Ringkasan operasional lintas site. Data hanya-baca dan mengikuti angka pada masing-masing site.</>}
+        description={<>Ringkasan lintas site, hanya lihat.</>}
         actions={<>
-          <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · Lihat saja</HeaderChip>
+          <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
-        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
+        <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
       <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
         <Toolbar
           search={
             <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm font-medium text-ink">Cari site</span>
+              <span className="mb-1 block text-[13px] font-medium text-ink">Cari site</span>
               <span className="relative block min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                <Input type="search" className="w-full pl-9" placeholder="Cari nama atau kode site..." value={query}
+                <Input type="search" className="w-full pl-9" placeholder="Nama atau kode site" value={query}
                   onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
               </span>
             </label>
           }
           filters={<>
-            <div className="w-44 shrink-0 sm:w-48">
+            <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
               <Picker label="Status" value={status} placeholder="Semua status"
                 options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Perlu tindakan" }, { value: "overdue", label: "Lewat jadwal" }]}
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
-            <div className="w-40 shrink-0 sm:w-44">
+            <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
               <Picker label="Urutkan" value={sort} placeholder="Perlu tindakan"
                 options={[{ value: "tindakan", label: "Perlu tindakan" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
                 onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
             </div>
           </>}
           actions={
-            <div className="flex shrink-0 flex-col">
-              <span aria-hidden="true" className="mb-1.5 invisible block text-sm font-medium">Aksi</span>
-              <button type="button" className={`${btnSecondary} shrink-0`} onClick={reset}>
+            <div className="flex min-w-0 flex-1 flex-col sm:flex-none">
+              <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} w-full shrink-0 justify-center sm:w-auto`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>
@@ -131,21 +131,21 @@ function CompareSites() {
         {query.trim() || status !== "semua" || sort !== "tindakan" ? (
           <ChipRow className="mt-2 border-t border-line pt-2.5" label="Filter semua site yang aktif">
             {query.trim() ? (
-              <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"
+              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label={`Hapus pencarian ${query.trim()}`} onClick={() => { setQuery(""); setPage(1); }}>
-                Cari: {query.trim()} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="truncate">Cari: {query.trim()}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
             {status !== "semua" ? (
-              <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"
+              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label="Hapus filter status" onClick={() => { setStatus("semua"); setPage(1); }}>
-                Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat jadwal"} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
             {sort !== "tindakan" ? (
-              <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"
+              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label="Hapus urutan" onClick={() => { setSort("tindakan"); setPage(1); }}>
-                Urut: {sort === "nama" ? "Nama site" : "Unit terbanyak"} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="truncate">Urut: {sort === "nama" ? "Nama" : "Unit"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
           </ChipRow>
@@ -155,24 +155,24 @@ function CompareSites() {
       <section aria-label="Perbandingan per site" className="min-w-0 space-y-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+            <h2 className="flex min-w-0 items-center gap-2 truncate text-[15px] font-semibold text-ink sm:text-base">
               <SlidersHorizontal className="h-4 w-4 text-steel" aria-hidden="true" /> Perbandingan site
             </h2>
-            <p className="mt-0.5 text-xs text-muted">{n(filtered.length)} hasil · Ringkasan per site</p>
+            <p className="mt-0.5 truncate text-xs tabular-nums text-muted">{n(filtered.length)} hasil</p>
           </div>
-          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-muted">
-            <ShieldCheck className="h-3.5 w-3.5 text-steel" aria-hidden="true" /> Hanya lihat
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-xs text-muted">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" /> Lihat saja
           </span>
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {visible.map((row) => (
               <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
                 <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
                   <div className="min-w-0 flex-1">
-                    <h3 className="break-words text-base font-semibold leading-snug text-ink">{row.nama}</h3>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted">{row.kode}</p>
+                    <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
+                    <p title={row.kode} className="mt-0.5 truncate font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <SiteBadge row={row} />
                 </header>
@@ -182,10 +182,10 @@ function CompareSites() {
                     <Metric label="Part aktif" value={n(row.partAktif)} />
                   </div>
                   <div className="grid grid-cols-4 divide-x divide-line text-xs">
-                    <MetricMini label="Lewat jadwal" value={n(row.overdue)} color="text-danger" />
-                    <MetricMini label="Segera" value={n(row.urgent)} color="text-s-urgent" />
-                    <MetricMini label="Siapkan" value={n(row.prepare)} color="text-prepare" />
-                    <MetricMini label="Aman" value={n(row.aman)} color="text-ok" />
+                    <MetricMini label="Lewat" value={row.overdue} color="text-danger" />
+                    <MetricMini label="Segera" value={row.urgent} color="text-s-urgent" />
+                    <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
+                    <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
                 <CardActions className="mt-auto">
@@ -200,8 +200,8 @@ function CompareSites() {
             <p className="text-sm font-medium text-ink">{rows.length ? "Tidak ada site yang cocok" : "Belum ada site aktif"}</p>
             {rows.length ? <>
               <p className="text-xs text-muted">Ubah kata cari atau filter.</p>
-              <button type="button" className={`${btnSecondary} mt-1`} onClick={reset}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang filter
+              <button type="button" aria-label="Atur ulang filter" className={`${btnSecondary} mt-1`} onClick={reset}>
+                <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
             </> : null}
           </div>
@@ -217,27 +217,27 @@ function CompareSites() {
       </section>
 
       <Modal open={selected !== null} size="lg" title={selected ? `Indikator · ${selected.nama}` : "Indikator site"}
-        description={selected ? `Kode site: ${selected.kode} · Ringkasan hanya-baca` : undefined}
+        description={selected ? `${selected.kode} · Lihat saja` : undefined}
         onClose={() => setSelected(null)}>
         {selected ? (
           <div className="space-y-3">
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <dl className="flex min-w-0 flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28">
               {([
-                ["Unit", selected.units],
-                ["Part aktif", selected.partAktif],
-                ["Aman", selected.aman],
-                ["Siapkan part", selected.prepare],
-                ["Segera siapkan", selected.urgent],
-                ["Lewat jadwal", selected.overdue],
-                ["Bulan depan", selected.bulanDepan],
-              ] as [string, number][]).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
-                  <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-ink">{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
+                ["Unit", selected.units, "text-ink"],
+                ["Part aktif", selected.partAktif, "text-steel"],
+                ["Aman", selected.aman, selected.aman ? "text-ok" : "text-muted"],
+                ["Siapkan", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
+                ["Segera", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
+                ["Lewat", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
+                ["Bulan depan", selected.bulanDepan, "text-ink"],
+              ] as [string, number, string][]).map(([label, value, color]) => (
+                <div key={label} className="flex flex-col rounded-xl border border-line bg-soft/40 p-3">
+                  <dt className="truncate text-xs text-muted">{label}</dt>
+                  <dd className={`mt-auto truncate pt-1 text-lg font-bold tabular-nums ${color}`} title={`${n(value)} ${label === "Unit" ? "unit" : "part"}`}>{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
                 </div>
               ))}
             </dl>
-            <p className="text-xs leading-relaxed text-muted">Angka diambil dari data site masing-masing. Untuk mencatat atau mengubah data, pilih site terkait pada pemilih site di header.</p>
+            <p className="text-xs leading-relaxed text-muted">Untuk ubah data, pilih site di header.</p>
           </div>
         ) : null}
       </Modal>
@@ -246,19 +246,19 @@ function CompareSites() {
 }
 
 function SiteBadge({ row }: { row: CompareRow }) {
-  const { label, className, Icon } = worstStatus(row);
+  const { label, title, className, Icon } = worstStatus(row);
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums ${className}`}>
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+    <span title={title} aria-label={title} className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums ${className}`}>
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {label}
     </span>
   );
 }
 function Stat({ label, value, hint, icon, tone }: { label: string; value: string; hint: string; icon: typeof Layers3; tone: KpiTone }) {
-  return <KpiCard label={label} value={value} unit={label === "Total unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
+  return <KpiCard label={label} value={value} unit={label === "Unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 px-3 py-2"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-ink">{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
+  return <div className="min-w-0 px-3 py-2"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-1 truncate text-sm font-bold tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
-function MetricMini({ label, value, color }: { label: string; value: string; color: string }) {
-  return <div className="min-w-0 px-2 py-2 text-center"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>{value} <span className="text-[11px] font-normal">part</span></dd></div>;
+function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
+  return <div className="min-w-0 px-1.5 py-2 text-center"><dt className="truncate text-[11px] leading-tight text-muted" title={label}>{label}</dt><dd className={`mt-1 truncate text-sm font-bold tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
 }

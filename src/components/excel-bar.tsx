@@ -22,7 +22,7 @@ export function ExcelBar({
   today,
   all,
   quiet = false,
-  compactRow = false,
+  compactRow: _compactRow = false,
   mode = "activity",
 }: {
   parts: PartRow[];
@@ -147,7 +147,7 @@ export function ExcelBar({
     <div className="min-w-0 space-y-2">
       <ImportReviewDialog
         open={pending !== null}
-        title="Review Impor Aktivitas"
+        title="Tinjau Impor"
         fileName={pending?.name ?? ""}
         siteName={siteName}
         groups={serverReview?.groups ?? []}
@@ -161,23 +161,23 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3"}>
-        <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}` })} onClick={() => void download(parts, events)}>
-          {compactRow && all ? <><span className="sm:hidden">Unduh tampil</span><span className="hidden sm:inline">Unduh yang tampil</span></> : all ? "Unduh tampil" : mode === "monitoring" ? "Unduh laporan" : "Unduh riwayat"}
+      <div className={mode === "monitoring" ? "grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-end" : "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2"}>
+        <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3" : ""}` })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
+          {all ? "Tampil" : mode === "monitoring" ? "Unduh laporan" : "Unduh riwayat"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3.5" : ""}` })} onClick={() => void download(all.parts, all.events)}>
-            {compactRow ? <><span className="sm:hidden">Unduh semua</span><span className="hidden sm:inline">Unduh semua laporan</span></> : "Unduh semua"}
+          <button type="button" className={buttonClass("secondary", { className: `w-full min-w-0 px-2.5 shadow-none hover:shadow-none ${mode === "monitoring" ? "sm:w-auto sm:max-w-full sm:flex-none sm:px-3" : ""}` })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+            Semua
           </button>
         ) : null}
         {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full min-w-0 px-2.5 shadow-none hover:shadow-none" })}
-          onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
-          {compactRow ? <><span className="sm:hidden">Template</span><span className="hidden sm:inline">Unduh template</span></> : "Unduh template"}
+          aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
+          Template
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="col-span-2 w-full min-w-0 px-2.5 sm:col-span-1" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
-              Impor Excel
+            <Button className="w-full min-w-0 px-2.5" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+              Impor
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>
@@ -201,7 +201,7 @@ export function ExcelBar({
         </Alert>
       ) : null}
       {quiet ? null : (
-        <p className="max-w-sm text-xs text-pretty text-muted">
+        <p className="line-clamp-3 max-w-sm text-xs leading-relaxed text-pretty text-muted">
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all

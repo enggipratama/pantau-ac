@@ -34,8 +34,8 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
         </span>
         <span className="min-w-0 truncate text-xs font-semibold leading-tight text-muted" title={typeof label === "string" ? label : undefined}>{label}</span>
       </span>
-      <span className="mt-2 flex min-w-0 items-baseline gap-x-1.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-lg sm:text-xl" : "text-2xl")}>{value}</strong>
+      <span className="mt-1.5 flex min-w-0 items-baseline gap-x-1.5">
+        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-lg sm:text-xl" : "min-w-0 truncate text-2xl")}>{value}</strong>
         {unit != null && value !== "-" ? <span className="min-w-0 truncate text-xs font-medium leading-tight text-muted">{unit}</span> : null}
       </span>
       {hint != null ? <span className="mt-auto block truncate pt-1.5 text-[11px] leading-tight text-muted sm:text-xs" title={typeof hint === "string" ? hint : undefined}>{hint}</span> : null}
