@@ -143,8 +143,8 @@ function EmployeePage(){
     <div><h2 className="text-sm font-bold">Daftar karyawan</h2><p className="mt-1 text-xs text-muted">Data identitas, jabatan, dan status keanggotaan pada site aktif.</p></div>
     <div className="flex w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:w-auto">
      <Button variant="secondary" size="sm" onClick={exportEmployees}><Download className="size-4"/>Export data</Button><Button variant="secondary" size="sm"  onClick={downloadTemplate}><Download className="size-4"/>Template</Button>
-     {admin?<><Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4"/>Import Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
-     <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/>Muat ulang</Button>
+     {admin?<><Button variant="secondary" size="sm"  disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4"/>Import Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
+     <Button variant="secondary" size="sm"  onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4"/>Muat ulang</Button>
     </div>
    </div>
    <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem]">

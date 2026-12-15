@@ -636,13 +636,10 @@ function UnitModal({
           </p>
         )}
         <DialogFooter>
-          {source && (
-            <DeleteButton title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} />
-          )}
-          <Button type="submit" variant="primary" loading={busy}>
-            Simpan
-          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
+          <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
+        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /></div> : null}
       </form>
     </Modal>
   );
@@ -698,13 +695,10 @@ function ComponentModal({
         />
         <p className="text-xs text-pretty text-muted">Target HM adalah perkiraan jam pakai sebelum part perlu diganti. Mengubah nama part juga memperbarui nama dalam catatan lama.</p>
         <DialogFooter>
-          {source && (
-            <DeleteButton title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} />
-          )}
-          <Button type="submit" variant="primary" loading={busy}>
-            Simpan
-          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
+          <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
+        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -743,13 +737,10 @@ function NameModal({
           <Input value={nama} onChange={(event) => setNama(event.target.value)} />
         </Field>
         <DialogFooter>
-          {source && (
-            <DeleteButton title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} />
-          )}
-          <Button type="submit" variant="primary" loading={busy}>
-            Simpan
-          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
+          <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
+        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -791,13 +782,10 @@ function CategoryModal({
         </Field>
         <p className="text-xs text-pretty text-muted">Dipakai untuk menghitung jadwal ganti bila unit tidak punya angka HM per hari sendiri.</p>
         <DialogFooter>
-          {source && (
-            <DeleteButton title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} />
-          )}
-          <Button type="submit" variant="primary" loading={busy}>
-            Simpan
-          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
+          <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
+        {source ? <div className="mt-2"><DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );

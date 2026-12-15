@@ -33,7 +33,7 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
   return <BaseDialog.Description data-slot="dialog-description" className={cn("text-xs text-muted", className)} {...props}/>;
 }
 
-/** One dialog/drawer footer: equal-width buttons on phones (drawer), right-aligned from lg (dialog). Put Batal first, the primary last. */
+/** One shared footer: Batal first, primary last; equal-width actions with consistent 40px controls. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="dialog-footer" className={cn("mt-1 grid grid-cols-2 items-center gap-2 border-t border-line pt-3 [&>*]:min-w-0 [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center", className)} {...props}/>;
 }
