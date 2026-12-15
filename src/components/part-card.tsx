@@ -9,7 +9,7 @@ import { btnSecondary } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
-import { cardNumbers, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
+import { cardNumbers, displaySisaHm, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
 import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
 import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
@@ -32,6 +32,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
   const nums = cardNumbers(part, today);
   const fig = hmFigure(part, today);
+  const remainingHm = displaySisaHm(part, today);
   const percent = fig ? fig.percent : nums.percent;
   const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
@@ -102,7 +103,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
       {denseMobile ? (
         <div className="mx-2.5 mt-2 space-y-1 rounded-lg bg-soft/60 px-2 py-2 text-[10px] leading-snug lg:hidden">
-          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${((fig ? fig.sisaHm : nums.sisaHm) ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig ? fig.sisaHm : nums.sisaHm)} <small className="font-normal text-muted">HM</small></strong></div>
+          <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa HM</span><strong className={`tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(remainingHm)} <small className="font-normal text-muted">HM</small></strong></div>
           <div className="flex items-center justify-between gap-1"><span className="text-muted">Sisa hari</span><strong className={`tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</strong></div>
           <div className="flex items-start justify-between gap-1"><span className="shrink-0 text-muted">Jadwal</span><strong className="break-words text-right text-ink">{days == null ? formatDate(part.tglPlan) : relativeDay(days)}</strong></div>
         </div>
