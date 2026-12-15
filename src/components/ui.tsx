@@ -9,6 +9,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
 import { CircleHelp } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
@@ -134,4 +135,124 @@ export type PickOption = ComboOption;
 /** Searchable picker: shadcn Combobox (Popover + cmdk). */
 export function Picker(props: { label: string; value: string; options: PickOption[]; onChange: (value: string) => void; placeholder?: string }) {
   return <Combobox {...props} />;
+}
+
+/**
+ * Layout patterns (LAYOUT-BRIEF 15 Des 2026). Pages compose these instead of
+ * inventing toolbar/footer arrangements per page.
+ */
+
+/** List/table toolbar: search grows on the left, filters centre, actions right.
+ *  On phones: search full width, then filters + actions in one horizontal scroll row. */
+export function Toolbar({ search, filters, actions, children, className }: {
+  search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
+}) {
+  return (
+    <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center", className)}>
+      {search ? <div className="min-w-0 w-full sm:w-auto sm:flex-1">{search}</div> : null}
+      {filters || actions ? (
+        <div className="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
+          {filters}
+          {actions ? <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">{actions}</div> : null}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/** Active filter chips: one horizontal scroll row, never wrapping into many rows. */
+export function ChipRow({ children, className, label = "Filter aktif" }: { children: ReactNode; className?: string; label?: string }) {
+  return (
+    <div data-slot="chip-row" role="group" aria-label={label}
+      className={cn("-mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [&>*]:shrink-0", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Form footer: Batal left, Simpan right. On phones sticky above the bottom nav,
+ *  card background + top border, both buttons equal width. */
+export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-slot="form-actions"
+      className={cn(
+        "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
+        "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
+        "sm:static sm:mx-0 sm:flex sm:justify-between sm:px-0 sm:pb-0 sm:[&_a]:w-auto sm:[&_button]:w-auto lg:bottom-0",
+        className,
+      )}>
+      {children}
+    </div>
+  );
+}
+
+/** Card footer actions share the width equally (Lihat/Ubah), never stacked on the right. */
+export function CardActions({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-slot="card-actions"
+      className={cn(
+        "mt-auto grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-stretch gap-2 border-t border-line px-3 py-2 sm:px-4",
+        "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center",
+        className,
+      )}>
+      {children}
+    </div>
+  );
+}
+
+/** Form section card: header (title + description) and body. */
+export function SectionCard({ title, description, actions, children, className }: {
+  title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+}) {
+  return (
+    <section data-slot="section-card" className={cn("min-w-0 rounded-2xl border border-line bg-card", className)}>
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold leading-snug text-ink sm:text-base">{title}</h2>
+          {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted">{description}</p> : null}
+        </div>
+        {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
+      </header>
+      <div className="min-w-0 px-3 py-3 sm:px-4 sm:py-4">{children}</div>
+    </section>
+  );
+}
+
+/** Short fields in two columns from sm, one column on phones. */
+export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
+  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4", className)}>{children}</div>;
+}
+
+/** Phone list row, two tiers: title + meta left, key number + badge right,
+ *  actions (when given) on a full-width equal row underneath. */
+export function ListRow({ title, meta, value, valueLabel, badge, actions, className }: {
+  title: ReactNode; meta?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
+  badge?: ReactNode; actions?: ReactNode; className?: string;
+}) {
+  return (
+    <article data-slot="list-row" className={cn("min-w-0 rounded-2xl border border-line bg-card px-3 py-3 sm:px-4", className)}>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</div>
+          {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
+        </div>
+        {value != null || badge ? (
+          <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+            {value != null ? (
+              <span className="text-base font-bold leading-none tabular-nums text-ink">{value}
+                {valueLabel ? <span className="ml-1 text-[11px] font-medium text-muted">{valueLabel}</span> : null}
+              </span>
+            ) : null}
+            {badge}
+          </div>
+        ) : null}
+      </div>
+      {actions ? (
+        <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center">
+          {actions}
+        </div>
+      ) : null}
+    </article>
+  );
 }

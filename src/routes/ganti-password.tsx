@@ -61,9 +61,11 @@ function ChangePassword() {
 
   return (
     <AuthFrame subtitle="Ganti kata sandi">
-      <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        {!forced ? <Link to="/" className="inline-flex min-h-10 items-center text-sm font-semibold text-steel">← Kembali ke aplikasi</Link> : null}
-        <h2 className="text-2xl font-bold leading-tight text-ink">{forced ? "Wajib ganti kata sandi" : "Ganti kata sandi"}</h2>
+      <form className="min-w-0 space-y-4" onSubmit={(event) => void submit(event)}>
+        {!forced ? <Link to="/" className={`${btnGhost} min-h-10 w-full`}>← Kembali ke aplikasi</Link> : null}
+        <div className="border-b border-line pb-3 text-center">
+          <h2 className="text-2xl font-bold leading-tight text-ink">{forced ? "Wajib ganti kata sandi" : "Ganti kata sandi"}</h2>
+        </div>
         {forced ? (
           <Alert tone="info" title="Kata sandi sementara">
             Akun ini memakai kata sandi sementara dari super admin. Buat kata sandi sendiri sebelum lanjut.
@@ -79,12 +81,14 @@ function ChangePassword() {
           <Input id="ganti-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setFieldError(null); }} />
         </Field>
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-        <Button type="submit" variant="primary" full loading={busy}>
-          Simpan kata sandi baru
-        </Button>
-        <button type="button" className={`${btnGhost} w-full`} onClick={() => void signOut("/login").catch(() => undefined)}>
-          Keluar
-        </button>
+        <div className="space-y-2 border-t border-line pt-3">
+          <Button type="submit" variant="primary" full className="min-h-11 w-full" loading={busy}>
+            Simpan kata sandi baru
+          </Button>
+          <button type="button" className={`${btnGhost} min-h-10 w-full`} onClick={() => void signOut("/login").catch(() => undefined)}>
+            Keluar
+          </button>
+        </div>
       </form>
     </AuthFrame>
   );

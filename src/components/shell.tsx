@@ -396,7 +396,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col lg:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
           </Link>
@@ -405,9 +405,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[3.4rem] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[3.75rem] w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full truncate text-center text-[11px] leading-none " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                  <span className={"w-full break-words text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
@@ -429,8 +429,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               </span>
             </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
+            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-4 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-1 lg:rounded-xl lg:border lg:border-line lg:bg-soft/50 lg:p-1">
               <div className="hidden lg:block">{modeBadge}</div>
               {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
@@ -447,7 +447,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.25rem] lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-24 lg:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
@@ -471,16 +471,13 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
         {primary.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.to);
-          // Catat is the admin's main action, not a tab: filled primary button.
-          const primaryAction = link.to === "/input";
+          // Catat is a tab like every other menu (keputusan Enggi 15 Des 2026): no filled primary styling.
           return (
             <li key={link.to} className="min-w-0">
               <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
-                className={item + " " + (primaryAction
-                  ? "my-1 min-h-11 self-center bg-steel font-bold text-steel-ink hover:brightness-110" + (active ? " ring-2 ring-steel/40 ring-offset-1" : "")
-                  : active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
+                className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
                 <span className="relative flex h-5 items-center justify-center">
-                  <Icon className="h-[19px] w-[19px]" strokeWidth={active || primaryAction ? 2.3 : 1.85} aria-hidden="true" />
+                  <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                 </span>
                 <span className="w-full truncate text-center">{link.label}</span>
               </Link>

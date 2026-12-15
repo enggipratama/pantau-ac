@@ -32,14 +32,14 @@ export function TableFrame({
       <div className={`relative isolate ${maxHeight} overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel`} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
+      <div className="flex min-w-0 flex-col items-stretch gap-2 border-t border-line px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {shown < total
             ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
             : `${total.toLocaleString("id-ID")} ${noun}`}
         </p>
         {onMore && shown < total ? (
-          <Button type="button" variant="secondary" onClick={onMore} className="min-w-0">
+          <Button type="button" variant="secondary" onClick={onMore} className="min-w-0 w-full justify-center sm:w-auto">
             Tampilkan {Math.min(step ?? total - shown, total - shown).toLocaleString("id-ID")} lagi
           </Button>
         ) : null}

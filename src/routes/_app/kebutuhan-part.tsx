@@ -7,7 +7,8 @@ import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Modal, Picker } from "@/components/ui";
+import { Modal, Picker, Toolbar, ChipRow, FormGrid } from "@/components/ui";
+import { RowAction } from "@/components/row-action";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageControls } from "@/components/ui/page-controls";
@@ -92,28 +93,32 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-3 sm:space-y-4">
-    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi kebutuhan pergantian berikutnya pada site aktif." actions={<button type="button" className={btnSecondary+" h-10 justify-center whitespace-nowrap"} disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
+    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi kebutuhan pergantian berikutnya pada site aktif." actions={<button type="button" className={btnPrimary+" h-10 justify-center whitespace-nowrap"} disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-4">
-      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.3fr)]">
+      <Toolbar
+        filters={<div className="grid min-w-0 grid-cols-2 items-end gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="col-span-2 min-w-0 lg:col-span-1"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Beberapa bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
         <div className={`col-span-2 grid min-w-0 gap-2.5 lg:col-span-1 ${period==="monthly"?"grid-cols-1":"grid-cols-2"}`}>
         {period!=="custom"&&<Picker label={period==="range"?"Bulan awal":"Bulan dan tahun"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/>}
         {period==="range"&&<Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/>}
         {period==="custom"&&<><DatePicker label="Tanggal awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/><DatePicker label="Tanggal akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></>}
         </div>
-        <div className="col-span-2 grid min-w-0 grid-cols-2 items-center gap-2 lg:col-span-1">
-          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2"} onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/>Filter{filterCount?" ("+filterCount+")":""}</button>
-          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2"} onClick={resetFilters} aria-label="Atur ulang filter"><RotateCcw className="h-4 w-4 shrink-0"/>Atur ulang</button>
-        </div>
-      </div>
+        </div>}
+        actions={<>
+          <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3"} onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/>Filter{filterCount?" ("+filterCount+")":""}</button>
+          <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3"} onClick={resetFilters} aria-label="Atur ulang filter"><RotateCcw className="h-4 w-4 shrink-0"/>Atur ulang</button>
+        </>}
+      />
       <p className="mt-2 text-xs text-muted">{rangeOK?formatDate(begin)+" – "+formatDate(end):"Pilih rentang valid yang berakhir hari ini atau setelahnya."}</p>
-      {filterCount>0&&<div className="mt-2 flex flex-wrap gap-1.5">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} className="rounded-lg border border-line bg-soft px-2 py-1 text-xs text-muted">{v}</span>)}</div>}
+      {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} className="inline-flex min-h-9 items-center rounded-lg border border-line bg-soft px-2.5 text-xs font-medium text-ink">{v}</span>)}</ChipRow>}
     </section>
     <Modal open={filtersOpen} title="Filter kebutuhan part" onClose={()=>setFiltersOpen(false)}>
       <form className="space-y-3" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
+        <FormGrid>
         <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
         <Picker label="Model unit" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/>
+        </FormGrid>
         <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary}>Terapkan filter</button></DialogFooter>
       </form>
     </Modal>
@@ -129,13 +134,38 @@ function ForecastPage() {
       {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-64 touch-pan-y sm:h-72 xl:h-auto xl:min-h-80 xl:flex-1"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={10} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={90} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 items-center gap-1.5"><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span></li>)}</ul></>:<EmptyState compact message="Tidak ada estimasi kebutuhan pada periode ini."/>}
     </Panel>
     <Panel title="Ringkasan per jenis part" note="Total mencakup mendatang dan lewat jadwal." compact>
-      <div className="max-h-[28rem] min-w-0 overflow-y-auto overscroll-contain">
-      <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] gap-2 border-b border-line bg-soft px-2 py-2.5 text-xs font-semibold text-muted"><span>Nama part</span><span className="text-right">Mendatang</span><span className="text-right">Lewat jadwal</span><span className="text-right">Total</span></div>
-      {groups.slice((current-1)*perPage,current*perPage).map(g=><button key={g.name} type="button" onClick={()=>openDetail(g.name)} className="grid min-h-10 w-full grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] items-center gap-1.5 border-b border-line px-2 py-2.5 text-left text-sm even:bg-soft/30 hover:bg-soft"><span className="min-w-0 break-words font-semibold">{g.name}</span><span className="text-right tabular-nums">{num(g.future.length)}</span><span className="text-right tabular-nums text-danger">{num(g.overdue.length)}</span><span className="text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</span></button>)}
+      <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
+      <table className="table-sticky-action w-full min-w-[30rem] text-left text-sm">
+        <thead><tr className="text-xs text-muted">
+          <th className="sticky top-0 z-10 h-10 bg-soft px-3 font-semibold">Nama part</th>
+          <th className="sticky top-0 z-10 h-10 bg-soft px-3 text-right font-semibold">Mendatang</th>
+          <th className="sticky top-0 z-10 h-10 bg-soft px-3 text-right font-semibold">Lewat jadwal</th>
+          <th className="sticky top-0 z-10 h-10 bg-soft px-3 text-right font-semibold">Total</th>
+          <th className="sticky top-0 z-10 h-10 bg-soft px-3 text-right font-semibold">Aksi</th>
+        </tr></thead>
+        <tbody>
+        {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
+          <td className="min-w-0 break-words px-3 py-2.5 font-semibold">{g.name}</td>
+          <td className="px-3 py-2.5 text-right tabular-nums">{num(g.future.length)}</td>
+          <td className="px-3 py-2.5 text-right tabular-nums text-danger">{num(g.overdue.length)}</td>
+          <td className="px-3 py-2.5 text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</td>
+          <td className="px-3 py-2"><RowAction kind="view" aria-label={"Lihat detail kebutuhan "+g.name} onClick={()=>openDetail(g.name)}/></td>
+        </tr>)}
+        </tbody>
+        {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-sm font-bold">
+          <td className="px-3 py-3">Total semua jenis</td>
+          <td className="px-3 py-3 text-right tabular-nums">{num(future.length)}</td>
+          <td className="px-3 py-3 text-right tabular-nums">{num(overdue.length)}</td>
+          <td className="px-3 py-3 text-right tabular-nums">{num(total)}</td>
+          <td className="px-3 py-3"/>
+        </tr></tfoot>}
+      </table>
       </div>
-      {groups.length>0&&<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] gap-2 border-t border-line px-2 py-3 text-sm font-bold"><span>Total semua jenis</span><span className="text-right">{num(future.length)}</span><span className="text-right">{num(overdue.length)}</span><span className="text-right">{num(total)}</span></div>}
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-3 flex flex-wrap justify-end"><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/></div>}
+      {groups.length>0&&<div className="mt-3 flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis part</p>
+        <PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
+      </div>}
     </Panel>
     </div>
     <p className="rounded-xl border border-line bg-soft px-3 py-2.5 text-xs leading-relaxed text-muted">Estimasi satu pergantian berikutnya per part aktif. Bukan jumlah pengadaan bersih atau prediksi pergantian berulang. Part tanpa estimasi tidak dihitung sebagai kebutuhan nol.</p>

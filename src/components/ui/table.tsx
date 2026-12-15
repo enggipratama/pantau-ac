@@ -17,7 +17,7 @@ export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return <tr data-slot="table-row" className={cn("border-b border-line transition-colors even:bg-soft/40 hover:bg-soft/70", className)} {...props} />;
 }
 export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("h-10 whitespace-nowrap px-3 text-left align-middle text-xs font-semibold text-ink", className)} {...props} />;
+  return <th data-slot="table-head" className={cn("sticky top-0 z-10 h-10 whitespace-nowrap bg-soft px-3 text-left align-middle text-xs font-semibold text-ink", className)} {...props} />;
 }
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return <td data-slot="table-cell" className={cn("h-10 px-3 py-2 align-middle", className)} {...props} />;

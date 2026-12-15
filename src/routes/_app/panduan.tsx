@@ -8,7 +8,7 @@ import { pageTitle } from "@/lib/page-title";
 const headCell = thClass.replace("sticky top-0 z-20 ", "");
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { StatusBadge } from "@/components/ui";
+import { SectionCard, StatusBadge } from "@/components/ui";
 import { CardGrid } from "@/components/viz";
 
 export const Route = createFileRoute("/_app/panduan")({
@@ -63,15 +63,18 @@ const CHECKS = [
   ["Kerusakan belum dipilih", "Ganti Part wajib punya alasan (kerusakan)."],
 ] as const;
 
-function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
   return (
-    <section id={`panduan-${n}`} className="min-w-0 scroll-mt-24 rounded-2xl border border-line bg-card p-3 sm:p-4">
-      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold leading-snug text-ink">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
+    <div id={`panduan-${n}`} className="min-w-0 scroll-mt-24">
+      <SectionCard description={description} title={
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
+          <span className="min-w-0">{title}</span>
+        </span>
+      }>
+        <div className="min-w-0 max-w-none text-sm leading-relaxed text-ink">{children}</div>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -84,7 +87,7 @@ function Panduan() {
           <HeaderChip><span className="font-semibold text-ink">6 bagian</span> · Panduan MEKTEK</HeaderChip>
         </>} />
 
-      <nav aria-label="Navigasi panduan" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="grid min-w-0 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {([
           { n: 1, label: "Alur mencatat", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -95,32 +98,37 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-14 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 text-left transition-colors hover:border-steel/50 hover:bg-soft">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex h-full min-h-14 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-3 text-left transition-colors hover:border-steel/50 hover:bg-soft">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1 text-[11px] font-semibold leading-snug text-ink sm:text-xs">{item.label}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-mono text-[11px] text-muted">Bagian {item.n}</span>
+                <span className="block text-xs font-semibold leading-snug text-ink">{item.label}</span>
+              </span>
             </a>
           );
         })}
       </nav>
 
-      <Section n={1} title="Alur mencatat">
-        <ol className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <Section n={1} title="Alur mencatat" description="Lima langkah dari data master sampai melihat hasil.">
+        <ol className="grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-soft/40 p-3 sm:p-4">
-              <span className="font-mono text-xs text-muted">Langkah {index + 1}</span>
-              <span className="mt-1 text-sm font-semibold">{step.title}</span>
-              <span className="mt-1 flex-1 text-xs text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-steel underline-offset-4 hover:underline">
-                {step.link} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <li key={step.title} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40">
+              <span className="flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-card font-mono text-xs font-semibold text-steel">{index + 1}</span>
+                <span className="min-w-0 text-sm font-semibold leading-snug">{step.title}</span>
+              </span>
+              <span className="flex-1 px-3 py-3 text-xs leading-relaxed text-pretty text-muted sm:px-4">{step.text}</span>
+              <Link to={step.to} className="mt-auto flex min-h-10 items-center justify-between gap-1 border-t border-line bg-card px-3 text-xs font-semibold text-steel underline-offset-4 hover:underline sm:px-4">
+                {step.link} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ol>
       </Section>
 
-      <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)">
-        <CardGrid gap="gap-3" cols="md:grid-cols-2">
-          <div className="min-w-0 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+      <Section n={2} title="Dua jenis catatan (1 catatan = 1 kejadian)" description="Ganti Part dan Update HM, beserta isi wajibnya.">
+        <CardGrid gap="gap-3" cols="sm:grid-cols-2">
+          <div className="h-full min-w-0 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
             <h3 className="text-sm font-semibold">Ganti Part: part yang diganti</h3>
             <dl className="mt-2 grid min-w-0 grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-2 gap-y-2 text-xs sm:text-sm">
               <dt className="text-muted">CN unit</dt>
@@ -138,7 +146,7 @@ function Panduan() {
               Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
             </p>
           </div>
-          <div className="min-w-0 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+          <div className="h-full min-w-0 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
             <h3 className="text-sm font-semibold">Update HM: bacaan HM meter unit</h3>
             <dl className="mt-2 grid min-w-0 grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-2 gap-y-2 text-xs sm:text-sm">
               <dt className="text-muted">CN unit</dt>
@@ -157,7 +165,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={3} title="Arti angka umur pakai dan rencana">
+      <Section n={3} title="Arti angka umur pakai dan rencana" description="Cara hitung dan cara membaca setiap angka.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line md:hidden">
           {COLUMNS.map(([name, how, read]) => (
             <div key={name} className="px-3 py-3 even:bg-soft/30">
@@ -194,19 +202,23 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={4} title="Status part (dihitung dari tanggal rencana ganti)">
-        <ul className="space-y-2 text-sm">
-          <li className="flex flex-wrap items-center gap-2">
-            <StatusBadge status="AMAN" /> Rencana ganti masih jauh dari ambang persiapan. Tidak perlu tindakan.
+      <Section n={4} title="Status part (dihitung dari tanggal rencana ganti)" description="Empat status dan tindakan yang menyertainya.">
+        <ul className="grid auto-rows-fr items-stretch gap-3 text-sm sm:grid-cols-2">
+          <li className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+            <StatusBadge status="AMAN" />
+            <span className="leading-relaxed">Rencana ganti masih jauh dari ambang persiapan. Tidak perlu tindakan.</span>
           </li>
-          <li className="flex flex-wrap items-center gap-2">
-            <StatusBadge status="PREPARE PART" /> Rencana ganti sudah masuk ambang persiapan. Siapkan atau pesan part.
+          <li className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+            <StatusBadge status="PREPARE PART" />
+            <span className="leading-relaxed">Rencana ganti sudah masuk ambang persiapan. Siapkan atau pesan part.</span>
           </li>
-          <li className="flex flex-wrap items-center gap-2">
-            <StatusBadge status="URGENT PREPARE" /> Rencana ganti sudah masuk ambang segera. Part harus siap, jadwalkan penggantian.
+          <li className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+            <StatusBadge status="URGENT PREPARE" />
+            <span className="leading-relaxed">Rencana ganti sudah masuk ambang segera. Part harus siap, jadwalkan penggantian.</span>
           </li>
-          <li className="flex flex-wrap items-center gap-2">
-            <StatusBadge status="OVERDUE" /> Tanggal rencana sudah lewat. Segera ganti, atau cek apakah HM dan data sudah di-update.
+          <li className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-soft/30 p-3 sm:p-4">
+            <StatusBadge status="OVERDUE" />
+            <span className="leading-relaxed">Tanggal rencana sudah lewat. Segera ganti, atau cek apakah HM dan data sudah di-update.</span>
           </li>
         </ul>
         <p className="mt-3 text-xs text-pretty text-muted">
@@ -214,9 +226,9 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={5} title="Boleh dan jangan">
-        <CardGrid gap="gap-3" cols="md:grid-cols-2">
-          <ul className="space-y-2 rounded-xl border border-line bg-ok-bg/60 p-3 text-sm leading-relaxed sm:p-4">
+      <Section n={5} title="Boleh dan jangan" description="Kebiasaan mencatat yang menjaga data tetap akurat.">
+        <CardGrid gap="gap-3" cols="sm:grid-cols-2">
+          <ul className="h-full space-y-2 rounded-xl border border-line bg-ok-bg/60 p-3 text-sm leading-relaxed sm:p-4">
             {DO.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-ok" aria-hidden="true">✓</span>
@@ -224,7 +236,7 @@ function Panduan() {
               </li>
             ))}
           </ul>
-          <ul className="space-y-2 rounded-xl border border-line bg-danger-bg/60 p-3 text-sm leading-relaxed sm:p-4">
+          <ul className="h-full space-y-2 rounded-xl border border-line bg-danger-bg/60 p-3 text-sm leading-relaxed sm:p-4">
             {DONT.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-danger" aria-hidden="true">✕</span>
@@ -235,10 +247,10 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={6} title="Pesan cek dan cara memperbaiki">
-        <dl className="divide-y divide-line text-sm">
+      <Section n={6} title="Pesan cek dan cara memperbaiki" description="Arti pesan pemeriksaan dan perbaikan untuk masing-masing.">
+        <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line text-sm">
           {CHECKS.map(([message, fix]) => (
-            <div key={message} className="grid gap-1 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
+            <div key={message} className="grid gap-1 px-3 py-2.5 even:bg-soft/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4 sm:px-4">
               <dt className={message === "Baik" ? "font-medium text-ok" : "font-medium"}>{message}</dt>
               <dd className="text-muted">{fix}</dd>
             </div>

@@ -7,7 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
  * Search and pagination can remain server-/page-controlled to avoid double pagination.
  * Column definitions may provide custom row actions and formatting.
  * Optional column `meta: { align: "right" | "center" }` right/centre-aligns a column
- * (numeric columns: right + tabular figures); default stays left. */
+ * (numeric columns: right + tabular figures); default stays left.
+ * Optional `meta: { sticky: "right" }` pins the action column to the right edge
+ * with a card background while the table scrolls horizontally. */
 export function DataTable<TData>({
   data,
   columns,
@@ -28,9 +30,10 @@ export function DataTable<TData>({
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id} className="bg-soft hover:bg-soft">
             {group.headers.map((header) => {
-              const align = (header.column.columnDef.meta as { align?: "left" | "center" | "right" } | undefined)?.align;
+              const meta = header.column.columnDef.meta as { align?: "left" | "center" | "right"; sticky?: "right" } | undefined;
+              const align = meta?.align;
               return (
-              <TableHead key={header.id} colSpan={header.colSpan} className={cn("border-b border-line", align === "right" && "text-right", align === "center" && "text-center")}>
+              <TableHead key={header.id} colSpan={header.colSpan} className={cn("border-b border-line", align === "right" && "text-right", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-20 border-l border-line bg-soft")}>
                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
               </TableHead>
               );
@@ -42,9 +45,10 @@ export function DataTable<TData>({
         {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
           <TableRow key={row.id}>
             {row.getVisibleCells().map((cell) => {
-              const align = (cell.column.columnDef.meta as { align?: "left" | "center" | "right" } | undefined)?.align;
+              const meta = cell.column.columnDef.meta as { align?: "left" | "center" | "right"; sticky?: "right" } | undefined;
+              const align = meta?.align;
               return (
-              <TableCell key={cell.id} className={cn("border-b border-line", align === "right" && "text-right tabular-nums", align === "center" && "text-center")}>
+              <TableCell key={cell.id} className={cn("border-b border-line", align === "right" && "text-right tabular-nums", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-10 border-l border-line bg-card")}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </TableCell>
               );
