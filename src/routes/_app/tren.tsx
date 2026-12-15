@@ -18,7 +18,7 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YA
 import { ChartContainer, ChartLegend, type ChartConfig } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
-import { WrapTick } from "@/components/excel-charts";
+import { ChartDetailList, WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import type { PeriodSpan } from "@/components/period-picker";
@@ -91,6 +91,23 @@ function TrenPage() {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "id"))
     .slice(0, 8);
   const axisOf = (width: number) => wrapAxis(width, monthBars.map((row) => row.name));
+  // Span bulan: KPI/chip harus berasal dari bulan terpilih, bukan total tahun di `points`.
+  const monthStats = (() => {
+    const total = monthEvents.length;
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const currentMonth = today.slice(0, 7);
+    const days = picked < currentMonth ? daysInMonth : picked === currentMonth ? Number(today.slice(8, 10)) : 0;
+    const perDay = new Map<string, number>();
+    for (const event of monthEvents) perDay.set(event.tanggal, (perDay.get(event.tanggal) ?? 0) + 1);
+    const peakDay = [...perDay.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    return {
+      total,
+      days,
+      avgPerDay: days ? total / days : 0,
+      peak: peakDay ? { count: peakDay[1], label: `${Number(peakDay[0].slice(8, 10))} ${monthLabel(picked)}` } : null,
+      kinds: monthShare.size,
+    };
+  })();
 
   const shareMap = new Map<string, number>();
   for (const event of events) {
@@ -112,9 +129,11 @@ function TrenPage() {
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
-        description={<>{trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
+        description={<>{span === "bulan"
+          ? `${monthStats.total.toLocaleString("id-ID")} catatan ganti part pada ${monthLabel(picked)}${monthStats.days ? `, rata-rata ${formatAvg(monthStats.avgPerDay)} per hari` : ""}.${monthStats.peak ? ` Hari tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
+          : trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
         actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
         </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
@@ -168,10 +187,21 @@ function TrenPage() {
       </Modal>
 
       <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 xl:gap-3">
-        <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data belum cukup"} icon={CalendarRange} tone="neutral" unit="kali" />
+        {span === "bulan" ? (
+          <>
+            <Stat label="Total ganti part" value={monthStats.total.toLocaleString("id-ID")} hint={komponen || monthLabel(picked)} icon={Layers3} tone="steel" unit="kali" />
+            <Stat label="Rata-rata / hari" value={formatAvg(monthStats.avgPerDay)} hint={monthStats.days ? `${monthStats.days} hari ${picked === today.slice(0, 7) ? "berjalan" : "pada bulan ini"}` : "Bulan belum berjalan"} icon={Activity} tone="ok" unit="kali/hari" />
+            <Stat label="Hari tersibuk" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+            <Stat label="Jenis part diganti" value={monthStats.kinds.toLocaleString("id-ID")} hint={monthBars[0] ? `Terbanyak ${monthBars[0].name}` : "Belum ada data"} icon={CalendarRange} tone="neutral" unit="jenis" />
+          </>
+        ) : (
+          <>
+            <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
+            <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
+            <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+            <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data belum cukup"} icon={CalendarRange} tone="neutral" unit="kali" />
+          </>
+        )}
       </BentoGrid>
 
       <OperationalReport />
@@ -183,6 +213,7 @@ function TrenPage() {
           monthBars.length === 0 ? (
             <EmptyState compact message="Belum ada ganti part pada bulan ini. Buat catatan di menu Catat." />
           ) : (
+            <>
             <FitBox>
               {(width) => (
                 <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
@@ -204,6 +235,8 @@ function TrenPage() {
                 </ChartContainer>
               )}
             </FitBox>
+            <ChartDetailList items={monthBars.map((row) => ({ key: row.name, label: `${row.name} — ${row.count.toLocaleString("id-ID")} kali ganti · ${monthLabel(picked)}`, onPick: () => openEvents("Ganti " + row.name + " · " + monthLabel(picked), monthEvents.filter((e) => e.komponen === row.name), false, false) }))} />
+            </>
           )
         ) : points.every((point) => point.count === 0) ? (
           <EmptyState compact message="Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru." />
@@ -334,6 +367,7 @@ function YearChart({
     rataBerjalan: { label: `${lineName} (periode berjalan)`, color: "var(--color-ink)" },
   };
   return (
+    <>
     <FitBox>
       {(width) => {
         const narrow = width < 640;
@@ -362,6 +396,8 @@ function YearChart({
         );
       }}
     </FitBox>
+    <ChartDetailList items={data.map((row) => ({ key: row.month, label: `${row.label} — ${row.count.toLocaleString("id-ID")} ${barName.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    </>
   );
 }
 

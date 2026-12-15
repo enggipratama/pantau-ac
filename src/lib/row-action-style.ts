@@ -1,4 +1,4 @@
 import { buttonClass } from "@/lib/button-style";
 
-/** Legacy text links retain their layout until migrated to an accessible icon link. */
+/** Row action sizing (DESIGN.md): secondary 36px, icon + short text. RowAction uses the same classes. */
 export const rowActionClass = buttonClass("secondary", { size: "sm", className: "gap-1.5 px-2.5" });

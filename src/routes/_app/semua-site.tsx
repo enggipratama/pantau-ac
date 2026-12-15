@@ -4,7 +4,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Building2 as PageIcon, Layers3, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, Building2 as PageIcon, CircleCheck, Clock, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
@@ -30,6 +30,14 @@ const n = (v: number) => v.toLocaleString("id-ID");
 type SiteStatus = "semua" | "tindakan" | "overdue";
 type SiteSort = "tindakan" | "nama" | "unit";
 const needsAction = (row: CompareRow) => row.urgent + row.overdue;
+
+/** Badge kartu mengikuti status terburuk yang benar-benar ada, bukan hanya Segera+Lewat. */
+function worstStatus(row: CompareRow) {
+  if (row.overdue > 0) return { label: `${n(row.overdue)} lewat jadwal`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  return { label: row.aman > 0 ? `${n(row.aman)} aman` : "Aman", className: "bg-ok-bg text-ok", Icon: CircleCheck };
+}
 
 function CompareSites() {
   const { rows } = Route.useLoaderData();
@@ -134,16 +142,16 @@ function CompareSites() {
                     <h3 className="break-words text-sm font-bold text-ink sm:text-base">{row.nama}</h3>
                     <p className="mt-0.5 font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
-                  {needsAction(row) ? <span className="rounded-lg bg-amber-bg px-2 py-1 text-[11px] font-semibold tabular-nums text-amber">{n(needsAction(row))} tindakan</span>
-                    : <span className="rounded-lg bg-ok-bg px-2 py-1 text-[11px] font-semibold text-ok">Aman</span>}
+                  <SiteBadge row={row} />
                 </div>
                 <div className="mx-3.5 mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/40 sm:mx-4">
                   <Metric label="Unit" value={n(row.units)} />
                   <Metric label="Part aktif" value={n(row.partAktif)} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 px-3.5 py-3 text-xs sm:px-4">
+                <div className="grid grid-cols-4 gap-2 px-3.5 py-3 text-xs sm:px-4">
                   <MetricMini label="Lewat jadwal" value={n(row.overdue)} color="text-danger" />
-                  <MetricMini label="Segera" value={n(row.urgent)} color="text-amber" />
+                  <MetricMini label="Segera" value={n(row.urgent)} color="text-s-urgent" />
+                  <MetricMini label="Siapkan" value={n(row.prepare)} color="text-prepare" />
                   <MetricMini label="Aman" value={n(row.aman)} color="text-ok" />
                 </div>
                 <div className="mt-auto flex justify-end border-t border-line p-2.5 sm:p-3">
@@ -180,7 +188,6 @@ function CompareSites() {
                 ["Siapkan part", selected.prepare],
                 ["Segera siapkan", selected.urgent],
                 ["Lewat jadwal", selected.overdue],
-                ["Jatuh tempo sebulan", selected.urgent + selected.overdue],
                 ["Bulan depan", selected.bulanDepan],
               ] as [string, number][]).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-3">
@@ -197,6 +204,14 @@ function CompareSites() {
   );
 }
 
+function SiteBadge({ row }: { row: CompareRow }) {
+  const { label, className, Icon } = worstStatus(row);
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums ${className}`}>
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+    </span>
+  );
+}
 function Stat({ label, value, hint, icon, tone }: { label: string; value: string; hint: string; icon: typeof Layers3; tone: KpiTone }) {
   return <KpiCard label={label} value={value} unit={label === "Total unit" ? "unit" : "part"} hint={hint} icon={icon} tone={tone} />;
 }

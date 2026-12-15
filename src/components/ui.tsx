@@ -34,18 +34,43 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
   return <Icon className={`shrink-0 ${className}`} aria-hidden="true" strokeWidth={2.25} />;
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Label + control. The first element child is the control: a native
+ * input/select/textarea or a component that forwards `id` to one (e.g. Input),
+ * so the label is programmatically bound and clicking it focuses the control.
+ * Helper text may follow as siblings. Composite widgets with several buttons
+ * must pass `group`: they keep role="group" + aria-labelledby and are never
+ * wrapped in a <label>. `error` renders under the control and is wired to it
+ * with aria-invalid + aria-describedby.
+ */
+export function Field({ label, children, error, group = false }: { label: string; children: ReactNode; error?: string | null; group?: boolean }) {
   const id = useId();
   const items = Children.toArray(children);
-  const child = items.length === 1 && isValidElement(items[0]) ? items[0] as ReactElement<{id?:string; "aria-labelledby"?:string}> : null;
-  // Only native controls can safely receive an implicit field association.
-  // Composite widgets may contain multiple buttons; never wrap them in a label.
-  const native = child && typeof child.type === "string" && ["input","select","textarea"].includes(child.type);
+  const controlIndex = group ? -1 : items.findIndex((item) => isValidElement(item));
+  const child = controlIndex >= 0
+    ? items[controlIndex] as ReactElement<{ id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean | "true" | "false" }>
+    : null;
+  // A native element that is not labelable (div, button, ...) cannot take the
+  // label association; treat it as a composite group instead.
+  const labelable = child != null && (typeof child.type !== "string" || ["input", "select", "textarea"].includes(child.type));
   const controlId = child?.props.id ?? id;
+  const errorId = `${controlId}-error`;
+  const describedBy = [child?.props["aria-describedby"], error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const content = labelable && child
+    ? items.map((item, index) => index === controlIndex
+      ? cloneElement(child, {
+          id: controlId,
+          ...(error ? { "aria-invalid": true, "aria-describedby": describedBy } : {}),
+        })
+      : item)
+    : children;
   return (
-    <div className="block min-w-0" role={native ? undefined : "group"} aria-labelledby={native ? undefined : id+"-label"}>
-      {native ? <label htmlFor={controlId} className="mb-1.5 block text-sm text-muted">{label}</label> : <span id={id+"-label"} className="mb-1.5 block text-sm text-muted">{label}</span>}
-      {native && child ? cloneElement(child,{id:controlId}) : children}
+    <div className="block min-w-0" role={labelable ? undefined : "group"} aria-labelledby={labelable ? undefined : id + "-label"}>
+      {labelable
+        ? <label htmlFor={controlId} className="mb-1.5 block text-sm text-muted">{label}</label>
+        : <span id={id + "-label"} className="mb-1.5 block text-sm text-muted">{label}</span>}
+      {content}
+      {error ? <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">{error}</p> : null}
     </div>
   );
 }

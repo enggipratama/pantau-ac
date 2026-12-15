@@ -36,7 +36,7 @@ import {
 } from "@/lib/insights";
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
-import { CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
+import { ChartDetailList, CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaHm } from "@/lib/part-display";
 
 
@@ -451,6 +451,15 @@ function withTotals<T extends StatusCounts>(rows: T[]): (T & { total: number })[
   return rows.map((row) => ({ ...row, total: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE }));
 }
 
+/** Button text for the keyboard path under a stacked status chart: period/category, total, then the status split. */
+function statusDetailLabel(label: string, row: StatusCounts): string {
+  const total = row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE;
+  const split = (["OVERDUE", "URGENT PREPARE", "PREPARE PART", "AMAN"] as StatusName[])
+    .map((key) => `${SLICE_LABEL[key]} ${row[key].toLocaleString("id-ID")}`)
+    .join(", ");
+  return `${label} — ${total.toLocaleString("id-ID")} part (${split})`;
+}
+
 /** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. The total sits at the end of the stack. */
 function statusBars(pid: string, totalAt: "top" | "right", onPick: (index:number)=>void) {
   const keys = Object.keys(SLICE_LABEL) as StatusName[];
@@ -487,6 +496,7 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
     return <EmptyState compact className="min-h-36" message="Belum ada part pada periode ini." />;
   }
   return (
+    <>
     <FitBox>
       {(width) => {
         const narrow = width < 640;
@@ -503,6 +513,8 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
         );
       }}
     </FitBox>
+    <ChartDetailList items={months.map((row, index) => ({ key: `${row.label}-${index}`, label: statusDetailLabel(row.label, row), onPick: () => onPick(index) }))} />
+    </>
   );
 }
 
@@ -511,6 +523,7 @@ function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; o
   const shown = rows.slice(0, 8);
   if (shown.length === 0) return <EmptyState compact message={empty} />;
   return (
+    <>
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
@@ -535,6 +548,8 @@ function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; o
         );
       }}
     </FitBox>
+    <ChartDetailList items={shown.map((row) => ({ key: row.name, label: statusDetailLabel(row.name, row), onPick: () => onPick(row.name) }))} />
+    </>
   );
 }
 

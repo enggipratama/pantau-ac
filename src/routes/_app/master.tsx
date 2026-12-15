@@ -41,6 +41,21 @@ type Tab = "unit" | "komponen" | "problem" | "kategori";
 /** KPI captions: 2-3 words so every card stays one line tall. */
 const KPI_HINT: Record<Tab, string> = { unit: "Unit terdaftar", komponen: "Master part", problem: "Master kerusakan", kategori: "Master kategori" };
 
+/** Indonesian decimal input: "8,5" and "1.240,5" parse like "8.5". NaN when not a number. */
+function parseDecimalId(value: string): number {
+  const text = value.trim().replace(/\s/g, "");
+  if (!text) return NaN;
+  return Number(text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text);
+}
+
+function focusMasterField(id: string) {
+  requestAnimationFrame(() => {
+    const input = document.getElementById(id) as HTMLInputElement | null;
+    input?.focus();
+    input?.select();
+  });
+}
+
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
   komponen: { label: "Part", noun: "part" },
@@ -562,6 +577,7 @@ function UnitModal({
   const [section, setSection] = useState(source?.section ?? "");
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   const [avg, setAvg] = useState(source?.avgOverride == null ? "" : String(source.avgOverride));
+  const [fieldErrors, setFieldErrors] = useState<{ cn?: string; avg?: string }>({});
   const measuredAvg = source ? measured.find((item) => item.cn === source.cn)?.avg : null;
   return (
     <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} onClose={onClose}>
@@ -570,20 +586,27 @@ function UnitModal({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
+          const avgValue = avg.trim() === "" ? null : parseDecimalId(avg);
+          const errors: { cn?: string; avg?: string } = {};
+          if (!cn.trim()) errors.cn = "CN unit wajib diisi.";
+          if (avgValue != null && (!Number.isFinite(avgValue) || avgValue <= 0)) errors.avg = "HM per hari harus angka lebih dari 0, contoh 8,5. Kosongkan kalau ikut rata-rata kategori.";
+          setFieldErrors(errors);
+          if (errors.cn) { focusMasterField("master-unit-cn"); return; }
+          if (errors.avg) { focusMasterField("master-unit-avg"); return; }
           onSave({
             originalCn: source?.cn ?? "",
-            cn,
+            cn: cn.trim(),
             model,
             eqType,
             kategori,
             section,
             status,
-            avgOverride: avg.trim() === "" ? null : Number(avg),
+            avgOverride: avgValue,
           });
         }}
       >
-        <Field label="CN unit">
-          <Input value={cn} onChange={(event) => setCn(event.target.value)} />
+        <Field label="CN unit" error={fieldErrors.cn}>
+          <Input id="master-unit-cn" aria-required="true" value={cn} onChange={(event) => { setCn(event.target.value); setFieldErrors((e) => ({ ...e, cn: undefined })); }} />
         </Field>
         <Field label="Model">
           <Input value={model} onChange={(event) => setModel(event.target.value)} />
@@ -627,8 +650,8 @@ function UnitModal({
             { value: "Nonaktif", label: "Nonaktif" },
           ]}
         />
-        <Field label="HM per hari khusus unit ini">
-          <Input inputMode="decimal" placeholder="Kosongkan kalau ikut rata-rata kategori" value={avg} onChange={(event) => setAvg(event.target.value)} />
+        <Field label="HM per hari khusus unit ini" error={fieldErrors.avg}>
+          <Input id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan kalau ikut rata-rata kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -665,6 +688,7 @@ function ComponentModal({
   const [spo, setSpo] = useState(source ? String(source.spoHm) : "");
   const [brand, setBrand] = useState(source?.brand ?? "");
   const [status, setStatus] = useState(source?.status ?? "Aktif");
+  const [fieldErrors, setFieldErrors] = useState<{ nama?: string; spo?: string }>({});
   return (
     <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
@@ -672,14 +696,21 @@ function ComponentModal({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          onSave({ id: source?.id ?? null, nama, spoHm: Number(spo), brand, status });
+          const spoValue = parseDecimalId(spo);
+          const errors: { nama?: string; spo?: string } = {};
+          if (!nama.trim()) errors.nama = "Nama part wajib diisi.";
+          if (!Number.isFinite(spoValue) || spoValue <= 0) errors.spo = "Target HM wajib diisi angka lebih dari 0.";
+          setFieldErrors(errors);
+          if (errors.nama) { focusMasterField("master-part-nama"); return; }
+          if (errors.spo) { focusMasterField("master-part-target"); return; }
+          onSave({ id: source?.id ?? null, nama: nama.trim(), spoHm: spoValue, brand, status });
         }}
       >
-        <Field label="Nama">
-          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
+        <Field label="Nama" error={fieldErrors.nama}>
+          <Input id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
-        <Field label="Target HM">
-          <Input inputMode="numeric" value={spo} onChange={(event) => setSpo(event.target.value.replace(/[^\d]/g, ""))} />
+        <Field label="Target HM" error={fieldErrors.spo}>
+          <Input id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
         </Field>
         <Field label="Merek">
           <Input value={brand} onChange={(event) => setBrand(event.target.value)} />
@@ -723,6 +754,7 @@ function NameModal({
 }) {
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
+  const [namaError, setNamaError] = useState<string | null>(null);
   return (
     <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
@@ -730,11 +762,16 @@ function NameModal({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          onSave({ id: source?.id ?? null, nama });
+          if (!nama.trim()) {
+            setNamaError(`Nama ${title.toLowerCase()} wajib diisi.`);
+            focusMasterField("master-nama");
+            return;
+          }
+          onSave({ id: source?.id ?? null, nama: nama.trim() });
         }}
       >
-        <Field label="Nama">
-          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
+        <Field label="Nama" error={namaError}>
+          <Input id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
         <DialogFooter>
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
@@ -764,6 +801,7 @@ function CategoryModal({
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
   const [avg, setAvg] = useState(source ? String(source.avgHmHari) : "");
+  const [fieldErrors, setFieldErrors] = useState<{ nama?: string; avg?: string }>({});
   return (
     <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
@@ -771,14 +809,21 @@ function CategoryModal({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          onSave({ id: source?.id ?? null, nama, avgHmHari: Number(avg) });
+          const avgValue = parseDecimalId(avg);
+          const errors: { nama?: string; avg?: string } = {};
+          if (!nama.trim()) errors.nama = "Nama kategori wajib diisi.";
+          if (!Number.isFinite(avgValue) || avgValue <= 0) errors.avg = "Rata-rata HM/hari wajib diisi angka lebih dari 0, contoh 8,5.";
+          setFieldErrors(errors);
+          if (errors.nama) { focusMasterField("master-kategori-nama"); return; }
+          if (errors.avg) { focusMasterField("master-kategori-avg"); return; }
+          onSave({ id: source?.id ?? null, nama: nama.trim(), avgHmHari: avgValue });
         }}
       >
-        <Field label="Nama kategori">
-          <Input value={nama} onChange={(event) => setNama(event.target.value)} />
+        <Field label="Nama kategori" error={fieldErrors.nama}>
+          <Input id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
-        <Field label="Rata-rata HM/hari">
-          <Input inputMode="decimal" value={avg} onChange={(event) => setAvg(event.target.value)} />
+        <Field label="Rata-rata HM/hari" error={fieldErrors.avg}>
+          <Input id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         <p className="text-xs text-pretty text-muted">Dipakai untuk menghitung jadwal ganti bila unit tidak punya angka HM per hari sendiri.</p>
         <DialogFooter>

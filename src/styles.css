@@ -93,8 +93,16 @@
     outline: 2px solid var(--color-steel);
     outline-offset: 2px;
   }
-  header a:focus-visible,
-  header button:focus-visible {
+  /* Dark steel surfaces (mobile header, desktop icon rail) need the light
+     outline; the desktop topbar is light, so it keeps the steel outline. */
+  @media (max-width: 1023.98px) {
+    header a:focus-visible,
+    header button:focus-visible {
+      outline-color: var(--color-steel-ink);
+    }
+  }
+  .app-icon-rail a:focus-visible,
+  .app-icon-rail button:focus-visible {
     outline-color: var(--color-steel-ink);
   }
 }

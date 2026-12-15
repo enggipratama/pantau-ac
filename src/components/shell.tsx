@@ -7,7 +7,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ClipboardCheck, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { AppVersion } from "@/components/app-version";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -30,7 +30,7 @@ const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
   { to: "/monitoring", label: "Daftar", icon: List },
-  { to: "/backlog", label: "Backlog", icon: PackageSearch },
+  { to: "/backlog", label: "Backlog", icon: ClipboardList },
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
@@ -40,10 +40,9 @@ const LINKS: NavLink[] = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
 
-/** Mobile floating dock: two destinations left, prominent centre action, HM and More right. */
-const PHONE_ADMIN_LEFT: NavTo[] = ["/", "/monitoring"];
-const PHONE_VIEW_LEFT: NavTo[] = ["/", "/tren"];
-const PHONE_RIGHT: NavTo[] = ["/chat"];
+/** Mobile bottom bar per DESIGN.md; everything else (incl. Chat) lives under Lainnya. */
+const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
+const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
 const ROLE_LABEL: Record<AppSite["role"], string> = {
   superadmin: "Super admin",
@@ -438,7 +437,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
-          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
+          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-4 pb-2 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
         <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-4 text-xs text-muted sm:px-6 lg:px-8 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-7"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
@@ -460,9 +459,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
-  const leftKeys = isAdmin ? PHONE_ADMIN_LEFT : PHONE_VIEW_LEFT;
-  const centerKey: NavTo = isAdmin ? "/input" : "/monitoring";
-  const primaryKeys: NavTo[] = [...leftKeys, centerKey, ...PHONE_RIGHT];
+  const primaryKeys: NavTo[] = isAdmin ? PHONE_ADMIN : PHONE_VIEW;
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
   const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
@@ -474,17 +471,16 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
         {primary.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.to);
+          // Catat is the admin's main action, not a tab: filled primary button.
+          const primaryAction = link.to === "/input";
           return (
             <li key={link.to} className="min-w-0">
               <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
-                className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
+                className={item + " " + (primaryAction
+                  ? "my-1 min-h-11 self-center bg-steel font-bold text-steel-ink shadow-sm hover:brightness-110" + (active ? " ring-2 ring-steel/40 ring-offset-1" : "")
+                  : active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
                 <span className="relative flex h-5 items-center justify-center">
-                  <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
-                  {link.to === "/chat" && chatUnread > 0 ? (
-                    <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
-                      {chatUnread > 99 ? "99+" : chatUnread}
-                    </span>
-                  ) : null}
+                  <Icon className="h-[19px] w-[19px]" strokeWidth={active || primaryAction ? 2.3 : 1.85} aria-hidden="true" />
                 </span>
                 <span className="w-full truncate text-center">{link.label}</span>
               </Link>
@@ -493,9 +489,16 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
         })}
         <li className="min-w-0">
           <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger aria-label="Menu lainnya" aria-expanded={open}
+            <PopoverTrigger aria-label={chatUnread > 0 ? `Menu lainnya, ${chatUnread} pesan chat belum dibaca` : "Menu lainnya"} aria-expanded={open}
               className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-              <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
+              <span className="relative flex h-5 items-center justify-center">
+                <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
+                {chatUnread > 0 ? (
+                  <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
+                    {chatUnread > 99 ? "99+" : chatUnread}
+                  </span>
+                ) : null}
+              </span>
               <span className="w-full truncate text-center">Lainnya</span>
             </PopoverTrigger>
             
@@ -511,6 +514,11 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                       className={"flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
                       <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                       <span className="flex-1">{link.label}</span>
+                      {link.to === "/chat" && chatUnread > 0 ? (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread + " pesan belum dibaca"}>
+                          {chatUnread > 99 ? "99+" : chatUnread}
+                        </span>
+                      ) : null}
                       <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
                     </Link>
                   );

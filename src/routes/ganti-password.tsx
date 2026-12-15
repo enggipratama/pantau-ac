@@ -29,19 +29,31 @@ function ChangePassword() {
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: "current" | "next" | "again"; message: string } | null>(null);
+  function fail(field: "current" | "next" | "again", text: string) {
+    setFieldError({ field, message: text });
+    requestAnimationFrame(() => {
+      const input = document.getElementById(`ganti-${field}`) as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (next !== again) {
-      setMessage("Ulangi kata sandi baru yang sama.");
+      fail("again", "Ulangi kata sandi baru yang sama.");
       return;
     }
     setBusy(true);
     setMessage(null);
+    setFieldError(null);
     const result = await changeOwnPassword({ data: { current, next } }).catch(() => ({ ok: false as const, message: "Tidak tersimpan. Coba lagi." }));
     setBusy(false);
     if (!result.ok) {
-      setMessage(result.message);
+      if (result.message.includes("lama salah")) fail("current", result.message);
+      else if (result.message.includes("harus berbeda")) fail("next", result.message);
+      else setMessage(result.message);
       return;
     }
     window.location.href = "/";
@@ -57,14 +69,14 @@ function ChangePassword() {
             Akun ini memakai kata sandi sementara dari super admin. Buat kata sandi sendiri sebelum lanjut.
           </Alert>
         ) : null}
-        <Field label={forced ? "Kata sandi sementara" : "Kata sandi lama"}>
-          <Input type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
+        <Field label={forced ? "Kata sandi sementara" : "Kata sandi lama"} error={fieldError?.field === "current" ? fieldError.message : null}>
+          <Input id="ganti-current" type="password" required autoComplete="current-password" value={current} onChange={(event) => { setCurrent(event.target.value); setFieldError(null); }} />
         </Field>
-        <Field label="Kata sandi baru (min. 8 karakter)">
-          <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
+        <Field label="Kata sandi baru (min. 8 karakter)" error={fieldError?.field === "next" ? fieldError.message : null}>
+          <Input id="ganti-next" type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => { setNext(event.target.value); setFieldError(null); }} />
         </Field>
-        <Field label="Ulangi kata sandi baru">
-          <Input type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} />
+        <Field label="Ulangi kata sandi baru" error={fieldError?.field === "again" ? fieldError.message : null}>
+          <Input id="ganti-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setFieldError(null); }} />
         </Field>
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
         <Button type="submit" variant="primary" full loading={busy}>

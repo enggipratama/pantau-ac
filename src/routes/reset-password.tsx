@@ -25,15 +25,22 @@ function ResetPassword() {
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [againError, setAgainError] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (next !== again) {
-      setMessage("Ulangi kata sandi yang sama.");
+      setAgainError("Ulangi kata sandi yang sama.");
+      requestAnimationFrame(() => {
+        const input = document.getElementById("reset-again") as HTMLInputElement | null;
+        input?.focus();
+        input?.select();
+      });
       return;
     }
     setBusy(true);
     setMessage(null);
+    setAgainError(null);
     const result = await authClient.resetPassword({ newPassword: next, token: search.token ?? "" }).catch(() => ({ error: { status: 0 } }));
     setBusy(false);
     if (result.error) {
@@ -55,8 +62,8 @@ function ResetPassword() {
           <Field label="Kata sandi baru (min. 8 karakter)">
             <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
           </Field>
-          <Field label="Ulangi kata sandi baru">
-            <Input type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} />
+          <Field label="Ulangi kata sandi baru" error={againError}>
+            <Input id="reset-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setAgainError(null); }} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <Button type="submit" variant="primary" full loading={busy}>
