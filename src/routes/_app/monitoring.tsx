@@ -556,7 +556,7 @@ function ReplacementHistory() {
     catch { setError("Excel tidak bisa dibuat. Coba lagi."); }
     finally { setBusy(false); }
   }
-  const trendParts = [...new Set(rows.map(e=>e.komponen).filter(Boolean) as string[])].map(part=>({part,count:rows.filter(e=>e.komponen===part).length})).sort((a,b)=>b.count-a.count).slice(0,5).map(x=>x.part);
+  const trendRanked = [...new Set(rows.map(e=>e.komponen).filter(Boolean) as string[])].map(part=>({part,count:rows.filter(e=>e.komponen===part).length})).sort((a,b)=>b.count-a.count); const trendParts = trendRanked.slice(0,5).map(x=>x.part); const trendOtherCount = trendRanked.slice(5).reduce((a,b)=>a+b.count,0);
   const trendColors = ["bg-steel","bg-s-prepare","bg-s-urgent","bg-ok","bg-amber"];
   const trendMonths = [...new Set(rows.map(e=>monthKey(e.tanggal)))].sort().map(month=>{
     const inMonth = rows.filter(e=>monthKey(e.tanggal)===month);
@@ -593,7 +593,7 @@ function ReplacementHistory() {
       </SectionCard>
       <SectionCard title="Tren komponen" description="Semua ganti part per bulan · mengikuti filter" className="flex min-w-0 flex-col [&>div]:flex [&>div]:min-w-0 [&>div]:flex-1 [&>div]:flex-col">
         {trendMonths.length ? <div className="mt-2 flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">{trendParts.map((part,i)=><span key={part} className="inline-flex min-w-0 items-center gap-1.5"><span className={"size-2.5 shrink-0 rounded-sm "+trendColors[i]} /><span className="max-w-40 truncate" title={part}>{part}</span></span>)}<span className="inline-flex items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm bg-line" />Lainnya</span></div>
+          <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">{trendParts.map((part,i)=><span key={part} className="inline-flex min-w-0 items-center gap-1.5"><span className={"size-2.5 shrink-0 rounded-sm "+trendColors[i]} /><span className="max-w-40 truncate" title={part}>{part}</span><span className="font-bold tabular-nums text-ink">{(trendRanked.find(x=>x.part===part)?.count??0).toLocaleString("id-ID")} kali</span></span>)}<span className="inline-flex items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm bg-line" />Lainnya <span className="font-bold tabular-nums text-ink">{trendOtherCount.toLocaleString("id-ID")} kali</span></span></div>
           <div className="flex min-h-40 min-w-0 flex-1 items-stretch gap-2 overflow-x-auto pb-1" role="img" aria-label="Grafik tren komponen per bulan">
             {trendMonths.map(m=><div key={m.month} className="flex min-w-10 flex-1 basis-10 flex-col items-center gap-1" title={m.label+": "+m.total+" kali"}>
               <span className="text-[11px] font-bold tabular-nums text-steel">{m.total.toLocaleString("id-ID")}</span>
