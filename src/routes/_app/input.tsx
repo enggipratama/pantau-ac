@@ -216,7 +216,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
+    <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
@@ -238,6 +238,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           ]}
           onChange={(value) => { setJenis(value); setErrors({}); }}
         />
+        <div className="grid min-w-0 items-start gap-2.5 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
         <SectionCard title="Unit dan HM" description="Unit, tanggal, dan HM meter.">
           <div className="space-y-2.5">
           <div id="input-cn" className="min-w-0">
@@ -341,7 +342,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </div>
                   </FormGrid>
                   {lines.length > 1 && (
-                    <Button variant="dangerSoft" size="sm" className="mt-2.5 w-full justify-center" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
+                    <Button variant="dangerSoft" size="sm" className="mt-2.5 w-full justify-center min-[480px]:w-44" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
                       <Trash2 className="size-4 shrink-0" aria-hidden="true" /> Hapus baris
                     </Button>
                   )}
@@ -353,6 +354,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </div>
             </SectionCard>
           )}
+        </div>
           <p className="min-w-0 truncate text-xs text-muted" title={data.site.nama}>
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
@@ -389,7 +391,7 @@ function InputForm({draftKey}:{draftKey:string}) {
               <ListRow
                 title={<span className="font-mono">{event.cn}</span>}
                 meta={<span title={`${formatDate(event.tanggal)} · ${event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen ?? ""}${event.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}` : ""}`}>
-                  {formatDate(event.tanggal)} · {event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen}
+                  <span className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</span> · {event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen}
                   {event.jenis === "GANTI KOMPONEN" ? <> · {(event.mechanicNameDisplay ?? event.mechanicName) || "Mekanik kosong"}</> : null}
                 </span>}
                 value={event.hm == null ? undefined : formatHm(event.hm)}

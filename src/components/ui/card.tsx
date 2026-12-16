@@ -3,11 +3,11 @@ import { cn } from "@/lib/cn";
 
 /** Card: rounded-2xl, flat line border, white fill, padding 12px phone / 16px from sm (DESIGN.md). */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 text-ink sm:p-3.5", className)} {...props} />;
+  return <section data-slot="card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-3 py-2.5 text-ink sm:px-3.5 sm:py-3", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-header" className={cn("mb-1.5 flex min-w-0 flex-wrap items-start justify-between gap-2", className)} {...props} />;
+  return <div data-slot="card-header" className={cn("mb-1 flex min-w-0 flex-wrap items-start justify-between gap-2", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
