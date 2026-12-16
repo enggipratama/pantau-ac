@@ -48,7 +48,7 @@ Satu sistem (`src/lib/button-style.ts`, `src/components/ui/button.tsx`). Ukuran 
 - Pilihan jenis catatan memakai segmented control (radio) selebar wadah dengan segmen sama lebar; tabs sama.
 - PageHeader: judul 22-26px + deskripsi singkat kiri, grup aksi kanan sejajar dengan primer paling akhir; di HP aksi turun jadi grid sama lebar di bawah judul, tanpa tombol yatim selebar aneh (satu tombol selebar penuh, dua tombol berbagi rata).
 - Toolbar daftar/tabel (`Toolbar`): cari selebar penuh di HP, baris berikutnya filter+aksi sel sama besar mengisi lebar; mulai sm cari berbagi baris dengan grid kontrol sel sama (`auto-cols-fr`). Select/dropdown/button selalu selebar selnya, tidak ada celah kosong di tengah/kanan. Chip filter aktif (`ChipRow`) satu baris gulir horizontal.
-- Footer form (`FormActions`), modal/drawer/sheet, dan kartu (`CardActions`/`CardFooter`/`ListRow`): sekunder/Batal dulu, primer/Ubah akhir, urutan Lihat kiri Ubah kanan; di HP/tablet tombol sama besar mengisi lebar wadahnya (grid 2 kolom, tunggal penuh); mulai lg tombol maks 10rem, grup simetris rata kanan (tunggal juga rata kanan, tidak kecil sendirian di kiri). Di HP footer form sticky di bawah, tombol 40px; aksi kartu 32px.
+- Footer form (`FormActions`), modal/drawer/sheet, dan kartu (`CardActions`/`CardFooter`/`ListRow`): sekunder/Batal dulu, primer/Ubah akhir, urutan Lihat kiri Ubah kanan; di HP/tablet tombol sama besar mengisi lebar wadahnya (grid 2 kolom, tunggal penuh); mulai lg tombol maks 8rem, grup rata kanan, tombol tunggal di tengah barisnya (simetris kiri-kanan, tidak ada ruang kosong kiri dan tidak meregang selebar card). Di HP footer form sticky di bawah, tombol 40px; aksi kartu 32px.
 - Form memakai kartu section (`SectionCard`: header judul+keterangan, body) dan `FormGrid` dua kolom mulai sm untuk field pendek, satu kolom HP.
 - Modal/drawer: header tetap (judul 15px clamp 2 baris), body gulir, footer tetap simetris sama lebar. Empty state tengah ringkas dengan ikon, judul, keterangan, dan aksi pemulihan sama lebar.
 
@@ -117,17 +117,23 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 - Popup detail: metrik grid 2 kolom, field detail grid 2 kolom tile label kecil + nilai di HP; bukan campuran teks telanjang dan card, bukan card penuh bertumpuk.
 - Toolbar filter simetris: HP cari selebar penuh baris pertama, baris berikutnya grid 2 kolom sama lebar dan sama tinggi; mulai lg search fleksibel, kontrol maks 14rem grup kanan; tidak ada tombol bertumpuk di kanan dengan ruang kosong di kiri.
 - Ikon status part: `StatusTile`, ikon putih di tengah tile berwarna status; bukan kotak warna terpisah dari ikon.
-- Chip header mengisi selnya sama besar dengan tombol di sebelahnya; chip panjang (>28 karakter) bertumpuk penuh di HP (aksi sesudahnya ikut penuh), mulai sm berbagi baris sama besar. Aksi header tunggal penuh di HP, wadahnya dibatasi sm+ agar tidak meregang selebar desktop. Pagination simetris: pilihan baris kiri, navigasi halaman kanan.
+- Chip header padat selebar isinya (tinggi sama dengan tombol 36px di sebelahnya), bukan kotak lebar kosong; di HP chip selebar isi dan tombol di sebelahnya mengisi sisa baris, chip panjang (>28 karakter) bertumpuk penuh di HP (aksi sesudahnya ikut penuh). Mulai sm sel aksi maks 12rem grup kanan, chip/badge menyusut selebar teks di dalam selnya. Tombol header tunggal penuh di HP, dibatasi 12rem mulai sm agar tidak meregang selebar desktop. Pagination simetris: pilihan baris kiri, navigasi halaman kanan.
 - Info card: grid padat 2 kolom tile label + nilai; tanggal/angka tidak terpotong.
 
 ## Audit desktop+mobile 16 Des 2026
 
-- Aturan cap tombol HP vs desktop (16 Des 2026, screenshot desktop Enggi): HP/tablet setiap baris kontrol mengisi lebar penuh dengan sel sama besar, tunggal penuh. Mulai lg tombol card/tabel/footer maks 10rem grup simetris rata kanan; segmented, ExcelBar, dan aksi SectionCard/header maks 12rem per tombol grup kanan; toolbar kontrol maks 14rem dengan search fleksibel. Jangan tombol kecil sendirian di kiri.
+- Aturan cap tombol HP vs desktop (16 Des 2026, screenshot desktop Enggi): HP/tablet setiap baris kontrol mengisi lebar penuh dengan sel sama besar, tunggal penuh. Mulai lg tombol card/tabel/footer maks 8rem grup rata kanan, tombol tunggal di tengah (simetris, tanpa ruang kosong kiri); segmented, ExcelBar, dan aksi SectionCard/header maks 12rem per tombol grup kanan; toolbar kontrol maks 14rem dengan search fleksibel. Jangan tombol kecil sendirian di kiri.
 - FormActions: grid 2 sama besar, sticky sampai lg (nav bawah), statis mulai lg.
 - Modal menjadi Dialog mulai md (768px), Drawer hanya di bawah md.
 - KPI nilai/label/hint tidak truncate: break-words, hint line-clamp-2; varian `wide` horizontal untuk kartu span.
 - BentoGrid default grid-cols-2 lg:grid-cols-4; ganjil terakhir span penuh <md.
 - Popup pencarian desktop 24rem sama notifikasi. TableFrame footer grid 2 sel sama (info + Lagi selebar sel). Kolom aksi tabel hanya selebar kebutuhan (`w-px`), tombolnya sama besar mengisi kolom, kolom lain berbagi sisa lebar.
-- KPI: label atas, baris bawah menyebar selebar card (nilai kiri, hint kanan) atau varian wide horizontal; tidak ada isi menumpuk kiri dengan kanan kosong.
+- KPI padat: label atas, angka langsung di bawahnya dengan satuan dan hint menempel sesudah angka (`12 part · Mendatang + lewat`, membungkus ke bawah angka bila sempit), tidak ada hint terdampar di kanan dengan tengah kosong dan tidak ada ruang kosong vertikal di tengah card. Varian wide: grup label kiri, grup angka+hint kanan (hint di bawah angka).
 - SectionCard actions dan ExcelBar: sel sama besar mengisi baris, tunggal penuh di HP.
 - Meter PartCard dibatasi lg:max-w-96, padding footer sejajar isi (px-3.5 sm).
+
+## Fase A komponen sistem 16 Des 2026 (audit menyeluruh)
+
+- Berlaku di komponen bersama (`KpiCard`, `PageHeader`/`HeaderChip`, `SectionCard`, `FormActions`, `CardActions`, `CardFooter`, `ListRow`, footer Dialog/Drawer/Sheet, `ExcelBar`, `EmptyState`), jadi semua halaman ikut tanpa ubah route/logika.
+- Tombol tunggal: HP/tablet mengisi penuh; mulai lg maks 8rem di tengah baris footer/aksi (kiri-kanan sama), grup 2+ tetap rata kanan sama besar. Empty state aksi di tengah mulai lg. Header/SectionCard/Toolbar tunggal tetap grup kanan karena judul/search di kiri menyeimbangkannya.
+- Card/empty padat: KPI padding vertikal 10px, empty state py 16px HP/20px desktop, ikon 36px, footer card/ListRow pt 8px. Tidak ada tinggi kosong tambahan; teks tidak terpotong (wrap/clamp-2 hint KPI).

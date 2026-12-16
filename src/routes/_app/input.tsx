@@ -222,7 +222,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
             description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
         </div>
-        <div className="min-w-0 flex-1 space-y-2.5 pt-2.5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+        <div className="min-w-0 flex-1 space-y-2.5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-2.5 [scroll-padding-bottom:7rem] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-3 lg:pr-2">
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Draft dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus draft</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
@@ -356,19 +356,19 @@ function InputForm({draftKey}:{draftKey:string}) {
           <p className="min-w-0 truncate text-xs text-muted" title={data.site.nama}>
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
-          <FormActions>
-            <Button variant="secondary" disabled={busy} onClick={discardDraft}>
-              Hapus draft
-            </Button>
-            <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
-              Simpan
-            </Button>
-          </FormActions>
           <details className="group rounded-xl border border-line bg-soft/30">
             <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
+        <FormActions className="shrink-0 shadow-[0_-10px_18px_-14px_rgb(0_0_0/0.4)] lg:mt-0 lg:border-t lg:border-line lg:pt-2.5 lg:shadow-none">
+          <Button variant="secondary" disabled={busy} onClick={discardDraft}>
+            Hapus draft
+          </Button>
+          <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
+            Simpan
+          </Button>
+        </FormActions>
       </section>
       <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:h-full lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">

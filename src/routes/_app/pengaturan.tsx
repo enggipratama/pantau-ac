@@ -334,14 +334,14 @@ function WebsiteTab({ data }: { data: Data }) {
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <div className="min-w-0 sm:col-span-2"><Field label="Subjudul">
-            <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Di bawah nama web, maks. 100 karakter.</p>
-          </Field></div>
           <Field label="Nama ikon HP">
             <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
             <p className="mt-1 text-xs text-muted">Maks. 12 karakter, untuk layar utama.</p>
           </Field>
+          <div className="min-w-0 sm:col-span-2"><Field label="Subjudul">
+            <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
+            <p className="mt-1 text-xs text-muted">Di bawah nama web, maks. 100 karakter.</p>
+          </Field></div>
           <div className="min-w-0 sm:col-span-2">
             <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
             <div className="flex min-w-0 items-center gap-2">
@@ -374,7 +374,7 @@ function WebsiteTab({ data }: { data: Data }) {
           </Field></div>
           </FormGrid>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <FormActions>
+          <FormActions className="lg:justify-stretch lg:[&_button]:w-full lg:[&_button]:max-w-none lg:[&>*]:flex-1">
             <Button variant="primary" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim() || !subtitle.trim()} onClick={() => void save()}>
               Simpan
             </Button>
@@ -434,8 +434,8 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
         )}
       </div>
       {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-3">{message}</Alert> : null}
-      <CardActions className="-mx-3 -mb-3 mt-3 sm:-mx-4 sm:-mb-4">
-        <label className="inline-flex min-h-10 w-full min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
+      <CardActions className="-mx-3 -mb-3 mt-3 sm:-mx-3.5 sm:-mb-3.5">
+        <label className="inline-flex min-h-10 w-full min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm lg:w-32 lg:max-w-32">
           Pilih
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
