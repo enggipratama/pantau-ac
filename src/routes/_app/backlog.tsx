@@ -344,7 +344,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label={`Terima baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-xs leading-relaxed text-muted">Jumlah yang benar-benar diterima.</span></FieldLabel>
       <FieldLabel label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
       <div className="sm:"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
-      {workStatus==="done" ? <div className="sm: space-y-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+      {workStatus==="done" ? <div className="sm:space-y-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>
           <p className="mt-1 text-xs leading-relaxed text-muted">Pilih riwayat Ganti Part dari menu Catat yang menyelesaikan backlog ini.</p>
