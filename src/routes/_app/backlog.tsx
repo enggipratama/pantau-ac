@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Modal, Picker, Toolbar, CardActions, SectionCard, FormGrid } from "@/components/ui";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
-import { Button } from "@/components/button";
 
 import { buttonClass } from "@/lib/button-style";
 import { Input } from "@/components/ui/input";
@@ -151,7 +150,7 @@ function BacklogPage() {
               : "Aktif, selesai, dan dibatalkan"}
         </dd>
       </dl>
-      <div className="min-w-0 rounded-2xl border border-line bg-card p-3">
+      <div className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-3 lg:static">
         <Toolbar
           search={
             <label className="relative block min-w-0">
@@ -160,9 +159,9 @@ function BacklogPage() {
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
-              <span className="min-w-0 truncate text-xs">Lewat target</span>
+              <span className="whitespace-nowrap text-xs">Lewat target</span>
             </label> : null}
             <div className={`w-full min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only ${scope==="history" ? "col-span-2" : ""}`}>
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
@@ -241,7 +240,7 @@ function BacklogPage() {
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         </div>
         </SectionCard>
-        <DialogFooter><Button type="button" variant="secondary" onClick={()=>setCreating(false)}>Batal</Button><Button type="button" variant="primary" loading={busy} loadingText="Menyimpan…" disabled={!draft.cn||!draft.component||draft.qtyNeeded<=0} onClick={()=>void create()}>Simpan</Button></DialogFooter>
+        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||!draft.cn||!draft.component||draft.qtyNeeded<=0} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan"}</button></DialogFooter>
       </div>
     </Modal>
     <Modal open={current!==null} onClose={()=>setDetail(null)} title={current?`Backlog #${current.id} · ${current.cn}`:"Detail Backlog"} description={current?.component} size="lg">
@@ -369,7 +368,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="text-xs text-muted">Cek tanggal, HM, dan mekanik sebelum tutup backlog.</p>
       </div> : null}
       </FormGrid>
-      <DialogFooter><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button><Button type="button" variant="primary" loading={busy} loadingText="Menyimpan…" disabled={delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>Simpan</Button></DialogFooter>
+      <DialogFooter><button type="button" className={btnSecondary} disabled={busy} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>{busy?"Menyimpan…":"Simpan"}</button></DialogFooter>
     </div>:<div className="space-y-2">
       <p className="rounded-xl bg-soft px-3 py-2.5 text-xs text-muted">{admin?"Sudah ditutup. Hanya bisa dilihat.":"Hanya admin site yang bisa mengubah."}</p>
       {item.workStatus==="done" ? <div className="rounded-xl border border-line px-3 py-2.5 text-xs">
