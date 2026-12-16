@@ -75,6 +75,7 @@
     line-height: 1.45;
     overflow-x: clip;
   }
+  html, body { max-width: 100%; }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

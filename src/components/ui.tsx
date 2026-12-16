@@ -166,15 +166,20 @@ export function Picker(props: { label: string; value: string; options: PickOptio
 /** List/table toolbar (simetri 16 Des 2026): search full width on phones, then
  *  filters + actions in equal cells filling the row on phones/tablet. From lg
  *  search flexes and each control is capped at 14rem, group right; no control
- *  sits in a narrow cell with empty space beside it. Direct children only (no wrapper div). */
+ *  sits in a narrow cell with empty space beside it. Direct children only (no wrapper div).
+ *  Search is flex-1/min-w-0 (never w-full): when a caller forces one row on
+ *  phones (chat search + X), search absorbs the squeeze instead of the action
+ *  cell. Icon-only buttons/links keep a fixed square (40px, 36px from md) and
+ *  their container never shrinks, so an X never goes gepeng; text controls
+ *  still fill their equal cell. */
 export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
     <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
-      {search ? <div className="min-w-0 w-full [&_input]:w-full lg:flex-1">{search}</div> : null}
+      {search ? <div className="min-w-0 flex-1 [&_input]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1 [&:has(button>svg:only-child)]:shrink-0 [&:has(a>svg:only-child)]:shrink-0 [&_button:has(>svg:only-child)]:aspect-square [&_button:has(>svg:only-child)]:w-10 [&_button:has(>svg:only-child)]:shrink-0 [&_button:has(>svg:only-child)]:justify-self-end [&_button:has(>svg:only-child)]:px-0 md:[&_button:has(>svg:only-child)]:w-9 [&_a:has(>svg:only-child)]:aspect-square [&_a:has(>svg:only-child)]:w-10 [&_a:has(>svg:only-child)]:shrink-0 [&_a:has(>svg:only-child)]:justify-self-end [&_a:has(>svg:only-child)]:px-0 md:[&_a:has(>svg:only-child)]:w-9 [&_button:has(>svg:only-child)>svg]:shrink-0 [&_a:has(>svg:only-child)>svg]:shrink-0">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -235,7 +240,7 @@ export function SectionCard({ title, description, actions, children, className }
 }) {
   return (
     <section data-slot="section-card" className={cn("min-w-0 rounded-2xl border border-line bg-card", className)}>
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-3.5">
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2 sm:px-3.5">
         <div className="min-w-0">
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
@@ -259,7 +264,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   badge?: ReactNode; actions?: ReactNode; className?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-3.5", className)}>
+    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-3 py-2.5 sm:px-3.5 sm:py-3", className)}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
@@ -276,7 +281,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
           </div>
         ) : null}
       </div>
-      {actions ? <div className="h-2" /> : null}
+      {actions ? <div className="h-1.5" /> : null}
       {actions ? (
         <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&:has(>:only-child)]:justify-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none">
           {actions}
