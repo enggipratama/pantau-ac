@@ -217,7 +217,7 @@ function MasterPage() {
               ))}
             </TabsList>
           </Tabs>
-          <Toolbar
+          <Toolbar className="sticky top-[6.5rem] z-30 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0"
             search={
               <label className="relative block min-w-0">
                 <span className="sr-only">Cari {TAB_META[tab].noun}</span>

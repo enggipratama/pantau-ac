@@ -209,7 +209,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
         "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
         "[&>*:only-child]:col-span-2 sm:[&_button]:min-h-9",
-        "lg:static lg:mx-0 lg:flex lg:justify-end lg:[&:has(>:only-child)]:justify-center lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
+        "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -226,7 +226,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
       className={cn(
         "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3.5",
         "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
-        "lg:flex lg:justify-end lg:[&:has(>:only-child)]:justify-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
+        "lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -245,7 +245,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
+        {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
       </header>
       <div className="min-w-0 p-3 sm:p-3.5">{children}</div>
     </section>
@@ -283,7 +283,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       {actions ? <div className="h-1.5" /> : null}
       {actions ? (
-        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&:has(>:only-child)]:justify-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none">
           {actions}
         </div>
       ) : null}

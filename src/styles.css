@@ -65,7 +65,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     background: #f6f3ee;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
   }
   body {
     background: #f6f3ee;

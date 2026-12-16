@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
@@ -628,8 +629,8 @@ function ReplacementHistory() {
       <Modal open={filtersOpen} size="md" title="Filter riwayat" onClose={()=>setFiltersOpen(false)}>
         <FormGrid className="grid-cols-2 gap-2.5">        <Picker label="Periode" value={draft.month} options={[{value:"",label:"Semua periode"},...[...new Set(history.map(e=>monthKey(e.tanggal)))].sort().reverse().map(value=>({value,label:monthLabel(value)}))]} onChange={v=>setDraft(d=>({...d,month:v}))} />
         <Picker label="Part" value={draft.part} options={options(history.map(e=>e.komponen ?? ""),"Semua part")} onChange={v=>setDraft(d=>({...d,part:v}))} />
-        <label className="min-w-0 space-y-1.5"><span className="block text-xs font-semibold">Tanggal mulai</span><Input type="date" className="w-full" value={draft.dateFrom} max={draft.dateTo||undefined} onChange={e=>setDraft(d=>({...d,dateFrom:e.target.value}))} /></label>
-        <label className="min-w-0 space-y-1.5"><span className="block text-xs font-semibold">Tanggal selesai</span><Input type="date" className="w-full" value={draft.dateTo} min={draft.dateFrom||undefined} onChange={e=>setDraft(d=>({...d,dateTo:e.target.value}))} /></label>
+        <DatePicker label="Tanggal mulai" value={draft.dateFrom} onChange={v=>setDraft(d=>({...d,dateFrom:v}))} />
+        <DatePicker label="Tanggal selesai" value={draft.dateTo} onChange={v=>setDraft(d=>({...d,dateTo:v}))} />
         <fieldset className="col-span-2 min-w-0"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 

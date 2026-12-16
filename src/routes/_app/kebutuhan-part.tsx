@@ -99,16 +99,11 @@ function ForecastPage() {
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tgl"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
         {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
         {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
-        {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tgl akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
+        {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tgl akhir"  value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
         <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
         <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"+(period==="monthly"?"":" col-span-2 lg:col-span-1")} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
       </div>
-      <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-xs">
-        <dt className="font-medium text-muted">Periode</dt>
-        <dd className={`min-w-0 break-words font-semibold tabular-nums ${rangeOK?"text-ink":"text-danger"}`}>{rangeOK?formatDate(begin)+" – "+formatDate(end):"Rentang harus berakhir hari ini atau setelahnya."}</dd>
-        <dt className="font-medium text-muted">Lewat jadwal</dt>
-        <dd className="min-w-0 break-words tabular-nums text-ink">Sebelum {formatDate(today)}, tetap dihitung</dd>
-      </dl>
+      <p className="mt-2 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span> · Lewat jadwal sebelum {formatDate(today)} tetap dihitung.</p>
       {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
     </section>
     <Modal open={filtersOpen} title="Filter" onClose={()=>setFiltersOpen(false)}>

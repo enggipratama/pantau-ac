@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
-import { Button } from "@/components/button";
+import { Button, SegmentedControl } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { ChipRow, Modal, RoleBadge, Toolbar } from "@/components/ui";
 import { HeaderChip, PageHeader } from "@/components/page-header";
@@ -611,10 +611,7 @@ function ChatPage() {
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium text-muted">Terbaca</span>}
             </div>
-            <div className="mt-2 grid w-full grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:hidden" role="group" aria-label="Pilih daftar chat">
-              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "chats" ? "bg-card text-steel" : "text-muted"}`}>Percakapan</button>
-              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
-            </div>
+            <SegmentedControl label="Pilih daftar chat" value={activeList} onChange={setActiveList} className="mt-2 lg:hidden" options={[{ value: "chats", label: "Percakapan" }, { value: "people", label: "Kontak" }]} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
