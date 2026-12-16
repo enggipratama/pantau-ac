@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Modal } from "@/components/ui";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
@@ -35,28 +37,26 @@ export type ChartDetailItem = { key: string; label: string; onPick: () => void }
  * the same popup, opened from plain buttons that name the period/category and its count.
  */
 export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
+  const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
   return (
-    <details className="group mt-3 border-t border-line pt-1">
-      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden">
-        <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+        <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         Rincian grafik
-      </summary>
-      <ul className="grid gap-2 pb-1 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.key} className="min-w-0">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={item.onPick}
-              className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft"
-            >
-              {item.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
+      </button>
+      <Modal open={open} title="Rincian grafik" onClose={() => setOpen(false)} size="lg" scrollList>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {items.map((item) => (
+            <li key={item.key} className="min-w-0">
+              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </>
   );
 }
 
