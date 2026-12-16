@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
-import { SegmentedControl } from "@/components/button";
+import { Button, SegmentedControl } from "@/components/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -191,7 +191,7 @@ function MonitoringParts() {
           </FormGrid>
           <p className="text-xs leading-relaxed text-muted">Lewat dihitung saat estimasi ganti terlewati. Status semua part site ini berubah.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
-          <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan"}</button></DialogFooter>
+          <DialogFooter><Button type="button" variant="secondary" disabled={planBusy} onClick={()=>setPlanOpen(false)}>Batal</Button><Button type="submit" variant="primary" loading={planBusy} loadingText="Menyimpan…">Simpan</Button></DialogFooter>
         </form>
       </Modal>
 
@@ -268,8 +268,8 @@ function MonitoringParts() {
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.aktifOnly} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
           </label>
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Atur ulang</button>
-            <button type="submit" className={btnPrimary} aria-label="Terapkan filter monitoring">Terapkan</button>
+            <Button type="button" variant="secondary" onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Atur ulang</Button>
+            <Button type="submit" variant="primary" aria-label="Terapkan filter monitoring">Terapkan</Button>
           </DialogFooter>
         </form>
       </Modal>
@@ -632,7 +632,7 @@ function ReplacementHistory() {
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 
       <div className="col-span-2"><Picker label="Validasi data" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></DialogFooter>
+        <DialogFooter><Button type="button" variant="secondary" onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Atur ulang</Button><Button type="button" variant="primary" aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</Button></DialogFooter>
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">

@@ -692,11 +692,11 @@ function UnitModal({
           </p>
         )}
         </FormGrid>
-        <DialogFooter>
+        <DialogFooter className={source?"grid-cols-3":""}>
+          {source ? <DeleteButton showLabel fullWidth label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /></div> : null}
       </form>
     </Modal>
   );
@@ -761,11 +761,11 @@ function ComponentModal({
         />
         <p className="text-xs text-pretty text-muted sm:col-span-2">Target HM: perkiraan jam pakai part. Ganti nama ikut mengubah catatan lama.</p>
         </FormGrid>
-        <DialogFooter>
+        <DialogFooter className={source?"grid-cols-3":""}>
+          {source ? <DeleteButton showLabel fullWidth label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -811,11 +811,11 @@ function NameModal({
           <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
         </FormGrid>
-        <DialogFooter>
+        <DialogFooter className={source?"grid-cols-3":""}>
+          {source ? <DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -866,11 +866,11 @@ function CategoryModal({
         </Field>
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri.</p>
         </FormGrid>
-        <DialogFooter>
+        <DialogFooter className={source?"grid-cols-3":""}>
+          {source ? <DeleteButton showLabel fullWidth label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );

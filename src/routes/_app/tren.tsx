@@ -188,8 +188,8 @@ function TrenPage() {
           ) : null}
           </FormGrid>
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Atur ulang</button>
-            <button type="submit" className={btnPrimary} aria-label="Terapkan filter tren">Terapkan</button>
+            <Button type="button" variant="secondary" onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Atur ulang</Button>
+            <Button type="submit" variant="primary" aria-label="Terapkan filter tren">Terapkan</Button>
           </DialogFooter>
         </form>
       </Modal>

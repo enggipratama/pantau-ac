@@ -1,6 +1,7 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/button";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -154,8 +155,8 @@ function HmPage() {
             <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
           </FormGrid>
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => setDraftSort("cn:asc")}>Atur ulang</button>
-            <button type="submit" className={btnPrimary} aria-label="Terapkan filter HM">Terapkan</button>
+            <Button type="button" variant="secondary" onClick={() => setDraftSort("cn:asc")}>Atur ulang</Button>
+            <Button type="submit" variant="primary" aria-label="Terapkan filter HM">Terapkan</Button>
           </DialogFooter>
         </form>
       </Modal>
