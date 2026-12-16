@@ -64,6 +64,8 @@
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    background: var(--color-bg);
+    overscroll-behavior-y: none;
   }
   body {
     background: var(--color-bg);

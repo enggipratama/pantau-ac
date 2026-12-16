@@ -212,7 +212,8 @@ function EmployeePage(){
      {loading?<p className="p-4 text-sm text-muted">Memuat data…</p>:pending.length?pending.slice(0,20).map(row=><div key={row.id} className="rounded-xl border border-line px-3 py-2.5">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
       {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="h-full min-h-10 shrink-0 justify-center md:min-h-9" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
-     {pending.length>20?<p className="px-1 text-xs text-muted">Menampilkan 20 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}</div>):<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
+     </div>):<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
+     {pending.length>20?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 20 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
    </SectionCard>
    <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi.">
