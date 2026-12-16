@@ -60,7 +60,7 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
         disabled={disabled}
         aria-label={label}
         title={label}
-        className={showLabel ? "min-h-8 gap-1 px-2.5 text-[13px]" + (fullWidth ? " w-full justify-center" : "") : "!size-8 !min-h-8 !p-0 !rounded-lg"}
+        className={showLabel ? "min-h-10 gap-1 px-2.5 text-[13px]" + (fullWidth ? " w-full justify-center" : "") : "!size-8 !min-h-8 !p-0 !rounded-lg"}
         onClick={() => setOpen(true)}
       >
         <Trash2 className="size-4" aria-hidden="true" />

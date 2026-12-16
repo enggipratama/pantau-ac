@@ -405,11 +405,37 @@ body {
 
 /* Hide scrollbar chrome only. Preserve overflow, scrolling and touch gestures,
    including portaled dialogs, drawers and nested scroll containers. */
-html, body, * {
+/* Main document/page scrollbar stays visible. Native iOS overlay scrollbars may
+   still auto-hide according to the operating system's accessibility behavior. */
+html, body {
+  scrollbar-width: auto;
+  -ms-overflow-style: auto;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track {
+  background: transparent;
+}
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #9aa9ad;
+  background-clip: padding-box;
+}
+/* Internal tables, lists, toolbars and dialog scroll areas remain clean. */
+:is(
+  [class~="overflow-auto"], [class~="overflow-y-auto"], [class~="overflow-x-auto"],
+  [data-slot="chip-row"], [data-slot="toolbar"]
+) {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
+:is(
+  [class~="overflow-auto"], [class~="overflow-y-auto"], [class~="overflow-x-auto"],
+  [data-slot="chip-row"], [data-slot="toolbar"]
+)::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
