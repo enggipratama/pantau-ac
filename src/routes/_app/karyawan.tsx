@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
-import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity, getMechanicWorkHistory } from "@/lib/api";
+import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Modal, Field, Toolbar, SectionCard, FormGrid, ListRow } from "@/components/ui";
@@ -26,7 +26,6 @@ type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;si
 type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null};
 type Candidate={id:number;nrp:string;name:string};
 type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null};
-type MechanicWorkEvent={id:number;cn:string;tanggal:string;hm:number|null;komponen:string|null;problem:string|null};
 type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
 type ImportRow={nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
 type ImportReview={fileName:string;total:number;rows:ImportRow[];added:number;updated:number;duplicate:number;errors:string[];samples:string[]};
@@ -36,7 +35,7 @@ function EmployeePage(){
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
- const [draft,setDraft]=useState<Draft|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [selectedMechanicEvents,setSelectedMechanicEvents]=useState<MechanicWorkEvent[]>([]);const [mechanicHistoryLoading,setMechanicHistoryLoading]=useState(false);const [mechanicHistoryError,setMechanicHistoryError]=useState("");const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
+ const [draft,setDraft]=useState<Draft|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  const [importReview,setImportReview]=useState<ImportReview|null>(null);const [importError,setImportError]=useState("");
  async function refresh(){
@@ -63,14 +62,7 @@ function EmployeePage(){
  const productivityPages=Math.max(1,Math.ceil(productivity.length/productivityPageSize));
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
  const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
- async function openMechanicSummary(mechanic:Productivity){
-  setSelectedMechanic(mechanic);setSelectedMechanicEvents([]);setMechanicHistoryError("");setMechanicHistoryLoading(true);
-  try{
-   const result=await getMechanicWorkHistory({data:{site,employeeId:mechanic.employee_id}});
-   setSelectedMechanicEvents(result.rows);
-  }catch(error){setMechanicHistoryError(adminErrorMessage(error));}
-  finally{setMechanicHistoryLoading(false);}
- }
+ const selectedMechanicEvents=useMemo(()=>{if(!selectedMechanic)return [];const target=selectedMechanic.full_name.trim().toLocaleLowerCase("id-ID");return snapshot.events.filter(event=>event.jenis==="GANTI KOMPONEN"&&(event.mechanicNameDisplay??event.mechanicName??"").split(",").some(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID")===target)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);},[selectedMechanic,snapshot.events]);
  useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);
  const pending=reviews.filter(r=>r.status!=="verified");
  function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
@@ -183,7 +175,7 @@ function EmployeePage(){
    <KpiCard label="Verifikasi" value={pending.length} hint="Nama lama" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>
 
-  <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+  <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
   <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site.">
    <div className={`mb-3 grid min-w-0 grid-cols-2 gap-2 ${admin?"min-[480px]:grid-cols-4":"min-[480px]:grid-cols-3"} md:mx-auto md:max-w-xl lg:mx-0 lg:max-w-none [&_button]:w-full [&_button]:min-w-0 [&_button]:whitespace-nowrap [&_button]:px-2`}>
      <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template</Button>
@@ -213,7 +205,7 @@ function EmployeePage(){
    <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 tabular-nums">{filtered.length} dari {employees.length} karyawan · {employeePerPage}/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
   </SectionCard>
 
-  <div className="grid min-w-0 items-start gap-3">
+  <div className="flex min-w-0 flex-col gap-3">
    <SectionCard title="Verifikasi mekanik" description="Nama lama belum diubah."
     actions={<span className="inline-flex min-h-9 shrink-0 items-center justify-center justify-self-end whitespace-nowrap rounded-lg bg-amber-bg px-2.5 text-xs font-semibold tabular-nums text-amber">{pending.length} menunggu</span>}>
     <div className="space-y-2 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
@@ -224,9 +216,9 @@ function EmployeePage(){
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
    </SectionCard>
-   <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi.">
+   <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi." className="flex flex-1 flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
     {!loading&&!productivity.length?<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
-    <div className="max-h-[18rem] min-w-0 overflow-auto rounded-xl border border-line lg:max-h-[13rem]" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>void openMechanicSummary(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
+    <div className="max-h-[18rem] min-w-0 flex-1 overflow-auto rounded-xl border border-line lg:max-h-none" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{productivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,productivity.length)} dari {productivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
     </>}
    </SectionCard>
@@ -261,18 +253,18 @@ function EmployeePage(){
     </FormGrid>
     <p className="rounded-xl border border-line bg-soft/70 p-3 text-xs leading-relaxed text-muted">Identitas bersama semua site. Ganti nama tampil di riwayat terhubung; teks lama tetap tersimpan.</p>
     <div className="mt-1 space-y-3">
-     <DialogFooter className={superadmin&&draft.id!==null?"grid-cols-3":""}>
-      {superadmin&&draft.id!==null?<DeleteButton showLabel fullWidth label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
+     <DialogFooter>
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
       <Button type="submit" variant="primary" loading={busy} className="w-full"><UserCheck className="size-4"/>Simpan</Button>
      </DialogFooter>
+     {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
     </div>
    </form>:null}
   </Modal>
   <Modal open={selectedMechanic!==null} size="lg" title={selectedMechanic?.full_name??"Ringkasan mekanik"} description={selectedMechanic?selectedMechanic.nrp+" · "+(selectedMechanic.job_title||"Jabatan kosong")+" · Riwayat terverifikasi":""} onClose={()=>setSelectedMechanic(null)}>
    {selectedMechanic?<div className="space-y-3">
     <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-line [&>div]:border-line [&>div]:bg-soft/60 [&>div:not(:last-child)]:border-r"><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Ganti part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{selectedMechanicEvents.length.toLocaleString("id-ID")}</p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Unit</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.cn)).size.toLocaleString("id-ID")}</p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Jenis part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.komponen).filter(Boolean)).size.toLocaleString("id-ID")}</p></div></div>
-    <div className="overflow-hidden rounded-xl border border-line"><div className="border-b border-line bg-soft px-3 py-2"><h3 className="text-sm font-semibold">Riwayat pekerjaan</h3></div><div className="max-h-[min(55dvh,26rem)] divide-y divide-line overflow-y-auto overscroll-contain">{mechanicHistoryLoading?<p className="p-5 text-center text-sm text-muted">Memuat riwayat pekerjaan…</p>:mechanicHistoryError?<p className="p-4 text-sm text-danger" role="alert">{mechanicHistoryError}</p>:selectedMechanicEvents.map(event=><div key={event.id} className="grid min-w-0 gap-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"><div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold" title={`${event.cn} · ${event.komponen||"Part tidak tercatat"}`}>{event.cn} · {event.komponen||"Part kosong"}</p><p className="mt-1 truncate text-xs text-muted">{formatDate(event.tanggal)} · {event.hm==null?"HM kosong":formatHm(event.hm)+" HM"}</p>{event.problem?<p className="mt-1 line-clamp-2 text-xs" title={event.problem}>{event.problem}</p>:null}</div><span className="whitespace-nowrap text-[11px] font-semibold text-steel sm:text-right">Ganti part</span></div>)}{!mechanicHistoryLoading&&!mechanicHistoryError&&!selectedMechanicEvents.length?<p className="p-5 text-center text-sm text-muted">Belum ada riwayat terverifikasi.</p>:null}</div></div>
+    <div className="overflow-hidden rounded-xl border border-line"><div className="border-b border-line bg-soft px-3 py-2"><h3 className="text-sm font-semibold">Riwayat pekerjaan</h3></div><div className="max-h-[min(55dvh,26rem)] divide-y divide-line overflow-y-auto overscroll-contain">{selectedMechanicEvents.map(event=><div key={event.id} className="grid min-w-0 gap-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"><div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold" title={`${event.cn} · ${event.komponen||"Part tidak tercatat"}`}>{event.cn} · {event.komponen||"Part kosong"}</p><p className="mt-1 truncate text-xs text-muted">{formatDate(event.tanggal)} · {event.hm==null?"HM kosong":formatHm(event.hm)+" HM"}</p>{event.problem?<p className="mt-1 line-clamp-2 text-xs" title={event.problem}>{event.problem}</p>:null}</div><span className="whitespace-nowrap text-[11px] font-semibold text-steel sm:text-right">Ganti part</span></div>)}{!selectedMechanicEvents.length?<p className="p-5 text-center text-sm text-muted">Belum ada riwayat terverifikasi.</p>:null}</div></div>
    </div>:null}
   </Modal>
  </div>;
