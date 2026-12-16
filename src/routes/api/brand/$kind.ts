@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/brand/$kind")({
             scope: "/",
             display: "standalone",
             background_color: PAGE_BG,
-            theme_color: brand.accent ?? DEFAULT_ACCENT,
+            theme_color: PAGE_BG,
             icons: [
               { src: icon, sizes: "192x192", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },
               { src: icon, sizes: "512x512", type: brand.logo ? "image/png" : "image/jpeg", purpose: "any" },

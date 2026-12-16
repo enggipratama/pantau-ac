@@ -64,11 +64,11 @@
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
-    background: var(--color-bg);
+    background: #f6f3ee;
     overscroll-behavior-y: none;
   }
   body {
-    background: var(--color-bg);
+    background: #f6f3ee;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 0.875rem;
