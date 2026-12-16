@@ -148,7 +148,7 @@ function Dashboard() {
     <div className="min-w-0 space-y-3 pb-4 sm:space-y-4">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
         description={<>Data {formatDate(kpis.today)} · part terpasang.</>}
-        actions={<Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm", className: "!w-auto justify-self-start" })}>Monitoring <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
+        actions={<Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm" })}>Monitoring <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2.5 xl:grid-cols-12 xl:gap-3">
         <div className="min-w-0 xl:col-span-7">

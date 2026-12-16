@@ -33,7 +33,8 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
   return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 
-/** One shared footer: Batal left, primary right; sticky at the dialog bottom, equal-width on phones. */
+/** One shared footer: Batal left, primary right; equal cells filling the popup
+ *  width at every size, single action full width. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center sm:flex sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44 sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
 }

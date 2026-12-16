@@ -14,5 +14,5 @@ export function EmptyDescription({ className, ...props }: React.ComponentProps<"
   return <p data-slot="empty-description" className={cn("line-clamp-3 text-[13px] leading-relaxed text-muted", className)} {...props} />;
 }
 export function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="empty-content" className={cn("grid w-full max-w-sm grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44", className)} {...props} />;
+  return <div data-slot="empty-content" className={cn("grid w-full max-w-sm grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
 }

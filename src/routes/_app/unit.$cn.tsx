@@ -257,7 +257,7 @@ function History({ events }: { events: EventRec[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 lg:hidden" aria-label="Riwayat unit mobile">
+        <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}

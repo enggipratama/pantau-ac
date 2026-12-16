@@ -26,7 +26,8 @@ export type KpiContentProps = {
   wide?: boolean;
 };
 
-/** Layout: icon tile + label on one row, big value (24px) under it, hint pinned to the bottom. */
+/** Layout: icon tile + label on top; bottom row spreads across the card:
+ *  big value left, hint right, so no empty right side. */
 export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, wide = false }: KpiContentProps) {
   if (wide) {
     return (
@@ -55,11 +56,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
         </span>
         <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
       </span>
-      <span className="mt-1 flex min-w-0 items-baseline gap-x-1.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 break-words text-base leading-tight sm:text-lg" : "min-w-0 break-words text-[22px] leading-tight sm:text-2xl")}>{value}</strong>
-        {unit != null && value !== "-" ? <span className="min-w-0 break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+      <span className="mt-auto flex min-w-0 items-end justify-between gap-x-2 pt-1">
+        <span className="flex shrink-0 items-baseline gap-x-1.5">
+          <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-[22px] leading-tight sm:text-2xl")}>{value}</strong>
+          {unit != null && value !== "-" ? <span className="whitespace-nowrap text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        </span>
+        {hint != null ? <span className="min-w-0 shrink line-clamp-2 break-words text-right text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
       </span>
-      {hint != null ? <span className="mt-auto block line-clamp-2 break-words pt-1 text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
     </span>
   );
 }
