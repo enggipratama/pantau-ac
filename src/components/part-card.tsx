@@ -70,7 +70,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact ? <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={`Mekanik: ${part.mechanicName || "Belum dicatat"}`}><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">Mekanik: {part.mechanicName || "Belum dicatat"}</span></p> : null}
       </div>
 
-      <div className="min-w-0 px-3 pt-2.5 sm:px-3.5">
+      <div className="min-w-0 px-3 pt-2 sm:px-3.5">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
             <p className="truncate text-[11px] leading-snug text-muted">Umur pakai</p>
@@ -112,13 +112,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <div className="mx-3 mt-2.5 sm:mx-3.5">
+      <div className="mx-3 mt-2 sm:mx-3.5">
         <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
         <p className={`mt-0.5 text-[22px] font-bold leading-none tabular-nums sm:text-2xl ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
-      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5 lg:max-w-96">
+      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
         <Meter label="Umur pakai" value={percentText ?? "-"} danger={overTarget || hmMundur} />
@@ -156,7 +156,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </Alert>
       ) : null}
 
-      <div className="mt-auto h-3" />
+      <div className="mt-auto h-2.5" />
       <CardActions>
         <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
         {isAdmin ? (
