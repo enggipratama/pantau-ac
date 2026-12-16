@@ -232,7 +232,7 @@ function Dashboard() {
           <p className="mt-0.5 break-words text-xs text-muted">Part mendesak dan jadwal berikutnya.</p>
         </div>
       </div>
-      <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-3">
+      <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:gap-3">
   <div className="min-w-0">
         <PartList
           title="Siapkan sekarang"
@@ -309,7 +309,7 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-3">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:gap-3">
         {perluDicek > 0 ? (
           <div id="catatan-dicek" className="min-w-0 scroll-mt-24 lg:h-full">
             <CheckList events={events} checks={checks} />
@@ -336,7 +336,7 @@ function Dashboard() {
             onMonth={setMonthNum}
           />
         </div>
-        <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-3">
+        <div className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:gap-3">
         <Panel compact icon={CalendarRange}
           title={span === "semua" ? "Jadwal ganti · Semua tahun" : span === "tahun" ? `Jadwal ganti · ${year}` : `Jadwal ganti · ${monthLabel(picked)}`}
           note={
