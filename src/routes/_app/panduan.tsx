@@ -115,7 +115,7 @@ function Panduan() {
           <HeaderChip><span className="font-semibold text-ink">6 bagian</span></HeaderChip>
         </>} />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto bg-bg/95 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5 lg:top-14 lg:-mx-6 lg:px-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto px-1 scroll-px-1 bg-bg/95 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5 lg:top-14 lg:-mx-6 lg:px-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },

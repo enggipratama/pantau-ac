@@ -254,7 +254,7 @@ export function SectionCard({ title, description, actions, children, className }
 
 /** Short fields in two columns from sm, one column on phones. */
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2", className)}>{children}</div>;
+  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 [&>*:only-child]:sm:col-span-2", className)}>{children}</div>;
 }
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
