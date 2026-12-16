@@ -594,8 +594,8 @@ function ReplacementHistory() {
       <SectionCard title="Tren komponen" description="Semua ganti part per bulan · mengikuti filter" className="lg:col-span-2">
         {trendMonths.length ? <div className="mt-2 space-y-2">
           <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">{trendParts.map((part,i)=><span key={part} className="inline-flex min-w-0 items-center gap-1.5"><span className={"size-2.5 shrink-0 rounded-sm "+trendColors[i]} /><span className="max-w-40 truncate" title={part}>{part}</span></span>)}<span className="inline-flex items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm bg-line" />Lainnya</span></div>
-          <div className="flex min-w-0 items-end gap-2 overflow-x-auto pb-1" role="img" aria-label="Grafik tren komponen per bulan">
-            {trendMonths.map(m=><div key={m.month} className="flex w-14 shrink-0 flex-col items-center gap-1" title={m.label+": "+m.total+" kali"}>
+          <div className="flex min-w-0 max-w-3xl items-end gap-2 overflow-x-auto pb-1" role="img" aria-label="Grafik tren komponen per bulan">
+            {trendMonths.map(m=><div key={m.month} className="flex w-12 shrink-0 flex-col items-center gap-1" title={m.label+": "+m.total+" kali"}>
               <span className="text-[11px] font-bold tabular-nums text-steel">{m.total.toLocaleString("id-ID")}</span>
               <span className="flex h-36 w-9 flex-col-reverse overflow-hidden rounded-t-lg bg-soft">
                 {m.parts.map(x=>x.count?<span key={x.part} className={"block w-full "+x.color} style={{height:(x.count/trendMax*100)+"%"}} title={x.part+": "+x.count} />:null)}
