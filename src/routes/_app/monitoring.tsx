@@ -464,10 +464,12 @@ function ReplacementHistory() {
   const [query, setQuery] = useState("");
   const [month, setMonth] = useState("");
   const [part, setPart] = useState("");
-  const [problem, setProblem] = useState("");
+  const [problems, setProblems] = useState<string[]>([]);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [mechanic, setMechanic] = useState("");
   const [filtersOpen,setFiltersOpen] = useState(false);
-  const [draft,setDraft] = useState({month:"",part:"",problem:"",mechanic:"",quality:""});
+  const [draft,setDraft] = useState({month:"",part:"",problems:[] as string[],dateFrom:"",dateTo:"",mechanic:"",quality:""});
   const [quality, setQuality] = useState("");
   const [sequence, setSequence] = useState("");
   const [page, setPage] = useState(1);
@@ -500,7 +502,8 @@ function ReplacementHistory() {
     }).reverse();
   }, [events, components]);
   const options = (values: string[], label: string) => [{value:"",label}, ...[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id")).map(value=>({value,label:value}))];
-  const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!part || e.komponen === part) && (!problem || e.problem === problem) && (!mechanic || (mechanic === "__empty" ? !((e.mechanicNameDisplay ?? e.mechanicName)?.trim()) : (e.mechanicNameDisplay ?? e.mechanicName) === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const problemOptions = [...new Set(history.map(e=>e.problem?.trim()).filter(Boolean) as string[])].sort((a,b)=>a.localeCompare(b,"id"));
+  const scoped = history.filter(e => (!month || monthKey(e.tanggal) === month) && (!dateFrom || e.tanggal >= dateFrom) && (!dateTo || e.tanggal <= dateTo) && (!part || e.komponen === part) && (!problems.length || problems.includes(e.problem?.trim() || "__none")) && (!mechanic || (mechanic === "__empty" ? !((e.mechanicNameDisplay ?? e.mechanicName)?.trim()) : (e.mechanicNameDisplay ?? e.mechanicName) === mechanic)) && [e.cn,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const rows = scoped.filter(e => (!sequence || (sequence === "repeat" ? e.sequence >= 2 : e.sequence === Number(sequence))) && (!quality || e.issues.includes(quality)));
   type Analysis = {cn:string;part:string;count:number;sum:number;valid:number;spo:number|null;achievementSum:number;hit:number;critical:number;units:Set<string>};
   function aggregate(byUnit:boolean) {
@@ -553,6 +556,14 @@ function ReplacementHistory() {
     catch { setError("Excel tidak bisa dibuat. Coba lagi."); }
     finally { setBusy(false); }
   }
+  const chips = [
+    month ? {value: monthLabel(month), clear: () => setMonth("")} : null,
+    part ? {value: part, clear: () => setPart("")} : null,
+    dateFrom || dateTo ? {value: (dateFrom ? formatDate(dateFrom) : "…") + " – " + (dateTo ? formatDate(dateTo) : "…"), clear: () => {setDateFrom(""); setDateTo("");}} : null,
+    ...problems.map(value => ({value: value === "__none" ? "Tanpa kerusakan" : value, clear: () => setProblems(old => old.filter(v => v !== value))})),
+    mechanic ? {value: mechanic === "__empty" ? "Mekanik belum diisi" : mechanic, clear: () => setMechanic("")} : null,
+    quality ? {value: quality, clear: () => setQuality("")} : null,
+  ].filter((f): f is {value: string; clear: () => void} => Boolean(f));
   return <div className="min-w-0 space-y-3">
     <PageHeader icon={Wrench} eyebrow="Monitoring part" title="Riwayat ganti" description={`${rows.length.toLocaleString("id-ID")} part · ${new Set(rows.map(e=>e.cn)).size.toLocaleString("id-ID")} unit`} />
     <BentoGrid className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -577,22 +588,24 @@ function ReplacementHistory() {
           search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
           filters={<Picker label="Urutan" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Berulang (ke-2+)"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} />}
           actions={<>
-            <button type="button" className={btnSecondary+" min-w-0 gap-1.5 px-2.5"} aria-haspopup="dialog" aria-label="Filter lainnya riwayat" onClick={()=>{setDraft({month,part,problem,mechanic,quality});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter</span>{[month,part,problem,mechanic,quality].filter(Boolean).length ? <span className="text-[11px]">({[month,part,problem,mechanic,quality].filter(Boolean).length})</span>:null}</button>
-            <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblem("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang</button>
+            <button type="button" className={btnSecondary+" min-w-0 gap-1.5 px-2.5"} aria-haspopup="dialog" aria-label="Filter lainnya riwayat" onClick={()=>{setDraft({month,part,problems:[...problems],dateFrom,dateTo,mechanic,quality});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter</span>{[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length ? <span className="text-[11px]">({[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length})</span>:null}</button>
+            <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblems([]);setDateFrom("");setDateTo("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang</button>
             <button type="button" className={btnSecondary} aria-label="Unduh Excel riwayat pergantian" disabled={busy || !rows.length} onClick={()=>void exportHistory()}><Download className="size-4 shrink-0" aria-hidden="true"/> {busy?"Menyiapkan…":"Unduh"}</button>
           </>}
         />
       </div>
-      {[month,part,problem,mechanic,quality].some(Boolean) ? <ChipRow>{[{value:month?monthLabel(month):"",clear:()=>setMonth("")},{value:part,clear:()=>setPart("")},{value:problem,clear:()=>setProblem("")},{value:mechanic==="__empty"?"Mekanik belum diisi":mechanic,clear:()=>setMechanic("")},{value:quality,clear:()=>setQuality("")}].filter(f=>f.value).map((f,i)=><button key={i} type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium hover:bg-soft" onClick={()=>{f.clear();setPage(1);}}><span className="break-words text-left" title={f.value}>{f.value}</span><X className="h-3 w-3 shrink-0"/></button>)}</ChipRow> : null}
+      {chips.length ? <ChipRow>{chips.map((f,i)=><button key={i} type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium hover:bg-soft" onClick={()=>{f.clear();setPage(1);}}><span className="break-words text-left" title={f.value}>{f.value}</span><X className="h-3 w-3 shrink-0"/></button>)}</ChipRow> : null}
       {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
       <Modal open={filtersOpen} size="md" title="Filter riwayat" onClose={()=>setFiltersOpen(false)}>
         <FormGrid className="grid-cols-2 gap-2.5">        <Picker label="Periode" value={draft.month} options={[{value:"",label:"Semua periode"},...[...new Set(history.map(e=>monthKey(e.tanggal)))].sort().reverse().map(value=>({value,label:monthLabel(value)}))]} onChange={v=>setDraft(d=>({...d,month:v}))} />
         <Picker label="Part" value={draft.part} options={options(history.map(e=>e.komponen ?? ""),"Semua part")} onChange={v=>setDraft(d=>({...d,part:v}))} />
-        <Picker label="Problem" value={draft.problem} options={options(history.map(e=>e.problem ?? ""),"Semua problem")} onChange={v=>setDraft(d=>({...d,problem:v}))} />
+        <label className="min-w-0 space-y-1.5"><span className="block text-xs font-semibold">Tanggal mulai</span><Input type="date" className="w-full" value={draft.dateFrom} max={draft.dateTo||undefined} onChange={e=>setDraft(d=>({...d,dateFrom:e.target.value}))} /></label>
+        <label className="min-w-0 space-y-1.5"><span className="block text-xs font-semibold">Tanggal selesai</span><Input type="date" className="w-full" value={draft.dateTo} min={draft.dateFrom||undefined} onChange={e=>setDraft(d=>({...d,dateTo:e.target.value}))} /></label>
+        <fieldset className="col-span-2 min-w-0"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 
       <div className="col-span-2"><Picker label="Validasi data" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problem:"",mechanic:"",quality:""})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblem(draft.problem);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></DialogFooter>
+        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></DialogFooter>
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
