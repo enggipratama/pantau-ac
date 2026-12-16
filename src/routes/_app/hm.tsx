@@ -182,7 +182,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
   const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, rows.length);
-  const th = "sticky top-0 z-10 h-9 whitespace-nowrap border-b border-line bg-soft px-2.5 py-1.5 text-left text-[11px] font-semibold text-ink";
+  const th = "sticky top-0 z-30 h-9 whitespace-nowrap border-b border-line bg-soft px-2.5 py-1.5 text-left text-[11px] font-semibold text-ink";
   const td = "border-b border-line px-2.5 py-1.5 align-middle text-[13px]";
 
   return (

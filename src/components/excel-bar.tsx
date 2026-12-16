@@ -162,7 +162,7 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:[&>*:only-child]:col-span-1">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none lg:auto-cols-[minmax(0,12rem)] lg:justify-end sm:[&>*:only-child]:col-span-1">
         <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
           {all ? "Tampil" : "Unduh"}

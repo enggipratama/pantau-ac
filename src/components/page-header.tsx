@@ -25,7 +25,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:w-auto sm:min-w-56 sm:max-w-2xl sm:flex-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:[&>*:only-child]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 sm:[&:has(>:only-child)]:min-w-0 sm:[&:has(>:only-child)]:max-w-44">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:w-auto sm:min-w-56 sm:max-w-2xl sm:flex-1 sm:auto-cols-fr lg:flex-none lg:auto-cols-[minmax(0,12rem)] lg:justify-end sm:grid-flow-col sm:grid-cols-none sm:[&>*:only-child]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 sm:[&:has(>:only-child)]:min-w-0 sm:[&:has(>:only-child)]:max-w-44">{actions}</div> : null}
     </header>
   );
 }

@@ -113,7 +113,10 @@ export function EditEvent({
             />
           </>
         )}
-        <div className="grid grid-cols-2 items-stretch gap-2 pt-1 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center sm:[&_button]:min-h-9">
+        <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*]:min-w-0 lg:flex lg:items-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&>*]:flex-none [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center sm:[&_button]:min-h-9">
+          <Button type="button" variant="dangerSoft" className="col-span-2 lg:order-first lg:mr-auto" onClick={() => setConfirming(true)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
+          </Button>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
           </Button>
@@ -122,11 +125,6 @@ export function EditEvent({
           </Button>
         </div>
       </form>
-      <div className="mt-4 border-t border-line pt-3">
-        <Button variant="dangerSoft" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
-          <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
-        </Button>
-      </div>
       <ConfirmDialog
         open={confirming}
         busy={deleting}

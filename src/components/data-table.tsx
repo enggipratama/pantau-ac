@@ -39,7 +39,7 @@ export function TableFrame({
             : `${total.toLocaleString("id-ID")} ${noun}`}
         </p>
         {onMore && shown < total ? (
-          <Button type="button" variant="secondary" onClick={onMore} size="sm" className="w-full min-w-0 justify-center">
+          <Button type="button" variant="secondary" onClick={onMore} size="sm" className="w-full min-w-0 justify-center lg:w-40 lg:justify-self-end">
             Lagi {Math.min(step ?? total - shown, total - shown).toLocaleString("id-ID")}
           </Button>
         ) : null}

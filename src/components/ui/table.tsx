@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
-  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full [&_td:last-child]:w-px [&_th:last-child]:w-px [&_td:last-child_a]:w-full [&_td:last-child_button]:w-full [&_td:last-child_button]:justify-center", className)} {...props} />;
+  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full [&_td:last-child]:w-px [&_td:last-child]:whitespace-nowrap [&_th:last-child]:w-px [&_td:last-child_a]:w-full [&_td:last-child_button]:w-full lg:[&_td:last-child_a]:w-28 lg:[&_td:last-child_button]:w-28 [&_td:last-child_button]:justify-center", className)} {...props} />;
 }
 export function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("[&_tr]:border-b [&_tr]:border-line [&_tr]:bg-soft [&_tr]:hover:bg-soft", className)} {...props} />;
+  return <thead data-slot="table-header" className={cn("[&_tr]:border-b [&_tr]:border-line [&_tr]:bg-soft [&_tr]:hover:bg-soft [&_th]:sticky [&_th]:top-0 [&_th]:z-30 [&_th]:bg-soft", className)} {...props} />;
 }
 export function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return <tbody data-slot="table-body" className={cn("[&_tr:last-child]:border-0", className)} {...props} />;
@@ -17,7 +17,7 @@ export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return <tr data-slot="table-row" className={cn("border-b border-line transition-colors even:bg-soft/40 hover:bg-soft/70", className)} {...props} />;
 }
 export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("sticky top-0 z-10 h-9 max-w-56 whitespace-nowrap bg-soft px-2.5 text-left align-middle text-[11px] font-semibold leading-tight text-ink", className)} {...props} />;
+  return <th data-slot="table-head" className={cn("h-9 max-w-56 whitespace-nowrap px-2.5 text-left align-middle text-[11px] font-semibold leading-tight text-ink", className)} {...props} />;
 }
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return <td data-slot="table-cell" className={cn("h-9 max-w-72 px-2.5 py-1.5 align-middle", className)} {...props} />;
