@@ -572,6 +572,7 @@ function ReplacementHistory() {
     ...problems.map(value => ({value: value === "__none" ? "Tanpa kerusakan" : value, clear: () => setProblems(old => old.filter(v => v !== value))})),
     mechanic ? {value: mechanic === "__empty" ? "Mekanik belum diisi" : mechanic, clear: () => setMechanic("")} : null,
     quality ? {value: quality, clear: () => setQuality("")} : null,
+    sequence ? {value: sequence === "repeat" ? "Replace ke-2 dan seterusnya" : "Replace ke-"+sequence, clear: () => setSequence("")} : null,
   ].filter((f): f is {value: string; clear: () => void} => Boolean(f));
   return <div className="min-w-0 space-y-3">
     <PageHeader icon={Wrench} eyebrow="Monitoring part" title="Riwayat ganti" description={`${rows.length.toLocaleString("id-ID")} part · ${new Set(rows.map(e=>e.cn)).size.toLocaleString("id-ID")} unit`} />
@@ -614,7 +615,7 @@ function ReplacementHistory() {
       <div className="rounded-2xl border border-line bg-card p-3">
         <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
           search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
-          filters={<Picker label="Urutan" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Berulang (ke-2+)"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} />}
+          filters={<Picker label="Replace ke-" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Ke-2 dan seterusnya"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} />}
           actions={<>
             <button type="button" className={btnSecondary+" min-w-0 gap-1.5 px-2.5"} aria-haspopup="dialog" aria-label="Filter lainnya riwayat" onClick={()=>{setDraft({month,part,problems:[...problems],dateFrom,dateTo,mechanic,quality});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter</span>{[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length ? <span className="text-[11px]">({[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length})</span>:null}</button>
             <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblems([]);setDateFrom("");setDateTo("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang</button>
