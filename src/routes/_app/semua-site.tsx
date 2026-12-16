@@ -97,7 +97,7 @@ function CompareSites() {
       </BentoGrid>
 
       <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3">
-        <Toolbar className="sticky top-[6.5rem] z-30 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0"
+        <Toolbar className="sticky top-[6.5rem] z-30 rounded-2xl border border-line bg-card p-2 lg:static lg:bg-transparent lg:pb-0"
           search={
             <label className="block min-w-0">
               <span className="mb-1 block text-[13px] font-medium text-ink">Cari site</span>
