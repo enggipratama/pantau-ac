@@ -683,8 +683,8 @@ function UnitModal({
             { value: "Nonaktif", label: "Nonaktif" },
           ]}
         />
-        <Field label="HM/hari khusus" error={fieldErrors.avg}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-avg" inputMode="decimal" placeholder="Kosong = ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+        <Field label="HM/hari khusus (opsional)" error={fieldErrors.avg}>
+          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan jika ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -692,11 +692,11 @@ function UnitModal({
           </p>
         )}
         </FormGrid>
-        <DialogFooter>
+        <DialogFooter className={source ? "grid-cols-3 lg:flex" : undefined}>
+          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /></div> : null}
       </form>
     </Modal>
   );
@@ -890,7 +890,7 @@ function KategoriHint({
   onUse: (nama: string) => void;
 }) {
   const saran = kategoriFromEqType(eqType, categories);
-  if (!eqType.trim()) return <p className="-mt-1 text-xs text-muted">Kategori otomatis dari tipe alat.</p>;
+  if (!eqType.trim()) return <p className="-mt-1 text-xs text-muted">Kategori terisi otomatis dari tipe alat, bisa diubah.</p>;
   if (!saran) return <p className="-mt-1 text-xs text-muted">Tidak ada saran kategori. Pilih sendiri.</p>;
   if (saran === kategori) return <p className="-mt-1 text-xs text-muted">Otomatis dari tipe alat: {saran}.</p>;
   return (

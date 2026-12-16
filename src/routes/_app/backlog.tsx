@@ -159,7 +159,7 @@ function BacklogPage() {
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-start gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="whitespace-nowrap text-xs">Lewat target</span>
             </label> : null}

@@ -265,7 +265,7 @@ function TrenPage() {
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
                 <div className="mt-2">
-                  <button type="button" className={`${btnSecondary} w-full justify-center sm:w-44`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
+                  <button type="button" className={`${btnSecondary} w-full justify-center`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
                     Semua ({ranking.length})
                   </button>
                 </div>

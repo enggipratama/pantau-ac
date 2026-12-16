@@ -177,9 +177,9 @@ export function Toolbar({ search, filters, actions, children, className }: {
 }) {
   return (
     <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
-      {search ? <div className="min-w-0 flex-1 [&_input]:w-full">{search}</div> : null}
+      {search ? <div className="min-w-0 flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -254,7 +254,7 @@ export function SectionCard({ title, description, actions, children, className }
 
 /** Short fields in two columns from sm, one column on phones. */
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2", className)}>{children}</div>;
+  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 [&>*:only-child]:sm:col-span-2", className)}>{children}</div>;
 }
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
