@@ -744,6 +744,32 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
   });
 
 
+/** Read-only work history for one verified mechanic, keyed by the event_mechanics relation. */
+const mechanicWorkHistorySchema = z.object({
+  site: siteSchema.shape.site,
+  employeeId: z.number().int().positive(),
+});
+export const getMechanicWorkHistory = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .validator(mechanicWorkHistorySchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "read");
+    const sql = await getSql();
+    const rows = await sql<{ id: number; cn: string; tanggal: string; hm: number | null; komponen: string | null; problem: string | null }>`
+      select ev.id, ev.cn_unit as cn, ev.tanggal::text as tanggal, ev.hm, ev.komponen, ev.problem
+      from event_mechanics em
+      join events ev on ev.id = em.event_id and ev.site_id = em.site_id
+      where em.site_id = ${a.site.id} and em.employee_id = ${data.employeeId}
+        and ev.jenis = 'GANTI KOMPONEN'
+      order by ev.tanggal desc, ev.id desc
+    `;
+    return { rows: rows.map((row) => ({
+      ...row,
+      id: Number(row.id),
+      hm: row.hm == null ? null : Number(row.hm),
+    })) };
+  });
+
 /** Productivity counts distinct replacement events per verified mechanic (no duration allocation). */
 export const getMechanicProductivity=createServerFn({method:"GET"})
   .middleware([signedIn])
