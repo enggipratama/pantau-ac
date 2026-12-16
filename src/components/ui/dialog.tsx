@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { buttonClass } from "@/lib/button-style";
+import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const Dialog = BaseDialog.Root;
@@ -12,28 +12,29 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof BaseDialog.Popup>) {
   return <BaseDialog.Portal>
     <DialogOverlay/>
-    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-xl sm:max-w-md", className)} {...props}>
+    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg sm:max-w-md", className)} {...props}>
       {children}
     </BaseDialog.Popup>
   </BaseDialog.Portal>;
 }
 export function DialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("flex items-center justify-between gap-3 border-b border-line px-5 py-3", className)} {...props}>
+  return <div data-slot="dialog-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-3.5", className)} {...props}>
     <div className="min-w-0">{children}</div>
-    <BaseDialog.Close className={buttonClass("ghost", {className:"-mr-3"})}>Tutup</BaseDialog.Close>
+    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
   </div>;
 }
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("min-h-0 overflow-y-auto overscroll-contain px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]", className)} {...props}/>;
+  return <div data-slot="dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-3.5", className)} {...props}/>;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
-  return <BaseDialog.Title data-slot="dialog-title" className={cn("text-base font-semibold text-pretty", className)} {...props}/>;
+  return <BaseDialog.Title data-slot="dialog-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
 }
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
-  return <BaseDialog.Description data-slot="dialog-description" className={cn("text-xs text-muted", className)} {...props}/>;
+  return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 
-/** One dialog/drawer footer: equal-width buttons on phones (drawer), right-aligned from lg (dialog). Put Batal first, the primary last. */
+/** One shared footer: Batal left, primary right; equal cells filling the popup
+ *  width at every size, single action full width. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("mt-1 grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-3 lg:flex lg:justify-end [&>*]:min-w-0", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
 }

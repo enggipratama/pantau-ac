@@ -1,12 +1,12 @@
 import { MechanicPicker } from "@/components/mechanic-picker";
-import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search } from "lucide-react";
+import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, FileSpreadsheet, Trash2 } from "lucide-react";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { Field, Picker } from "@/components/ui";
+import { Field, Picker, Toolbar, FormActions, SectionCard, FormGrid, ListRow } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
@@ -32,6 +32,25 @@ export const Route = createFileRoute("/_app/input")({
 });
 
 type Line = { komponen: string; problem: string };
+type LineErrors = { komponen?: string; problem?: string };
+type FieldErrors = { cn?: string; hm?: string; mechanic?: string; lines?: LineErrors[] };
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-1.5 flex items-start gap-1 text-xs font-medium leading-4 text-danger">
+      <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+function focusField(wrapperId: string) {
+  const wrapper = document.getElementById(wrapperId);
+  const control = wrapper?.querySelector<HTMLElement>("button, input, select, textarea, [tabindex]");
+  (control ?? wrapper)?.focus();
+  wrapper?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
 /** A failed save: network/session problems vs the server refusing the data. */
 type Failure = { title: string; text: string };
 
@@ -52,8 +71,8 @@ function InputPage() {
 function GuestInput() {
   return (
     <div className="max-w-xl">
-      <PageHeader icon={PageIcon} eyebrow="Data entry / Maintenance" title="Catat"
-        description="Akun ini hanya bisa melihat data site ini. Mencatat dan impor Excel khusus admin site." />
+      <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
+        description="Lihat saja. Catat dan impor Excel khusus admin site." />
     </div>
   );
 }
@@ -67,11 +86,13 @@ function InputForm({draftKey}:{draftKey:string}) {
   const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">("GANTI KOMPONEN");
   const [cn, setCn] = useState("");
   const [tanggal, setTanggal] = useState(data.today);
+  // HM is never prefilled from the last record: a stale reading must not be
+  // saved as today's. The last HM is shown as a hint below the field instead.
+  // A restored draft may fill HM because that is the user's own typing.
   const [hm, setHm] = useState("");
-  // HM typed by hand wins; otherwise the field follows the unit's last known HM.
-  const [hmTouched, setHmTouched] = useState(false);
   const [mechanicName, setMechanicName] = useState("");
   const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<EventRec | null>(null);
@@ -86,7 +107,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       if(raw){
         const d=JSON.parse(raw);
         if(Date.now()-d.savedAt<86400000 && (d.jenis==="GANTI KOMPONEN"||d.jenis==="UPDATE HM") && typeof d.cn==="string" && typeof d.tanggal==="string" && typeof d.hm==="string" && typeof d.mechanicName==="string" && Array.isArray(d.lines) && d.lines.length>0 && d.lines.every((l:Line)=>typeof l.komponen==="string"&&typeof l.problem==="string")){
-          setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setHmTouched(true);setMechanicName(d.mechanicName);setLines(d.lines);setRestored(true);
+          setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setMechanicName(d.mechanicName);setLines(d.lines);setRestored(true);
         }else sessionStorage.removeItem(draftKey);
       }
     }catch{/* Unavailable or invalid session storage must not block the input form. */}
@@ -95,13 +116,13 @@ function InputForm({draftKey}:{draftKey:string}) {
   useEffect(()=>{
     if(!draftReady)return;
     try{
-      if(cn||mechanicName||lines.some(l=>l.komponen||l.problem)||hmTouched)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicName,lines,savedAt:Date.now()}));
+      if(cn||mechanicName||lines.some(l=>l.komponen||l.problem)||hm)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicName,lines,savedAt:Date.now()}));
       else sessionStorage.removeItem(draftKey);
     }catch{/* Draft persistence is optional; keep the current form state. */}
-  },[draftReady,draftKey,jenis,cn,tanggal,hm,hmTouched,mechanicName,lines]);
+  },[draftReady,draftKey,jenis,cn,tanggal,hm,mechanicName,lines]);
   function discardDraft(){
     try{sessionStorage.removeItem(draftKey);}catch{/* Clear the visible form even if session storage is unavailable. */}
-    setRestored(false);setCn("");setTanggal(data.today);setHm("");setHmTouched(false);setMechanicName("");setLines([{komponen:"",problem:""}]);
+    setRestored(false);setCn("");setTanggal(data.today);setHm("");setErrors({});setMechanicName("");setLines([{komponen:"",problem:""}]);
   }
 
   useEffect(() => {
@@ -110,11 +131,6 @@ function InputForm({draftKey}:{draftKey:string}) {
   }, [search.edit, data.events]);
 
   const lastHm = cn ? lastHmBefore(data.events, cn, tanggal) : null;
-  const lastHmValue = lastHm?.hm ?? null;
-  useEffect(() => {
-    if (hmTouched) return;
-    setHm(lastHmValue == null ? "" : String(lastHmValue));
-  }, [lastHmValue, hmTouched]);
   const hmProblem =
     cn && hm !== ""
       ? hmIssues(
@@ -130,15 +146,46 @@ function InputForm({draftKey}:{draftKey:string}) {
   const needle = find.trim().toLowerCase();
   const filteredEvents = [...data.events]
     .reverse()
-    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicName ?? ""}`.toLowerCase().includes(needle));
+    .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicNameDisplay ?? event.mechanicName ?? ""}`.toLowerCase().includes(needle));
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / perPage));
   const currentPage = Math.min(page, pageCount);
   const start = filteredEvents.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, filteredEvents.length);
   const recent = filteredEvents.slice(start ? start - 1 : 0, end);
 
+  function validate(): { errors: FieldErrors; firstField: string | null } {
+    const next: FieldErrors = {};
+    let firstField: string | null = null;
+    const mark = (fieldId: string) => { if (!firstField) firstField = fieldId; };
+    if (!cn) { next.cn = "Pilih CN unit dulu."; mark("input-cn"); }
+    else if (!units.some((unit) => unit.cn === cn)) { next.cn = "Unit ini tidak ada di daftar unit aktif. Pilih unit lain."; mark("input-cn"); }
+    if (jenis === "UPDATE HM" && hm === "") { next.hm = "Isi angka HM dari meter sekarang."; mark("input-hm"); }
+    if (jenis === "GANTI KOMPONEN") {
+      if (!mechanicName.trim()) { next.mechanic = "Pilih minimal satu nama mekanik."; mark("input-mechanic"); }
+      const seen = new Map<string, number>();
+      next.lines = lines.map((line, index) => {
+        const lineErrors: LineErrors = {};
+        if (!line.komponen) { lineErrors.komponen = "Pilih part."; mark(`input-line-${index}-komponen`); }
+        else if (!components.some((item) => item.nama === line.komponen)) { lineErrors.komponen = "Part ini tidak ada di daftar part aktif. Pilih part lain."; mark(`input-line-${index}-komponen`); }
+        else if (seen.has(line.komponen)) { lineErrors.komponen = `Part ini sudah dipilih di baris ${(seen.get(line.komponen) ?? 0) + 1}. Pilih part lain.`; mark(`input-line-${index}-komponen`); }
+        else seen.set(line.komponen, index);
+        if (!line.problem) { lineErrors.problem = "Pilih kerusakan."; mark(`input-line-${index}-problem`); }
+        else if (!data.problems.some((item) => item.nama === line.problem)) { lineErrors.problem = "Kerusakan ini tidak ada di daftar. Pilih kerusakan lain."; mark(`input-line-${index}-problem`); }
+        return lineErrors;
+      });
+      if (next.lines.every((line) => !line.komponen && !line.problem)) delete next.lines;
+    }
+    return { errors: next, firstField };
+  }
+
   async function submit() {
     if (busy) return;
+    const check = validate();
+    setErrors(check.errors);
+    if (check.firstField) {
+      focusField(check.firstField);
+      return;
+    }
     setBusy(true);
     setFailure(null);
     let thrown: Failure | null = null;
@@ -162,7 +209,6 @@ function InputForm({draftKey}:{draftKey:string}) {
       return;
     }
     discardDraft();
-    setHmTouched(false);
     setLines([{ komponen: "", problem: "" }]);
     if (jenis === "GANTI KOMPONEN") setMechanicName("");
     showToast("Tersimpan. Daftar pantau sudah ikut berubah.");
@@ -170,15 +216,14 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
-      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-4 lg:min-h-0 lg:overflow-hidden">
-        <div className="shrink-0 border-b border-line pb-3">
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel"><PageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Data entry / Maintenance</div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Catat</h1>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">Catat ganti part atau pembacaan HM unit. Periksa kembali HM sebelum menyimpan.</p>
+    <div className="grid min-w-0 items-start gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-stretch xl:gap-4">
+      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:min-h-0 lg:overflow-hidden">
+        <div className="shrink-0 border-b border-line pb-2.5">
+          <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
+            description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
         </div>
-        <div className="min-w-0 flex-1 space-y-4 pt-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
-        {restored ? <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-soft p-2 text-xs"><span>Draft sebelumnya dipulihkan. Periksa sebelum menyimpan.</span><button type="button" className="font-semibold text-steel" onClick={discardDraft}>Hapus draft</button></div> : null}
+        <div className="min-w-0 flex-1 space-y-2.5 pt-2.5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Draft dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus draft</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}
@@ -188,47 +233,54 @@ function InputForm({draftKey}:{draftKey:string}) {
           label="Jenis catatan"
           value={jenis}
           options={[
-            { value: "GANTI KOMPONEN", label: "Ganti Part" },
-            { value: "UPDATE HM", label: "Catat angka HM" },
+            { value: "GANTI KOMPONEN", label: "Ganti part" },
+            { value: "UPDATE HM", label: "Catat HM" },
           ]}
-          onChange={setJenis}
+          onChange={(value) => { setJenis(value); setErrors({}); }}
         />
-        <div className="space-y-3">
-          <Picker
-            label="CN unit"
-            value={cn}
-            placeholder="Pilih unit"
-            options={units.map((unit) => ({
-              value: unit.cn,
-              label: unit.cn,
-              hint: unit.section || unit.kategori,
-            }))}
-            onChange={(value) => {
-              setCn(value);
-              setHmTouched(false);
-            }}
-          />
-          <div className="grid min-w-0 gap-3 min-[460px]:grid-cols-2">
+        <SectionCard title="Unit dan HM" description="Unit, tanggal, dan HM meter.">
+          <div className="space-y-2.5">
+          <div id="input-cn" className="min-w-0">
+            <Picker
+              label="CN unit *"
+              value={cn}
+              placeholder="Pilih unit"
+              options={units.map((unit) => ({
+                value: unit.cn,
+                label: unit.cn,
+                hint: unit.section || unit.kategori,
+              }))}
+              onChange={(value) => {
+                setCn(value);
+                // A typed HM reading belongs to the previously chosen unit.
+                setHm("");
+                setErrors((old) => ({ ...old, cn: undefined, hm: undefined }));
+              }}
+            />
+            <FieldError id="input-cn-error" message={errors.cn} />
+          </div>
+          <FormGrid className="grid-cols-2 gap-2.5">
             <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
-            <div className="min-w-0">
-              <Field label="Angka HM unit">
+            <div id="input-hm" className="min-w-0">
+              <Field label={jenis === "UPDATE HM" ? "HM unit *" : "HM unit (opsional)"}>
                 <Input
-                  className={hmProblem ? "border-danger" : undefined}
+                  className={hmProblem || errors.hm ? "border-danger" : undefined}
                   inputMode="numeric"
-                  placeholder={cn ? "Belum ada HM, isi bila ada" : "Angka di hour meter"}
-                  aria-invalid={hmProblem ? true : undefined}
-                  aria-describedby="hm-note"
+                  placeholder="Angka di meter"
+                  aria-invalid={hmProblem || errors.hm ? true : undefined}
+                  aria-describedby={errors.hm ? "hm-note input-hm-error" : "hm-note"}
                   value={hm}
                   onChange={(event) => {
-                    setHmTouched(true);
                     setHm(event.target.value.replace(/[^\d]/g, ""));
+                    setErrors((old) => ({ ...old, hm: undefined }));
                   }}
                 />
               </Field>
+              <FieldError id="input-hm-error" message={errors.hm} />
               <p
                 id="hm-note"
                 role={hmProblem || hmDrop ? "alert" : undefined}
-                className={`mt-1.5 flex min-h-4 items-start gap-1 text-[11px] leading-4 ${hmProblem || hmDrop ? "font-medium text-danger" : "text-muted"}`}
+                className={`mt-1.5 flex min-h-4 items-start gap-1 text-xs leading-5 ${hmProblem || hmDrop ? "font-medium text-danger" : "text-muted"}`}
               >
                 {hmProblem || hmDrop
                   ? <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -237,118 +289,135 @@ function InputForm({draftKey}:{draftKey:string}) {
                   {hmProblem
                     ? hmProblem
                     : hmDrop
-                      ? `HM lebih kecil dari ${formatHm(hmDrop.hm)} (${formatDate(hmDrop.tanggal)}). Periksa angkanya.`
+                      ? `HM di bawah ${formatHm(hmDrop.hm)} (${formatDate(hmDrop.tanggal)}). Periksa.`
                       : !cn
-                        ? "HM otomatis mengikuti catatan terakhir."
-                        : hm === ""
-                          ? "HM belum ada. Isi jika tersedia agar jadwal dapat dihitung."
-                          : lastHm
-                            ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}).`
-                            : "HM unit telah diisi."}
+                        ? jenis === "UPDATE HM"
+                          ? "Pilih unit, lalu isi HM meter."
+                          : "Pilih unit. HM boleh kosong."
+                        : lastHm
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`
+                          : `Belum ada HM unit ini. Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`}
                 </span>
               </p>
             </div>
+          </FormGrid>
           </div>
+        </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
+            <SectionCard title="Mekanik dan part" description="Satu mekanik untuk semua part.">
             <div className="space-y-2.5">
-              <div className="min-w-0" role="group" aria-label="Nama mekanik *">
-                <span className="mb-1.5 block text-sm text-muted">Nama mekanik *</span>
-                <MechanicPicker value={mechanicName} onChange={setMechanicName} />
+              <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
+                <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
+                <MechanicPicker value={mechanicName} onChange={(value) => { setMechanicName(value); setErrors((old) => ({ ...old, mechanic: undefined })); }} />
+                <FieldError id="input-mechanic-error" message={errors.mechanic} />
               </div>
-              <p className="text-xs text-muted">Nama mekanik berlaku untuk semua part dalam satu pencatatan.</p>
               {lines.map((line, index) => (
-                <div key={index} className="grid min-w-0 gap-3 rounded-xl border border-line bg-soft/40 p-3 min-[460px]:grid-cols-2">
-                  <Picker
-                    label={`Part ${index + 1}`}
-                    value={line.komponen}
-                    placeholder="Pilih part"
-                    options={components.map((item) => ({ value: item.nama, label: item.nama, hint: `target ${formatHm(item.spoHm)} HM` }))}
-                    onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, komponen: value } : item)))}
-                  />
-                  <Picker
-                    label="Kerusakan"
-                    value={line.problem}
-                    placeholder="Pilih kerusakan"
-                    options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
-                    onChange={(value) => setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)))}
-                  />
+                <div key={index} className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><FormGrid className="grid-cols-2 gap-2.5">
+                  <div id={`input-line-${index}-komponen`} className="min-w-0">
+                    <Picker
+                      label={`Part ${index + 1} *`}
+                      value={line.komponen}
+                      placeholder="Pilih part"
+                      options={components.map((item) => ({ value: item.nama, label: item.nama, hint: `target ${formatHm(item.spoHm)} HM` }))}
+                      onChange={(value) => {
+                        setLines(lines.map((item, i) => (i === index ? { ...item, komponen: value } : item)));
+                        setErrors((old) => ({ ...old, lines: old.lines?.map((item, i) => (i === index ? { ...item, komponen: undefined } : item)) }));
+                      }}
+                    />
+                    <FieldError id={`input-line-${index}-komponen-error`} message={errors.lines?.[index]?.komponen} />
+                  </div>
+                  <div id={`input-line-${index}-problem`} className="min-w-0">
+                    <Picker
+                      label="Kerusakan *"
+                      value={line.problem}
+                      placeholder="Pilih kerusakan"
+                      options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
+                      onChange={(value) => {
+                        setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));
+                        setErrors((old) => ({ ...old, lines: old.lines?.map((item, i) => (i === index ? { ...item, problem: undefined } : item)) }));
+                      }}
+                    />
+                    <FieldError id={`input-line-${index}-problem-error`} message={errors.lines?.[index]?.problem} />
+                  </div>
+                  </FormGrid>
                   {lines.length > 1 && (
-                    <Button variant="dangerSoft" size="sm" className="justify-self-start" onClick={() => setLines(lines.filter((_, i) => i !== index))}>
-                      Hapus baris ini
+                    <Button variant="dangerSoft" size="sm" className="mt-2.5 w-full justify-center" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
+                      <Trash2 className="size-4 shrink-0" aria-hidden="true" /> Hapus baris
                     </Button>
                   )}
                 </div>
               ))}
-              <Button variant="secondary" fullOnMobile onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
-                <Plus className="h-4 w-4" aria-hidden="true" /> Tambah part (tanggal sama)
+              <Button variant="secondary" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+                <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
               </Button>
             </div>
+            </SectionCard>
           )}
-          <p className="text-xs text-muted">
+          <p className="min-w-0 truncate text-xs text-muted" title={data.site.nama}>
             Site: <span className="font-semibold text-ink">{data.site.nama}</span>
           </p>
-          <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-relaxed text-muted">Periksa HM dan part sebelum menyimpan.</p>
-            <Button variant="primary" fullOnMobile className="min-h-10" loading={busy} disabled={Boolean(hmProblem) || (jenis === "GANTI KOMPONEN" && !mechanicName.trim())} onClick={() => void submit()}>
-              Simpan catatan
+          <FormActions>
+            <Button variant="secondary" disabled={busy} onClick={discardDraft}>
+              Hapus draft
             </Button>
-          </div>
+            <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
+              Simpan
+            </Button>
+          </FormActions>
           <details className="group rounded-xl border border-line bg-soft/30">
-            <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 px-3 text-xs font-semibold text-steel">Impor & ekspor Excel <span className="text-muted group-open:rotate-180">⌄</span></summary>
-            <div className="border-t border-line p-3"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+            <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
-        </div>
       </section>
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm lg:h-full lg:min-h-0">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-3 sm:px-4">
-          <h2 className="text-sm font-bold">Daftar catatan</h2>
-          <span className="text-xs tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil pencarian` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:h-full lg:min-h-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">Daftar catatan</h2>
+          <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
         </div>
-        <div className="shrink-0 border-b border-line px-3.5 py-2.5 sm:px-4">
-          <label className="relative block min-w-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit, part, atau mekanik" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
-          </label>
+        <div className="shrink-0 border-b border-line px-3 py-2.5">
+          <Toolbar search={
+            <label className="relative block min-w-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part / mekanik" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
+            </label>
+          } />
         </div>
-        <ul className="min-h-0 divide-y divide-line lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <ul className="grid min-h-0 content-start gap-2 bg-soft/30 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
-            <li
-              key={event.id}
-              className="flex min-w-0 cursor-pointer items-center gap-2.5 px-3.5 py-3 even:bg-soft/45 hover:bg-soft sm:gap-3 sm:px-4"
-              onClick={() => setEditing(event)}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-semibold text-ink sm:text-sm">{event.cn}</p>
-                <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-relaxed text-muted sm:text-xs">
-                  <span className="whitespace-nowrap">{formatDate(event.tanggal)}</span>
-                  {event.hm == null ? (
-                    <Badge tone="warning">HM belum diisi</Badge>
-                  ) : (
-                    <span className="whitespace-nowrap tabular-nums">HM {formatHm(event.hm)}</span>
-                  )}
-                  <span className="min-w-0 truncate">{event.jenis === "UPDATE HM" ? "Catatan angka HM" : event.komponen}</span>
-                  {event.jenis === "GANTI KOMPONEN" ? <span className="min-w-0 break-words">Mekanik: {event.mechanicName || "Belum dicatat"}</span> : null}
-                </p>
-              </div>
-              <RowAction
-                kind="edit"
-                className="shrink-0"
-                aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
-                onClick={(click) => {
-                  click.stopPropagation();
-                  setEditing(event);
-                }}
+            <li key={event.id} className="min-w-0 cursor-pointer" onClick={() => setEditing(event)}>
+              <ListRow
+                title={<span className="font-mono">{event.cn}</span>}
+                meta={<span title={`${formatDate(event.tanggal)} · ${event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen ?? ""}${event.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}` : ""}`}>
+                  {formatDate(event.tanggal)} · {event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen}
+                  {event.jenis === "GANTI KOMPONEN" ? <> · {(event.mechanicNameDisplay ?? event.mechanicName) || "Mekanik kosong"}</> : null}
+                </span>}
+                value={event.hm == null ? undefined : formatHm(event.hm)}
+                valueLabel={event.hm == null ? undefined : "HM"}
+                badge={<span className="flex w-fit max-w-full flex-wrap justify-end gap-1">
+                  <Badge className="shrink-0" tone={event.jenis === "UPDATE HM" ? "steel" : "info"} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
+                  {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi">HM kosong</Badge> : null}
+                </span>}
+                actions={
+                  <RowAction
+                    kind="edit"
+                    aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
+                    onClick={(click) => {
+                      click.stopPropagation();
+                      setEditing(event);
+                    }}
+                  />
+                }
               />
             </li>
           ))}
           {!recent.length ? (
-            <li className="p-3"><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
+            <li><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card px-3.5 py-3 sm:px-4">
-          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end shrink-0 border-t border-line bg-card">
+          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")}</p>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]}
             onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </section>

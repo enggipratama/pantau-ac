@@ -1,5 +1,5 @@
 import { RowAction } from "@/components/row-action";
-import { UsersRound, Truck, Search, Download, Printer } from "lucide-react";
+import { UsersRound, Truck, Search, Download, Printer, X } from "lucide-react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,11 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YA
 import { ChartContainer, ChartLegend, type ChartConfig } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
-import { WrapTick } from "@/components/excel-charts";
+import { ChartDetailList, WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import type { PeriodSpan } from "@/components/period-picker";
-import { Modal, Picker } from "@/components/ui";
+import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
@@ -91,6 +91,23 @@ function TrenPage() {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "id"))
     .slice(0, 8);
   const axisOf = (width: number) => wrapAxis(width, monthBars.map((row) => row.name));
+  // Span bulan: KPI/chip harus berasal dari bulan terpilih, bukan total tahun di `points`.
+  const monthStats = (() => {
+    const total = monthEvents.length;
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const currentMonth = today.slice(0, 7);
+    const days = picked < currentMonth ? daysInMonth : picked === currentMonth ? Number(today.slice(8, 10)) : 0;
+    const perDay = new Map<string, number>();
+    for (const event of monthEvents) perDay.set(event.tanggal, (perDay.get(event.tanggal) ?? 0) + 1);
+    const peakDay = [...perDay.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    return {
+      total,
+      days,
+      avgPerDay: days ? total / days : 0,
+      peak: peakDay ? { count: peakDay[1], label: `${Number(peakDay[0].slice(8, 10))} ${monthLabel(picked)}` } : null,
+      kinds: monthShare.size,
+    };
+  })();
 
   const shareMap = new Map<string, number>();
   for (const event of events) {
@@ -110,79 +127,101 @@ function TrenPage() {
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-5">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
-        description={<>{trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
+        description={<>{span === "bulan"
+          ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.${monthStats.peak ? ` Tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
+          : trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
         actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{stats.total.toLocaleString("id-ID")}</span> kali ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
         </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
-        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-          <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
-            <div className="min-w-0 flex-[1_1_10rem]">
+        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+            filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
                 { value: "tahun", label: "Per tahun" },
                 { value: "bulan", label: "Per bulan" },
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
-            </div>
-            <div className="min-w-0 flex-[1_1_8rem]">
               <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
                 onChange={(value) => setYear(Number(value))} />
-            </div>
-            <div className="flex shrink-0 items-center gap-2 pb-px">
-              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Reset filter tren" title="Reset filter tren" onClick={resetFilters}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            </>}
+            actions={<>
+              <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" onClick={openFilters}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="text-xs">Filter lainnya</span>
-                {activeAdvancedCount > 0 ? <span className="text-[10px]">({activeAdvancedCount})</span> : null}
+              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" aria-label="Filter lainnya tren" onClick={openFilters}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
+                {activeAdvancedCount > 0 ? <span className="text-[11px]">({activeAdvancedCount})</span> : null}
               </button>
-            </div>
-          </div>
+            </>}
+          />
           {komponen || span === "bulan" ? (
-            <p className="mt-2 border-t border-line pt-2 text-xs text-muted">
-              {span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}
-              {komponen ? ` · Part: ${komponen}` : ""}
-            </p>
+            <ChipRow className="mt-2 border-t border-line pt-2">
+              <span className="text-xs font-semibold text-muted">Filter aktif:</span>
+              <span className="inline-flex min-h-9 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
+              {komponen ? (
+                <button type="button" aria-label={`Hapus filter Part: ${komponen}`} onClick={() => setKomponen("")}
+                  title={`Part: ${komponen}`}
+                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  <span className="min-w-0 break-words text-left">Part: {komponen}</span>
+                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ) : null}
+            </ChipRow>
           ) : null}
         </div>
       </section>
 
-      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan tren." onClose={() => setFiltersOpen(false)}>
+      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan." onClose={() => setFiltersOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
+          <FormGrid className="[&>*:only-child]:sm:col-span-2">
           <Picker label="Part" value={draftComponent} placeholder="Semua part"
-            options={[{ value: "", label: "Semua komponen" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
+            options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
             onChange={setDraftComponent} />
           {span === "bulan" ? (
             <Picker label="Bulan" value={String(draftMonth)} placeholder="Pilih bulan"
               options={["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map((label, index) => ({ value: String(index + 1), label }))}
               onChange={(value) => setDraftMonth(Number(value))} />
           ) : null}
+          </FormGrid>
           <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Reset</button>
-            <button type="submit" className={btnPrimary}>Terapkan filter</button>
+            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Atur ulang</button>
+            <button type="submit" className={btnPrimary} aria-label="Terapkan filter tren">Terapkan</button>
           </DialogFooter>
         </form>
       </Modal>
 
-      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 xl:gap-3">
-        <Stat label="Total ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
-        <Stat label={span === "semua" ? "Rata-rata / tahun" : "Rata-rata / bulan"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
-        <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
-        <Stat label={span === "semua" ? "3 tahun terakhir" : "3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data belum cukup"} icon={CalendarRange} tone="neutral" unit="kali" />
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+        {span === "bulan" ? (
+          <>
+            <Stat label="Total ganti" value={monthStats.total.toLocaleString("id-ID")} hint={komponen || monthLabel(picked)} icon={Layers3} tone="steel" unit="kali" />
+            <Stat label="Rata-rata/hari" value={formatAvg(monthStats.avgPerDay)} hint={monthStats.days ? `${monthStats.days} hari ${picked === today.slice(0, 7) ? "berjalan" : "bulan ini"}` : "Belum berjalan"} icon={Activity} tone="ok" unit="/hari" />
+            <Stat label="Hari tersibuk" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+            <Stat label="Jenis part" value={monthStats.kinds.toLocaleString("id-ID")} hint={monthBars[0] ? `Top: ${monthBars[0].name}` : "Belum ada data"} icon={CalendarRange} tone="neutral" unit="jenis" />
+          </>
+        ) : (
+          <>
+            <Stat label="Total ganti" value={stats.total.toLocaleString("id-ID")} hint={komponen || "Semua part"} icon={Layers3} tone="steel" unit="kali" />
+            <Stat label={span === "semua" ? "Rata-rata/thn" : "Rata-rata/bln"} value={formatAvg(stats.avg)} hint={`${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "/thn" : "/bln"} />
+            <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+            <Stat label={span === "semua" ? "3 thn terakhir" : "3 bln terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya ${stats.prev3}` : "Data kurang"} icon={CalendarRange} tone="neutral" unit="kali" />
+          </>
+        )}
       </BentoGrid>
 
       <OperationalReport />
       <Panel
-        title={span === "bulan" ? `Part apa yang diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun dengan ganti part terbanyak?" : komponen ? `Kapan ${komponen} diganti?` : `Kapan ganti part terbanyak di ${year}?`}
-        note={span === "bulan" ? "Jumlah ganti pada bulan yang dipilih." : span === "semua" ? "Satu batang per tahun. Garis adalah rata-rata 3 tahun." : "Batang adalah jumlah ganti. Garis adalah rata-rata 3 bulan."}
+        title={span === "bulan" ? `Part diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun tersering ganti?" : komponen ? `${komponen} diganti kapan?` : `Ganti terbanyak ${year}?`}
+        note={span === "bulan" ? "Jumlah ganti bulan terpilih." : span === "semua" ? "Batang per tahun · garis rata-rata 3 thn." : "Batang = ganti · garis rata-rata 3 bln."}
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <EmptyState compact message="Belum ada ganti part pada bulan ini. Buat catatan di menu Catat." />
+            <EmptyState compact message="Belum ada ganti bulan ini. Catat di menu Catat." />
           ) : (
+            <>
             <FitBox>
               {(width) => (
                 <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(180, monthBars.length * 22 + axisOf(width).lines * 13 + 24) }}>
@@ -204,9 +243,11 @@ function TrenPage() {
                 </ChartContainer>
               )}
             </FitBox>
+            <ChartDetailList items={monthBars.map((row) => ({ key: row.name, label: `${row.name} — ${row.count.toLocaleString("id-ID")} kali ganti · ${monthLabel(picked)}`, onPick: () => openEvents("Ganti " + row.name + " · " + monthLabel(picked), monthEvents.filter((e) => e.komponen === row.name), false, false) }))} />
+            </>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <EmptyState compact message="Belum ada ganti part pada periode ini. Coba periode lain atau catat aktivitas baru." />
+          <EmptyState compact message="Belum ada ganti periode ini. Coba periode lain." />
         ) : (
           <YearChart data={points} onPick={row=>openTrend(row,false)} barName="Ganti" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -214,8 +255,8 @@ function TrenPage() {
 
       <CardGrid>
         <Panel
-          title="Part apa yang paling sering diganti?"
-          note={top ? `${top.name} ${percent(top.count, shareTotal)} dari seluruh catatan ganti part.` : "Belum ada data."}
+          title="Part tersering diganti"
+          note={top ? `${top.name} ${percent(top.count, shareTotal)} dari semua ganti.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
             <EmptyState compact message="Belum ada catatan ganti part." />
@@ -224,12 +265,12 @@ function TrenPage() {
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
                 <div className="mt-3">
-                  <button type="button" className={btnSecondary} aria-haspopup="dialog" onClick={() => setAllOpen(true)}>
-                    Lihat semua ({ranking.length})
+                  <button type="button" className={`${btnSecondary} justify-center`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
+                    Semua ({ranking.length})
                   </button>
                 </div>
               ) : null}
-              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis part, ${shareTotal.toLocaleString("id-ID")} kali ganti. Pilih Part untuk rincian atau gunakan tombol Filter.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Part tersering diganti" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti. Ketuk part untuk rincian.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}
@@ -246,7 +287,7 @@ function TrenPage() {
           )}
         </Panel>
 
-        <Panel title={span === "semua" ? "Kapan angka HM dicatat, semua tahun?" : `Kapan angka HM dicatat pada ${year}?`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Angka ini tidak mengikuti filter komponen.`}>
+        <Panel title={span === "semua" ? "Catatan HM semua tahun" : `Catatan HM ${year}`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Tanpa filter part.`}>
           {hmShown.every((point) => point.count === 0) ? (
             <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
@@ -281,24 +322,24 @@ function RankingList({
       {rows.map((row) => {
         const active = komponen === row.name;
         return (
-          <li key={row.name} className="flex items-center gap-2">
+          <li key={row.name} className="flex min-w-0 items-stretch gap-2 rounded-xl border border-line bg-card p-2">
             <button
               type="button"
               onClick={() => onDetails(row.name)}
               aria-haspopup="dialog"
-              className={`min-h-10 min-w-0 flex-1 rounded-md px-1 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
+              aria-label={`Lihat rincian ${row.name}`} className={`min-h-9 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
               <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate">{row.name}</span>
-                <span className="shrink-0 font-mono text-xs text-muted">
+                <span className="min-w-0 line-clamp-2 break-words font-medium" title={row.name}>{row.name}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-steel">
                   {row.count.toLocaleString("id-ID")} kali · {percent(row.count, total)}
                 </span>
               </span>
-              <span className="block h-2 rounded-full bg-soft">
-                <span className="block h-2 rounded-full bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
+              <span className="block h-2 overflow-hidden rounded-md bg-soft">
+                <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
-            <button type="button" aria-pressed={active} className="shrink-0 rounded-md border border-line px-2 py-1.5 text-xs text-steel hover:bg-soft" onClick={()=>onPick(active?"":row.name)}>{active?"Reset":"Filter"}</button>
+            <button type="button" aria-pressed={active} aria-label={active ? `Lepas filter ${row.name}` : `Filter ${row.name}`} className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-lg border border-line px-2.5 text-xs font-semibold text-steel hover:bg-soft" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas":"Filter"}</button>
           </li>
         );
       })}
@@ -334,6 +375,7 @@ function YearChart({
     rataBerjalan: { label: `${lineName} (periode berjalan)`, color: "var(--color-ink)" },
   };
   return (
+    <>
     <FitBox>
       {(width) => {
         const narrow = width < 640;
@@ -350,7 +392,7 @@ function YearChart({
                     dataKey="count"
                     position="top"
                     offset={4}
-                    fontSize={10}
+                    fontSize={11}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
                   />
@@ -362,6 +404,8 @@ function YearChart({
         );
       }}
     </FitBox>
+    <ChartDetailList items={data.map((row) => ({ key: row.month, label: `${row.label} — ${row.count.toLocaleString("id-ID")} ${barName.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    </>
   );
 }
 
@@ -369,9 +413,9 @@ function YearChart({
 function LineLegend({ lineName, payload }: { lineName: string; payload?: { value?: string; dataKey?: string | number; color?: string; type?: string }[] }) {
   const bar = payload?.find((entry) => entry.dataKey === "count");
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs text-muted">
+    <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pt-2 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs">
       {bar ? (
-        <li className="inline-flex items-center gap-1.5">
+        <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: bar.color }} aria-hidden="true" />
           {bar.value}
         </li>
@@ -382,14 +426,14 @@ function LineLegend({ lineName, payload }: { lineName: string; payload?: { value
       </li>
       <li className="inline-flex items-center gap-1.5">
         <span className="w-4 shrink-0 border-t-2 border-dashed border-ink" aria-hidden="true" />
-        putus-putus = periode belum selesai
+        putus-putus = belum selesai
       </li>
     </ul>
   );
 }
 
 /** Neutral second series (HM records next to part changes): a tint of the accent, never a status colour. */
-const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, #ffffff)";
+const STEEL_TINT = "color-mix(in srgb, var(--color-steel) 50%, var(--color-card))";
 
 function formatAvg(value: number): string {
   if (!value) return "0";
@@ -413,7 +457,7 @@ function OperationalReport() {
   const splitNames=(raw:string|null|undefined)=>[...new Map((raw??"").split(",").map(n=>n.trim().replace(/\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id"),n])).values()];
   const groups=new Map<string,{name:string;count:number;units:Set<string>;parts:Set<string>;missing:boolean}>();
   for(const e of replacements){
-    const names=splitNames(e.mechanicName);
+    const names=splitNames(e.mechanicNameDisplay ?? e.mechanicName);
     for(const name of names.length?names:["Belum tercatat"]){
       const key=names.length?"name:"+name.toLocaleLowerCase("id"):"missing";
       const g=groups.get(key)??{name,count:0,units:new Set<string>(),parts:new Set<string>(),missing:!names.length};
@@ -433,7 +477,7 @@ function OperationalReport() {
     const p=previous.get(key);previous.set(key,e);
     const spo=standards.get(e.komponen!)??0;
     if(e.tanggal.slice(0,7)!==month||!p||p.tanggal===e.tanggal||p.hm==null||e.hm==null||!Number.isFinite(p.hm)||!Number.isFinite(e.hm)||p.hm<0||e.hm<p.hm||spo<=0)continue;
-    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicName).join(", ")||"Belum tercatat",names:splitNames(p.mechanicName),date:e.tanggal});
+    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicNameDisplay ?? p.mechanicName).join(", ")||"Belum tercatat",names:splitNames(p.mechanicNameDisplay ?? p.mechanicName),date:e.tanggal});
   }
   const identity=(name:string)=>name.toLocaleLowerCase("id");
   const lifetimeGroups=new Map<string,{name:string;count:number;hm:number;pct:number;hit:number}>();
@@ -444,7 +488,7 @@ function OperationalReport() {
   const individualNames=new Map(knownMechanics.map(g=>[identity(g.name),g.name]));
   for(const [key,g] of lifetimeGroups)if(!individualNames.has(key))individualNames.set(key,g.name);
   const individualRows=[...individualNames].map(([key,name])=>({key,name,activity:knownMechanics.find(g=>identity(g.name)===key),lifetime:lifetimeGroups.get(key)})).sort((a,b)=>(b.activity?.count??0)-(a.activity?.count??0)||a.name.localeCompare(b.name));
-  const selectedJobs=replacements.filter(e=>splitNames(e.mechanicName).some(n=>identity(n)===selectedMechanic));
+  const selectedJobs=replacements.filter(e=>splitNames(e.mechanicNameDisplay ?? e.mechanicName).some(n=>identity(n)===selectedMechanic));
   const selectedLifetime=lifetimes.filter(r=>r.names.some(n=>identity(n)===selectedMechanic));
   const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
@@ -460,7 +504,7 @@ function OperationalReport() {
       const X=await import("xlsx");const book=X.utils.book_new();
       function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
       sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER SAAT INI","PERGANTIAN","UNIT DITANGANI","LIFETIME VALID","RATA RATA SPO (%)","MEKANIK UNIK","KETERLIBATAN MEKANIK"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
-      sheet("PERGANTIAN",[["UNIT","TANGGAL","HM","PART","PROBLEM","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicName??""])]);
+      sheet("PERGANTIAN",[["UNIT","TANGGAL","HM","PART","PROBLEM","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName??""])]);
       sheet("MEKANIK",[["MEKANIK","KETERLIBATAN PERGANTIAN","UNIT","JENIS PART"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
       sheet("LIFETIME MEKANIK",[["MEKANIK","INTERVAL VALID","RATA RATA HM","RATA RATA SPO (%)","MENCAPAI SPO"],...individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?r.lifetime.pct/r.lifetime.count:null,r.lifetime?.hit??0])]);
       sheet("LIFETIME",[["PART","UNIT","TANGGAL GANTI","LIFETIME HM","SPO MASTER HM","PENCAPAIAN (%)","MEKANIK PEMASANG SEBELUMNYA"],...lifetimes.map(r=>[r.part,r.cn,r.date,r.hm,r.spo,r.pct,r.installer])]);
@@ -481,52 +525,61 @@ function OperationalReport() {
       const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini",units.length],["Pergantian aktual",replacements.length],["Mekanik unik",knownMechanics.length],["Keterlibatan",involvement],["Interval valid",lifetimes.length],["Rata-rata SPO",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini",created.length],["Backlog aktif terkini",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan","Unit","Jenis part"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit","Part","HM","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit","Part","Status pekerjaan terkini","Kebutuhan","Diterima"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
-      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:#172b43}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd2d9;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:#eef1f4}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
+      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini",units.length],["Pergantian aktual",replacements.length],["Mekanik unik",knownMechanics.length],["Keterlibatan",involvement],["Interval valid",lifetimes.length],["Rata-rata SPO",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini",created.length],["Backlog aktif terkini",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan","Unit","Jenis part"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit","Part","HM","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit","Part","Status pekerjaan terkini","Kebutuhan","Diterima"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
+      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-3">
-    <Panel compact title="Dashboard Mekanik & Laporan Bulanan" note="Aktivitas pergantian per site · periode laporan independen" icon={UsersRound}>
-      <div className="grid min-w-0 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>
-        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Excel</Button>
-        <Button type="button" variant="secondary" className="w-full min-w-0" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak / PDF</Button>
-      </div>
+    <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
+      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+        filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
+        actions={<>
+          <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>
+          <Button type="button" variant="secondary" className="min-w-0" aria-label="Cetak atau PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak</Button>
+        </>}
+      />
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-2 rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</div>:null}
     </Panel>
-    <div className="grid min-w-0 grid-cols-2 gap-2.5 xl:grid-cols-4">
-      <KpiCard label="Mekanik tercatat" value={knownMechanics.length} unit="orang" icon={UsersRound}/>
+    <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 lg:grid-cols-4">
+      <KpiCard label="Mekanik" value={knownMechanics.length} unit="orang" hint="Tercatat" icon={UsersRound}/>
       <KpiCard label="Pergantian" value={replacements.length} unit="kali" icon={Activity}/>
-      <KpiCard label="Unit ditangani" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" icon={Truck}/>
+      <KpiCard label="Unit" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Ditangani" icon={Truck}/>
       <KpiCard label="Rata-rata SPO" value={avg==null?"-":avg.toFixed(1)} unit="%" icon={BarChart3} compact/>
     </div>
-    <div className="relative min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></div>
+    <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+      <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
+    </div>
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">
-      <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
-        <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
-          {activityRows.map(g=><div key={g.name} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2">
-            <span className="min-w-0 break-words text-sm font-semibold">{g.name}</span>{!g.missing?<RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} />:<span className="row-span-2"/>}
-            <div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Keterlibatan</p><strong>{g.count} kali</strong></div><div><p className="text-muted">Unit</p><strong>{g.units.size} unit</strong></div><div><p className="text-muted">Jenis part</p><strong>{g.parts.size} part</strong></div></div>
-          </div>)}
+      <Panel compact title="Aktivitas mekanik" note={involvement+" keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
+        <div className="grid max-h-80 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 xl:grid-cols-1 xl:[&>*:only-child]:col-span-1">
+          {activityRows.map(g=><ListRow key={g.name} title={g.name}
+            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Kali</span><strong className="tabular-nums text-ink">{g.count}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Part</span><strong className="tabular-nums text-ink">{g.parts.size}</strong></span></span>}
+            value={g.count} valueLabel="kali"
+            actions={!g.missing ? <RowAction kind="view" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} /> : undefined}
+          />)}
           {!activityRows.length?<EmptyState compact message="Tidak ada aktivitas yang cocok."/>:null}
         </div>
       </Panel>
-      <Panel compact title="Lifetime mekanik pemasang" note="Interval yang berakhir pada bulan laporan" icon={BarChart3}>
-        <div className="max-h-72 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-line divide-y divide-line">
-          {lifetimeRows.map(r=><div key={r.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2.5 py-2"><span className="min-w-0 break-words text-sm font-semibold">{r.name}</span><RowAction kind="view" className="row-span-2" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} /><div className="grid min-w-0 grid-cols-3 gap-1 text-xs"><div><p className="text-muted">Interval</p><strong>{r.lifetime?.count??0}</strong></div><div><p className="text-muted">Rata-rata HM</p><strong className="break-words">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></div><div><p className="text-muted">SPO</p><strong>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></div></div></div>)}
+      <Panel compact title="Lifetime pemasang" note="Interval berakhir bulan laporan" icon={BarChart3}>
+        <div className="grid max-h-80 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 xl:grid-cols-1 xl:[&>*:only-child]:col-span-1">
+          {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
+            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
+            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"
+            actions={<RowAction kind="view" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} />}
+          />)}
           {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
         </div>
       </Panel>
     </div>
     <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Panel compact title="Aktivitas" note={selectedJobs.length+" kali"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm">{e.cn} · {e.komponen}</strong><p className="text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words">{e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
-        <Panel compact title="Lifetime pemasangan" note={selectedLifetime.length+" interval"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm">{r.cn} · {r.part}</strong><p className="text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":"neutral"}>{r.pct.toFixed(1)}% SPO</Badge><p className="break-words">Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></Panel>
+        <Panel compact title="Aktivitas" note={selectedJobs.length+" kali"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
+        <Panel compact title="Lifetime" note={selectedLifetime.length+" interval"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toFixed(1)}% SPO`}><span className="truncate">{r.pct.toFixed(1)}% SPO</span></Badge><p className="line-clamp-2 break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></Panel>
       </div>
     </Modal>
-    <p className="text-xs leading-relaxed text-muted">Satu pergantian dapat melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dihitung dari {lifetimes.length} interval valid memakai master saat ini, bukan penilaian kualitas mekanik. Plan memakai estimasi terkini.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari {lifetimes.length} interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.</p>
   </section>;
 }

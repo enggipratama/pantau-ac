@@ -7,7 +7,8 @@ import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Modal, Picker } from "@/components/ui";
+import { Modal, Picker, ChipRow, FormGrid } from "@/components/ui";
+import { RowAction } from "@/components/row-action";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageControls } from "@/components/ui/page-controls";
@@ -61,7 +62,7 @@ function ForecastPage() {
   const total = future.length + overdue.length;
   const names = Array.from(new Set([...future,...overdue].map(p=>p.komponen))).sort((a,b)=>a.localeCompare(b,"id"));
   const groups = names.map(name=>({name, future:future.filter(p=>p.komponen===name), overdue:overdue.filter(p=>p.komponen===name)})).sort((a,b)=>(b.future.length+b.overdue.length)-(a.future.length+a.overdue.length)||b.overdue.length-a.overdue.length);
-  const palette = ["#245563","#b88a36","#537b9e","#a45c50","#58836c","#82719b","#8c785e","#468b91","#bd7950","#65748c"];
+  const palette = ["var(--color-steel)","var(--color-s-prepare)","var(--color-s-aman)","var(--color-s-urgent)","color-mix(in srgb, var(--color-steel) 55%, white)","var(--color-prepare)","color-mix(in srgb, var(--color-ok) 60%, white)","var(--color-danger)","color-mix(in srgb, var(--color-s-prepare) 55%, white)","var(--color-muted)"];
   const series = names.map((name,i)=>({name,key:"part"+i,color:palette[i%palette.length]}));
   const config: ChartConfig = Object.fromEntries(series.map(s=>[s.key,{label:s.name,color:s.color}]));
   const chartRow = (label:string, rows:PartRow[], detailKey:string) => ({label,detailKey,total:rows.length,...Object.fromEntries(series.map(s=>[s.key,rows.filter(p=>p.komponen===s.name).length]))});
@@ -91,52 +92,86 @@ function ForecastPage() {
       X.writeFile(book,"MEKTEK-Kebutuhan-Part-"+site+"-"+begin+"_"+end+".xlsx");
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
-  return <div className="min-w-0 space-y-3 sm:space-y-4">
-    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi kebutuhan pergantian berikutnya pada site aktif." actions={<button type="button" className={btnSecondary+" h-10 justify-center whitespace-nowrap"} disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="h-4 w-4"/>{busy?"Menyiapkan…":"Export Excel"}</button>}/>
-    <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-sm sm:p-3.5">
-      <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.3fr)]">
-        <div className="col-span-2 min-w-0 lg:col-span-1"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Beberapa bulan"},{value:"custom",label:"Custom"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
-        <div className={`col-span-2 grid min-w-0 gap-2.5 lg:col-span-1 ${period==="monthly"?"grid-cols-1":"grid-cols-2"}`}>
-        {period!=="custom"&&<Picker label={period==="range"?"Bulan awal":"Bulan dan tahun"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/>}
-        {period==="range"&&<Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/>}
-        {period==="custom"&&<><DatePicker label="Tanggal awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/><DatePicker label="Tanggal akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></>}
-        </div>
-        <div className="col-span-2 grid min-w-0 grid-cols-2 items-center gap-2 lg:col-span-1">
-          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2 text-xs"} onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0"/>Filter{filterCount?" ("+filterCount+")":""}</button>
-          <button type="button" className={btnSecondary+" h-10 w-full min-w-0 justify-center px-2 text-xs"} onClick={resetFilters} aria-label="Reset filter"><RotateCcw className="h-4 w-4 shrink-0"/>Reset</button>
-        </div>
+  return <div className="min-w-0 space-y-3">
+    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button>}/>
+    <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-3">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-4">
+        <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tgl"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
+        {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
+        {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
+        {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tgl akhir" min={customStart>today?customStart:today} value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
+        <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
+        <button type="button" className={btnSecondary+" h-10 min-w-0 justify-center px-3 md:h-9"+(period==="monthly"?"":" col-span-2 lg:col-span-1")} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
       </div>
-      <p className="mt-2 text-xs text-muted">{rangeOK?formatDate(begin)+" – "+formatDate(end):"Pilih rentang valid yang berakhir hari ini atau setelahnya."}</p>
-      {filterCount>0&&<div className="mt-2 flex flex-wrap gap-1.5">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} className="rounded-lg border border-line bg-soft px-2 py-1 text-xs text-muted">{v}</span>)}</div>}
+      <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-xs">
+        <dt className="font-medium text-muted">Periode</dt>
+        <dd className={`min-w-0 break-words font-semibold tabular-nums ${rangeOK?"text-ink":"text-danger"}`}>{rangeOK?formatDate(begin)+" – "+formatDate(end):"Rentang harus berakhir hari ini atau setelahnya."}</dd>
+        <dt className="font-medium text-muted">Lewat jadwal</dt>
+        <dd className="min-w-0 break-words tabular-nums text-ink">Sebelum {formatDate(today)}, tetap dihitung</dd>
+      </dl>
+      {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
     </section>
-    <Modal open={filtersOpen} title="Filter kebutuhan part" onClose={()=>setFiltersOpen(false)}>
-      <form className="space-y-3" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
+    <Modal open={filtersOpen} title="Filter" onClose={()=>setFiltersOpen(false)}>
+      <form className="space-y-2.5" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
+        <FormGrid className="grid-cols-2 gap-2.5">
         <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
-        <Picker label="Model unit" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
-        <Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary}>Terapkan filter</button></DialogFooter>
+        <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
+        <div className="col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
+        </FormGrid>
+        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter" title="Terapkan filter">Terapkan</button></DialogFooter>
       </form>
     </Modal>
-    {error&&<p role="alert" className="text-sm text-danger">{error}</p>}
-    <BentoGrid className="grid-cols-2 gap-2.5 md:grid-cols-4">
-      <KpiCard icon={Layers3} tone="ok" label="Total kebutuhan" value={rangeOK?num(total):"—"} unit="part" hint="Mendatang + lewat"/>
+    {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
+    <BentoGrid className="grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <KpiCard icon={Layers3} tone="ok" label="Total" value={rangeOK?num(total):"—"} unit="part" hint="Mendatang + lewat"/>
       <KpiCard icon={CalendarRange} tone="steel" label="Mendatang" value={num(future.length)} unit="part" hint="Dalam periode"/>
-      <KpiCard icon={Wrench} tone="danger" label="Lewat jadwal" value={num(overdue.length)} unit="part" hint="Termasuk total" onClick={()=>openDetail("__overdue")}/>
-      <KpiCard icon={AlertTriangle} tone="prepare" label="Tanpa estimasi" value={num(unknown.length)} unit="part" hint="Perlu diperiksa" onClick={()=>openDetail("__unknown")}/>
+      <KpiCard icon={Wrench} tone="danger" label="Lewat" value={num(overdue.length)} unit="part" hint="Sudah lewat jadwal" onClick={()=>openDetail("__overdue")}/>
+      <KpiCard icon={AlertTriangle} tone="prepare" label="Tanpa estimasi" value={num(unknown.length)} unit="part" hint="Periksa data" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:[&>section:first-child]:flex xl:[&>section:first-child]:flex-col xl:[&>section:first-child>[data-slot=card-content]]:flex xl:[&>section:first-child>[data-slot=card-content]]:min-h-0 xl:[&>section:first-child>[data-slot=card-content]]:flex-1">
-    <Panel title="Kebutuhan part per bulan" note="Klik atau sentuh batang untuk ringkasan per jenis Part. Lewat jadwal dihitung sebelum hari ini." compact>
-      {months.length?<ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-64 touch-pan-y sm:h-72 xl:h-auto xl:min-h-80 xl:flex-1"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={9} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={90} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={10}/>:null}</Bar>)}</BarChart></ChartContainer>:<EmptyState compact message="Tidak ada estimasi kebutuhan pada periode ini."/>}
+    <Panel title="Per bulan" note="Klik batang untuk detail. Lewat = sebelum hari ini." compact>
+      {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-64 touch-pan-y sm:h-72 xl:h-auto xl:min-h-80 xl:flex-1"><BarChart data={months} margin={{top:24,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={10} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={90} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="max-w-40 truncate">{item.name}</span></li>)}</ul></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
-    <Panel title="Ringkasan per jenis part" note="Total mencakup mendatang dan lewat jadwal." compact>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] gap-2 border-b border-line pb-2 text-xs text-muted"><span>Nama part</span><span className="text-right">Mendatang</span><span className="text-right">Lewat jadwal</span><span className="text-right">Total</span></div>
-      {groups.slice((current-1)*perPage,current*perPage).map(g=><button key={g.name} type="button" onClick={()=>openDetail(g.name)} className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] items-center gap-1.5 border-b border-line py-2.5 text-left text-xs sm:text-sm hover:bg-soft"><span className="min-w-0 break-words font-semibold">{g.name}</span><span className="text-right tabular-nums">{num(g.future.length)}</span><span className="text-right tabular-nums text-danger">{num(g.overdue.length)}</span><span className="text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</span></button>)}
-      {groups.length>0&&<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,3.8rem)_minmax(0,3.3rem)_minmax(0,2.6rem)] sm:grid-cols-[minmax(0,1fr)_4.5rem_4rem_3.5rem] gap-2 border-t border-line py-3 text-xs font-bold"><span>Total semua jenis</span><span className="text-right">{num(future.length)}</span><span className="text-right">{num(overdue.length)}</span><span className="text-right">{num(total)}</span></div>}
+    <Panel title="Per jenis part" note="Total = mendatang + lewat." compact>
+      <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
+      <table className="table-sticky-action w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-16"/><col className="w-16"/><col className="w-28"/></colgroup>
+        <thead><tr className="text-[11px] text-muted">
+          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
+          <th className="sticky top-0 z-10 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang</th>
+          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat</th>
+          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total</th>
+          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Aksi</th>
+        </tr></thead>
+        <tbody>
+        {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
+          <td className="truncate px-2.5 py-2 font-semibold sm:max-w-48 sm:px-3" title={g.name}>{g.name}</td>
+          <td className="hidden px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)}</td>
+          <td className={`px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)}</td>
+          <td className="px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)}</td>
+          <td className="px-2.5 py-1.5 sm:px-3"><RowAction className="w-full justify-center" kind="view" aria-label={"Lihat detail kebutuhan "+g.name} onClick={()=>openDetail(g.name)}/></td>
+        </tr>)}
+        </tbody>
+        {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
+          <td className="truncate px-2.5 py-2.5 sm:px-3" title="Total semua jenis">Total</td>
+          <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{num(future.length)}</td>
+          <td className={`px-2.5 py-2.5 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)}</td>
+          <td className="px-2.5 py-2.5 text-right tabular-nums sm:px-3">{num(total)}</td>
+          <td className="px-2.5 py-2.5 sm:px-3"/>
+        </tr></tfoot>}
+      </table>
+      </div>
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-3 flex flex-wrap justify-end"><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/></div>}
+      {groups.length>0&&<div className="mt-2.5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
+        <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
+        <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
+      </div>}
     </Panel>
     </div>
-    <p className="rounded-lg bg-soft px-3 py-2 text-xs leading-relaxed text-muted">Estimasi satu pergantian berikutnya per part aktif. Bukan jumlah pengadaan bersih atau prediksi pergantian berulang. Part tanpa estimasi tidak dihitung sebagai kebutuhan nol.</p>
+    <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-line bg-soft px-3 py-2.5 text-xs sm:grid-cols-3">
+      <div className="min-w-0"><dt className="font-medium text-muted">Cakupan</dt><dd className="mt-0.5 font-semibold text-ink">1 ganti berikutnya per part aktif</dd></div>
+      <div className="min-w-0"><dt className="font-medium text-muted">Bukan</dt><dd className="mt-0.5 font-semibold text-ink">Pengadaan bersih</dd></div>
+      <div className="col-span-2 min-w-0 sm:col-span-1"><dt className="font-medium text-muted">Tanpa estimasi</dt><dd className="mt-0.5 font-semibold text-ink">Bukan kebutuhan nol</dd></div>
+    </dl>
     <ChartDetailPopup detail={detail===null?null:{title:groupedDetail?"Ringkasan kebutuhan Part":"Detail "+detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),grouped:groupedDetail}} onClose={()=>setDetail(null)}/>
   </div>;
 }

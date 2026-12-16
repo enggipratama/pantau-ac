@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 /** Shared pagination controls for lists and tables. Keeps search/filter state in the caller. */
 export function PageControls({
   page, pageCount, perPage, onPage, onPerPage,
-  sizes = [8, 10, 20, 50], noun = "Baris", showPageCount = true,
+  sizes = [10, 20, 50], noun = "Baris", showPageCount = true,
 }: {
   page: number;
   pageCount: number;
@@ -18,22 +18,23 @@ export function PageControls({
   showPageCount?: boolean;
 }) {
   const id = React.useId();
+  const options = [...new Set([...sizes, perPage])].sort((a, b) => a - b);
   return (
-    <div data-slot="page-controls" className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className="flex items-center gap-2">
-        <Label htmlFor={id} className="whitespace-nowrap text-xs font-normal text-muted">{noun}</Label>
+    <div data-slot="page-controls" className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start">
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor={id} className="whitespace-nowrap text-[13px] font-normal text-muted">{noun}</Label>
         <Select value={String(perPage)} onValueChange={(value) => onPerPage(Number(value))}>
-          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-9 !min-h-9 !w-[4.5rem] !min-w-0 !rounded-lg !px-2 !py-1 !text-xs">
+          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-9 !min-h-9 !w-16 !min-w-0 !rounded-lg !px-2 !py-1 !text-[13px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
-            {sizes.map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}
+            {options.map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
-      <Pagination aria-label="Halaman data" className="w-auto gap-1">
+      <Pagination aria-label="Halaman data" className="ml-auto w-auto gap-1 sm:ml-0">
         <PaginationPrevious disabled={page <= 1} onClick={() => onPage(Math.max(1, page - 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40"><span className="sr-only">Sebelumnya</span></PaginationPrevious>
-        {showPageCount ? <span className="min-w-12 text-center text-xs font-medium tabular-nums text-ink" aria-live="polite">{page} / {pageCount}</span> : null}
+        {showPageCount ? <span className="min-w-10 text-center text-[13px] font-medium tabular-nums text-ink" aria-live="polite">{page} / {pageCount}</span> : null}
         <PaginationNext disabled={page >= pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40"><span className="sr-only">Berikutnya</span></PaginationNext>
       </Pagination>
     </div>

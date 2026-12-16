@@ -40,7 +40,7 @@ export function EditEvent({
   const [tanggal, setTanggal] = useState(event.tanggal);
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
-  const [mechanicName, setMechanicName] = useState(event.mechanicName ?? "");
+  const [mechanicName, setMechanicName] = useState(event.mechanicNameDisplay ?? event.mechanicName ?? "");
   const [problem, setProblem] = useState(event.problem ?? "");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [saving, setSaving] = useState(false);
@@ -94,7 +94,7 @@ export function EditEvent({
         {event.jenis === "GANTI KOMPONEN" && (
           <>
             <div className="min-w-0" role="group" aria-label="Nama mekanik">
-                <span className="mb-1.5 block text-sm text-muted">Nama mekanik</span>
+                <span className="mb-1 block text-[13px] font-medium text-ink">Nama mekanik</span>
                 <MechanicPicker value={mechanicName} onChange={setMechanicName} />
               </div>
             <Picker
@@ -113,18 +113,18 @@ export function EditEvent({
             />
           </>
         )}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <Button type="submit" variant="primary" loading={saving}>
-            Simpan
-          </Button>
+        <div className="grid grid-cols-2 items-stretch gap-2 pt-1 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center sm:[&_button]:min-h-9">
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
+          </Button>
+          <Button type="submit" variant="primary" loading={saving}>
+            Simpan
           </Button>
         </div>
       </form>
       <div className="mt-4 border-t border-line pt-3">
-        <Button variant="dangerSoft" size="sm" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
-          <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan ini
+        <Button variant="dangerSoft" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
         </Button>
       </div>
       <ConfirmDialog

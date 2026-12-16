@@ -5,16 +5,16 @@ import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } 
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ClipboardCheck, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { AppVersion } from "@/components/app-version";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
 import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { setActiveSite, type AppContext, type AppSite } from "@/lib/session-api";
+import { setActiveSite, type AppContext } from "@/lib/session-api";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
@@ -23,33 +23,27 @@ import { operationalNotices, type OperationalNotice } from "@/lib/ui-notificatio
 import { STATUS_ICON } from "@/lib/status-style";
 import { formatDate } from "@/lib/format";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/karyawan" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
   { to: "/monitoring", label: "Daftar", icon: List },
-  { to: "/backlog", label: "Backlog", icon: PackageSearch },
+  { to: "/backlog", label: "Backlog", icon: ClipboardList },
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
   { to: "/master", label: "Master", icon: Database },
+  { to: "/karyawan", label: "Karyawan", icon: UserRound },
   { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
 
-/** Mobile floating dock: two destinations left, prominent centre action, HM and More right. */
-const PHONE_ADMIN_LEFT: NavTo[] = ["/", "/monitoring"];
-const PHONE_VIEW_LEFT: NavTo[] = ["/", "/tren"];
-const PHONE_RIGHT: NavTo[] = ["/chat"];
+/** Mobile bottom bar per DESIGN.md; everything else (incl. Chat) lives under Lainnya. */
+const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
+const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
-const ROLE_LABEL: Record<AppSite["role"], string> = {
-  superadmin: "Super admin",
-  admin: "Admin site",
-  viewer: "Lihat saja",
-  viewer_all: "Lihat semua site",
-};
 
 
 
@@ -72,7 +66,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:min-h-10 md:max-w-[14rem] md:gap-2 md:rounded-xl lg:px-3 md:text-sm lg:max-w-[16rem]" title={label}>
+      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[12rem] lg:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 lg:border-line lg:bg-soft/60 lg:px-3 md:text-[13px] lg:max-w-[16rem]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -102,7 +96,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-9 min-h-9 w-auto min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:h-10 lg:min-h-10 lg:rounded-xl lg:px-3 md:text-sm [&_svg]:text-steel-ink ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-10 min-h-10 w-auto lg:h-9 lg:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:border-field lg:bg-card lg:px-3 lg:text-ink lg:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink lg:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -111,14 +105,16 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
           </span>
         </span>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="min-w-[min(16rem,calc(100vw-1rem))]">
         {app.sites.map((site) => (
           <SelectItem key={site.kode} value={site.kode}>
-            {site.nama}
-            <span className="ml-2 text-xs text-muted">{ROLE_LABEL[site.role]}</span>
+            <span className="flex min-w-0 flex-col items-start gap-0.5 py-0.5">
+              <span className="min-w-0 break-words leading-snug">{site.nama}</span>
+              <RoleBadge role={site.role} size="sm" />
+            </span>
           </SelectItem>
         ))}
-        {app.canCompare ? <SelectItem value={COMPARE}>Semua site (bandingkan, lihat saja)</SelectItem> : null}
+        {app.canCompare ? <SelectItem value={COMPARE}>Semua site (bandingkan)</SelectItem> : null}
       </SelectContent>
     </Select>
   );
@@ -131,53 +127,56 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-10 w-full items-center gap-3 px-4 text-left text-sm hover:bg-soft";
-  const role = app.user.globalRole === "superadmin" ? "Super admin" : app.user.globalRole === "viewer_all" ? "Lihat semua site" : app.active ? ROLE_LABEL[app.active.role] : "";
+  const item = "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft";
+  const tile = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel";
+  const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-xl text-white/85 hover:bg-white/15" : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-lg text-white/85 hover:bg-white/15" : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
       </PopoverTrigger>
       
-        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-64 overflow-hidden rounded-xl border border-line bg-card text-ink">
-          <div className="border-b border-line px-4 py-3">
-            <p className="truncate text-sm font-semibold">{app.user.name}</p>
+        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
+          <div className="mb-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+            <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
             <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
-            {role ? <p className="mt-1 text-xs text-muted">{role}</p> : null}
+            {role ? <p className="mt-1.5"><RoleBadge role={role} /></p> : null}
           </div>
+          <div className="space-y-1">
           {app.isSuperAdmin ? (
             <Link to="/pengaturan" className={item}>
-              <Settings className="h-4 w-4 text-steel" aria-hidden="true" />
-              Pengaturan
+              <span className={tile}><Settings className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 truncate">Pengaturan</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           {app.canCompare ? (
             <Link to="/semua-site" className={item}>
-              <LayoutGrid className="h-4 w-4 text-steel" aria-hidden="true" />
-              Semua site
+              <span className={tile}><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1 truncate">Semua site</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("profile"); setProfileOpen(true); }}>
-            <UserRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Edit profil
+            <span className={tile}><UserRound className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Ubah profil</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("password"); setProfileOpen(true); }}>
-            <KeyRound className="h-4 w-4 text-steel" aria-hidden="true" />
-            Ganti kata sandi
+            <span className={tile}><KeyRound className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Ganti kata sandi</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button
             type="button"
-            className={`${item} border-t border-line`}
+            className={item}
             disabled={busy}
             onClick={() => {
               setBusy(true);
               signOut("/login").catch(() => setBusy(false));
             }}
           >
-            <LogOut className="h-4 w-4 text-steel" aria-hidden="true" />
-            {busy ? "Keluar…" : "Keluar"}
+            <span className={tile}><LogOut className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">{busy ? "Keluar…" : "Keluar"}</span>
           </button>
+          </div>
         </PopoverContent>
       
       <ProfileEditor open={profileOpen} initialMode={profileMode} onClose={() => setProfileOpen(false)} />
@@ -195,7 +194,7 @@ const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; classNam
 };
 function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
   const { icon: Icon, className } = NOTICE_STYLE[id];
-  return <span className={`mt-0.5 flex h-8 min-w-8 items-center justify-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
+  return <span className={`flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg ${className}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>;
 }
 
 function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
@@ -206,31 +205,31 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-steel-ink transition-colors hover:bg-white/10 lg:text-ink lg:hover:bg-soft"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 lg:h-9 lg:w-9 lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
-        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={10} collisionPadding={16} className="z-50 w-[calc(100vw-2rem)] max-w-[28rem] lg:w-[22rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-2xl">
-          <div className="px-3 pb-3 pt-2">
-            <h2 className="text-base font-bold">Notifikasi operasional</h2>
+        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] lg:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+          <div className="px-3 pb-2 pt-1">
+            <h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
           </div>
           {notices.length ? (
-            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1">
+            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
               {notices.map((notice) => (
                 <li key={notice.id}>
                   {notice.hash ? (
-                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
+                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
-                      <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
+                      <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </a>
                   ) : (
-                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-16 items-start gap-3 rounded-xl px-3 py-3 hover:bg-soft">
+                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
-                      <span className="min-w-0"><span className="block text-sm font-semibold">{notice.title}</span><span className="mt-1 block text-xs text-muted">{notice.detail}</span></span>
+                      <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </Link>
                   )}
@@ -238,7 +237,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
               ))}
             </ul></ScrollArea>
           ) : (
-            <p role="status" className="rounded-xl bg-soft px-4 py-5 text-sm text-muted">
+            <p role="status" className="rounded-xl border border-line bg-soft/40 px-3 py-3 text-[13px] text-muted">
               {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
             </p>
           )}
@@ -285,7 +284,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     void router.navigate({ to: "/unit/$cn", params: { cn } });
   }
   return (
-    <div className="relative w-full max-w-[28rem]">
+    <div className="relative w-full max-w-[24rem]">
       <label className="relative block">
         <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -302,29 +301,29 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit, part, mekanik..."
           autoComplete="off"
-          className="h-10 w-full rounded-xl border border-line bg-soft/50 py-2 pl-9 pr-9 text-base lg:text-sm text-ink outline-none placeholder:text-muted focus:border-steel focus:bg-card focus:ring-2 focus:ring-steel/10"
+          className="h-10 w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base lg:h-9 lg:py-1.5 lg:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
-            className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
+            className="absolute right-0.5 top-1/2 flex h-9 w-9 lg:h-8 lg:w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
         ) : null}
       </label>
       {(mobile || focused) && term.length >= 2 ? (
-        <div className={mobile ? "mt-2 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
+        <div className={mobile ? "mt-2 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
           <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 text-[11px] font-semibold text-muted"><span>Hasil dari site aktif</span><span>{results.length} hasil</span></div>
-          <div className="mb-2 flex flex-wrap gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"rounded-lg border px-2 py-1.5 text-[11px] font-medium "+(category===type?"border-steel bg-steel text-steel-ink":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
+          <div className="mb-2 flex flex-wrap gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-8 items-center rounded-lg border px-2 text-[11px] font-medium "+(category===type?"border-steel bg-soft font-semibold text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
           <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
           {filtered.length ? filtered.slice(0,limit).map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
-              className="flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-soft focus-visible:bg-soft">
+              title={`${item.title} · ${item.detail || item.type}`} className="mb-1.5 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-left last:mb-0 hover:bg-soft focus-visible:bg-soft">
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{item.title}</span>
+                <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <Badge tone="neutral" className="max-w-28"><span className="truncate">{item.type}</span></Badge>
+              <Badge tone="info" className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
             </button>
-          )) : <p className="px-3 py-4 text-sm text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
-          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="w-full rounded-lg py-2 text-xs font-semibold text-steel hover:bg-soft">Muat 20 hasil berikutnya</button>:null}
+          )) : <p className="px-3 py-3 text-[13px] text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
+          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-lg border border-steel/45 bg-card px-3 py-1.5 text-xs font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
           </div>
           {filtered.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
         </div>
@@ -387,7 +386,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   }, [siteCode, pathname]);
 
 
-  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap">{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Maintenance":"Normal"}</Badge> : null;
+  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap">{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode perawatan":"Normal"}</Badge> : null;
   const visibleLinks = LINKS.filter((link) => canWrite || !link.admin);
   // The Catat workspace uses the viewport on desktop: each panel owns its scrolling.
   // Other pages and narrow screens keep the normal document scrolling behaviour.
@@ -396,31 +395,31 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col lg:flex-row ${inputWorkspace ? "lg:h-dvh lg:overflow-hidden" : ""} ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-[5.25rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
-          <Link to="/" className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1 shadow-md" aria-label={`${brand.name} — Hari ini`}>
-            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-12 !max-w-12 !border-0 !p-0" />
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+          <Link to="/" className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-10 !max-w-10 !border-0 !p-0" />
           </Link>
-          <nav className="min-h-0 w-full flex-1 space-y-1.5 overflow-y-auto px-2" aria-label="Menu utama">
+          <nav className="min-h-0 w-full flex-1 space-y-1 overflow-y-auto px-2" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[3.4rem] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white shadow-inner" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full truncate text-center text-[11px] leading-none " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                  <span className={"w-full break-words text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-3 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-4">
+          <div className="mt-2 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-3">
             <AccountMenu app={app} rail />
           </div>
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
-          <div className="flex min-h-[3.35rem] items-center gap-2 px-4 py-2 lg:min-h-[4.5rem] lg:gap-3 lg:py-3 lg:px-8">
+          <div className="flex min-h-[3.25rem] items-center gap-2 px-3 py-1.5 sm:px-5 lg:min-h-14 lg:gap-3 lg:px-6 lg:py-2">
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
@@ -429,25 +428,25 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               </span>
             </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 justify-center px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex items-center gap-0.5 lg:gap-2">
+            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-1 lg:rounded-xl lg:border lg:border-line lg:bg-soft/50 lg:p-1">
               <div className="hidden lg:block">{modeBadge}</div>
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={16} className="z-[70] w-[calc(100vw-2rem)] max-w-[28rem] rounded-xl bg-card p-3 text-ink lg:hidden"><div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold">Pencarian global</p><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl lg:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
-          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
+          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-5 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 rounded-t-[1.65rem] bg-bg px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-8 lg:rounded-none lg:px-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
-        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-4 text-xs text-muted sm:px-6 lg:px-8 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-7"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 bg-bg px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
-            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[10px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[10px]" : ""}`} title={brand.footer || `${brand.name} · Component Monitoring`}>{brand.footer || `${brand.name} · Component Monitoring`}</span>
+            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
             <AppVersion className="text-muted" />
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.25rem] lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-24 lg:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
@@ -459,61 +458,68 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
-  const leftKeys = isAdmin ? PHONE_ADMIN_LEFT : PHONE_VIEW_LEFT;
-  const centerKey: NavTo = isAdmin ? "/input" : "/monitoring";
-  const primaryKeys: NavTo[] = [...leftKeys, centerKey, ...PHONE_RIGHT];
+  const primaryKeys: NavTo[] = isAdmin ? PHONE_ADMIN : PHONE_VIEW;
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
   const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "relative flex min-h-[3.25rem] min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-none transition-colors";
+  const item = "relative flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-[11px] font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-5px_22px_rgba(18,43,53,0.07)] lg:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
       <NavigationProgress />
-      <ul className="grid grid-cols-5 items-stretch gap-0.5 px-2 pt-1">
+      <ul className="grid grid-cols-5 items-stretch gap-0 px-1 pt-1">
         {primary.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.to);
+          // Catat is a tab like every other menu (keputusan Enggi 15 Des 2026): no filled primary styling.
           return (
             <li key={link.to} className="min-w-0">
               <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
                 className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
                 <span className="relative flex h-5 items-center justify-center">
-                  <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
-                  {link.to === "/chat" && chatUnread > 0 ? (
-                    <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-label={chatUnread + " pesan belum dibaca"}>
-                      {chatUnread > 99 ? "99+" : chatUnread}
-                    </span>
-                  ) : null}
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                 </span>
-                <span className="w-full truncate text-center">{link.label}</span>
+                <span className="max-w-full whitespace-nowrap text-center">{link.label}</span>
               </Link>
             </li>
           );
         })}
         <li className="min-w-0">
           <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger aria-label="Menu lainnya" aria-expanded={open}
+            <PopoverTrigger aria-label={chatUnread > 0 ? `Menu lainnya, ${chatUnread} pesan chat belum dibaca` : "Menu lainnya"} aria-expanded={open}
               className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-              <LayoutGrid className="h-[19px] w-[19px]" aria-hidden="true" />
-              <span className="w-full truncate text-center">Lainnya</span>
+              <span className="relative flex h-5 items-center justify-center">
+                <LayoutGrid className="h-[18px] w-[18px]" aria-hidden="true" />
+                {chatUnread > 0 ? (
+                  <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
+                    {chatUnread > 99 ? "99+" : chatUnread}
+                  </span>
+                ) : null}
+              </span>
+              <span className="max-w-full whitespace-nowrap text-center">Lainnya</span>
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 w-[min(17rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
-                <p className="px-3 pb-2 pt-1 text-xs font-bold text-muted">Menu lainnya</p>
+                className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="px-3 pb-2 pt-1"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="space-y-1">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      className={"flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors " + (active ? "bg-soft font-semibold text-steel" : "hover:bg-soft")}>
-                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                      <span className="flex-1">{link.label}</span>
-                      <ChevronRight className="h-4 w-4 text-muted/60" aria-hidden="true" />
+                      title={link.label} className={"flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[13px] transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                      <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                      {link.to === "/chat" && chatUnread > 0 ? (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread + " pesan belum dibaca"}>
+                          {chatUnread > 99 ? "99+" : chatUnread}
+                        </span>
+                      ) : null}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
                     </Link>
                   );
                 })}
+                </div>
               </PopoverContent>
             
           </Popover>

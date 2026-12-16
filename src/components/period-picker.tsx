@@ -18,16 +18,16 @@ export function PeriodPicker({
   onMonth: (month: number) => void;
 }) {
   return (
-    <section aria-label="Filter periode laporan" className="w-full min-w-0 max-w-[31rem] rounded-xl border border-line bg-card p-3 shadow-sm sm:p-3.5">
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-ink">
+    <section aria-label="Filter periode laporan" className="w-full min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-3.5">
+      <div className="mb-2 flex items-center gap-2 text-[15px] font-semibold leading-5 text-ink">
         <CalendarRange className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
         Periode laporan
       </div>
       <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 sm:gap-3">
         <SelectField
           className="min-w-0"
-          labelClassName="!mb-1 text-xs font-medium leading-4"
-          triggerClassName="h-10 rounded-lg px-2.5 text-sm font-medium shadow-none"
+          labelClassName="!mb-1 text-[13px] font-medium leading-4"
+          triggerClassName="h-10 rounded-lg px-2.5 text-[13px] font-medium shadow-none md:h-9"
           label="Tahun"
           value={span === "semua" ? "semua" : String(year)}
           onChange={(next) => {
@@ -42,8 +42,8 @@ export function PeriodPicker({
         />
         <SelectField
           className="min-w-0"
-          labelClassName="!mb-1 text-xs font-medium leading-4"
-          triggerClassName="h-10 rounded-lg px-2.5 text-sm font-medium shadow-none"
+          labelClassName="!mb-1 text-[13px] font-medium leading-4"
+          triggerClassName="h-10 rounded-lg px-2.5 text-[13px] font-medium shadow-none md:h-9"
           label="Bulan"
           value={span === "bulan" ? String(monthNum) : "0"}
           onChange={(next) => {

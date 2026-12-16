@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** One page header for every page: eyebrow (icon + section), h1, description, actions on the right. */
+/** One page header for every page: title + description left, actions in equal
+ *  cells filling their row (chip and button same size, single full on phones,
+ *  capped container from sm so a lone action never stretches across desktop). */
 export function PageHeader({ icon: Icon, eyebrow, title, description, actions, titleClassName, className }: {
   icon?: LucideIcon;
   eyebrow?: ReactNode;
@@ -13,22 +15,32 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
   className?: string;
 }) {
   return (
-    <header data-slot="page-header" className={cn("flex min-w-0 flex-wrap items-end justify-between gap-3", className)}>
-      <div className="min-w-0">
+    <header data-slot="page-header" className={cn("flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
+      <div className="min-w-0 flex-1">
         {eyebrow ? (
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-steel">
-            {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null} {eyebrow}
+          <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-steel">
+            {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null} {eyebrow}
           </div>
         ) : null}
-        <h1 className={cn("text-lg font-bold tracking-tight text-ink sm:text-2xl", titleClassName)}>{title}</h1>
-        {description ? <div className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">{description}</div> : null}
+        <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
+        {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:w-auto sm:min-w-56 sm:max-w-2xl sm:flex-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:[&>*:only-child]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 sm:[&:has(>:only-child)]:min-w-0 sm:[&:has(>:only-child)]:max-w-44">{actions}</div> : null}
     </header>
   );
 }
 
-/** Small read-only chip beside a page title ("495 unit terdaftar"). */
+/** Read-only chip beside a page title. Fills its action cell like a button;
+ *  a long chip stacks full width on phones (the action after it does too),
+ *  and shares an equal row with the action from sm. */
+function textLength(node: ReactNode): number {
+  if (typeof node === "string" || typeof node === "number") return String(node).length;
+  if (Array.isArray(node)) return node.reduce((sum, child) => sum + textLength(child), 0);
+  if (node && typeof node === "object" && "props" in node) return textLength((node as { props?: { children?: ReactNode } }).props?.children);
+  return 0;
+}
+
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-3 text-xs text-muted", className)}><span>{children}</span></span>;
+  const long = textLength(children) > 28;
+  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 w-full max-w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted", long ? "col-span-2 sm:col-span-1" : "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }

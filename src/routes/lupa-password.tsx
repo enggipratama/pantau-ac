@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Field } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/button";
+import { btnGhost } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { AuthFrame } from "@/components/auth-frame";
 import { useBranding } from "@/lib/brand-hooks";
@@ -20,11 +21,13 @@ function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage(null);
+    setEmailError(null);
     const result = await authClient
       .requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` })
       .catch(() => ({ error: { status: 0 } }));
@@ -34,7 +37,16 @@ function ForgotPassword() {
       return;
     }
     if (result.error) {
-      setMessage(result.error.status === 404 ? "Email tidak terdaftar. Pastikan alamat email benar atau hubungi Superadmin." : "Permintaan reset gagal. Coba lagi nanti.");
+      if (result.error.status === 404) {
+        setEmailError("Email tidak terdaftar. Pastikan alamat email benar atau hubungi super admin.");
+        requestAnimationFrame(() => {
+          const input = document.getElementById("lupa-email") as HTMLInputElement | null;
+          input?.focus();
+          input?.select();
+        });
+      } else {
+        setMessage("Permintaan atur ulang gagal. Coba lagi nanti.");
+      }
       return;
     }
     setSent(true);
@@ -43,7 +55,7 @@ function ForgotPassword() {
   return (
     <AuthFrame subtitle="Atur ulang kata sandi">
       {!brand.emailReset ? (
-        <Alert tone="info" title="Reset lewat email belum aktif">
+        <Alert tone="info" title="Email belum aktif">
           Minta super admin membuat kata sandi sementara untuk akun Anda.
         </Alert>
       ) : sent ? (
@@ -51,20 +63,32 @@ function ForgotPassword() {
           Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
-        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-          <h2 className="text-base font-semibold">Lupa kata sandi</h2>
-          <Field label="Email">
-            <Input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+          <div className="space-y-1 border-b border-line pb-2.5 text-center">
+            <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Lupa kata sandi</h2>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Tautan atur ulang dikirim ke email akun dan berlaku 30 menit.</p>
+          </div>
+          <Field label="Email" error={emailError}>
+            <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
           </Field>
-          {message ? <Alert tone="danger" title={message.startsWith("Email tidak terdaftar") ? "Email tidak terdaftar" : "Belum terkirim"}>{message}</Alert> : null}
-          <Button type="submit" variant="primary" full loading={busy} loadingText="Mengirim…">
-            Kirim tautan reset
-          </Button>
+          {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
+          <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 w-full px-2 text-center`}>
+              Kembali
+            </Link>
+            <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
+              Kirim tautan
+            </Button>
+          </div>
         </form>
       )}
-      <Link to="/login" className="mt-4 inline-flex min-h-10 items-center text-sm text-steel underline underline-offset-4">
-        Kembali ke Masuk
-      </Link>
+      {!brand.emailReset || sent ? (
+        <div className="mt-3 flex justify-center border-t border-line pt-2.5">
+          <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 px-4`}>
+            Kembali
+          </Link>
+        </div>
+      ) : null}
     </AuthFrame>
   );
 }

@@ -18,7 +18,7 @@ export function Bubble({
       data-variant={variant}
       data-align={align}
       className={cn(
-        "relative w-fit min-w-0 max-w-[min(88%,34rem)] pb-0",
+        "relative w-fit min-w-0 max-w-[min(88%,32rem)] pb-0",
         align === "end" ? "ml-auto" : "mr-auto",
         variant === "ghost" && "w-full max-w-full",
         className,
@@ -32,7 +32,7 @@ const styles: Record<BubbleVariant, string> = {
   default: "border-steel bg-steel text-steel-ink",
   secondary: "border-line bg-card text-ink",
   muted: "border-line bg-soft text-ink",
-  tinted: "border-steel/20 bg-[#e1eeee] text-ink",
+  tinted: "border-steel/30 bg-soft text-ink",
   outline: "border-field bg-transparent text-ink",
   ghost: "border-transparent bg-transparent text-ink shadow-none",
   destructive: "border-danger bg-danger-bg text-danger",
@@ -48,7 +48,7 @@ export function BubbleContent({
     <div
       data-slot="bubble-content"
       className={cn(
-        "min-w-0 rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed shadow-sm",
+        "min-w-0 rounded-2xl border px-3 py-2 text-[13px] leading-relaxed sm:text-sm [overflow-wrap:anywhere]",
         align === "end" ? "rounded-br-md" : "rounded-bl-md",
         styles[variant],
         className,

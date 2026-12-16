@@ -29,19 +29,31 @@ function ChangePassword() {
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: "current" | "next" | "again"; message: string } | null>(null);
+  function fail(field: "current" | "next" | "again", text: string) {
+    setFieldError({ field, message: text });
+    requestAnimationFrame(() => {
+      const input = document.getElementById(`ganti-${field}`) as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (next !== again) {
-      setMessage("Ulangi kata sandi baru yang sama.");
+      fail("again", "Ulangi kata sandi baru yang sama.");
       return;
     }
     setBusy(true);
     setMessage(null);
+    setFieldError(null);
     const result = await changeOwnPassword({ data: { current, next } }).catch(() => ({ ok: false as const, message: "Tidak tersimpan. Coba lagi." }));
     setBusy(false);
     if (!result.ok) {
-      setMessage(result.message);
+      if (result.message.includes("lama salah")) fail("current", result.message);
+      else if (result.message.includes("harus berbeda")) fail("next", result.message);
+      else setMessage(result.message);
       return;
     }
     window.location.href = "/";
@@ -49,30 +61,35 @@ function ChangePassword() {
 
   return (
     <AuthFrame subtitle="Ganti kata sandi">
-      <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        {!forced ? <Link to="/" className="inline-flex min-h-10 items-center text-sm font-semibold text-steel">← Kembali ke aplikasi</Link> : null}
-        <h2 className="text-base font-semibold">{forced ? "Wajib ganti kata sandi" : "Ganti kata sandi"}</h2>
+      <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+        {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} min-h-10 self-start px-3 md:min-h-9`}>← Kembali</Link> : null}
+        <div className="space-y-1 border-b border-line pb-2.5 text-center">
+          <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Ganti kata sandi</h2>
+          <p className="text-[13px] leading-relaxed text-pretty text-muted">Kata sandi baru dipakai untuk masuk berikutnya.</p>
+        </div>
         {forced ? (
           <Alert tone="info" title="Kata sandi sementara">
             Akun ini memakai kata sandi sementara dari super admin. Buat kata sandi sendiri sebelum lanjut.
           </Alert>
         ) : null}
-        <Field label={forced ? "Kata sandi sementara" : "Kata sandi lama"}>
-          <Input type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
+        <Field label={forced ? "Kata sandi sementara" : "Kata sandi lama"} error={fieldError?.field === "current" ? fieldError.message : null}>
+          <Input id="ganti-current" type="password" required autoComplete="current-password" value={current} onChange={(event) => { setCurrent(event.target.value); setFieldError(null); }} />
         </Field>
-        <Field label="Kata sandi baru (min. 8 karakter)">
-          <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
+        <Field label="Kata sandi baru" helper="Min. 8 karakter." error={fieldError?.field === "next" ? fieldError.message : null}>
+          <Input id="ganti-next" type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(event) => { setNext(event.target.value); setFieldError(null); }} />
         </Field>
-        <Field label="Ulangi kata sandi baru">
-          <Input type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} />
+        <Field label="Ulangi kata sandi" error={fieldError?.field === "again" ? fieldError.message : null}>
+          <Input id="ganti-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setFieldError(null); }} />
         </Field>
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-        <Button type="submit" variant="primary" full loading={busy}>
-          Simpan kata sandi baru
-        </Button>
-        <button type="button" className={`${btnGhost} w-full`} onClick={() => void signOut("/login").catch(() => undefined)}>
-          Keluar
-        </button>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+          <button type="button" className={`${btnGhost} min-h-10 w-full px-2`} onClick={() => void signOut("/login").catch(() => undefined)}>
+            Keluar
+          </button>
+          <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi baru" title="Simpan kata sandi baru">
+            Simpan
+          </Button>
+        </div>
       </form>
     </AuthFrame>
   );

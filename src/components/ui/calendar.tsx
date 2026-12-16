@@ -11,27 +11,27 @@ export function Calendar({ className, classNames, ...props }: React.ComponentPro
     <DayPicker
       locale={id}
       weekStartsOn={1}
-      className={cn("p-3", className)}
+      className={cn("max-w-[calc(100vw-1rem)] p-2.5", className)}
       classNames={{
         root: "relative",
         months: "flex flex-col",
         month: "space-y-2",
-        month_caption: "flex h-10 items-center justify-center px-12",
-        caption_label: "text-sm font-semibold capitalize",
+        month_caption: "flex h-9 items-center justify-center px-10",
+        caption_label: "text-[13px] font-semibold capitalize",
         nav: "absolute inset-x-3 top-3 flex items-center justify-between",
-        button_previous: buttonClass("ghost", { className: "min-w-10 px-0" }),
-        button_next: buttonClass("ghost", { className: "min-w-10 px-0" }),
+        button_previous: buttonClass("ghost", { size: "icon", className: "px-0" }),
+        button_next: buttonClass("ghost", { size: "icon", className: "px-0" }),
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "w-10 text-center text-xs font-medium text-muted capitalize",
+        weekday: "h-8 w-9 text-center align-middle text-xs font-semibold text-muted capitalize",
         week: "flex",
-        day: "h-10 w-10 p-0 text-center",
+        day: "h-9 w-9 p-0 text-center",
         day_button:
-          "inline-flex h-10 w-10 items-center justify-center rounded-lg text-sm tabular-nums hover:bg-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel disabled:pointer-events-none",
+          "inline-flex h-9 w-9 items-center justify-center rounded-lg text-[13px] tabular-nums hover:bg-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel disabled:pointer-events-none",
         selected: "[&>button]:bg-steel [&>button]:font-semibold [&>button]:text-white [&>button]:hover:bg-steel",
-        today: "[&>button]:ring-1 [&>button]:ring-steel [&>button]:ring-inset",
-        outside: "text-muted/60",
-        disabled: "text-muted/40",
+        today: "[&>button]:font-bold [&>button]:ring-2 [&>button]:ring-steel [&>button]:ring-inset",
+        outside: "[&>button]:text-muted",
+        disabled: "[&>button]:text-muted/50",
         hidden: "invisible",
         ...classNames,
       }}

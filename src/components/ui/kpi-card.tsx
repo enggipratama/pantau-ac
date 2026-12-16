@@ -22,24 +22,48 @@ export type KpiContentProps = {
   tone?: KpiTone;
   /** Smaller value for long text values such as "16 Okt 2026" or "46,9 HM/hari". */
   compact?: boolean;
+  /** Horizontal layout for a full-width (odd, spanned) KPI on phones. */
+  wide?: boolean;
 };
 
-/** Icon tile + label + value (+unit) + hint. */
-export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false }: KpiContentProps) {
-  return (
-    <>
-      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9", TONE[tone])}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11px] font-semibold leading-tight text-muted sm:text-xs" title={typeof label === "string" ? label : undefined}>{label}</span>
-        <span className="mt-1 flex min-w-0 items-baseline gap-x-1">
-          <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "min-w-0 truncate text-base sm:text-lg" : "text-lg sm:text-xl")}>{value}</strong>
-          {unit != null && value !== "-" ? <span className="min-w-0 truncate text-[11px] font-medium leading-tight text-muted sm:text-xs">{unit}</span> : null}
+/** Layout: icon tile + label on top; bottom row spreads across the card:
+ *  big value left, hint right, so no empty right side. */
+export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, wide = false }: KpiContentProps) {
+  if (wide) {
+    return (
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block break-words text-xs font-semibold leading-tight text-muted">{label}</span>
+            {hint != null ? <span className="mt-0.5 block line-clamp-2 text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
+          </span>
         </span>
-        {hint != null ? <span className="mt-1 block truncate text-[11px] leading-tight text-muted sm:text-xs" title={typeof hint === "string" ? hint : undefined}>{hint}</span> : null}
+        <span className="flex shrink-0 items-baseline gap-x-1.5 text-right">
+          <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-[22px] sm:text-2xl")}>{value}</strong>
+          {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        </span>
       </span>
-    </>
+    );
+  }
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
+      </span>
+      <span className="mt-auto flex min-w-0 items-end justify-between gap-x-2 pt-1">
+        <span className="flex shrink-0 items-baseline gap-x-1.5">
+          <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-[22px] leading-tight sm:text-2xl")}>{value}</strong>
+          {unit != null && value !== "-" ? <span className="whitespace-nowrap text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        </span>
+        {hint != null ? <span className="min-w-0 shrink line-clamp-2 break-words text-right text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
+      </span>
+    </span>
   );
 }
 
@@ -47,13 +71,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className })}>
+      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-0 p-3 sm:min-h-0", className) })}>
         <KpiCardContent {...content} />
       </button>
     );
   }
   return (
-    <div className={kpiCardClass({ className })}>
+    <div className={kpiCardClass({ className: cn("min-h-0 p-3 sm:min-h-0", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

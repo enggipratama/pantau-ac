@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 
@@ -28,28 +30,41 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <AlertDialogContent>
-        <AlertDialogTitle>{title}</AlertDialogTitle>
-        <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <AlertDialogCancel className={`${buttonClass("secondary")} !h-auto min-h-10 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug`} disabled={busy}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <DialogFooter className="mt-0">
+          <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0 sm:min-h-9`} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="!h-auto min-h-10 w-full min-w-0 whitespace-normal break-words px-3 py-2 text-center leading-snug">
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="min-h-10 w-full min-w-0 sm:min-h-9">
             {confirmLabel}
           </Button>
-        </div>
+        </DialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
 
-/** Framed soft-red entry point to a delete; the real Hapus waits in the confirm dialog. */
-export function DeleteButton({ label = "Hapus", title, description, onConfirm }: { label?: string; title: string; description?: string; onConfirm: () => void }) {
+/** Danger entry point; destructive action always requires confirmation. */
+export function DeleteButton({ label = "Hapus", title, description, onConfirm, disabled = false, showLabel = false, fullWidth = false }: {
+  label?: string; title: string; description?: string; onConfirm: () => void; disabled?: boolean; showLabel?: boolean; fullWidth?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="dangerSoft" size="sm" onClick={() => setOpen(true)}>
-        {label}
+      <Button
+        variant="dangerSoft"
+        size={showLabel ? "default" : "sm"}
+        disabled={disabled}
+        aria-label={label}
+        title={label}
+        className={showLabel ? "min-h-8 gap-1 px-2.5 text-[13px]" + (fullWidth ? " w-full justify-center" : "") : "!size-8 !min-h-8 !p-0 !rounded-lg"}
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 className="size-4" aria-hidden="true" />
+        {showLabel ? <span>{label}</span> : null}
       </Button>
       <ConfirmDialog
         open={open}

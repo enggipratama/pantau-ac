@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { signedIn } from "@/lib/app-auth";
 import {
@@ -330,9 +331,23 @@ export const saveInput = createServerFn({ method: "POST" })
             throw new Reject(`${line.komponen} sudah dicatat di tanggal ini.`);
           }
         }
+        const mechanicNames = [...new Map(mechanicName.split(",").map(n => n.trim()).filter(Boolean).map(n => [n.toLocaleLowerCase("id-ID"), n])).values()];
+        const employeeRows = await tx<{id:number;full_name:string;nrp:string}>`
+          select e.id,e.full_name,e.nrp from employee_sites es join employees e on e.id=es.employee_id
+          where es.site_id=${siteId} and es.active=true and e.status='Aktif'
+        `;
+        if (!mechanicNames.length) throw new Reject("Pilih minimal satu mekanik dari master karyawan.");
+        const linked = mechanicNames.map(name => employeeRows.find(e => e.full_name.trim().toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID")));
+        if (linked.some(e => !e)) throw new Reject("Ada nama mekanik yang tidak terdaftar aktif di master karyawan site ini.");
         for (const line of lines) {
-          await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name)
-            values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem}, ${mechanicName})`;
+          const inserted = await tx<{id:number}>`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name)
+            values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem}, ${mechanicName}) returning id`;
+          for (const employee of linked) {
+            if (!employee) continue;
+            await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
+              values(${inserted[0].id},${employee.id},${siteId},${employee.full_name},${context.userId})
+              on conflict(event_id,employee_id) do nothing`;
+          }
         }
         await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines, mechanicName });
       });
@@ -387,8 +402,26 @@ export const updateEvent = createServerFn({ method: "POST" })
         if (unitEvents.some((e) => e.id !== data.id && e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === komponen)) {
           throw new Reject("Komponen itu sudah dicatat di tanggal yang sama.");
         }
-        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem}, mechanic_name = ${mechanicName || null} where site_id = ${siteId} and id = ${data.id}`;
-        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicName || null });
+        const mechanicNames = [...new Map(mechanicName.split(",").map((n) => clean(n)).filter(Boolean)
+          .map((n) => [n.toLocaleLowerCase("id-ID"), n])).values()];
+        if (!mechanicNames.length) throw new Reject("Pilih minimal satu mekanik dari master karyawan.");
+        const employeeRows = await tx<{ id: number; full_name: string }>`select e.id, e.full_name
+          from employee_sites es join employees e on e.id = es.employee_id
+          where es.site_id = ${siteId} and es.active = true and e.status = 'Aktif'`;
+        const linkedEmployees = mechanicNames.map((name) =>
+          employeeRows.find((e) => e.full_name.trim().toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID")));
+        if (linkedEmployees.some((employee) => !employee)) {
+          throw new Reject("Ada nama mekanik yang tidak terdaftar aktif di master karyawan site ini. Pilih ulang dari daftar mekanik.");
+        }
+        await tx`update events set tanggal = ${data.tanggal}, hm = ${hm}, komponen = ${komponen}, problem = ${problem}, mechanic_name = ${mechanicNames.join(", ")} where site_id = ${siteId} and id = ${data.id}`;
+        await tx`delete from event_mechanics where site_id = ${siteId} and event_id = ${data.id}`;
+        for (const employee of linkedEmployees) {
+          if (!employee) continue;
+          await tx`insert into event_mechanics(event_id, employee_id, site_id, raw_name_snapshot, linked_by)
+            values (${data.id}, ${employee.id}, ${siteId}, ${employee.full_name}, ${context.userId})
+            on conflict(event_id, employee_id) do nothing`;
+        }
+        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicNames.join(", ") });
       });
       return { ok: true as const };
     } catch (err) {
@@ -465,6 +498,311 @@ export const importEvents = createServerFn({ method: "POST" })
       data.updateMechanics === true,
     );
     return { ...result, site: a.site.nama };
+  });
+
+
+/** Employee directory for the active site. NRP is the stable identity key. */
+export const getEmployees = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "read");
+    const sql = await getSql();
+    const rows = await sql<{
+      id: number; nrp: string; full_name: string; job_title: string;
+      status: string; site_active: boolean;
+    }>`select e.id, e.nrp, e.full_name, e.job_title, e.status, es.active as site_active
+       from employee_sites es join employees e on e.id = es.employee_id
+       where es.site_id = ${a.site.id}
+       order by e.full_name, e.nrp`;
+    return { employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
+      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.site_active) })) };
+  });
+
+const employeeLookupSchema = siteSchema.extend({ nrp: z.string().trim().min(1).max(40) });
+
+export const findEmployeeByNrp = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .validator(employeeLookupSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "read");
+    const sql = await getSql();
+    const rows = await sql<{id:number;nrp:string;full_name:string;job_title:string;status:string;active:boolean}>`
+      select e.id,e.nrp,e.full_name,e.job_title,e.status,es.active
+      from employees e join employee_sites es on es.employee_id=e.id
+      where es.site_id=${a.site.id} and upper(trim(e.nrp))=upper(trim(${data.nrp}))
+      limit 1`;
+    if (!rows.length) return { found: false as const };
+    const e = rows[0];
+    return { found: true as const, employee: { id:Number(e.id), nrp:e.nrp, name:e.full_name,
+      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.active) } };
+  });
+
+const employeePayload = z.object({
+  site: siteSchema.shape.site,
+  id: z.number().int().positive().nullable().optional(),
+  nrp: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(160),
+  jobTitle: z.string().trim().max(120).default(""),
+  status: z.enum(["Aktif", "Nonaktif"]).default("Aktif"),
+});
+
+export const saveEmployee = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(employeePayload)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    const nrp = data.nrp.trim();
+    const fullName = data.name.trim().replace(/\s+/g, " ");
+    try {
+      await withTransaction(async tx => {
+        let employeeId: number;
+        let before: unknown;
+        if (data.id != null) {
+          const member = await tx<{id:number}>`select e.id from employees e
+            join employee_sites es on es.employee_id=e.id
+            where e.id=${data.id} and es.site_id=${a.site.id} for update`;
+          if (!member.length) throw new Reject("Karyawan tidak ditemukan pada site ini.");
+          const duplicate = await tx`select id from employees where upper(trim(nrp))=upper(trim(${nrp})) and id<> ${data.id}`;
+          if (duplicate.length) throw new Reject("NRP sudah digunakan karyawan lain.");
+          const old = await tx`select nrp,full_name,job_title,status from employees where id=${data.id}`;
+          before = old[0];
+          await tx`update employees set nrp=${nrp},full_name=${fullName},job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${data.id}`;
+          employeeId = data.id;
+        } else {
+          const existing = await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${nrp}))`;
+          if (existing.length) {
+            if (existing[0].full_name.trim().toLocaleLowerCase("id-ID") !== fullName.toLocaleLowerCase("id-ID")) {
+              throw new Reject("NRP sudah terdaftar dengan nama berbeda. Gunakan mode edit pada data karyawan tersebut.");
+            }
+            employeeId = Number(existing[0].id);
+            await tx`update employees set job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${employeeId}`;
+          } else {
+            const inserted = await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status)
+              values(${nrp},${fullName},${data.jobTitle},${data.status}) returning id`;
+            employeeId = Number(inserted[0].id);
+          }
+          await tx`insert into employee_sites(employee_id,site_id,active)
+            values(${employeeId},${a.site.id},true)
+            on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
+        }
+        await writeAudit(tx,a,data.id==null?"tambah":"ubah","employee",employeeId,
+          `${data.id==null?"Tambah":"Ubah"} karyawan ${fullName} (NRP ${nrp})`,before,{nrp,fullName,jobTitle:data.jobTitle,status:data.status});
+      });
+      return {ok:true as const};
+    } catch(err) {
+      if(err instanceof Reject) return fail(err.message);
+      const msg=String(err);
+      if(msg.includes("employees_nrp_normalized_uq")) return fail("NRP sudah digunakan karyawan lain.");
+      return fail(dbMessage(err));
+    }
+  });
+
+const removeEmployeeSchema = siteSchema.extend({ id: z.number().int().positive() });
+export const removeEmployeeFromSite = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(removeEmployeeSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    try {
+      await withTransaction(async tx => {
+        const employee = await tx<{nrp:string;full_name:string}>`select e.nrp,e.full_name from employees e
+          join employee_sites es on es.employee_id=e.id
+          where e.id=${data.id} and es.site_id=${a.site.id} and es.active=true for update`;
+        if (!employee.length) throw new Reject("Karyawan tidak ditemukan atau sudah tidak aktif pada site ini.");
+        const links = await tx<{count:number}>`select count(*)::int as count from event_mechanics
+          where employee_id=${data.id} and site_id=${a.site.id}`;
+        const reviews = await tx<{count:number}>`select count(*)::int as count from event_mechanic_reviews
+          where site_id=${a.site.id} and (verified_employee_id=${data.id} or suggested_employee_id=${data.id})`;
+        if (Number(links[0]?.count??0)>0 || Number(reviews[0]?.count??0)>0) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat mekanik. Ubah status menjadi Nonaktif agar riwayat tetap aman.");
+        }
+        await tx`update employee_sites set active=false,ended_at=now() where employee_id=${data.id} and site_id=${a.site.id}`;
+        await writeAudit(tx,a,"hapus","employee",data.id,
+          `Keluarkan karyawan ${employee[0].full_name} dari site`,employee[0],{active:false});
+      });
+      return {ok:true as const};
+    } catch(err) {
+      if(err instanceof Reject) return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
+/** Permanently remove a global employee only when no site or historical record depends on it. */
+const deleteEmployeeSchema = siteSchema.extend({ id: z.number().int().positive() });
+export const deleteEmployee = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(deleteEmployeeSchema)
+  .handler(async ({ data, context }) => {
+    const a = await access(context.userId, data.site, "write");
+    if (a.role !== "superadmin") return fail("Hanya Superadmin yang dapat menghapus master karyawan.");
+    try {
+      await withTransaction(async tx => {
+        const employee = await tx<{ nrp: string; full_name: string; job_title: string; status: string }>`select e.nrp,e.full_name,e.job_title,e.status
+          from employees e join employee_sites es on es.employee_id=e.id
+          where e.id=${data.id} and es.site_id=${a.site.id} for update`;
+        if (!employee.length) throw new Reject("Karyawan tidak ditemukan pada site ini.");
+        const history = await tx<{ count: number }>`select count(*)::int as count from event_mechanics where employee_id=${data.id}`;
+        const reviews = await tx<{ count: number }>`select count(*)::int as count from event_mechanic_reviews
+          where verified_employee_id=${data.id} or suggested_employee_id=${data.id}`;
+        const memberships = await tx<{ count: number }>`select count(*)::int as count from employee_sites where employee_id=${data.id}`;
+        if (Number(history[0]?.count ?? 0) > 0 || Number(reviews[0]?.count ?? 0) > 0) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat atau verifikasi mekanik. Ubah status menjadi Nonaktif agar data historis tetap aman.");
+        }
+        if (Number(memberships[0]?.count ?? 0) > 1) {
+          throw new Reject("Karyawan masih terdaftar pada site lain. Penghapusan master global dibatalkan.");
+        }
+        await writeAudit(tx, a, "hapus", "employee", data.id,
+          `Hapus master karyawan ${employee[0].full_name} (NRP ${employee[0].nrp})`, employee[0]);
+        await tx`delete from employee_sites where employee_id=${data.id} and site_id=${a.site.id}`;
+        await tx`delete from employees where id=${data.id}`;
+      });
+      return { ok: true as const };
+    } catch (err) {
+      if (err instanceof Reject) return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
+const employeeImportSchema = z.object({
+  site: siteSchema.shape.site,
+  rows: z.array(z.object({
+    nrp:z.string().trim().min(1).max(40),
+    name:z.string().trim().min(1).max(160),
+    jobTitle:z.string().trim().max(120).default(""),
+    status:z.enum(["Aktif","Nonaktif"]).default("Aktif"),
+  })).min(1).max(2000),
+});
+
+export const importEmployees = createServerFn({method:"POST"})
+  .middleware([signedIn])
+  .validator(employeeImportSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"write");
+    const seen=new Set<string>();
+    for(const row of data.rows){
+      const key=row.nrp.trim().toUpperCase();
+      if(seen.has(key)) return fail(`NRP duplikat di file: ${row.nrp}`);
+      seen.add(key);
+    }
+    try{
+      await withTransaction(async tx=>{
+        for(const row of data.rows){
+          const found=await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${row.nrp}))`;
+          let employeeId:number;
+          if(found.length){
+            if(found[0].full_name.trim().toLocaleLowerCase("id-ID")!==row.name.trim().toLocaleLowerCase("id-ID"))
+              throw new Reject(`NRP ${row.nrp} sudah ada dengan nama berbeda. Tidak ada data yang diubah.`);
+            employeeId=Number(found[0].id);
+            await tx`update employees set job_title=${row.jobTitle},status=${row.status},updated_at=now() where id=${employeeId}`;
+          }else{
+            const ins=await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status) values(${row.nrp},${row.name},${row.jobTitle},${row.status}) returning id`;
+            employeeId=Number(ins[0].id);
+          }
+          await tx`insert into employee_sites(employee_id,site_id,active) values(${employeeId},${a.site.id},true)
+            on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
+        }
+        await writeAudit(tx,a,"impor","employee",null,`Impor ${data.rows.length} karyawan`,undefined,{count:data.rows.length});
+      });
+      return {ok:true as const,count:data.rows.length};
+    }catch(err){
+      if(err instanceof Reject)return fail(err.message);
+      return fail(dbMessage(err));
+    }
+  });
+
+/** Build a review queue from preserved legacy text; no automatic identity matching. */
+export const getMechanicReviewQueue = createServerFn({method:"GET"})
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"read");
+    const sql=await getSql();
+    const events=await sql<{id:number;cn_unit:string;tanggal:string;komponen:string;mechanic_name:string}>`
+      select id,cn_unit,tanggal,komponen,mechanic_name from events
+      where site_id=${a.site.id} and jenis='GANTI KOMPONEN' and nullif(trim(mechanic_name),'') is not null
+        and not exists (select 1 from event_mechanics em where em.event_id=events.id)
+      order by tanggal desc,id desc`;
+    await withTransaction(async tx=>{
+      for(const event of events){
+        const parts=[...new Map(event.mechanic_name.split(",").map(n=>n.trim().replace(/\\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id-ID"),n])).values()];
+        for(const raw of parts){
+          await tx`insert into event_mechanic_reviews(event_id,site_id,raw_name,status)
+            values(${event.id},${a.site.id},${raw},'pending') on conflict(event_id,raw_name) do nothing`;
+        }
+      }
+    });
+    const rows=await sql<{id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null}>`
+      select r.id,r.event_id,r.raw_name,r.status,e.cn_unit,e.tanggal,e.komponen,r.verified_employee_id
+      from event_mechanic_reviews r join events e on e.id=r.event_id
+      where r.site_id=${a.site.id} order by e.tanggal desc,r.id desc limit 1000`;
+    const employees=await sql<{id:number;nrp:string;full_name:string}>`
+      select e.id,e.nrp,e.full_name from employee_sites es join employees e on e.id=es.employee_id
+      where es.site_id=${a.site.id} and es.active=true and e.status='Aktif' order by e.full_name`;
+    return {rows:rows.map(r=>({...r,id:Number(r.id),event_id:Number(r.event_id),verified_employee_id:r.verified_employee_id==null?null:Number(r.verified_employee_id)})),
+      employees:employees.map(e=>({id:Number(e.id),nrp:e.nrp,name:e.full_name}))};
+  });
+
+
+/** Productivity counts distinct replacement events per verified mechanic (no duration allocation). */
+export const getMechanicProductivity=createServerFn({method:"GET"})
+  .middleware([signedIn])
+  .validator(siteSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"read");
+    const sql=await getSql();
+    const rows=await sql<{employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null}>`
+      select e.id as employee_id,e.nrp,e.full_name,e.job_title,
+        count(distinct ev.id)::int as replacement_count,
+        count(distinct ev.cn_unit)::int as unit_count,
+        max(ev.tanggal)::text as last_activity
+      from event_mechanics em
+      join employees e on e.id=em.employee_id
+      join events ev on ev.id=em.event_id and ev.site_id=em.site_id
+      where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN'
+      group by e.id,e.nrp,e.full_name,e.job_title
+      order by replacement_count desc,e.full_name`;
+    return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
+  });
+
+const verifyMechanicSchema=z.object({
+  site:siteSchema.shape.site, reviewId:z.number().int().positive(), employeeId:z.number().int().positive()
+});
+export const verifyEventMechanic=createServerFn({method:"POST"})
+  .middleware([signedIn])
+  .validator(verifyMechanicSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"write");
+    try{
+      let linkedCount=0;
+      await withTransaction(async tx=>{
+        const rows=await tx<{id:number;event_id:number;raw_name:string}>`
+          select id,event_id,raw_name from event_mechanic_reviews
+          where id=${data.reviewId} and site_id=${a.site.id} for update`;
+        if(!rows.length)throw new Reject("Baris verifikasi tidak ditemukan.");
+        const rawName=rows[0].raw_name;
+        const emp=await tx<{id:number;full_name:string;nrp:string}>`
+          select e.id,e.full_name,e.nrp from employees e join employee_sites es on es.employee_id=e.id
+          where e.id=${data.employeeId} and es.site_id=${a.site.id} and es.active=true and e.status='Aktif'`;
+        if(!emp.length)throw new Reject("Karyawan tidak aktif atau bukan anggota site ini.");
+        const occurrences=await tx<{id:number;event_id:number}>`
+          select r.id,r.event_id from event_mechanic_reviews r
+          join events ev on ev.id=r.event_id and ev.site_id=r.site_id
+          where r.site_id=${a.site.id} and lower(trim(r.raw_name))=lower(trim(${rawName}))`;
+        for(const occurrence of occurrences){
+          await tx`update event_mechanic_reviews set status='verified',verified_employee_id=${data.employeeId},
+            reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${occurrence.id}`;
+          await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
+            values(${occurrence.event_id},${data.employeeId},${a.site.id},${rawName},${context.userId})
+            on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;
+          linkedCount++;
+        }
+        await writeAudit(tx,a,"verifikasi","event_mechanic",data.reviewId,
+          `Verifikasi nama ${rawName} → ${emp[0].full_name} (NRP ${emp[0].nrp}) pada ${linkedCount} riwayat`,
+          {rawName,occurrences:linkedCount},{employeeId:data.employeeId});
+      });
+      return {ok:true as const,count:linkedCount};
+    }catch(err){if(err instanceof Reject)return fail(err.message);return fail(dbMessage(err));}
   });
 
 /** Public: whether the very first account may still be created (fresh install only). */

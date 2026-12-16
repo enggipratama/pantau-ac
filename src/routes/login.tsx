@@ -54,6 +54,14 @@ const AUTH_ERRORS: Record<string, string> = {
   CROSS_SITE_NAVIGATION_LOGIN_BLOCKED: "Permintaan login ditolak oleh pemeriksaan keamanan. Muat ulang halaman lalu coba lagi.",
 };
 
+/** Which field an auth failure belongs to, so the error can sit under it. */
+function authErrorField(code?: string): "email" | "password" | null {
+  if (!code) return null;
+  if (["INVALID_EMAIL", "USER_ALREADY_EXISTS", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"].includes(code)) return "email";
+  if (["INVALID_EMAIL_OR_PASSWORD", "PASSWORD_TOO_SHORT", "PASSWORD_TOO_LONG"].includes(code)) return "password";
+  return null;
+}
+
 function authError(error: { code?: string; message?: string; status?: number } | null | undefined): string {
   if (!error) return "Tidak bisa masuk. Coba lagi.";
   if (error.code && AUTH_ERRORS[error.code]) return AUTH_ERRORS[error.code];
@@ -75,6 +83,7 @@ function Login() {
   const [intro, setIntro] = useState(true);
   const introStarted = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: "email" | "password"; message: string } | null>(null);
   const target = search.next ?? "/";
   const submitting = useRef(false);
 
@@ -113,6 +122,7 @@ function Login() {
     submitting.current = true;
     setBusy(true);
     setMessage(null);
+    setFieldError(null);
     try {
       const result = firstAccount
         ? await authClient.signUp.email(
@@ -122,7 +132,18 @@ function Login() {
         : await authClient.signIn.email({ email: email.trim(), password }, { onSuccess: (ctx) => keepPreviewToken(ctx.response) });
       if (result.error) {
         submitting.current = false;
-        setMessage(authError(result.error));
+        const text = authError(result.error);
+        const field = authErrorField(result.error.code);
+        if (field) {
+          setFieldError({ field, message: text });
+          requestAnimationFrame(() => {
+            const input = document.getElementById(`login-${field}`) as HTMLInputElement | null;
+            input?.focus();
+            input?.select();
+          });
+        } else {
+          setMessage(text);
+        }
         return;
       }
       setWelcome(true);
@@ -140,11 +161,13 @@ function Login() {
   if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
     <AuthFrame subtitle="Masuk untuk membuka data">
-      <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-        <h2 className="text-center text-base font-semibold">{firstAccount ? "Buat akun super admin" : "Masuk"}</h2>
-        {firstAccount ? (
-          <p className="text-sm text-pretty text-muted">Belum ada akun. Akun pertama menjadi super admin; akun lain dibuat dari Pengaturan.</p>
-        ) : null}
+      <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+        <div className="space-y-1 border-b border-line pb-2.5 text-center">
+          <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">{firstAccount ? "Buat super admin" : "Masuk"}</h2>
+          {firstAccount ? (
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama jadi super admin. Akun lain dibuat di Pengaturan.</p>
+          ) : null}
+        </div>
         {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}
         {search.reset ? <Alert tone="success" title="Kata sandi diganti">Masuk dengan kata sandi baru.</Alert> : null}
         {firstAccount ? (
@@ -152,17 +175,18 @@ function Login() {
             <Input value={nama} autoComplete="name" onChange={(event) => setNama(event.target.value)} />
           </Field>
         ) : null}
-        <Field label="Email">
-          <Input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <Field label="Email" error={fieldError?.field === "email" ? fieldError.message : null}>
+          <Input id="login-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setFieldError(null); }} />
         </Field>
-        <Field label="Kata sandi">
+        <Field label="Kata sandi" error={fieldError?.field === "password" ? fieldError.message : null}>
           <Input
+            id="login-password"
             type="password"
             required
             minLength={8}
             autoComplete={firstAccount ? "new-password" : "current-password"}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => { setPassword(event.target.value); setFieldError(null); }}
           />
         </Field>
         {message ? (
@@ -170,17 +194,19 @@ function Login() {
             {message}
           </Alert>
         ) : null}
-        <Button type="submit" variant="primary" full loading={busy} loadingText="Sebentar…">
-          {firstAccount ? "Buat akun" : "Masuk"}
-        </Button>
-        {brand.emailReset && !firstAccount ? (
-          <Link to="/lupa-password" className={`${btnGhost} w-full`}>
-            Lupa kata sandi?
-          </Link>
-        ) : null}
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+          {brand.emailReset && !firstAccount ? (
+            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full min-w-0 break-words px-2 text-center`}>
+              Lupa sandi?
+            </Link>
+          ) : null}
+          <Button type="submit" variant="primary" full className={`min-h-10 w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
+            {firstAccount ? "Buat akun" : "Masuk"}
+          </Button>
+        </div>
       </form>
       {!firstAccount ? (
-        <p className="mt-4 text-xs text-pretty text-muted">
+        <p className="mt-3 border-t border-line pt-2.5 text-center text-[13px] leading-relaxed text-pretty text-muted">
           Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
         </p>
       ) : null}

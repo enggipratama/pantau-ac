@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
-import { ClipboardCheck, History } from "lucide-react";
+import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
@@ -28,11 +28,44 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
   );
 }
 
+export type ChartDetailItem = { key: string; label: string; onPick: () => void };
+
+/**
+ * Keyboard path for charts whose segments only respond to pointer clicks:
+ * the same popup, opened from plain buttons that name the period/category and its count.
+ */
+export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <details className="group mt-3 border-t border-line pt-1">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+        Rincian grafik
+      </summary>
+      <ul className="grid gap-2 pb-1 sm:grid-cols-2">
+        {items.map((item) => (
+          <li key={item.key} className="min-w-0">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={item.onPick}
+              className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft"
+            >
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
 /** `slots`: reserve height for this many rows so side-by-side charts share one plot height and their axes line up. */
 export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   return (
+    <>
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
@@ -58,6 +91,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
         );
       }}
     </FitBox>
+    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    </>
   );
 }
 
@@ -71,7 +106,7 @@ const LIFE_SERIES = [
  * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">Belum ada komponen di data master.</p>;
+  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen di data master.</p>;
   const shares = rows.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
   const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
   const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
@@ -80,7 +115,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex items-center gap-1.5">
-            <span className={`inline-block h-3 w-3 rounded-sm border border-ink/40 ${series.fill}`} aria-hidden="true" />
+            <span className={`inline-block h-3 w-3 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
             {series.label}
           </li>
         ))}
@@ -93,23 +128,23 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         {rows.map((row) => (
           <li key={row.komponen} className="border-b border-line py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="min-w-0 text-sm font-medium break-words">{row.komponen}</span>
+              <span title={row.komponen} className="line-clamp-2 min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
               <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
             </div>
             {LIFE_SERIES.map((series) => {
               const value = row[series.key];
               const pct = percentOfTarget(value, row.spo);
               return (
-                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1.5 block w-full rounded-md py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
+                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-8 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{series.label}</span>
                     <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
                       {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
                     </span>
                   </div>
-                  <div className="relative mt-1 h-2 rounded-full bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
+                  <div className="relative mt-1 h-2 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
                     {pct != null && pct > 0 ? (
-                      <div className={`h-full rounded-full ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
+                      <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
                     ) : null}
                     <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
                   </div>
@@ -129,16 +164,16 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
   return (
     <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">Belum ada catatan.</p>
+        <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
         <ul className="-mx-1 min-w-0 divide-y divide-line">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-md px-1 py-2 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
-                    <span className="block font-mono text-xs font-semibold text-ink sm:text-sm">{row.cn}</span>
+                    <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
                     <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
@@ -149,7 +184,8 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                   <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
                   <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
                   <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
-                  <span className={`shrink-0 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
+                  <span className={`inline-flex shrink-0 items-center gap-1 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
+                    {cek === "OK" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />}
                     {cek === "OK" ? "OK" : "Cek"}
                   </span>
                 </Link>
@@ -167,10 +203,10 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Catatan yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-amber/20 bg-card p-3 shadow-sm sm:p-3.5">
+    <section aria-label="Catatan yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-4">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
-        <h3 className="text-sm font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
+        <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
         <span className="text-xs text-muted">Pilih unit untuk melihat dan memperbaiki catatan.</span>
       </div>
       <ul className="-mx-1 min-w-0">
@@ -179,14 +215,14 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}
-              className="flex min-h-12 min-w-0 items-start justify-between gap-2 rounded-md px-1 py-2 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="flex min-h-11 min-w-0 items-start justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-mono text-sm font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
+                <span className="block truncate font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>
-              <span className="mt-0.5 shrink-0 rounded-md bg-danger/10 px-2 py-1 text-xs font-semibold text-danger">Cek</span>
+              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-bg px-2 py-1 text-xs font-semibold text-danger"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />Cek</span>
             </Link>
           </li>
         ))}
