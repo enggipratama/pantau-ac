@@ -1,7 +1,6 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/button";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -105,7 +104,7 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+          <Toolbar className="sticky top-[6.5rem] z-30 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
             search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -121,9 +120,7 @@ function HmPage() {
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" aria-label="Filter lainnya HM" onClick={() => { setDraftSort(`${sort.key}:${sort.desc ? "desc" : "asc"}`); setFilterOpen(true); }}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
-              </button>
+              <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
             </>}
           />
           {filter !== "semua" || query.trim() ? (
@@ -149,17 +146,6 @@ function HmPage() {
         </div>
       </section>
 
-      <Modal open={filterOpen} size="md" title="Filter lanjutan" description="Atur urutan data HM." onClose={() => setFilterOpen(false)}>
-        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applySort(); }}>
-          <FormGrid className="sm:grid-cols-1">
-            <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
-          </FormGrid>
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={() => setDraftSort("cn:asc")}>Atur ulang</Button>
-            <Button type="submit" variant="primary" aria-label="Terapkan filter HM">Terapkan</Button>
-          </DialogFooter>
-        </form>
-      </Modal>
 
       <section aria-label="Daftar HM per unit" className="min-w-0 space-y-3">
         <div className="min-w-0">
