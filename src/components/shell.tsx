@@ -40,8 +40,8 @@ const LINKS: NavLink[] = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
 
-/** Mobile bottom bar per DESIGN.md; everything else (incl. Chat) lives under Lainnya. */
-const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
+/** Mobile bottom bar: Tren tersedia langsung untuk semua role; Chat diprioritaskan di urutan pertama pada menu Lainnya. */
+const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/tren"];
 const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
 
@@ -460,7 +460,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
 
   const primaryKeys: NavTo[] = isAdmin ? PHONE_ADMIN : PHONE_VIEW;
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
-  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
+  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to)).sort((a, b) => Number(b.to === "/chat") - Number(a.to === "/chat"));
   const restActive = rest.some((link) => isActive(pathname, link.to));
   const item = "relative flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-[11px] font-medium leading-none transition-colors";
   return (
