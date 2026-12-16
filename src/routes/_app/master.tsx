@@ -517,7 +517,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Section</th>
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Catatan</th>
-                <th scope="col" className="sticky right-0 z-20 h-10 border-l border-line bg-soft px-3 py-2 text-right font-semibold">Aksi</th>
+                <th scope="col" className="sticky right-0 z-20 shadow-[-12px_0_12px_-12px_rgb(0_0_0/0.25)] h-10 border-l border-line bg-soft px-3 py-2 text-right font-semibold">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -530,7 +530,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
                   <td className="px-3 py-2"><Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{item.status}</Badge></td>
                   <td className="hidden px-3 py-2 lg:table-cell"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{catatan(item)}</Badge></td>
-                  <td className="sticky right-0 z-10 border-l border-line bg-card px-3 py-2">
+                  <td className="sticky right-0 z-10 shadow-[-12px_0_12px_-12px_rgb(0_0_0/0.25)] border-l border-line bg-card px-3 py-2">
                     <div className="grid grid-cols-2 items-stretch gap-1.5 [&>*:only-child]:col-span-2 [&_button]:w-full [&_button]:justify-center">
                       <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
                       {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${item.cn}`} onClick={() => onEdit(item)} /> : null}
