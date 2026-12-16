@@ -35,5 +35,5 @@ export function SheetBody({ className, ...props }: React.ComponentProps<"div">) 
   return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-3.5", className)} {...props}/>;
 }
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-3.5 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&_button]:w-40 lg:[&_button]:max-w-40 lg:[&_a]:w-40 lg:[&_a]:max-w-40 lg:[&>*]:flex-none", className)} {...props}/>;
+  return <div data-slot="sheet-footer" className={cn("grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-3.5 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none", className)} {...props}/>;
 }

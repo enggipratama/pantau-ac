@@ -33,7 +33,7 @@ export function DataTable<TData>({
               const meta = header.column.columnDef.meta as { align?: "left" | "center" | "right"; sticky?: "right" } | undefined;
               const align = meta?.align;
               return (
-              <TableHead key={header.id} colSpan={header.colSpan} className={cn("border-b border-line", align === "right" && "text-right", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-20 shadow-[-12px_0_12px_-12px_rgb(0_0_0/0.25)] border-l border-line bg-soft")}>
+              <TableHead key={header.id} colSpan={header.colSpan} className={cn("border-b border-line", align === "right" && "text-right", align === "center" && "text-center", meta?.sticky === "right" && "sticky right-0 z-40 shadow-[-12px_0_12px_-12px_rgb(0_0_0/0.25)] border-l border-line bg-soft")}>
                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
               </TableHead>
               );

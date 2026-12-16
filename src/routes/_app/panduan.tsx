@@ -5,7 +5,7 @@ import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
 
 // Short reference table: no scroll box, so the header does not need to stick.
-const headCell = thClass.replace("sticky top-0 z-20 ", "");
+const headCell = thClass.replace("sticky top-0 z-30 ", "");
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SectionCard, StatusBadge } from "@/components/ui";

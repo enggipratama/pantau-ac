@@ -203,7 +203,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
         "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
         "[&>*:only-child]:col-span-2 sm:[&_button]:min-h-9",
-        "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-40 lg:[&_button]:max-w-40 lg:[&_a]:w-40 lg:[&_a]:max-w-40 lg:[&>*]:flex-none",
+        "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -219,7 +219,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
       className={cn(
         "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3.5",
         "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
-        "lg:flex lg:justify-end lg:[&_button]:w-40 lg:[&_button]:max-w-40 lg:[&_a]:w-40 lg:[&_a]:max-w-40 lg:[&>*]:flex-none",
+        "lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -276,7 +276,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       {actions ? <div className="h-2.5" /> : null}
       {actions ? (
-        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&_button]:w-40 lg:[&_button]:max-w-40 lg:[&_a]:w-40 lg:[&_a]:max-w-40 lg:[&>*]:flex-none">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none">
           {actions}
         </div>
       ) : null}
