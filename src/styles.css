@@ -525,7 +525,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
   --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
   --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: clamp(2.375rem, calc(2.25rem + 0.2vw), 2.625rem);
+  --ui-control-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
@@ -538,12 +538,12 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace [data-slot="card-description"] { font-size: var(--ui-font-label); line-height: 1.45; }
 .app-workspace [data-slot="button"] {
   min-height: var(--ui-control-height);
-  font-size: clamp(0.8125rem, calc(0.78rem + 0.1vw), 0.9375rem);
+  font-size: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem);
   padding-inline: clamp(0.625rem, calc(0.55rem + 0.2vw), 0.875rem);
 }
 .app-workspace [data-slot="badge"] {
   max-width: 100%;
-  font-size: clamp(0.625rem, calc(0.61rem + 0.04vw), 0.75rem);
+  font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
 .app-workspace [data-slot="toolbar"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace .recharts-responsive-container { min-width: 0; max-width: 100%; }
@@ -551,7 +551,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
 @media (max-width: 639px) {
-  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; --ui-control-height: 2.5rem; }
+  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; --ui-control-height: 40px; }
   .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
   .app-workspace [data-slot="card-title"] { font-size: 0.875rem; }
   .app-workspace [data-slot="button"] { padding-inline: 0.625rem; }
@@ -578,8 +578,8 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
 }
 [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button {
-  min-height: clamp(2.5rem, calc(2.375rem + 0.2vw), 2.75rem);
+  min-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
 }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
-  font-size: clamp(0.625rem, calc(0.6rem + 0.08vw), 0.75rem);
+  font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
