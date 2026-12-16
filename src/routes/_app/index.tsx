@@ -145,7 +145,7 @@ function Dashboard() {
     .filter((slice) => slice.n > 0);
 
   return (
-    <div className="min-w-0 space-y-3 pb-4 sm:space-y-4">
+    <div className="min-w-0 space-y-3 pb-4">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
         description={<>Data {formatDate(kpis.today)} · part terpasang.</>}
         actions={<Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm" })}>Monitoring <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
@@ -154,7 +154,7 @@ function Dashboard() {
         <div className="min-w-0 xl:col-span-7">
           <section className="flex min-w-0 flex-col rounded-2xl bg-steel p-3 text-steel-ink sm:p-4 xl:h-full">
         <p className="flex items-center gap-2 text-xs font-semibold text-steel-ink/80"><Activity className="h-4 w-4" aria-hidden="true" /> Prioritas ganti part</p>
-        <p className="mt-1.5 max-w-3xl text-balance text-base font-bold leading-snug sm:text-xl">
+        <p className="mt-1.5 text-balance text-base font-bold leading-snug sm:text-xl lg:text-2xl">
           {aksi === 0
             ? "Tidak ada part lewat jadwal atau perlu segera disiapkan."
             : `${aksi.toLocaleString("id-ID")} part pada ${unitAksi.toLocaleString("id-ID")} unit memerlukan tindak lanjut. ${counts.OVERDUE.toLocaleString("id-ID")} part sudah melewati jadwal ganti.`}
@@ -168,40 +168,42 @@ function Dashboard() {
             {worst.komponen}, {relativeDay(daysFrom(kpis.today, worst.tglPlan))}.
           </p>
         ) : null}
-        <p className="mt-3 break-words border-t border-white/20 pt-2 xl:mt-auto text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
-          {kpis.bulanDepan.toLocaleString("id-ID")} part dijadwalkan ganti {kpis.bulanDepanLabel}.
+        <div className="mt-3 flex min-w-0 flex-wrap gap-2 border-t border-white/20 pt-3 xl:mt-auto [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-36">
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <p className="text-[11px] leading-tight text-steel-ink/75">Jadwal {kpis.bulanDepanLabel}</p>
+            <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{kpis.bulanDepan.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part ganti</small></p>
+          </div>
           {belum > 0 ? (
-            <>
-              {" "}
-              <Link to="/master" search={{ catatan: "belum" }} className="underline decoration-steel-ink/40">
-                {belum.toLocaleString("id-ID")} unit aktif belum pernah dicatat.
-              </Link>
-            </>
+            <Link to="/master" search={{ catatan: "belum" }} className="rounded-xl bg-white/10 px-3 py-2 hover:bg-white/15">
+              <p className="text-[11px] leading-tight text-steel-ink/75">Belum pernah dicatat</p>
+              <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{belum.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">unit aktif</small></p>
+            </Link>
           ) : null}
           {tanpaHm > 0 ? (
-            <>
-              {" "}
-              <Link to="/monitoring" search={{ status: "hm" }} className="underline decoration-steel-ink/40">
-                {tanpaHm.toLocaleString("id-ID")} part belum memiliki data HM.
-              </Link>
-            </>
+            <Link to="/monitoring" search={{ status: "hm" }} className="rounded-xl bg-white/10 px-3 py-2 hover:bg-white/15">
+              <p className="text-[11px] leading-tight text-steel-ink/75">Belum ada data HM</p>
+              <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{tanpaHm.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part</small></p>
+            </Link>
           ) : null}
-          {tanpaAngka > 0
-            ? ` ${tanpaAngka.toLocaleString("id-ID")} part belum memiliki jadwal karena target HM atau rata-rata HM/hari kosong.`
-            : ""}
-        </p>
+          {tanpaAngka > 0 ? (
+            <div className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[11px] leading-tight text-steel-ink/75">Belum ada jadwal</p>
+              <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{tanpaAngka.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part, target/HM kosong</small></p>
+            </div>
+          ) : null}
+        </div>
       </section>
         </div>
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-5">
           <SectionCard title="Selamat datang" actions={<RoleBadge role={roleName} />}>
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold leading-tight text-ink" title={displayName}>{displayName}</p>
                 <p className="mt-0.5 break-words text-xs text-muted" title={siteName}>{siteName}</p>
               </div>
+              <WelcomeClock />
             </div>
-            <WelcomeClock />
           </SectionCard>
           <section className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-2.5 md:grid-cols-3 xl:grid-cols-3" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
@@ -269,14 +271,14 @@ function Dashboard() {
                 to="/monitoring"
                 search={{ status }}
                 aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], kpis.partAktif)}`}
-                className="flex h-full min-w-0 flex-col justify-between gap-1.5 rounded-2xl border border-line bg-card p-3 transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+                className="flex h-full min-w-0 flex-col justify-between gap-1 rounded-2xl border border-line bg-card p-2.5 transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <StatusTile status={status} />
                   <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm" title={SLICE_LABEL[status]}>{SLICE_SHORT[status]}</span>
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
-                  <span className={`min-w-0 break-words text-2xl font-bold leading-none tabular-nums ${SLICE_NUM[status]}`}>{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
+                  <span className={`min-w-0 break-words text-xl font-bold leading-none tabular-nums sm:text-2xl ${SLICE_NUM[status]}`}>{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
                   <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
                 </span>
               </Link>
@@ -505,7 +507,7 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
       {(width) => {
         const narrow = width < 640;
         return (
-          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-64" : "h-72"}>
+          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-60" : "h-64"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -640,7 +642,7 @@ function PartList({
       {rows.length === 0 ? (
         <div className="p-3"><EmptyState compact message={empty} /></div>
       ) : (
-        <ul className="grid gap-2 p-2 sm:grid-cols-2 sm:p-3 lg:grid-cols-1 xl:grid-cols-2">
+        <ul className="grid gap-1.5 p-2 sm:grid-cols-2 sm:p-2.5 lg:grid-cols-1 xl:grid-cols-2">
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             const sisa = displaySisaHm(row, today);
@@ -671,10 +673,10 @@ function WelcomeClock(){
    const timer=window.setInterval(tick,1000);
    return ()=>window.clearInterval(timer);
  },[]);
- const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now):"—";
+ const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(now):"—";
  const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):"--:--:--";
- return <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line/60 pt-1.5 text-[11px] text-muted">
-   <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/><span className="break-words" title={date}>{date}</span></span>
-   <span className="inline-flex shrink-0 items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-steel" aria-hidden="true"/><span className="font-semibold tabular-nums text-ink">{time}</span><span>WITA</span></span>
+ return <div className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/60 pl-2.5 text-right text-[11px] text-muted">
+   <span className="inline-flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/><span className="text-sm font-bold tabular-nums text-ink">{time}</span><span>WITA</span></span>
+   <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/><span className="whitespace-nowrap" title={date}>{date}</span></span>
  </div>;
 }

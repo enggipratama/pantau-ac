@@ -137,8 +137,8 @@ function TrenPage() {
         </>} />
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
-        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!auto-cols-fr lg:[&>div]:!justify-stretch"
             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
@@ -381,7 +381,7 @@ function YearChart({
         const narrow = width < 640;
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-72 touch-pan-y" : "h-80 touch-pan-y"}>
+          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-64 touch-pan-y" : "h-72 touch-pan-y"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
@@ -533,7 +533,7 @@ function OperationalReport() {
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-3">
     <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
-      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!auto-cols-fr lg:[&>div]:!justify-stretch"
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>
@@ -549,7 +549,7 @@ function OperationalReport() {
       <KpiCard label="Unit" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Ditangani" icon={Truck}/>
       <KpiCard label="Rata-rata SPO" value={avg==null?"-":avg.toFixed(1)} unit="%" icon={BarChart3} compact/>
     </div>
-    <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+    <div className="rounded-2xl border border-line bg-card p-2">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-2">

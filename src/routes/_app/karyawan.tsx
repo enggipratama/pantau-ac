@@ -166,7 +166,7 @@ function EmployeePage(){
  return <div className="min-w-0 space-y-3 sm:space-y-4">
   <PageHeader icon={Users} eyebrow="Karyawan / Direktori" title="Master Karyawan"
    description="Identitas, status, dan verifikasi mekanik."
-   actions={<><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 items-center justify-center rounded-lg border border-line bg-card px-3 text-xs text-muted"><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}</>}/>
+   actions={<><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 max-w-40 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs text-muted sm:max-w-56"><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="shrink-0 whitespace-nowrap px-3" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}</>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="gap-3">
    <KpiCard label="Total" value={employees.length} hint="Di site ini" icon={Users} tone="steel"/>
@@ -176,12 +176,12 @@ function EmployeePage(){
   </BentoGrid>
 
   <div className="grid min-w-0 items-start gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site."
-   actions={<>
+  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site.">
+   <div className={`mb-3 grid min-w-0 grid-cols-2 gap-2 ${admin?"min-[480px]:grid-cols-4":"min-[480px]:grid-cols-3"} [&_button]:w-full [&_button]:min-w-0 [&_button]:whitespace-nowrap [&_button]:px-2`}>
      <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Segarkan</Button>
-   </>}>
+   </div>
    <Toolbar className="mb-3"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, jabatan" className="pl-9"/></label>}
     filters={<div className="min-w-0"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
@@ -207,18 +207,19 @@ function EmployeePage(){
 
   <div className="grid min-w-0 items-start gap-3 sm:gap-4">
    <SectionCard title="Verifikasi mekanik" description="Nama lama belum diubah."
-    actions={<span className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-amber-bg px-2.5 text-xs font-semibold tabular-nums text-amber">{pending.length} menunggu</span>}>
+    actions={<span className="inline-flex min-h-9 shrink-0 items-center justify-center justify-self-end whitespace-nowrap rounded-lg bg-amber-bg px-2.5 text-xs font-semibold tabular-nums text-amber">{pending.length} menunggu</span>}>
     <div className="max-h-[18rem] space-y-2 overflow-y-auto xl:max-h-[15rem] overscroll-contain pr-1">
      {loading?<p className="p-4 text-sm text-muted">Memuat data…</p>:pending.length?pending.map(row=><div key={row.id} className="rounded-xl border border-line px-3 py-2.5">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
       {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="h-full min-h-10 shrink-0 justify-center md:min-h-9" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
-     </div>):<p className="rounded-xl bg-soft p-4 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
+     </div>):<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
     </div>
    </SectionCard>
    <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi.">
+    {!loading&&!productivity.length?<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
     <div className="max-h-[18rem] min-w-0 overflow-auto rounded-xl xl:max-h-[15rem] border border-line" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{productivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,productivity.length)} dari {productivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
-    {!loading&&!productivity.length?<p className="py-5 text-center text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:null}
+    </>}
    </SectionCard>
   </div>
   </div>

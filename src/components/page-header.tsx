@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** One page header for every page: title + description left, actions in equal
- *  cells filling their row (chip and button same size, single full on phones,
- *  capped container from sm so a lone action never stretches across desktop). */
+/** One page header for every page: title + description left, actions right.
+ *  Phones: buttons in equal cells filling the row, single button full width;
+ *  a chip stays its natural (compact) width and the button beside it fills
+ *  the rest. From sm each action cell is capped at 12rem, grouped right;
+ *  chips/badges shrink to their text inside the cell, never a wide empty box. */
 export function PageHeader({ icon: Icon, eyebrow, title, description, actions, titleClassName, className }: {
   icon?: LucideIcon;
   eyebrow?: ReactNode;
@@ -25,14 +27,15 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center sm:w-auto sm:min-w-56 sm:max-w-2xl sm:flex-1 sm:auto-cols-fr lg:flex-none lg:auto-cols-[minmax(0,12rem)] lg:justify-end sm:grid-flow-col sm:grid-cols-none sm:[&>*:only-child]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 sm:[&:has(>:only-child)]:min-w-0 sm:[&:has(>:only-child)]:max-w-44">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&:has(>[data-slot=header-chip])]:grid-cols-[auto_minmax(0,1fr)] sm:w-auto sm:min-w-0 sm:flex-1 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 lg:flex-none">{actions}</div> : null}
     </header>
   );
 }
 
-/** Read-only chip beside a page title. Fills its action cell like a button;
- *  a long chip stacks full width on phones (the action after it does too),
- *  and shares an equal row with the action from sm. */
+/** Read-only chip beside a page title, compact: only as wide as its text
+ *  (height matches the 36px action beside it). A long chip stacks full
+ *  width on phones (the action after it does too); from sm it sits right
+ *  in its capped cell, next to the action. Text wraps, never truncates. */
 function textLength(node: ReactNode): number {
   if (typeof node === "string" || typeof node === "number") return String(node).length;
   if (Array.isArray(node)) return node.reduce((sum, child) => sum + textLength(child), 0);
@@ -42,5 +45,5 @@ function textLength(node: ReactNode): number {
 
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
   const long = textLength(children) > 28;
-  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 w-full max-w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted", long ? "col-span-2 sm:col-span-1" : "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
+  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 w-fit max-w-full items-center justify-center justify-self-start rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted sm:justify-self-end", long ? "w-full justify-self-stretch col-span-2 sm:w-fit sm:col-span-1 sm:justify-self-end" : "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }

@@ -26,7 +26,8 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
   return <div data-slot="card-content" className={cn("min-w-0", className)} {...props} />;
 }
 
-/** Card footer (simetri 16 Des 2026): tombol sama besar mengisi card semua ukuran, tunggal penuh. */
+/** Card footer (simetri 16 Des 2026): HP/tablet tombol sama besar mengisi card,
+ *  tunggal penuh; lg tombol maks 8rem grup rata kanan, tunggal di tengah. */
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none [&_a]:w-full [&_a]:justify-center [&_a]:min-h-8 [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&:has(>:only-child)]:justify-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none [&_a]:w-full [&_a]:justify-center [&_a]:min-h-8 [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
 }
