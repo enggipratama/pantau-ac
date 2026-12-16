@@ -40,8 +40,8 @@ const LINKS: NavLink[] = [
   { to: "/panduan", label: "Panduan", icon: BookOpen },
 ];
 
-/** Mobile bottom bar: Tren tersedia langsung untuk semua role; Chat diprioritaskan di urutan pertama pada menu Lainnya. */
-const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/tren"];
+/** Mobile bottom bar per DESIGN.md; everything else (incl. Chat) lives under Lainnya. */
+const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
 const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
 
@@ -438,7 +438,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-5 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 bg-bg px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1600px] flex-1 bg-bg px-3 pb-4 pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${inputWorkspace ? "lg:min-h-0 lg:overflow-hidden lg:pt-3 lg:pb-0" : ""} ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1600px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
@@ -460,7 +460,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
 
   const primaryKeys: NavTo[] = isAdmin ? PHONE_ADMIN : PHONE_VIEW;
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
-  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to)).sort((a, b) => Number(b.to === "/chat") - Number(a.to === "/chat"));
+  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
   const item = "relative flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-[11px] font-medium leading-none transition-colors";
   return (
