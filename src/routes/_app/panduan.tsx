@@ -93,7 +93,7 @@ const CHECKS: [string, string][] = [
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
   return (
-    <div id={`panduan-${n}`} className="min-w-0 scroll-mt-24">
+    <div id={`panduan-${n}`} className="min-w-0 scroll-mt-40 lg:scroll-mt-28">
       <SectionCard description={description} title={
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
@@ -108,14 +108,14 @@ function Section({ n, title, description, children }: { n: number; title: string
 
 function Panduan() {
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-3">
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
         actions={<>
           <HeaderChip><span className="font-semibold text-ink">6 bagian</span></HeaderChip>
         </>} />
 
-      <nav aria-label="Navigasi panduan" className="grid min-w-0 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto bg-bg/95 px-3 py-2 backdrop-blur sm:-mx-5 sm:px-5 lg:top-14 lg:-mx-6 lg:px-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -126,12 +126,10 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex h-full min-h-12 min-w-0 items-center gap-2 rounded-2xl border border-line bg-card p-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel sm:h-9 sm:w-9"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-mono text-[11px] text-muted">Bagian {item.n}</span>
-                <span className="break-words text-xs font-semibold leading-snug text-ink">{item.label}</span>
-              </span>
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft lg:flex-1 lg:justify-center">
+              <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
+              <span className="font-mono text-[11px] text-muted">{item.n}</span>
+              <span className="text-xs font-semibold leading-snug text-ink">{item.label}</span>
             </a>
           );
         })}
@@ -146,13 +144,13 @@ function Panduan() {
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>
               </span>
               <span className="flex-1 px-3 py-2.5 text-xs leading-relaxed text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mx-3 mb-3 mt-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg border border-steel/30 bg-card px-3 text-[13px] font-semibold text-steel underline-offset-4 hover:bg-soft hover:underline md:min-h-9">
+              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mx-3 mb-3 mt-2 inline-flex min-h-10 items-center justify-center gap-1.5 self-stretch rounded-lg border border-steel/30 bg-card px-3 text-[13px] font-semibold text-steel underline-offset-4 hover:bg-soft hover:underline md:min-h-9">
                 {step.link} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ol>
-        <dl className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {MENUS.map(([name, text]) => (
             <div key={name} className="min-w-0 rounded-xl border border-line bg-soft/30 p-3">
               <dt className="text-sm font-semibold">{name}</dt>
@@ -239,7 +237,7 @@ function Panduan() {
       </Section>
 
       <Section n={4} title="Status dan cara memakai Daftar" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
-        <ul className="grid auto-rows-fr grid-cols-2 items-stretch gap-2 text-xs sm:gap-2.5 sm:text-sm">
+        <ul className="grid auto-rows-fr grid-cols-2 items-stretch gap-2 text-xs sm:gap-2.5 sm:text-sm lg:grid-cols-4">
           <li className="flex h-full min-w-0 flex-col items-start gap-1.5 rounded-xl border border-line bg-soft/30 p-3">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Masih lama sampai waktunya ganti. Belum perlu disiapkan.</span>
@@ -257,7 +255,7 @@ function Panduan() {
             <span className="min-w-0 break-words leading-relaxed">Sudah melewati rencana ganti. Segera ganti, atau periksa apakah HM belum di-update.</span>
           </li>
         </ul>
-        <div className="mt-2.5 grid gap-2 text-xs leading-relaxed sm:grid-cols-2 sm:text-sm">
+        <div className="mt-2.5 grid gap-2 text-xs leading-relaxed sm:grid-cols-2 sm:text-sm lg:grid-cols-4">
           <p className="min-w-0 rounded-xl border border-line bg-soft/30 p-3"><strong>Mode Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="min-w-0 rounded-xl border border-line bg-soft/30 p-3"><strong>Mode Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
           <p className="min-w-0 rounded-xl border border-line bg-soft/30 p-3"><strong>Filter</strong> untuk menyaring, misalnya hanya status Lewat atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
