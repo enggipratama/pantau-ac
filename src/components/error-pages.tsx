@@ -33,7 +33,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
           <h1 className="text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]">{title}</h1>
           <p className="mt-1.5 max-w-full text-[13px] leading-relaxed text-muted">{description}</p>
           {details}
-          <div className="mt-3 grid w-full grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{children}</div>
+          <div className="mt-3 grid w-full grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[lg:[&>*]:w-40_button]:w-40 lg:[lg:[&>*]:w-40_a]:w-40 lg:[&>*]:flex-none [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{children}</div>
         </div>
         {(footer || !embedded) && <footer className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line bg-soft/30 px-4 py-3 text-xs leading-relaxed text-muted">{footer && <div className="flex min-w-0 flex-1 items-center gap-2">{footer}</div>}{!embedded && <AppVersion className="ml-auto text-muted" />}</footer>}
       </section>
