@@ -216,7 +216,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
+    <div className="grid min-w-0 items-start gap-3 lg:h-[calc(100dvh-9rem)] lg:items-stretch lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
@@ -372,7 +372,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </Button>
         </FormActions>
       </section>
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
           <h2 className="min-w-0 truncate text-[15px] font-semibold">Daftar catatan</h2>
           <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
