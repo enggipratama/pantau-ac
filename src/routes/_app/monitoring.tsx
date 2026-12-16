@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
+import { SegmentedControl } from "@/components/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-3"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 lg:w-fit lg:min-w-80">{([["parts","Daftar Part","Daftar part"],["history","Riwayat","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-3"><SegmentedControl label="Menu monitoring" value={tab} onChange={setTab} className="lg:w-fit lg:min-w-80" options={[{ value: "parts", label: "Daftar Part" }, { value: "history", label: "Riwayat" }]} />{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
