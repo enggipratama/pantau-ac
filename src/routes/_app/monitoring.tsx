@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
+import { SegmentedControl } from "@/components/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-3"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 lg:w-fit lg:min-w-80">{([["parts","Daftar Part","Daftar part"],["history","Riwayat","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-3"><SegmentedControl label="Menu monitoring" value={tab} onChange={setTab} className="lg:w-fit lg:min-w-80" options={[{ value: "parts", label: "Daftar Part" }, { value: "history", label: "Riwayat" }]} />{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -283,10 +284,7 @@ function MonitoringParts() {
             <p className="mt-0.5 break-words text-xs text-muted">{view === "kartu" ? "Tampilan kartu" : "Tabel ringkas"}</p>
           </div>
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:w-[26rem] sm:shrink-0 sm:grid-cols-2 sm:items-stretch">
-            <div className="grid shrink-0 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-              <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" /> Kartu</button>
-              <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="h-4 w-4 shrink-0" aria-hidden="true" /> Tabel</button>
-            </div>
+            <SegmentedControl label="Tampilan data" value={view} onChange={setView} className="w-full" options={[{ value: "kartu", label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</> }, { value: "tabel", label: <><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</> }]} />
             <ExcelBar
               mode="monitoring"
               quiet
