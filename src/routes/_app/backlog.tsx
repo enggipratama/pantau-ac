@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Modal, Picker, Toolbar, CardActions, SectionCard, FormGrid } from "@/components/ui";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
+import { Button } from "@/components/button";
 
 import { buttonClass } from "@/lib/button-style";
 import { Input } from "@/components/ui/input";
@@ -240,7 +241,7 @@ function BacklogPage() {
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         </div>
         </SectionCard>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||!draft.cn||!draft.component||draft.qtyNeeded<=0} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan"}</button></DialogFooter>
+        <DialogFooter><Button type="button" variant="secondary" onClick={()=>setCreating(false)}>Batal</Button><Button type="button" variant="primary" loading={busy} loadingText="Menyimpan…" disabled={!draft.cn||!draft.component||draft.qtyNeeded<=0} onClick={()=>void create()}>Simpan</Button></DialogFooter>
       </div>
     </Modal>
     <Modal open={current!==null} onClose={()=>setDetail(null)} title={current?`Backlog #${current.id} · ${current.cn}`:"Detail Backlog"} description={current?.component} size="lg">
@@ -368,7 +369,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="text-xs text-muted">Cek tanggal, HM, dan mekanik sebelum tutup backlog.</p>
       </div> : null}
       </FormGrid>
-      <DialogFooter><button type="button" className={btnSecondary} disabled={busy} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>{busy?"Menyimpan…":"Simpan"}</button></DialogFooter>
+      <DialogFooter><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button><Button type="button" variant="primary" loading={busy} loadingText="Menyimpan…" disabled={delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} onClick={()=>void save()}>Simpan</Button></DialogFooter>
     </div>:<div className="space-y-2">
       <p className="rounded-xl bg-soft px-3 py-2.5 text-xs text-muted">{admin?"Sudah ditutup. Hanya bisa dilihat.":"Hanya admin site yang bisa mengubah."}</p>
       {item.workStatus==="done" ? <div className="rounded-xl border border-line px-3 py-2.5 text-xs">
