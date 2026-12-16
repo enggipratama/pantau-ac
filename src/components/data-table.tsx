@@ -32,14 +32,14 @@ export function TableFrame({
       <div className={`relative isolate ${maxHeight} overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel`} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
-      <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-3.5">
-        <p className="text-xs tabular-nums text-muted" aria-live="polite">
+      <div className="grid min-w-0 grid-cols-2 items-center gap-2 border-t border-line px-3 py-2 sm:px-3.5">
+        <p className="min-w-0 text-xs tabular-nums text-muted [&:only-child]:col-span-2" aria-live="polite">
           {shown < total
             ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
             : `${total.toLocaleString("id-ID")} ${noun}`}
         </p>
         {onMore && shown < total ? (
-          <Button type="button" variant="secondary" onClick={onMore} size="sm" className="min-w-0 justify-center">
+          <Button type="button" variant="secondary" onClick={onMore} size="sm" className="w-full min-w-0 justify-center">
             Lagi {Math.min(step ?? total - shown, total - shown).toLocaleString("id-ID")}
           </Button>
         ) : null}

@@ -125,7 +125,7 @@ function BacklogPage() {
   return <div className="min-w-0 space-y-3">
     <PageHeader icon={ClipboardList} eyebrow="Perawatan" title="Backlog Part"
       description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
-      actions={admin ? <span className="justify-self-start"><button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah</button></span> : undefined} />
+      actions={admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah</button> : undefined} />
     <section className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Aktif" icon={ClipboardList} hint="Belum selesai" count={active.length}/>
       <Summary title="Menunggu part" icon={Truck} tone="prepare" hint="Belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
@@ -159,11 +159,11 @@ function BacklogPage() {
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
-              <span className="truncate">Lewat target</span>
+              <span className="min-w-0 truncate text-xs">Lewat target</span>
             </label> : null}
-            <div className={`w-full min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only ${scope==="history" ? "col-span-2 sm:col-span-1" : ""}`}>
+            <div className={`w-full min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only ${scope==="history" ? "col-span-2" : ""}`}>
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
                 {value:"all",label:"Semua jenis"},{value:"corrective",label:"Korektif"},{value:"preventive",label:"Preventif"},
               ]}/>

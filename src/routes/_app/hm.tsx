@@ -104,7 +104,7 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-52"
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
             search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -150,7 +150,7 @@ function HmPage() {
 
       <Modal open={filterOpen} size="md" title="Filter lanjutan" description="Atur urutan data HM." onClose={() => setFilterOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applySort(); }}>
-          <FormGrid>
+          <FormGrid className="sm:grid-cols-1">
             <Picker label="Urutkan" value={draftSort} placeholder="Nomor unit" options={sortOptions} onChange={setDraftSort} />
           </FormGrid>
           <DialogFooter>

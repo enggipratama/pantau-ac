@@ -257,7 +257,7 @@ function MasterPage() {
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line p-3 sm:flex sm:flex-wrap [&>*]:min-w-0">
+        <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-line p-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none [&>*]:min-w-0 [&_button]:w-full [&_button]:justify-center [&>button:last-of-type:nth-of-type(odd)]:col-span-2 sm:[&>button:last-of-type:nth-of-type(odd)]:col-span-1">
           <button type="button" aria-label="Unduh semua data master" title="Unduh semua data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
             <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh
@@ -270,7 +270,7 @@ function MasterPage() {
             disabled={masterBusy} onClick={() => masterFile.current?.click()}>
             <Upload className="size-4 shrink-0" aria-hidden="true" /> {masterBusy ? "Memproses…" : "Impor"}
           </button> : null}
-          <input ref={masterFile} type="file" accept=".xlsx,.xls" className="sr-only"
+          <input ref={masterFile} type="file" accept=".xlsx,.xls" className="hidden"
             onChange={(event) => void pickMaster(event.target.files)}/>
         </div>
       </details>
@@ -507,7 +507,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden max-h-[32rem] min-w-0 overflow-auto md:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full min-w-[34rem] text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]">
+          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-28"/><col className="hidden w-32 lg:table-column"/><col className="w-52"/></colgroup>
             <thead className="sticky top-0 z-20 bg-soft text-[11px] text-muted">
               <tr>
                 <th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th>
@@ -524,14 +524,14 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               {visible.map((item, index) => (
                 <tr key={item.cn} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft">
                   <td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{start + index}</td>
-                  <td className="max-w-[10rem] truncate px-3 py-2 font-mono font-bold text-steel" title={item.cn}>{item.cn}</td>
-                  <td className="max-w-[14rem] truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
-                  <td className="hidden max-w-[12rem] truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
-                  <td className="hidden max-w-[12rem] truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
+                  <td className="truncate px-3 py-2 font-mono font-bold text-steel" title={item.cn}>{item.cn}</td>
+                  <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
+                  <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
+                  <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
                   <td className="px-3 py-2"><Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{item.status}</Badge></td>
                   <td className="hidden px-3 py-2 lg:table-cell"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{catatan(item)}</Badge></td>
                   <td className="sticky right-0 z-10 border-l border-line bg-card px-3 py-2">
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="grid grid-cols-2 items-stretch gap-1.5 [&>*:only-child]:col-span-2 [&_button]:w-full [&_button]:justify-center">
                       <RowAction kind="view" aria-label={`Lihat detail unit ${item.cn}`} onClick={() => setSelected(item)} />
                       {isAdmin ? <RowAction kind="edit" aria-label={`Ubah unit ${item.cn}`} onClick={() => onEdit(item)} /> : null}
                     </div>

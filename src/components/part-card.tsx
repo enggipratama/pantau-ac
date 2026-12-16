@@ -235,12 +235,12 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*:only-child]:col-span-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:min-w-28 sm:[&_button]:max-w-44">
+            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">
               {part.aktif ? (
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1}}
-                  className={buttonClass("secondary", { size: "sm", className: "min-w-0 flex-1 gap-1 px-2.5 shadow-none hover:shadow-none sm:flex-none" })}
+                  className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
                   <span className="truncate">Backlog</span>
@@ -248,7 +248,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ) : null}
               <button
                 type="button"
-                className={buttonClass("secondary", { size: "sm", className: "min-w-0 flex-1 gap-1 px-2.5 shadow-none hover:shadow-none sm:flex-none" })}
+                className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 aria-haspopup="dialog"
                 disabled={!canEdit}
                 onClick={onEdit}

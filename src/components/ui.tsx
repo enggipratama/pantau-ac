@@ -163,18 +163,20 @@ export function Picker(props: { label: string; value: string; options: PickOptio
  * inventing toolbar/footer arrangements per page.
  */
 
-/** List/table toolbar: search grows on the left, filters centre, actions right.
- *  On phones: search full width, then filters + actions in one horizontal scroll row. */
+/** List/table toolbar (simetri 16 Des 2026): search full width on phones, then
+ *  filters + actions in equal cells filling the row at every width. From sm the
+ *  search shares the row with the equal-cell control grid; no control sits in a
+ *  narrow cell with empty space beside it. Direct children only (no wrapper div). */
 export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center", className)}>
-      {search ? <div className="min-w-0 w-full sm:w-auto sm:flex-1">{search}</div> : null}
+    <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
+      {search ? <div className="min-w-0 w-full [&_input]:w-full lg:flex-1">{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-9 sm:flex sm:flex-wrap sm:items-center sm:[&_a]:w-auto sm:[&_button]:w-auto">
+        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:flex-1 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:[&>*:only-child]:col-span-1">
           {filters}
-          {actions ? <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">{actions}</div> : null}
+          {actions ? <div className="contents">{actions}</div> : null}
         </div>
       ) : null}
       {children}
@@ -192,15 +194,15 @@ export function ChipRow({ children, className, label = "Filter aktif" }: { child
   );
 }
 
-/** Form footer: Batal left, Simpan right. On phones sticky above the bottom nav,
- *  card background + top border, both buttons equal width. */
+/** Form footer: Batal left, Simpan right, equal cells filling the row at every
+ *  width (single full). On phones sticky above the bottom nav. */
 export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div data-slot="form-actions"
       className={cn(
         "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
-        "sm:flex sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:min-h-9 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44",
+        "[&>*:only-child]:col-span-2 sm:[&_button]:min-h-9",
         "lg:static lg:mx-0 lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0",
         className,
       )}>
@@ -209,14 +211,15 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   );
 }
 
-/** Card footer: HP grid 2 sama lebar (tunggal penuh); sm+ grup rata kanan lebar alami min 7rem max 11rem. Urutan Lihat kiri, Ubah/primer kanan. */
+/** Card footer (simetri 16 Des 2026, membalik cap PR #37): tombol sama besar
+ *  mengisi card di semua ukuran, tunggal penuh. Card dicegah terlalu lebar oleh
+ *  grid kolom halaman, bukan tombol kecil rata kanan. Urutan Lihat kiri, Ubah kanan. */
 export function CardActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:flex sm:flex-wrap sm:justify-end sm:px-3.5",
+        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3.5",
         "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
-        "sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44",
         className,
       )}>
       {children}
@@ -235,7 +238,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center sm:[&_a]:w-auto sm:[&_button]:w-auto">{actions}</div> : null}
+        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:w-auto sm:min-w-56 sm:flex-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:[&>*:only-child]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
       </header>
       <div className="min-w-0 p-3 sm:p-3.5">{children}</div>
     </section>
@@ -271,8 +274,9 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
           </div>
         ) : null}
       </div>
+      {actions ? <div className="h-2.5" /> : null}
       {actions ? (
-        <div className="mt-2.5 grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center sm:flex sm:flex-wrap sm:justify-end sm:[&_a]:w-auto sm:[&_a]:min-w-28 sm:[&_a]:max-w-44 sm:[&_button]:w-auto sm:[&_button]:min-w-28 sm:[&_button]:max-w-44">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center">
           {actions}
         </div>
       ) : null}

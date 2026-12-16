@@ -138,7 +138,7 @@ function TrenPage() {
 
       <section aria-label="Filter tren" className="min-w-0 space-y-2">
         <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-40"
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
@@ -177,7 +177,7 @@ function TrenPage() {
 
       <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan." onClose={() => setFiltersOpen(false)}>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
-          <FormGrid>
+          <FormGrid className="[&>*:only-child]:sm:col-span-2">
           <Picker label="Part" value={draftComponent} placeholder="Semua part"
             options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
             onChange={setDraftComponent} />
@@ -533,7 +533,7 @@ function OperationalReport() {
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-3">
     <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
-      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 sm:[&_[data-slot='field']]:w-56"
+      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>

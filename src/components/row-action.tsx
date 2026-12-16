@@ -24,7 +24,7 @@ export function RowAction({ kind, label, className, type = "button", title, "ari
     <button type={type} aria-label={name} title={title ?? name}
       className={cn(buttonClass(variant, { size: "sm", className: "gap-1 px-2.5 shadow-none hover:shadow-none" }), className)} {...props}>
       <Icon className="size-3.5" aria-hidden="true" />
-      <span className="min-w-0 truncate">{text}</span>
+      <span className="whitespace-nowrap">{text}</span>
     </button>
   );
 }

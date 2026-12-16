@@ -93,7 +93,7 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-3">
-    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<span className="justify-self-start"><button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button></span>}/>
+    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-3">
       <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-4">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tgl"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
@@ -134,7 +134,7 @@ function ForecastPage() {
     </Panel>
     <Panel title="Per jenis part" note="Total = mendatang + lewat." compact>
       <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
-      <table className="table-sticky-action w-full min-w-[17.5rem] text-left text-[13px] sm:min-w-[24rem]">
+      <table className="table-sticky-action w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-16"/><col className="w-16"/><col className="w-28"/></colgroup>
         <thead><tr className="text-[11px] text-muted">
           <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
           <th className="sticky top-0 z-10 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang</th>
@@ -144,11 +144,11 @@ function ForecastPage() {
         </tr></thead>
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
-          <td className="max-w-36 truncate px-2.5 py-2 font-semibold sm:max-w-48 sm:px-3" title={g.name}>{g.name}</td>
+          <td className="truncate px-2.5 py-2 font-semibold sm:max-w-48 sm:px-3" title={g.name}>{g.name}</td>
           <td className="hidden px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)}</td>
           <td className={`px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)}</td>
           <td className="px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)}</td>
-          <td className="px-2.5 py-1.5 sm:px-3"><RowAction kind="view" aria-label={"Lihat detail kebutuhan "+g.name} onClick={()=>openDetail(g.name)}/></td>
+          <td className="px-2.5 py-1.5 sm:px-3"><RowAction className="w-full justify-center" kind="view" aria-label={"Lihat detail kebutuhan "+g.name} onClick={()=>openDetail(g.name)}/></td>
         </tr>)}
         </tbody>
         {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">

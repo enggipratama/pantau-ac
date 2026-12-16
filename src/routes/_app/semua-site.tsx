@@ -109,19 +109,19 @@ function CompareSites() {
             </label>
           }
           filters={<>
-            <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+            <div className="min-w-0">
               <Picker label="Status" value={status} placeholder="Semua status"
                 options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Perlu tindakan" }, { value: "overdue", label: "Lewat jadwal" }]}
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
-            <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+            <div className="min-w-0">
               <Picker label="Urutkan" value={sort} placeholder="Perlu tindakan"
                 options={[{ value: "tindakan", label: "Perlu tindakan" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
                 onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
             </div>
           </>}
           actions={
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
               <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-full min-w-0 shrink-0 justify-center gap-1.5 md:min-h-9`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
@@ -188,7 +188,7 @@ function CompareSites() {
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
-                <CardActions className="mt-auto grid-cols-1 justify-items-end [&_button]:w-auto">
+                <CardActions className="mt-auto">
                   <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
                 </CardActions>
               </article>

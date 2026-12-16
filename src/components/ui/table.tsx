@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
-  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full", className)} {...props} />;
+  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full [&_td:last-child]:w-px [&_th:last-child]:w-px [&_td:last-child_a]:w-full [&_td:last-child_button]:w-full [&_td:last-child_button]:justify-center", className)} {...props} />;
 }
 export function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return <thead data-slot="table-header" className={cn("[&_tr]:border-b [&_tr]:border-line [&_tr]:bg-soft [&_tr]:hover:bg-soft", className)} {...props} />;
