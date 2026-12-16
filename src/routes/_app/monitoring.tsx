@@ -284,10 +284,7 @@ function MonitoringParts() {
             <p className="mt-0.5 break-words text-xs text-muted">{view === "kartu" ? "Tampilan kartu" : "Tabel ringkas"}</p>
           </div>
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:w-[26rem] sm:shrink-0 sm:grid-cols-2 sm:items-stretch">
-            <div className="grid shrink-0 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1" role="group" aria-label="Tampilan data">
-              <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" /> Kartu</button>
-              <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="h-4 w-4 shrink-0" aria-hidden="true" /> Tabel</button>
-            </div>
+            <SegmentedControl label="Tampilan data" value={view} onChange={setView} className="w-full" options={[{ value: "kartu", label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" /> Kartu</> }, { value: "tabel", label: <><TableProperties className="h-4 w-4" aria-hidden="true" /> Tabel</> }]} />
             <ExcelBar
               mode="monitoring"
               quiet
