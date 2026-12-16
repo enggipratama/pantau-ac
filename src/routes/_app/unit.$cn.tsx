@@ -271,7 +271,7 @@ function History({ events }: { events: EventRec[] }) {
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
           <Table className="table-sticky-action min-w-[560px] w-full text-left xl:min-w-[820px] 2xl:min-w-[940px]">
-            <TableHeader className="sticky top-0 z-10 bg-card">
+            <TableHeader className="sticky top-0 z-30 bg-card">
               <TableRow className="bg-soft">
                 {["No", "Tanggal", "Jenis", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
                   <TableHead key={label} className={`h-9 whitespace-nowrap border-b border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "text-center" : "text-left"}`}>{label}</TableHead>

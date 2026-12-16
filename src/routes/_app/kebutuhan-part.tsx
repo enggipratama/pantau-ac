@@ -136,11 +136,11 @@ function ForecastPage() {
       <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
       <table className="table-sticky-action w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-16"/><col className="w-16"/><col className="w-28"/></colgroup>
         <thead><tr className="text-[11px] text-muted">
-          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
-          <th className="sticky top-0 z-10 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang</th>
-          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat</th>
-          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total</th>
-          <th className="sticky top-0 z-10 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Aksi</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
+          <th className="sticky top-0 z-30 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Aksi</th>
         </tr></thead>
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
