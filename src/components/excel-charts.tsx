@@ -111,8 +111,8 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
   const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
   return (
-    <div>
-      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
+    <div className="flex flex-col">
+      <ul className="order-2 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex items-center gap-1.5">
             <span className={`inline-block h-3 w-3 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           {scale > 100 ? `100% = target SPO (skala sampai ${scale}%)` : "100% = target SPO"}
         </li>
       </ul>
-      <ul className="grid gap-x-8 lg:grid-cols-2">
+      <ul className="order-1 grid gap-x-8 lg:grid-cols-2">
         {rows.map((row) => (
           <li key={row.komponen} className="border-b border-line py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
