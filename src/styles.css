@@ -516,6 +516,9 @@ html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
 }
 
 
+/* Fluid root scale: rem-based type, spacing and controls grow with viewport size. */
+html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
+
 /* Responsive density system: fluid sizing with safe readable bounds. */
 .app-workspace {
   --ui-font-body: clamp(0.875rem, calc(0.84rem + 0.12vw), 1rem);
