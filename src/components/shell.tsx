@@ -205,7 +205,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 lg:h-9 lg:w-9 lg:text-ink lg:hover:bg-soft"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 lg:h-9 lg:w-9 lg:rounded-xl lg:border lg:border-line lg:bg-card lg:text-ink lg:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
@@ -429,7 +429,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex shrink-0 items-center gap-0.5 lg:gap-1 lg:rounded-xl lg:border lg:border-line lg:bg-soft/50 lg:p-1">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
               <div className="hidden lg:block">{modeBadge}</div>
               {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl lg:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
