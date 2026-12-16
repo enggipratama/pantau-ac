@@ -245,7 +245,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
+        {actions ? <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
       </header>
       <div className="min-w-0 p-3 sm:p-3.5">{children}</div>
     </section>
