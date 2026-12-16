@@ -212,7 +212,7 @@ function Panduan() {
           ))}
         </dl>
         <div className="hidden overflow-hidden rounded-xl border border-line md:block">
-          <Table className={tableClass}>
+          <Table className={tableClass+" table-fixed [&_td:last-child]:w-auto [&_td:last-child]:whitespace-normal [&_th:last-child]:w-auto"}>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className={headCell}>Nama</TableHead>
