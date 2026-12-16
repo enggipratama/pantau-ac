@@ -406,7 +406,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
               {visible.map((part, index) => (
                 <TableRow key={part.id} className="bg-card even:bg-soft/40 hover:bg-soft">
                   <TableCell className={`${cell} ${desktop} text-center tabular-nums text-muted`}>{start + index}</TableCell>
-                  <TableHead scope="row" className={`${cell} min-w-0 text-left font-normal`}>
+                  <TableHead scope="row" className={`${cell} static z-auto bg-transparent min-w-0 text-left font-normal`}>
                     <Link to="/unit/$cn" params={{ cn: part.cn }} className="block break-words font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
                     <span className="mt-0.5 block max-w-56 line-clamp-2 break-words font-semibold leading-snug text-ink" title={part.komponen}>{part.komponen}</span>
                     <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted lg:hidden">{part.section || part.site || "-"}</span>
