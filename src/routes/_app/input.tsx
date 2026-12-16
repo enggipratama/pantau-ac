@@ -72,7 +72,10 @@ function GuestInput() {
   return (
     <div className="max-w-xl">
       <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
-        description="Lihat saja. Catat dan impor Excel khusus admin site." />
+        description="Akun ini hanya bisa melihat site yang sedang aktif." />
+      <div className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-muted">
+        Catat dan impor Excel hanya untuk admin site aktif. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
+      </div>
     </div>
   );
 }
