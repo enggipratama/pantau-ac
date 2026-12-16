@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --spacing: 0.22rem;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-bg: #f6f3ee;
@@ -192,7 +193,7 @@ body {
   }
   .app-workspace h1 {
     color: var(--color-ink);
-    font-size: clamp(1.375rem, 2.5vw, 1.625rem);
+    font-size: clamp(1.25rem, 2.2vw, 1.45rem);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
