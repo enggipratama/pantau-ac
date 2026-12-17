@@ -140,17 +140,17 @@ function ForecastPage() {
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
           <td className="truncate px-2.5 py-2 font-semibold sm:max-w-48 sm:px-3" title={g.name}>{g.name}</td>
-          <td className="hidden px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)}</td>
-          <td className={`px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)}</td>
-          <td className="px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)}</td>
+          <td className="hidden px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className={`px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className="px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className="px-2.5 py-1.5 sm:px-3"><RowAction className="w-full justify-center" kind="view" aria-label={"Lihat detail kebutuhan "+g.name} onClick={()=>openDetail(g.name)}/></td>
         </tr>)}
         </tbody>
         {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
           <td className="truncate px-2.5 py-2.5 sm:px-3" title="Total semua jenis">Total</td>
-          <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{num(future.length)}</td>
-          <td className={`px-2.5 py-2.5 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)}</td>
-          <td className="px-2.5 py-2.5 text-right tabular-nums sm:px-3">{num(total)}</td>
+          <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{num(future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className={`px-2.5 py-2.5 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className="px-2.5 py-2.5 text-right tabular-nums sm:px-3">{num(total)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className="px-2.5 py-2.5 sm:px-3"/>
         </tr></tfoot>}
       </table>
