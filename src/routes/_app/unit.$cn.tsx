@@ -287,7 +287,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="border-b border-line px-2.5 py-1.5"><span className="block max-w-56 line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
-                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{formatHm(event.hm)}</TableCell>
+                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5 text-center">
                     <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
                   </TableCell>

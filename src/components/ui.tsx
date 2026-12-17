@@ -171,15 +171,21 @@ export function Picker(props: { label: string; value: string; options: PickOptio
  *  phones (chat search + X), search absorbs the squeeze instead of the action
  *  cell. Icon-only buttons/links keep a fixed square (40px, 36px from md) and
  *  their container never shrinks, so an X never goes gepeng; text controls
- *  still fill their equal cell. */
+ *  still fill their equal cell.
+ *  The filters grid must NOT be w-full: in the lg row its flex basis would be
+ *  100% of the card, squeezing the flex-1 search (basis 0) to an icon-only
+ *  box (regression PR #86, terlihat di HM/Master/Backlog/Semua Site). In the
+ *  phone/tablet column it stretches full width without w-full. Beside filters,
+ *  search also keeps a 16rem floor from lg so its placeholder stays visible
+ *  and the capped filter cells shrink instead. */
 export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex min-w-0 flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
-      {search ? <div className="min-w-0 flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
+      {search ? <div className={cn("min-w-0 max-w-full flex-1 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-64")}>{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 max-w-full grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>

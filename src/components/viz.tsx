@@ -47,7 +47,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-full min-w-0 rounded-2xl p-3 sm:p-3.5">
+    <Card className="h-auto min-w-0 self-start rounded-2xl p-3 sm:p-3.5">
       <CardHeader className={compact ? "mb-2" : undefined}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
@@ -137,8 +137,8 @@ export function StatusGuide() {
 
 
 /**
- * Side-by-side dashboard panels share the same row height; children may opt out with self-start.
+ * Dashboard panels follow their own content height by default; equal-height layouts must opt in explicitly.
  */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-stretch ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
 }

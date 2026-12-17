@@ -39,7 +39,7 @@ export function Combobox({
       </BaseCombobox.Trigger>
     </Field>
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-[min(16rem,calc(100vw-1rem))]">
+      <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-0 max-w-[calc(100vw-1rem)]">
         <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>

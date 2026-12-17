@@ -208,8 +208,8 @@ function MasterPage() {
         ))}
       </BentoGrid>
 
-      <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="space-y-2.5 rounded-2xl border border-line bg-card p-3">
+      <section aria-label="Pilihan data master dan pencarian" className="sticky top-[6.5rem] z-30 min-w-0 lg:static">
+        <div className="space-y-2.5 rounded-2xl border border-line bg-card p-2.5">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
@@ -217,7 +217,7 @@ function MasterPage() {
               ))}
             </TabsList>
           </Tabs>
-          <Toolbar className="sticky top-[6.5rem] z-30 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0"
+          <Toolbar
             search={
               <label className="relative block min-w-0">
                 <span className="sr-only">Cari {TAB_META[tab].noun}</span>
@@ -629,7 +629,7 @@ function UnitModal({
             originalCn: source?.cn ?? "",
             cn: cn.trim(),
             model,
-            eqType,
+            eqType: kategori || eqType,
             kategori,
             section,
             status,
@@ -643,16 +643,6 @@ function UnitModal({
         </Field>
         <Field label="Model">
           <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={model} onChange={(event) => setModel(event.target.value)} />
-        </Field>
-        <Field label="Tipe alat">
-          <Input
-            value={eqType}
-            onChange={(event) => {
-              const next = event.target.value;
-              setEqType(next);
-              if (!kategoriManual) setKategori(kategoriFromEqType(next, categories));
-            }}
-          />
         </Field>
         <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
           label="Kategori"
@@ -890,7 +880,7 @@ function KategoriHint({
   onUse: (nama: string) => void;
 }) {
   const saran = kategoriFromEqType(eqType, categories);
-  if (!eqType.trim()) return <p className="-mt-1 text-xs text-muted">Kategori terisi otomatis dari tipe alat, bisa diubah.</p>;
+  if (!eqType.trim()) return <p className="-mt-1 text-xs text-muted">Pilih kategori unit.</p>;
   if (!saran) return <p className="-mt-1 text-xs text-muted">Tidak ada saran kategori. Pilih sendiri.</p>;
   if (saran === kategori) return <p className="-mt-1 text-xs text-muted">Otomatis dari tipe alat: {saran}.</p>;
   return (

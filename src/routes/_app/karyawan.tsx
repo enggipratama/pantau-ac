@@ -48,6 +48,20 @@ function EmployeePage(){
  useEffect(()=>{void refresh();},[site]);
  const activeCount=employees.filter(e=>e.siteActive&&e.status==="Aktif").length;
  const inactiveCount=employees.length-activeCount;
+ const jabatanSummary=useMemo(()=>{
+  const groups=new Map<string,{label:string;total:number;active:number;inactive:number}>();
+  for(const employee of employees){
+   const label=employee.jobTitle.trim().replace(/\s+/g," ")||"Jabatan belum diisi";
+   const key=label.toLocaleLowerCase("id-ID");
+   const group=groups.get(key)??{label,total:0,active:0,inactive:0};
+   group.total++;
+   if(employee.siteActive&&employee.status==="Aktif")group.active++;else group.inactive++;
+   groups.set(key,group);
+  }
+  return [...groups.values()].sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,"id"));
+ },[employees]);
+ const maxJabatan=Math.max(1,...jabatanSummary.map(group=>group.total));
+ const activePercent=employees.length?activeCount/employees.length*100:0;
  const filtered=useMemo(()=>employees.filter(e=>{
   const q=query.trim().toLocaleLowerCase("id-ID");
   const match=!q||(e.nrp+" "+e.name+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(q);
@@ -176,7 +190,7 @@ function EmployeePage(){
   </BentoGrid>
 
   <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site.">
+  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site." className="flex min-w-0 flex-col [&>div:last-child]:flex [&>div:last-child]:min-h-0 [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
    <div className={`mb-3 grid min-w-0 grid-cols-2 gap-2 ${admin?"min-[480px]:grid-cols-4":"min-[480px]:grid-cols-3"} md:mx-auto md:max-w-xl lg:mx-0 lg:max-w-none [&_button]:w-full [&_button]:min-w-0 [&_button]:whitespace-nowrap [&_button]:px-2`}>
      <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
@@ -203,6 +217,35 @@ function EmployeePage(){
     </>:<div className="p-5 text-center"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata cari atau filter.</p>{admin?<Button className="mt-3" size="sm" aria-label="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}</div>}
    </div>
    <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 tabular-nums">{filtered.length} dari {employees.length} karyawan · {employeePerPage}/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
+   <div data-testid="ringkasan-karyawan" className="mt-3 flex min-h-0 flex-1 flex-col rounded-2xl border border-line bg-soft/30 p-3 sm:p-3.5">
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+     <div className="min-w-0">
+      <h3 className="text-sm font-semibold text-ink">Ringkasan karyawan</h3>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">Komposisi jabatan dan status di site ini.</p>
+     </div>
+     <p className="shrink-0 text-right"><span className="block text-xl font-bold leading-none tabular-nums text-ink">{employees.length.toLocaleString("id-ID")}</span><span className="mt-1 block text-[11px] font-medium text-muted">karyawan</span></p>
+    </div>
+    <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-line/50" role="img" aria-label={`Aktif ${activeCount} karyawan, nonaktif ${inactiveCount} karyawan`}>
+     <div className="h-full bg-ok" style={{width:`${activePercent}%`}}/>
+     <div className="h-full bg-danger/60" style={{width:`${employees.length?100-activePercent:0}%`}}/>
+    </div>
+    <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+     <p className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-card px-2.5 py-2"><span className="flex min-w-0 items-center gap-1.5 font-medium text-ink"><span className="size-2 shrink-0 rounded-full bg-ok" aria-hidden="true"/>Aktif</span><span className="shrink-0 font-bold tabular-nums text-ink">{activeCount.toLocaleString("id-ID")} <span className="font-medium text-muted">({activePercent.toLocaleString("id-ID",{maximumFractionDigits:1})}%)</span></span></p>
+     <p className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-card px-2.5 py-2"><span className="flex min-w-0 items-center gap-1.5 font-medium text-ink"><span className="size-2 shrink-0 rounded-full bg-danger/60" aria-hidden="true"/>Nonaktif</span><span className="shrink-0 font-bold tabular-nums text-ink">{inactiveCount.toLocaleString("id-ID")} <span className="font-medium text-muted">({(employees.length?100-activePercent:0).toLocaleString("id-ID",{maximumFractionDigits:1})}%)</span></span></p>
+    </div>
+    {jabatanSummary.length?<ul className="mt-2 grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2" aria-label="Jumlah karyawan per jabatan">
+     {jabatanSummary.map(group=><li key={group.label} className="flex min-w-0 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+       <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-ink" title={group.label}>{group.label}</p>
+       <p className="shrink-0 text-base font-bold leading-none tabular-nums text-steel">{group.total.toLocaleString("id-ID")}</p>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true"><div className="h-full rounded-full bg-steel" style={{width:`${group.total/maxJabatan*100}%`}}/></div>
+      <p className="mt-1.5 text-[11px] tabular-nums text-muted">{group.active.toLocaleString("id-ID")} aktif · {group.inactive.toLocaleString("id-ID")} nonaktif</p>
+     </li>)}
+    </ul>:<div className="mt-2 grid min-h-24 flex-1 place-items-center rounded-xl border border-dashed border-line bg-card/70 px-3 py-4 text-center">
+     <div><p className="text-sm font-semibold text-ink">Belum ada data jabatan</p><p className="mt-1 text-xs leading-relaxed text-muted">Ringkasan jabatan muncul setelah karyawan ditambahkan.</p></div>
+    </div>}
+   </div>
   </SectionCard>
 
   <div className="flex min-w-0 flex-col gap-3">
@@ -217,8 +260,8 @@ function EmployeePage(){
     </div>
    </SectionCard>
    <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi." className="flex flex-1 flex-col [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
-    {!loading&&!productivity.length?<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
-    <div className="max-h-[18rem] min-w-0 flex-1 overflow-auto rounded-xl border border-line lg:max-h-none" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
+    {!loading&&!productivity.length?<p className="grid min-h-24 flex-1 place-items-center rounded-xl bg-soft px-3 py-4 text-center text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
+    <div className="max-h-[18rem] min-w-0 flex-1 overflow-auto rounded-xl border border-line lg:max-h-none" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="h-full w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-9 w-full min-w-0 truncate text-left font-semibold text-steel underline-offset-2 hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{productivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,productivity.length)} dari {productivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
     </>}
    </SectionCard>

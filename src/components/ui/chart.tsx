@@ -157,7 +157,7 @@ export function ChartLegendContent({ payload, reverse = false, className }: { pa
   if (!payload?.length) return null;
   const items = reverse ? [...payload].reverse() : payload;
   return (
-    <ul className={cn("flex flex-wrap justify-start gap-x-4 gap-y-1.5 pt-2 text-xs leading-relaxed text-muted", className)}>
+    <ul className={cn("flex flex-wrap justify-center gap-x-4 gap-y-1.5 pt-2 text-xs leading-relaxed text-muted", className)}>
       {items.map((entry) => {
         const key = String(entry.dataKey ?? entry.value);
         const item = config[key];
