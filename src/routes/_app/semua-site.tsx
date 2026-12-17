@@ -96,8 +96,8 @@ function CompareSites() {
         <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-3">
-        <Toolbar className="sticky top-[6.5rem] z-30 rounded-2xl border border-line bg-card p-2 lg:static lg:bg-transparent lg:pb-0"
+      <section aria-label="Filter semua site" className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+        <Toolbar
           search={
             <label className="block min-w-0">
               <span className="mb-1 block text-[13px] font-medium text-ink">Cari site</span>

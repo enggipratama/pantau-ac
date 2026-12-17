@@ -208,8 +208,8 @@ function MasterPage() {
         ))}
       </BentoGrid>
 
-      <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="space-y-2.5 rounded-2xl border border-line bg-card p-3">
+      <section aria-label="Pilihan data master dan pencarian" className="sticky top-[6.5rem] z-30 min-w-0 lg:static">
+        <div className="space-y-2.5 rounded-2xl border border-line bg-card p-2.5">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid grid-cols-2 gap-1 overflow-visible sm:grid-cols-4">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
@@ -217,7 +217,7 @@ function MasterPage() {
               ))}
             </TabsList>
           </Tabs>
-          <Toolbar className="sticky top-[6.5rem] z-30 rounded-2xl border border-line bg-card p-2 lg:static lg:bg-transparent lg:pb-0"
+          <Toolbar
             search={
               <label className="relative block min-w-0">
                 <span className="sr-only">Cari {TAB_META[tab].noun}</span>

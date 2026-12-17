@@ -102,9 +102,9 @@ function HmPage() {
         })}
       </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2.5">
-        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
-          <Toolbar className="sticky top-[6.5rem] z-30 rounded-2xl border border-line bg-card p-2 lg:static lg:bg-transparent lg:pb-0 [&>div:last-child]:grid-cols-3 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+      <section aria-label="Pencarian dan filter HM" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2.5 lg:static">
+        <div className="rounded-2xl border border-line bg-card p-2.5">
+          <Toolbar className="[&>div:last-child]:grid-cols-3 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
             search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
