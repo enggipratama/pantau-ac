@@ -195,11 +195,11 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>
                 <TableHead className={th}>Unit / Kategori</TableHead>
                 <TableHead className={`${th} hidden xl:table-cell`}>Section</TableHead>
-                <TableHead className={`${th} text-right`}>HM Terakhir</TableHead>
+                <TableHead className={`${th} text-right`}>HM Terakhir (HM)</TableHead>
                 <TableHead className={th}>Tanggal</TableHead>
-                <TableHead className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>
-                <TableHead className={`${th} text-right`}>HM/hari jadwal</TableHead>
-                <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
+                <TableHead className={`${th} hidden text-right xl:table-cell`}>Update (catatan)</TableHead>
+                <TableHead className={`${th} text-right`}>HM/hari jadwal (HM/hari)</TableHead>
+                <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan (HM/hari)</TableHead>
                 <TableHead className={th}>Status</TableHead>
                 <TableHead className={`${th} text-center`}>Aksi</TableHead>
               </TableRow>
