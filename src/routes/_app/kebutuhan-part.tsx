@@ -83,8 +83,8 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan lewat jadwal",today],["Part","Kebutuhan mendatang","Lewat jadwal","Total kebutuhan"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
-      const header=["Kode unit","Model","Section","Part","Sisa HM","Estimasi ganti","Status"];
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan lewat jadwal",today],["Part","Kebutuhan mendatang (item)","Lewat jadwal (item)","Total kebutuhan (item)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
+      const header=["Kode unit (unit)","Model","Section","Part","Sisa HM (HM)","Estimasi ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
       append("Lewat jadwal",[header,...overdue.map(row)]);
@@ -132,9 +132,9 @@ function ForecastPage() {
       <table className="table-sticky-action w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-16"/><col className="w-16"/><col className="w-28"/></colgroup>
         <thead><tr className="text-[11px] text-muted">
           <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
-          <th className="sticky top-0 z-30 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang</th>
-          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat</th>
-          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total</th>
+          <th className="sticky top-0 z-30 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang (item)</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat (item)</th>
+          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total (item)</th>
           <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Aksi</th>
         </tr></thead>
         <tbody>
