@@ -104,8 +104,7 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2.5 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:grid-cols-none [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
-            search={<label className="relative block min-w-0">
+          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:grid-cols-none [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori..." value={query} onChange={(event) => setQuery(event.target.value)} />

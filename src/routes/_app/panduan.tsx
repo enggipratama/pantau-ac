@@ -115,7 +115,7 @@ function Panduan() {
           <HeaderChip><span className="font-semibold text-ink">6 bagian</span></HeaderChip>
         </>} />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto px-1 scroll-px-1 bg-bg/95 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5 lg:top-14 lg:-mx-6 lg:px-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto scroll-px-3 bg-bg/95 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:top-14 lg:-mx-6 lg:scroll-px-6 lg:px-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -126,7 +126,7 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft lg:flex-1 lg:justify-center">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
               <span className="text-xs font-semibold leading-snug text-ink">{item.label}</span>
@@ -136,9 +136,9 @@ function Panduan() {
       </nav>
 
       <Section n={1} title="Menu dan alur kerja" description="Di HP menu utama ada di bawah: Hari ini, Catat, Daftar, HM, dan Lainnya.">
-        <ol className="grid auto-rows-fr grid-cols-2 items-stretch gap-2 lg:grid-cols-3 xl:grid-cols-5">
+        <ol className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40 ${index === STEPS.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>
+            <li key={step.title} className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
               <span className="flex items-center gap-2 border-b border-line px-2.5 py-1.5">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-card font-mono text-xs font-semibold text-steel">{index + 1}</span>
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>

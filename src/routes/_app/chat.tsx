@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
-import { Button, SegmentedControl } from "@/components/button";
+import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { ChipRow, Modal, RoleBadge, Toolbar } from "@/components/ui";
 import { HeaderChip, PageHeader } from "@/components/page-header";
@@ -477,7 +477,7 @@ function ChatPage() {
           ) : null}
           <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-bg px-3 py-2.5" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? (
-              <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3">
+              <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3 lg:max-w-4xl">
                 <span className="sr-only">Memuat percakapan…</span>
                 <div className="flex items-start gap-2"><Skeleton className="h-8 w-8 rounded-full" /><div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-14 w-48 rounded-2xl sm:w-64" /></div></div>
                 <div className="ml-auto space-y-2"><Skeleton className="ml-auto h-3 w-16" /><Skeleton className="h-12 w-40 rounded-2xl sm:w-56" /></div>
@@ -491,7 +491,7 @@ function ChatPage() {
               const showDate = !prev || new Date(prev.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
               const grouped = Boolean(prev && !showDate && prev.senderId === message.senderId
                 && new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000);
-              return <div key={message.id} className="mx-auto w-full min-w-0 max-w-3xl">
+              return <div key={message.id} className="mx-auto w-full min-w-0 max-w-3xl lg:max-w-4xl">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[11px] text-muted"><span className="h-px flex-1 bg-line"/><time className="rounded-md bg-soft px-2 py-0.5 font-medium" dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
                 {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[11px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/><span className="rounded-md bg-steel/10 px-2 py-0.5">Pesan belum dibaca</span><span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
@@ -506,7 +506,7 @@ function ChatPage() {
                       <RoleBadge role={normalizeRole(message.senderRole)} className="max-w-[8.5rem]"/>
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
                     </div> : null}
-                    <Bubble align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className="min-w-0 max-w-[min(88%,32rem)]" title={grouped ? `${message.senderName} · ${formatTime(message.createdAt)}` : undefined}>
+                    <Bubble align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className="min-w-0 max-w-[min(88%,32rem)] lg:max-w-[min(88%,36rem)]" title={grouped ? `${message.senderName} · ${formatTime(message.createdAt)}` : undefined}>
                       <BubbleContent align={mine ? "end" : "start"} variant={mine ? "default" : "secondary"} className={`px-3 py-2 ${grouped ? (mine ? "rounded-tr-md" : "rounded-tl-md") : ""}`}>
                       {message.replyToId ? <div className={`mb-2 rounded-lg border-l-2 p-2 text-[11px] ${mine ? "border-white/70 bg-white/15" : "border-steel bg-soft"}`}><span className="block font-semibold">{message.replyToName ?? "Pesan sebelumnya"}</span><span className="line-clamp-2 break-words opacity-80" title={message.replyToBody ?? undefined}>{message.replyToBody ?? "Pesan tidak tersedia"}</span></div> : null}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
@@ -539,8 +539,8 @@ function ChatPage() {
           </div>
 
           <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-3 py-2.5">
-            {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
-            <div className="mx-auto flex w-full min-w-0 max-w-3xl items-end gap-2 rounded-2xl border border-line bg-soft/40 p-2">
+            {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 truncate" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
+            <div className="mx-auto flex w-full min-w-0 max-w-3xl lg:max-w-4xl items-end gap-2 rounded-2xl border border-line bg-soft/40 p-2">
               <div className="relative min-w-0 flex-1">
                 <Textarea
                   ref={textareaRef}
@@ -552,7 +552,7 @@ function ChatPage() {
                   aria-controls={mentionMenuOpen ? "chat-mention-listbox" : undefined}
                   aria-activedescendant={mentionMenuOpen && mentionSuggestions[activeMentionIndex] ? `chat-mention-option-${activeMentionIndex}` : undefined}
                   rows={1}
-                  className="block h-10 min-h-10 max-h-24 w-full min-w-0 resize-none overflow-y-auto rounded-xl border border-field bg-card px-3 py-[11px] md:h-9 md:min-h-9 md:py-2 text-[16px] leading-5 placeholder:text-muted focus-visible:outline-2 focus-visible:outline-steel sm:text-sm"
+                  className="block h-10 min-h-10 max-h-24 w-full min-w-0 resize-none overflow-y-auto rounded-xl border border-field bg-card px-3 py-[11px] md:h-9 md:min-h-9 md:py-2 lg:h-10 lg:min-h-10 lg:py-[11px] text-[16px] leading-5 placeholder:text-muted focus-visible:outline-2 focus-visible:outline-steel sm:text-sm"
                   maxLength={2000}
                   disabled={!overview || loading || messagesLoading}
                   placeholder={editing ? "Ubah pesan..." : replyingTo ? "Tulis balasan..." : "Tulis pesan..."}
@@ -593,12 +593,12 @@ function ChatPage() {
                   </div>
                 ) : null}
               </div>
-              <button type="submit" aria-label={sending ? "Mengirim pesan" : "Kirim pesan"} disabled={!draft.trim() || sending || !overview || loading || messagesLoading} className={buttonClass("primary", { className: "h-10 w-10 shrink-0 self-end px-0 sm:w-24 sm:px-3 md:h-9" })}>
+              <button type="submit" aria-label={sending ? "Mengirim pesan" : "Kirim pesan"} disabled={!draft.trim() || sending || !overview || loading || messagesLoading} className={buttonClass("primary", { className: "h-10 w-10 shrink-0 self-end px-0 sm:w-24 sm:px-3 md:h-9 lg:h-10 lg:w-28" })}>
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{editing ? "Simpan" : sending ? "Mengirim…" : "Kirim"}</span>
               </button>
             </div>
-            <div className="mx-auto mt-1.5 hidden w-full max-w-3xl items-center justify-between gap-3 text-[11px] text-muted sm:flex"><span className="min-w-0 truncate">Enter kirim · Shift+Enter baris baru · @ sebut</span><span className="shrink-0 tabular-nums">Maks. 2.000</span></div>
+            <div className="mx-auto mt-1.5 hidden w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-3 text-[11px] text-muted sm:flex"><span className="min-w-0 truncate">Enter kirim · Shift+Enter baris baru · @ sebut</span><span className="shrink-0 tabular-nums">Maks. 2.000</span></div>
           </form>
         </Card>
 
@@ -611,7 +611,10 @@ function ChatPage() {
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium text-muted">Terbaca</span>}
             </div>
-            <SegmentedControl label="Pilih daftar chat" value={activeList} onChange={setActiveList} className="mt-2 lg:hidden" options={[{ value: "chats", label: "Percakapan" }, { value: "people", label: "Kontak" }]} />
+            <div className="mt-2 grid w-full grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:hidden" role="group" aria-label="Pilih daftar chat">
+              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "chats" ? "bg-card text-steel" : "text-muted"}`}>Percakapan</button>
+              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
