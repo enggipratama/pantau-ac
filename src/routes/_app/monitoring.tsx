@@ -218,7 +218,7 @@ function MonitoringParts() {
             search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, part, section, atau mekanik</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={(event) => setQuery(event.target.value)} />
+              <Input className="w-full pl-9" type="search" placeholder="Cari unit / part" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
             filters={<Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />}
             actions={<>
@@ -614,7 +614,7 @@ function ReplacementHistory() {
     <section aria-label="Pencarian dan filter riwayat" className="min-w-0 space-y-2.5">
       <div className="rounded-2xl border border-line bg-card p-2.5">
         <Toolbar className="lg: [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
-          search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
+          search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
           filters={<Picker label="Replace ke-" value={sequence} options={[{value:"",label:"Semua"},{value:"repeat",label:"Ke-2 dan seterusnya"},...Array.from({length:Math.max(3,...history.map(e=>e.sequence))},(_,i)=>({value:String(i+1),label:`Ke-${i+1}`}))]} onChange={v=>{setSequence(v);setPage(1);}} />}
           actions={<>
             <button type="button" className={btnSecondary+" min-w-0 gap-1.5 px-2.5"} aria-haspopup="dialog" aria-label="Filter lainnya riwayat" onClick={()=>{setDraft({month,part,problems:[...problems],dateFrom,dateTo,mechanic,quality});setFiltersOpen(true);}}><SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter lainnya</span>{[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length ? <span className="text-[11px]">({[month,part,dateFrom||dateTo,mechanic,quality].filter(Boolean).length+problems.length})</span>:null}</button>
@@ -647,7 +647,7 @@ function ReplacementHistory() {
       {activeAnalysis?<div className="space-y-2.5">{analysisBar(activeAnalysis)}
       <div className="grid grid-cols-3 items-stretch gap-2 text-xs">{[["Capai SPO",activeAnalysis.hit],["Di bawah",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["Kritis",activeAnalysis.critical]].map(([label,n])=><div key={label} className="min-w-0 rounded-lg border border-line p-2.5"><p className="break-words leading-snug text-muted" title={String(label)}>{label}</p><p className={"font-bold tabular-nums "+(label==="Kritis"&&Number(n)>0?"text-danger":label==="Capai SPO"?"text-ok":"text-ink")}>{n} kali</p></div>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:min-h-10 [&_button]:w-full md:[&_button]:min-h-9">
-      <Input type="search" placeholder="Cari unit..." value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
+      <Input type="search" placeholder="Cari unit" value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
       <Picker label="Pencapaian" value={unitStatus} options={[{value:"",label:"Semua unit"},{value:"below",label:"Di bawah SPO"},{value:"hit",label:"Capai SPO"},{value:"unknown",label:"Belum valid"}]} onChange={setUnitStatus}/>
       </div>
       <div className="max-h-80 space-y-2 overflow-y-auto">{unitAnalysis.filter(g=>g.part===analysisPart&&g.cn.toLowerCase().includes(unitQuery.toLowerCase())&&(!unitStatus||(unitStatus==="unknown"?pct(g)==null:unitStatus==="hit"?(pct(g)??-1)>=100:pct(g)!=null&&(pct(g)??100)<100))).map(g=><button key={g.cn} type="button" aria-label={`Lihat analisis unit ${g.cn}`} className="block min-h-9 w-full rounded-lg border border-line p-2.5 text-left hover:bg-soft" onClick={()=>{const e=history.find(e=>e.cn===g.cn&&e.komponen===g.part);if(e){setAnalysisPart(null);setSelected(e);}}}>{analysisBar(g)}</button>)}</div></div>:null}

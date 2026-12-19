@@ -522,7 +522,7 @@ function OperationalReport() {
       <KpiCard label="Rata-rata SPO" value={avg==null?"-":avg.toFixed(1)} unit="%" hint={lifetimes.length+" interval valid"} icon={BarChart3} compact/>
     </div>
     <div className="rounded-2xl border border-line bg-card p-2">
-      <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
+      <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 [&>*]:h-full">
       <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>

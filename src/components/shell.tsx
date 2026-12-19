@@ -299,7 +299,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
             if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); }
             if (event.key === "Enter" && filtered[0]) { event.preventDefault(); openUnit(filtered[0].cn); }
           }}
-          placeholder="Cari unit, part, mekanik..."
+          placeholder="Cari unit / part"
           autoComplete="off"
           className="h-[40px] w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base md:h-[36px] md:py-1.5 md:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
         />

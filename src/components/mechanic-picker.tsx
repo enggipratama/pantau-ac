@@ -93,7 +93,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
-                  placeholder="Cari nama atau NRP..."
+                  placeholder="Cari nama / NRP"
                   aria-label="Cari karyawan"
                   className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-base text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
                 />

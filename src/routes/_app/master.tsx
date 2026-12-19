@@ -212,7 +212,7 @@ function MasterPage() {
               <label className="relative block min-w-0">
                 <span className="sr-only">Cari {TAB_META[tab].noun}</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit, model, section..." : `Cari ${TAB_META[tab].noun}...`} value={query} onChange={(event) => setQuery(event.target.value)} />
+                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit / model" : `Cari ${TAB_META[tab].noun}`} value={query} onChange={(event) => setQuery(event.target.value)} />
               </label>
             }
             filters={<>
@@ -369,7 +369,7 @@ function MasterPage() {
                 </div>
               ))}
             </dl>
-            <div className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
+            <div data-slot="dialog-footer" className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
               {isAdmin ? (
                 <RowAction kind="edit" aria-haspopup="dialog"
                   aria-label={`Ubah ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? "kerusakan" : "kategori"} ${detail.item.nama}`}
@@ -580,7 +580,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           </dl>
         ) : null}
         {selected ? (
-          <div className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
+          <div data-slot="dialog-footer" className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
             {isAdmin ? (
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah unit ${selected.cn}`}
                 onClick={() => { const item = selected; setSelected(null); onEdit(item); }} />
