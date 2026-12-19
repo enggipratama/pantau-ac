@@ -82,14 +82,14 @@ function CompareSites() {
   const reset = () => { setQuery(""); setStatus("semua"); setSort("tindakan"); setPage(1); };
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
         description={<>Ringkasan lintas site, hanya lihat.</>}
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2.5">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2">
         <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
@@ -166,17 +166,17 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {visible.map((row) => (
-              <article key={row.kode} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-                <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">
+              <article key={row.kode} className="relative flex h-auto min-w-0 cursor-pointer flex-col self-start overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+                <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
                     <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <SiteBadge row={row} />
                 </header>
-                <dl className="mx-3 my-2 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
+                <dl className="pointer-events-none relative z-[1] mx-2.5 my-2 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part aktif" value={n(row.partAktif)} />
@@ -188,9 +188,6 @@ function CompareSites() {
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
-                <CardActions className="mt-0 justify-start lg:justify-start [&_button]:!w-auto">
-                  <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
-                </CardActions>
               </article>
             ))}
           </div>
@@ -220,7 +217,7 @@ function CompareSites() {
         description={selected ? `${selected.kode} · Lihat saja` : undefined}
         onClose={() => setSelected(null)}>
         {selected ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
               {([
                 ["Unit", selected.units, "text-ink"],

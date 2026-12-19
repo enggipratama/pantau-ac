@@ -118,7 +118,7 @@ const GUIDE = [
 
 export function StatusGuide() {
   return (
-    <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 items-start gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
           <li key={item.key} className="min-w-0 rounded-xl border border-line bg-card p-2.5 sm:p-3">

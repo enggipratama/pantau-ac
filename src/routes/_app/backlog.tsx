@@ -122,11 +122,11 @@ function BacklogPage() {
     } catch(e) {setError(adminErrorMessage(e));}
     finally {setBusy(false);}
   }
-  return <div className="min-w-0 space-y-3">
+  return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} eyebrow="Perawatan" title="Backlog Part"
       description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
       actions={admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
-    <section className="grid grid-cols-2 items-start gap-2.5 lg:grid-cols-4" aria-label="Ringkasan backlog">
+    <section className="grid grid-cols-2 items-start gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Aktif" icon={ClipboardList} hint="Belum selesai" count={active.length}/>
       <Summary title="Menunggu part" icon={Truck} tone="prepare" hint="Belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Tersedia" icon={PackageCheck} tone="ok" hint="Siap kerja" count={active.filter(x=>x.procurementStatus==="available").length}/>
@@ -171,9 +171,9 @@ function BacklogPage() {
           </>}
         />
       </div>
-      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((item)=><li key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-          <div className="min-w-0 p-2.5">
+      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {shown.map((item)=><li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col self-start overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+          <div className="pointer-events-none relative z-[1] min-w-0 p-2.5">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
@@ -199,9 +199,8 @@ function BacklogPage() {
             {item.workStatus==="cancelled" ? <div className=" border-t border-line text-xs font-medium text-danger">Dibatalkan</div> : null}
           </dl>
           </div>
-          <CardActions className="justify-start lg:justify-start [&_a]:!w-auto [&_button]:!w-auto">
+          <CardActions className="relative z-[2] justify-start lg:justify-start [&_a]:!w-auto [&_button]:!w-auto">
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
-            <RowAction kind="view" label="Detail backlog" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} />
           </CardActions>
         </li>)}
       </ul>:<EmptyState compact message={scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."} />}
@@ -211,7 +210,7 @@ function BacklogPage() {
       </div> : null}
     </section>
     <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti aktual.">
-      <div className="min-w-0 space-y-3">
+      <div className="min-w-0 space-y-2">
         {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-xs text-danger">{error}</p>:null}
         <SectionCard title="Unit dan part">
         <FormGrid>
@@ -234,7 +233,7 @@ function BacklogPage() {
         </FormGrid>
         </SectionCard>
         <SectionCard title="Keterangan">
-        <div className="space-y-3">
+        <div className="space-y-2">
         <FieldLabel label="Problem"><Input value={draft.problem} maxLength={500} placeholder="Contoh: AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
         <FieldLabel label="PIC"><Input value={draft.pic} maxLength={120} onChange={e=>setDraft({...draft,pic:e.target.value})}/></FieldLabel>
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
@@ -306,7 +305,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     } catch(e) {setError(adminErrorMessage(e));showErrorToast("Gagal menghapus backlog.");}
     finally {setBusy(false);}
   }
-  return <div className="min-w-0 w-full max-w-full space-y-3 overflow-x-clip">
+  return <div className="min-w-0 w-full max-w-full space-y-2 overflow-x-clip">
     <div className="flex flex-wrap gap-1.5">
       <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
       <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>

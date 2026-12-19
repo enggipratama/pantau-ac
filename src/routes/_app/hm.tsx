@@ -85,14 +85,14 @@ function HmPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
         description={<>HM terbaru dan rata-rata per unit.</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         {stats.map((stat) => {
           const active = filter === stat.id;
           return (
@@ -104,7 +104,7 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2.5 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:grid-cols-none [&_[data-slot='field']]:space-y-1"            search={<label className="relative block min-w-0">
+          <Toolbar className=" lg: [&_[data-slot='field']]:space-y-1"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori..." value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -146,7 +146,7 @@ function HmPage() {
       </section>
 
 
-      <section aria-label="Daftar HM per unit" className="min-w-0 space-y-3">
+      <section aria-label="Daftar HM per unit" className="min-w-0 space-y-2">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
             <PageIcon className="h-4 w-4 text-steel" aria-hidden="true" /> Daftar HM unit
@@ -182,7 +182,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{formatHm(row.hmTerakhir)}</span>}
               valueLabel="HM"
               badge={<Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM cukup" : row.status}><span className="truncate">{row.qualifies ? "Data cukup" : "Belum cukup"}</span></Badge>}
-              actions={<RowAction kind="view" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />}
+              onOpen={() => setSelected(row)} openLabel={`Lihat detail HM ${row.cn}`}
             />
           ))}
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
@@ -234,13 +234,13 @@ function HmList({ rows }: { rows: HmRow[] }) {
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="rounded-xl border border-line bg-soft/50 p-3">
               <p className="text-xs text-muted">HM terakhir</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
               <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
             </div>
-            <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3">
+            <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
               <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Update HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
               <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
               <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>

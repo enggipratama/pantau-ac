@@ -123,7 +123,7 @@ function UnitPage() {
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Dicatat" value={formatDate(last?.tanggal)} hint="Terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
@@ -218,7 +218,7 @@ function UnitPage() {
       </Panel>
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
-      <section className="min-w-0 space-y-3">
+      <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
@@ -226,12 +226,12 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState message="Belum ada ganti part unit ini." />
         ) : (
-          <div className="grid min-w-0 auto-rows-fr grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
           </div>
         )}
       </section>
-      <section className="min-w-0 space-y-3">
+      <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>
           <span className="text-xs text-muted">{newest.length.toLocaleString("id-ID")} catatan</span>
@@ -265,7 +265,7 @@ function History({ events }: { events: EventRec[] }) {
               value={formatHm(event.hm)}
               valueLabel="HM"
               badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge>}
-              actions={<RowAction kind="view" className="!w-auto px-2" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
+              onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
         </div>

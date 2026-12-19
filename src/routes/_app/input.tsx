@@ -219,7 +219,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
+    <div className="grid min-w-0 items-start gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:max-h-[calc(100dvh-9.5rem)] lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
@@ -241,7 +241,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           ]}
           onChange={(value) => { setJenis(value); setErrors({}); }}
         />
-        <div className="grid min-w-0 items-start gap-2.5 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 items-start gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
         <SectionCard title="Unit dan HM" description="Unit, tanggal, dan HM meter.">
           <div className="space-y-2.5">
           <div id="input-cn" className="min-w-0">
@@ -263,7 +263,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             />
             <FieldError id="input-cn-error" message={errors.cn} />
           </div>
-          <FormGrid className="grid-cols-2 gap-2.5">
+          <FormGrid className="grid-cols-2 gap-2">
             <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
             <div id="input-hm" className="min-w-0">
               <Field label={jenis === "UPDATE HM" ? "HM unit *" : "HM unit (opsional)"}>
@@ -316,7 +316,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 <FieldError id="input-mechanic-error" message={errors.mechanic} />
               </div>
               {lines.map((line, index) => (
-                <div key={index} className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><FormGrid className="grid-cols-2 gap-2.5">
+                <div key={index} className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><FormGrid className="grid-cols-2 gap-2">
                   <div id={`input-line-${index}-komponen`} className="min-w-0">
                     <Picker
                       label={`Part ${index + 1} *`}
@@ -390,8 +390,8 @@ function InputForm({draftKey}:{draftKey:string}) {
         </div>
         <ul className="grid min-h-0 content-start gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:p-2.5 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
-            <li key={event.id} className="min-w-0 cursor-pointer" onClick={() => setEditing(event)}>
-              <ListRow
+            <li key={event.id} className="min-w-0">
+              <ListRow onOpen={() => setEditing(event)} openLabel={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
                 title={<span className="font-mono">{event.cn}</span>}
                 meta={<span title={`${formatDate(event.tanggal)} · ${event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen ?? ""}${event.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}` : ""}`}>
                   <span className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</span> · {event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen}

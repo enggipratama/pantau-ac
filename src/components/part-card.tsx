@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RowAction } from "@/components/row-action";
-import { ClipboardPenLine, UserRound } from "lucide-react";
+import { ChevronRight, ClipboardPenLine, UserRound } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { CardActions, Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -49,11 +49,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/40 ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
-      <div className="min-w-0 p-2.5 pb-0 sm:p-3 sm:pb-0">
+    <article className={`group relative flex h-auto min-w-0 cursor-pointer flex-col self-start overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+      <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+      <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
+      <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1.5 inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[13px] font-semibold text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="pointer-events-auto relative z-[2] -my-1.5 inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[13px] font-semibold text-steel">
               {part.cn}
             </Link>
           ) : <span aria-hidden="true" />}
@@ -70,7 +72,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact ? <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={`Mekanik: ${part.mechanicName || "Belum dicatat"}`}><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">Mekanik: {part.mechanicName || "Belum dicatat"}</span></p> : null}
       </div>
 
-      <div className="min-w-0 px-2.5 pt-1.5 sm:px-3">
+      <div className="pointer-events-none relative z-[1] min-w-0 px-2.5 pt-1.5 sm:px-3">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
             <p className="truncate text-[11px] leading-snug text-muted">Umur pakai</p>
@@ -112,13 +114,13 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <div className="mx-2.5 mt-1.5 sm:mx-3">
+      <div className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 sm:mx-3">
         <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
         <p className={`mt-0.5 text-xl font-bold leading-none tabular-nums sm:text-[22px] ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
-      <dl className="mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
+      <dl className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-3 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
         <Meter label="Jadwal" value={days == null ? formatDate(part.tglPlan) : relativeDay(days)} />
         <Meter label="Umur pakai" value={percentText ?? "-"} danger={overTarget || hmMundur} />
@@ -156,15 +158,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </Alert>
       ) : null}
 
-      <div className="mt-auto h-1.5" />
-      <CardActions>
-        <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
-        {isAdmin ? (
+      
+      {isAdmin ? (
+        <CardActions className="relative z-[2]">
           <RowAction kind="edit" className="justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
             aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
             title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
-        ) : null}
-      </CardActions>
+        </CardActions>
+      ) : <div className="h-2" />}
       <Modal
         open={open}
         size="lg"
