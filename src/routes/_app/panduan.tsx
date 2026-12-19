@@ -168,13 +168,13 @@ function Panduan() {
               <dd className="min-w-0 break-words">tanggal penggantian</dd>
               <dt className="min-w-0 break-words font-medium text-muted">HM</dt>
               <dd className="min-w-0 break-words">HM unit saat penggantian</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
-              <dd className="min-w-0 break-words">yang diganti, satu baris per komponen</dd>
+              <dt className="min-w-0 break-words font-medium text-muted">Part</dt>
+              <dd className="min-w-0 break-words">part yang diganti, satu baris untuk setiap part</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Kerusakan</dt>
               <dd className="min-w-0 break-words">alasan ganti (wajib)</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-pretty text-muted">
-              Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
+              Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris part.
             </p>
           </div>
           <div className="h-full min-w-0 border-t-2 border-steel/25 pt-2.5">
@@ -186,7 +186,7 @@ function Panduan() {
               <dd className="min-w-0 break-words">tanggal pembacaan HM</dd>
               <dt className="min-w-0 break-words font-medium text-muted">HM</dt>
               <dd className="min-w-0 break-words">angka HM meter</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
+              <dt className="min-w-0 break-words font-medium text-muted">Part</dt>
               <dd className="min-w-0 break-words">kosongkan</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-pretty text-muted">
