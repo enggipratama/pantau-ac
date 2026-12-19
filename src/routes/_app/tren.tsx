@@ -7,10 +7,9 @@ import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
-import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
-import { Activity, CalendarRange, Layers3, RotateCcw, SlidersHorizontal, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
+import { Activity, CalendarRange, Layers3, RotateCcw, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSiteKode, useSnapshot } from "@/lib/role";
 import { createFileRoute } from "@tanstack/react-router";
@@ -22,8 +21,8 @@ import { ChartDetailList, WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import type { PeriodSpan } from "@/components/period-picker";
-import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
-import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { ChipRow, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
+import { btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel, addMonthsISO } from "@/lib/engine";
@@ -39,9 +38,6 @@ function TrenPage() {
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const [komponen, setKomponen] = useState("");
   const [allOpen, setAllOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [draftComponent, setDraftComponent] = useState("");
-  const [draftMonth, setDraftMonth] = useState(1);
   const todayYear = Number(today.slice(0, 4));
   const years = useMemo(() => {
     const found = new Set<number>([todayYear]);
@@ -52,17 +48,6 @@ function TrenPage() {
   const [span, setSpan] = useState<PeriodSpan>("tahun");
   const [monthNum, setMonthNum] = useState(Number(today.slice(5, 7)) || 1);
   const picked = `${year}-${String(monthNum).padStart(2, "0")}`;
-  const activeAdvancedCount = Number(Boolean(komponen)) + Number(span === "bulan");
-  function openFilters() {
-    setDraftComponent(komponen);
-    setDraftMonth(monthNum);
-    setFiltersOpen(true);
-  }
-  function applyFilters() {
-    setKomponen(draftComponent);
-    setMonthNum(draftMonth);
-    setFiltersOpen(false);
-  }
   function resetFilters() {
     setSpan("tahun");
     setYear(todayYear);
@@ -138,8 +123,7 @@ function TrenPage() {
 
       <section aria-label="Filter tren" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 md:[&>div]:grid-cols-4 lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!auto-cols-fr lg:[&>div]:!justify-stretch"
-            filters={<>
+          <Toolbar className={`[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:max-[479px]:gap-1.5 [&_button]:max-[479px]:!px-2 [&_button]:max-[479px]:text-[13px] [&_button_svg]:max-[479px]:size-3.5 ${span === "bulan" ? "[&>div]:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] md:[&>div]:grid-cols-5" : "[&>div]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] md:[&>div]:grid-cols-4"} lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!auto-cols-fr lg:[&>div]:!justify-stretch`}            filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
                 { value: "tahun", label: "Per tahun" },
@@ -147,16 +131,22 @@ function TrenPage() {
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
               <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
                 onChange={(value) => setYear(Number(value))} />
+              <div className={span === "bulan" ? "col-span-2 min-w-0 md:col-span-1" : "min-w-0"}>
+                <Picker label="Part" value={komponen} placeholder="Semua part"
+                  options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
+                  onChange={setKomponen} />
+              </div>
+              {span === "bulan" ? (
+                <Picker label="Bulan" value={String(monthNum)} placeholder="Pilih bulan"
+                  options={["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map((label, index) => ({ value: String(index + 1), label }))}
+                  onChange={(value) => setMonthNum(Number(value))} />
+              ) : null}
             </>}
-            actions={<>
+            actions={
               <button type="button" className={`${btnSecondary} min-w-0 px-2.5`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1.5 px-2.5`} aria-haspopup="dialog" aria-label="Filter lainnya tren" onClick={openFilters}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter</span>
-                {activeAdvancedCount > 0 ? <span className="text-[11px]">({activeAdvancedCount})</span> : null}
-              </button>
-            </>}
+            }
           />
           {komponen || span === "bulan" ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
@@ -174,25 +164,6 @@ function TrenPage() {
           ) : null}
         </div>
       </section>
-
-      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan grafik dan ringkasan." onClose={() => setFiltersOpen(false)}>
-        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
-          <FormGrid className="[&>*:only-child]:sm:col-span-2">
-          <Picker label="Part" value={draftComponent} placeholder="Semua part"
-            options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
-            onChange={setDraftComponent} />
-          {span === "bulan" ? (
-            <Picker label="Bulan" value={String(draftMonth)} placeholder="Pilih bulan"
-              options={["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map((label, index) => ({ value: String(index + 1), label }))}
-              onChange={(value) => setDraftMonth(Number(value))} />
-          ) : null}
-          </FormGrid>
-          <DialogFooter>
-            <button type="button" className={btnSecondary} onClick={() => { setDraftComponent(""); setDraftMonth(Number(today.slice(5,7)) || 1); }}>Atur ulang</button>
-            <button type="submit" className={btnPrimary} aria-label="Terapkan filter tren">Terapkan</button>
-          </DialogFooter>
-        </form>
-      </Modal>
 
       <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4">
         {span === "bulan" ? (

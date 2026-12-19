@@ -46,14 +46,6 @@ const SLICE_LABEL: Record<StatusName, string> = {
   OVERDUE: "Lewat jadwal",
 };
 
-/** Label pendek kartu/legenda; teks lengkap tetap di title dan aria-label. */
-const SLICE_SHORT: Record<StatusName, string> = {
-  AMAN: "Aman",
-  "PREPARE PART": "Siapkan",
-  "URGENT PREPARE": "Segera",
-  OVERDUE: "Lewat",
-};
-
 /** Angka status berwarna sesuai urgensi, tidak hanya badge. */
 const SLICE_NUM: Record<StatusName, string> = {
   AMAN: "text-ok",
@@ -70,7 +62,7 @@ function statusLegendIcon(status: StatusName) {
 
 /** shadcn chart config for the stacked status charts (legend shows swatch + icon, never colour alone). */
 const STATUS_CHART: ChartConfig = Object.fromEntries(
-  (Object.keys(SLICE_LABEL) as StatusName[]).map((key) => [key, { label: SLICE_SHORT[key], icon: statusLegendIcon(key) }]),
+  (Object.keys(SLICE_LABEL) as StatusName[]).map((key) => [key, { label: SLICE_LABEL[key], icon: statusLegendIcon(key) }]),
 );
 
 export const Route = createFileRoute("/_app/")({
@@ -275,7 +267,7 @@ function Dashboard() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <StatusTile status={status} />
-                  <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm" title={SLICE_LABEL[status]}>{SLICE_SHORT[status]}</span>
+                  <span className="min-w-0 break-words text-xs font-semibold leading-snug text-ink sm:text-sm" title={SLICE_LABEL[status]}>{SLICE_LABEL[status]}</span>
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
                   <span className={`min-w-0 break-words text-xl font-bold leading-none tabular-nums sm:text-2xl ${SLICE_NUM[status]}`}>{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>

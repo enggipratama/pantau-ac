@@ -9,7 +9,7 @@ export const AlertDialogAction = BaseAlertDialog.Close;
 /** Same structure as Modal/Dialog: bordered header, 12px description, equal-width footer (DialogFooter). */
 export function AlertDialogContent({ className, ...props }: React.ComponentProps<typeof BaseAlertDialog.Popup>) {
   return <BaseAlertDialog.Portal>
-    <BaseAlertDialog.Backdrop className="fixed inset-0 z-[80] bg-ink/80"/>
+    <BaseAlertDialog.Backdrop forceRender className="fixed inset-0 z-[80] bg-ink/80"/>
     <BaseAlertDialog.Popup data-slot="alert-dialog-content" className={cn("fixed left-1/2 top-1/2 z-[80] max-h-[90dvh] w-[calc(100%-1rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-card p-3 text-ink shadow-lg sm:p-3.5", className)} {...props}/>
   </BaseAlertDialog.Portal>;
 }
