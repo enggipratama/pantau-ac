@@ -587,6 +587,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 /* Skala main + pengaman cacat development: toolbar sticky solid di bawah
    header, footer popup tidak menimpa field, badge membungkus utuh. */
 :root { --app-header-h: 56px; }
+@media (max-width: 1023.98px) { [data-slot="toolbar"][data-sticky="true"] { position: static; } }
 [data-slot="toolbar"][data-sticky="true"] {
   position: sticky; top: calc(var(--app-header-h) + 8px); z-index: 30;
   background: var(--color-card); border: 1px solid var(--color-line);

@@ -162,7 +162,7 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 auto-rows-fr items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 auto-rows-fr items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 sm:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
             {visible.map((row) => (
               <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
                 <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">

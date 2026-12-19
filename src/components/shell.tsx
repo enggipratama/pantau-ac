@@ -393,9 +393,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const inputWorkspace = pathname.startsWith("/input");
   const chatWorkspace = pathname.startsWith("/chat");
   return (
-    <div className={`app-layout flex min-h-dvh flex-col lg:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
+    <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 z-40 hidden h-dvh self-start w-16 shrink-0 flex-col items-center bg-steel py-2 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+        <aside className="app-icon-rail sticky top-0 z-40 hidden h-dvh self-start w-16 shrink-0 flex-col items-center bg-steel py-2 text-steel-ink md:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" />
           </Link>
@@ -422,7 +422,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
           <div className="flex min-h-[52px] items-center gap-2 px-3 py-1 sm:px-5 lg:gap-3 lg:px-6 lg:py-1.5">
-            <Link to="/" aria-label="Hari ini" className="flex min-h-[44px] min-w-0 shrink-0 items-center gap-2.5 lg:hidden">
+            <Link to="/" aria-label="Hari ini" className="flex min-h-[44px] min-w-0 shrink-0 items-center gap-2.5 md:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="hidden min-w-0 min-[480px]:block">
                 <span className="block break-words text-base font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
@@ -430,17 +430,17 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               </span>
             </Link>
             <div className="min-w-0 shrink">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
               <div className="hidden lg:block">{modeBadge}</div>
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl lg:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-base font-semibold">Cari</p><p className="mt-0.5 text-left text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-[44px] w-[44px] items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-left text-xs text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-base font-semibold">Cari</p><p className="mt-0.5 text-left text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-[44px] w-[44px] items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-left text-xs text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
-              {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
+              {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
         </header>
         {app && modeBadge ? <div className="relative z-0 flex min-w-0 items-center bg-steel px-3 pb-2 text-steel-ink sm:px-5 lg:hidden">{modeBadge}</div> : null}
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1400px] flex-1 bg-bg px-3 pb-24 pt-2.5 lg:pb-6 sm:px-5 sm:pt-3 lg:px-6 lg:pb-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1400px] flex-1 bg-bg px-3 pb-24 pt-2.5 md:pb-6 sm:px-5 sm:pt-3 lg:px-6 lg:pb-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1400px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(72px+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "break-words text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
@@ -448,7 +448,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-16 lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 md:left-16 md:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} canCompare={app.canCompare} isSuperAdmin={app.isSuperAdmin} /> : null}
@@ -466,7 +466,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
   const restActive = rest.some((link) => isActive(pathname, link.to)) || pathname.startsWith("/semua-site") || pathname.startsWith("/pengaturan");
   const item = "relative flex min-h-[56px] min-w-0 w-full flex-col items-center justify-center gap-1 rounded-lg px-0 text-xs font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavigationProgress />
       <ul className="grid grid-cols-5 items-stretch gap-0 px-1">
         {primary.map((link) => {

@@ -508,7 +508,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden max-h-[calc(100dvh-20rem)] min-w-0 scroll-pt-10 overflow-auto pb-2 md:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-28"/><col className="hidden w-36 lg:table-column"/><col className="w-44"/></colgroup>
+          <table className="w-full min-w-[30rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-28"/><col className="hidden w-36 lg:table-column"/><col className="w-48"/></colgroup>
             <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted">
               <tr>
                 <th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th>

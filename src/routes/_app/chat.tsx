@@ -427,7 +427,7 @@ function ChatPage() {
         eyebrow="Chat"
         title="Chat"
         description="Umum, site, dan pribadi."
-        className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
+        className={`shrink-0 ${mobileRoomOpen ? "hidden md:flex" : ""}`}
         actions={(
           <HeaderChip className="min-h-11 justify-center whitespace-nowrap lg:min-h-10">
             <span className="inline-flex items-center gap-1.5" aria-live="polite">
@@ -440,10 +440,10 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
-        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
+      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(15rem,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden md:col-start-2 md:row-start-1 md:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-card px-3 py-2">
-            <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft md:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-soft text-steel sm:flex lg:h-10 lg:w-10" aria-hidden="true">{selection.kind === "dm" ? <MessageCircle className="h-4 w-4" /> : <Users className="h-4 w-4" />}</span>
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-[15px] font-semibold leading-snug text-ink" title={roomTitle}>{roomTitle}</h2>
@@ -603,7 +603,7 @@ function ChatPage() {
           </form>
         </Card>
 
-        <aside className={`h-full min-h-0 min-w-0 flex-col self-stretch overflow-hidden rounded-2xl border border-line bg-card lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`h-full min-h-0 min-w-0 flex-col self-stretch overflow-hidden rounded-2xl border border-line bg-card md:col-start-1 md:row-start-1 md:flex ${mobileRoomOpen ? "hidden md:flex" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

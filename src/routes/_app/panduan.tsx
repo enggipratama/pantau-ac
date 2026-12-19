@@ -133,7 +133,7 @@ function Panduan() {
       </nav>
 
       <Section n={1} title="Alur" description="Di HP menu utama ada di bawah. Catat ada di bar bawah untuk admin site aktif, dan di menu Lainnya untuk peran lain.">
-        <ol className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <ol className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 min-[560px]:max-lg:[&>*:last-child]:col-span-2">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`flex h-full min-w-0 flex-col border-t-2 border-steel/25 pt-2 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-2 xl:col-span-1" : ""}`}>
               <span className="flex items-center gap-2 px-0.5 py-1">
