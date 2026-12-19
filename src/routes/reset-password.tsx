@@ -55,7 +55,7 @@ function ResetPassword() {
     <AuthFrame subtitle="Buat kata sandi baru">
       {!search.token || search.error ? (
         <Alert tone="danger" title="Tautan tidak berlaku">
-          Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Minta tautan baru</Link>.
+          Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Tautan baru</Link>.
         </Alert>
       ) : (
         <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>

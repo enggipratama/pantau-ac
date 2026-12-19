@@ -139,7 +139,7 @@ function Dashboard() {
     <div className="min-w-0 space-y-2.5 pb-3">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
         description={<>Data {formatDate(kpis.today)} · part terpasang.</>}
-        actions={<Link to="/monitoring" aria-label="Buka Daftar Part" className={buttonClass("primary")}>Buka Daftar Part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
+        actions={<Link to="/monitoring" aria-label="Buka Daftar Part" className={buttonClass("primary")}>Daftar Part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>} />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-12 lg:gap-3">
         <div className="min-w-0 lg:col-span-7">
@@ -302,7 +302,7 @@ function Dashboard() {
         </div>
         <div className="flex min-w-0 flex-col">
           <div className="mb-2">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartColumnIncreasing className="h-4 w-4 text-steel" aria-hidden="true" />Statistik operasional</h2>
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartColumnIncreasing className="h-4 w-4 text-steel" aria-hidden="true" />Statistik</h2>
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
           <div role="group" aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 md:grid-cols-4">

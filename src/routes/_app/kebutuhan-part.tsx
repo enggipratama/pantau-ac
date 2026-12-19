@@ -95,36 +95,36 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-3">
-    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
+    <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh" title="Unduh" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
       <div className={`grid min-w-0 grid-cols-2 items-end gap-2 ${period==="monthly" ? "lg:grid-cols-4" : "lg:grid-cols-5"}`}>
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
         {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
         {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
         {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tanggal awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tanggal akhir"  value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
-        <Popover open={filtersOpen} onOpenChange={(next)=>{if(next)setDraft({section,model,part});setFiltersOpen(next);}}><PopoverTrigger asChild><button type="button" className={btnSecondary+" h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10"} aria-label="Filter lainnya kebutuhan part"><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Filter lainnya{filterCount?" ("+filterCount+")":""}</span></button></PopoverTrigger>{wide ? <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(28rem,calc(100vw-1rem))] p-3">
+        <Popover open={filtersOpen} onOpenChange={(next)=>{if(next)setDraft({section,model,part});setFiltersOpen(next);}}><PopoverTrigger asChild><button type="button" className={btnSecondary+" h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10"} aria-label="Filter lainnya kebutuhan part"><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Filter{filterCount?" ("+filterCount+")":""}</span></button></PopoverTrigger>{wide ? <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(28rem,calc(100vw-1rem))] p-3">
       <form className="space-y-3" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
-        {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter lainnya</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan kebutuhan part.</p></div> : null}
+        {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan kebutuhan part.</p></div> : null}
         <FormGrid className="grid-cols-1 gap-2.5 sm:grid-cols-2">
         <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
       </form>
     </PopoverContent> : null}</Popover>
         <button type="button" className={btnSecondary+` h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10 ${period==="monthly" ? "" : "col-span-2 lg:col-span-1"}`} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Reset</span></button>
       </div>
       {!wide ? (
-        <Modal open={filtersOpen} title="Filter lainnya" description="Sesuaikan kebutuhan part." onClose={() => setFiltersOpen(false)}>
+        <Modal open={filtersOpen} title="Filter" description="Sesuaikan kebutuhan part." onClose={() => setFiltersOpen(false)}>
           <form className="space-y-3" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
-        {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter lainnya</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan kebutuhan part.</p></div> : null}
+        {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan kebutuhan part.</p></div> : null}
         <FormGrid className="grid-cols-1 gap-2.5 sm:grid-cols-2">
         <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
       </form>
         </Modal>
       ) : null}
