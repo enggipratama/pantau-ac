@@ -1,5 +1,5 @@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { HeaderChip, PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
 import { tableClass, tdClass, thClass, trClass } from "@/lib/table-style";
 import { pageTitle } from "@/lib/page-title";
@@ -111,11 +111,9 @@ function Panduan() {
     <div className="min-w-0 space-y-2.5">
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
-        actions={<>
-          <HeaderChip><span className="font-semibold text-ink">6 bagian</span></HeaderChip>
-        </>} />
+/>
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto scroll-px-3 bg-bg/95 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:top-14 lg:-mx-6 lg:scroll-px-6 lg:px-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 flex min-w-0 max-w-full gap-1.5 overflow-x-auto bg-bg/95 py-1.5 backdrop-blur lg:top-14">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -126,10 +124,10 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-3 text-left transition-colors hover:border-steel/50 hover:bg-soft">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
-              <span className="text-xs font-semibold leading-snug text-ink">{item.label}</span>
+              <span className="text-[13px] font-semibold leading-snug text-ink">{item.label}</span>
             </a>
           );
         })}
@@ -144,7 +142,7 @@ function Panduan() {
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>
               </span>
               <span className="flex-1 px-2.5 py-2 text-xs leading-relaxed text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mx-2.5 mb-2.5 mt-1.5 inline-flex min-h-9 items-center justify-center gap-1.5 self-stretch rounded-lg border border-steel/30 bg-card px-3 text-[13px] font-semibold text-steel underline-offset-4 hover:bg-soft hover:underline">
+              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mx-2.5 mb-2.5 mt-1.5 inline-flex min-h-9 items-center justify-center gap-1.5 self-start rounded-lg border border-steel/30 bg-card px-3 text-[13px] font-semibold text-steel underline-offset-4 hover:bg-soft hover:underline">
                 {step.link} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </li>
@@ -287,7 +285,7 @@ function Panduan() {
           ))}
         </dl>
         <CardGrid gap="gap-2" cols="sm:grid-cols-2">
-          <ul className="h-full min-w-0 space-y-1 rounded-xl border border-line bg-ok-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
+          <ul className="min-w-0 self-start space-y-1 rounded-xl border border-line bg-ok-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
             {DO.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-ok" aria-hidden="true">✓</span>
@@ -295,7 +293,7 @@ function Panduan() {
               </li>
             ))}
           </ul>
-          <ul className="h-full min-w-0 space-y-1 rounded-xl border border-line bg-danger-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
+          <ul className="min-w-0 self-start space-y-1 rounded-xl border border-line bg-danger-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
             {DONT.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-danger" aria-hidden="true">✕</span>

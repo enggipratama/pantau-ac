@@ -104,12 +104,12 @@ function HmPage() {
 
       <section aria-label="Pencarian dan filter HM" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2.5 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:grid-cols-none [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"            search={<label className="relative block min-w-0">
+          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:grid-cols-none [&_[data-slot='field']]:space-y-1"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau section</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<Picker label="Status HM" value={filter} placeholder="Semua unit" options={[
+            filters={<Picker label="Status" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Ada HM" },
                 { value: "belum", label: "Belum HM" },
@@ -174,7 +174,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar HM unit mobile">
+        <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn}
               title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-all font-mono text-steel hover:underline">{row.cn}</Link>}
@@ -188,17 +188,17 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="table-sticky-action w-full min-w-[640px] text-left xl:min-w-[880px] 2xl:min-w-[980px]">
+          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-10 xl:table-column"/><col className="w-40"/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-20"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>
                 <TableHead className={th}>Unit / Kategori</TableHead>
                 <TableHead className={`${th} hidden xl:table-cell`}>Section</TableHead>
-                <TableHead className={`${th} text-right`}>HM Terakhir (HM)</TableHead>
+                <TableHead className={`${th} text-right`}>HM terakhir</TableHead>
                 <TableHead className={th}>Tanggal</TableHead>
-                <TableHead className={`${th} hidden text-right xl:table-cell`}>Update (catatan)</TableHead>
-                <TableHead className={`${th} text-right`}>HM/hari jadwal (HM/hari)</TableHead>
-                <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan (HM/hari)</TableHead>
+                <TableHead className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>
+                <TableHead className={`${th} text-right`}>HM/hari jadwal</TableHead>
+                <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
                 <TableHead className={th}>Status</TableHead>
                 <TableHead className={`${th} text-center`}>Aksi</TableHead>
               </TableRow>
@@ -211,12 +211,12 @@ function HmList({ rows }: { rows: HmRow[] }) {
                     <Link to="/unit/$cn" params={{ cn: row.cn }} className="whitespace-nowrap font-mono font-bold text-steel hover:underline">{row.cn}</Link>
                     <p className="mt-0.5 max-w-44 truncate text-[11px] text-muted" title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</p>
                   </TableCell>
-                  <TableCell className={`${td} hidden xl:table-cell`}><span className="block max-w-40 truncate" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
+                  <TableCell className={`${td} hidden xl:table-cell`}><span className="block truncate" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-bold tabular-nums ${row.hmTerakhir == null ? "text-danger" : "text-ink"}`}>{row.hmTerakhir == null ? "—" : <>{formatHm(row.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings}</TableCell>
-                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : <>{formatAvg(row.avgUsed)} <span className="font-normal text-muted">HM/hari</span></>}</TableCell>
-                  <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : <>{formatAvg(row.avgLog)} <span className="font-normal text-muted">HM/hari</span></>}</TableCell>
+                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : formatAvg(row.avgUsed)}</TableCell>
+                  <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM cukup" : row.status}><span className="truncate">{row.qualifies ? "Data cukup" : "Belum cukup"}</span></Badge></TableCell>
                   <TableCell className={`${td} text-center`}>
                     <RowAction kind="view" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />

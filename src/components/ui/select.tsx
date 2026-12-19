@@ -36,7 +36,7 @@ export function SelectContent({ className, children, position: _position, align 
   </BaseSelect.Portal>;
 }
 export function SelectItem({ className, children, ...props }: React.ComponentProps<typeof BaseSelect.Item>) {
-  return <BaseSelect.Item data-slot="select-item" className={cn("relative flex min-h-9 min-w-0 cursor-pointer items-center rounded-lg py-1.5 pl-3 pr-9 text-base outline-none select-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50 md:text-[13px]", className)} {...props}>
+  return <BaseSelect.Item data-slot="select-item" className={cn("relative flex min-h-[44px] min-w-0 cursor-pointer md:min-h-[36px] items-center rounded-lg py-1.5 pl-3 pr-9 text-base outline-none select-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50 md:text-[13px]", className)} {...props}>
     <BaseSelect.ItemText className="min-w-0 flex-1" title={typeof children === "string" ? children : undefined}>{typeof children === "string" ? <span className="block truncate">{children}</span> : children}</BaseSelect.ItemText>
     <BaseSelect.ItemIndicator className="absolute right-2 inline-flex items-center"><Check className="h-4 w-4 text-steel" aria-hidden="true"/></BaseSelect.ItemIndicator>
   </BaseSelect.Item>;

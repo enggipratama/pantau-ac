@@ -112,7 +112,7 @@ function TrenPage() {
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-2.5">
       <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
         description={<>{span === "bulan"
           ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.${monthStats.peak ? ` Tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
@@ -165,7 +165,7 @@ function TrenPage() {
         </div>
       </section>
 
-      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 md:grid-cols-4">
         {span === "bulan" ? (
           <>
             <Stat label="Total ganti" value={monthStats.total.toLocaleString("id-ID")} hint={komponen || monthLabel(picked)} icon={Layers3} tone="steel" unit="kali" />
@@ -183,7 +183,6 @@ function TrenPage() {
         )}
       </BentoGrid>
 
-      <OperationalReport />
       <Panel
         title={span === "bulan" ? `Part diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun tersering ganti?" : komponen ? `${komponen} diganti kapan?` : `Ganti terbanyak ${year}?`}
         note={span === "bulan" ? "Jumlah ganti bulan terpilih." : span === "semua" ? "Batang per tahun · garis rata-rata 3 thn." : "Batang = ganti · garis rata-rata 3 bln."}
@@ -195,7 +194,7 @@ function TrenPage() {
             <>
             <FitBox>
               {(width) => (
-                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(160, monthBars.length * 20 + axisOf(width).lines * 13 + 24) }}>
+                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(140, monthBars.length * 18 + axisOf(width).lines * 12 + 20) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
@@ -224,6 +223,7 @@ function TrenPage() {
         )}
       </Panel>
 
+      <OperationalReport />
       <CardGrid>
         <Panel
           title="Part tersering diganti"
@@ -235,9 +235,9 @@ function TrenPage() {
             <>
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
-                <div className="mt-2">
-                  <button type="button" className={`${btnSecondary} w-full justify-center`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
-                    Semua ({ranking.length})
+                <div className="mt-1.5">
+                  <button type="button" className={`${btnSecondary} w-auto justify-center px-3`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
+                    Lihat semua part ({ranking.length})
                   </button>
                 </div>
               ) : null}
@@ -289,11 +289,11 @@ function RankingList({
   onDetails: (name:string)=>void;
 }) {
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-1">
       {rows.map((row) => {
         const active = komponen === row.name;
         return (
-          <li key={row.name} className="flex min-w-0 items-stretch gap-2 rounded-xl border border-line bg-card p-2">
+          <li key={row.name} className="flex min-w-0 items-stretch gap-1.5 rounded-xl border border-line bg-card p-1.5">
             <button
               type="button"
               onClick={() => onDetails(row.name)}
@@ -352,7 +352,7 @@ function YearChart({
         const narrow = width < 640;
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-52 touch-pan-y" : "h-60 touch-pan-y lg:h-64"}>
+          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-44 touch-pan-y" : "h-48 touch-pan-y"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
@@ -384,7 +384,7 @@ function YearChart({
 function LineLegend({ lineName, payload }: { lineName: string; payload?: { value?: string; dataKey?: string | number; color?: string; type?: string }[] }) {
   const bar = payload?.find((entry) => entry.dataKey === "count");
   return (
-    <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pt-2 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs">
+    <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pt-1 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs">
       {bar ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: bar.color }} aria-hidden="true" />
@@ -507,14 +507,14 @@ function OperationalReport() {
       <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:col-span-2 [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 md:[&>div]:grid-cols-3 md:[&_[data-slot='field']]:col-span-1 lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!auto-cols-fr lg:[&>div]:!justify-stretch"
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
-          <Button type="button" variant="secondary" className="min-w-0" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh</Button>
-          <Button type="button" variant="secondary" className="min-w-0" aria-label="Cetak atau PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak</Button>
+          <Button type="button" variant="secondary" className="w-auto min-w-0 justify-self-start px-3" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
+          <Button type="button" variant="secondary" className="w-auto min-w-0 justify-self-start px-3" aria-label="Cetak PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak PDF</Button>
         </>}
       />
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-2 rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</div>:null}
     </Panel>
-    <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 md:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-2 items-start gap-2.5 md:grid-cols-4">
       <KpiCard label="Mekanik" value={knownMechanics.length} unit="orang" hint="Tercatat" icon={UsersRound}/>
       <KpiCard label="Pergantian" value={replacements.length} unit="kali" icon={Activity}/>
       <KpiCard label="Unit" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Ditangani" icon={Truck}/>
@@ -523,23 +523,23 @@ function OperationalReport() {
     <div className="rounded-2xl border border-line bg-card p-2">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik..." value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
-    <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
+    <div className="grid min-w-0 items-start gap-2.5 lg:grid-cols-2">
       <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
-        <div className="grid max-h-72 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:max-h-64 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
+        <div className="grid max-h-60 min-w-0 gap-1.5 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
             value={g.count} valueLabel="kali"
-            actions={!g.missing ? <RowAction kind="view" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} /> : undefined}
+            actions={!g.missing ? <RowAction kind="view" className="!w-auto px-2" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} /> : undefined}
           />)}
           {!activityRows.length?<EmptyState compact message="Tidak ada aktivitas yang cocok."/>:null}
         </div>
       </Panel>
       <Panel compact title="Lifetime pemasang" note="Interval valid yang berakhir pada bulan laporan" icon={BarChart3}>
-        <div className="grid max-h-72 min-w-0 gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:max-h-64 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
+        <div className="grid max-h-60 min-w-0 gap-1.5 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"
-            actions={<RowAction kind="view" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} />}
+            actions={<RowAction kind="view" className="!w-auto px-2" aria-label={"Lihat detail "+r.name} onClick={()=>setSelectedMechanic(r.key)} />}
           />)}
           {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
         </div>

@@ -19,7 +19,7 @@ export function Button({ variant = "secondary", loading = false, loadingText = "
   return (
     <UiButton
       variant={variant}
-      className={cn("shadow-none hover:shadow-none", full ? "w-full" : fullOnMobile ? "w-full sm:w-auto" : "", className)}
+      className={cn("shadow-none hover:shadow-none", full ? "w-full" : fullOnMobile ? "w-full sm:w-auto" : "w-auto", className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -55,8 +55,8 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(next) => onChange(next as T)}
-      className={cn("grid w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-1 [&>*]:min-w-0", className)}
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      className={cn("inline-grid w-auto max-w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-1 [&>*]:min-w-0", className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(min-content, 1fr))` }}
     >
       {options.map((option) => (
         <RadioGroupSegment key={option.value} value={option.value}>{option.label}</RadioGroupSegment>

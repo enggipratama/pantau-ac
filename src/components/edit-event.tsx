@@ -49,7 +49,7 @@ export function EditEvent({
   return (
     <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
       <form
-        className="space-y-3"
+        className="space-y-2.5"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
           if (saving) return;
@@ -113,14 +113,14 @@ export function EditEvent({
             />
           </>
         )}
-        <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*]:min-w-0 lg:flex lg:items-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&>*]:flex-none [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center sm:[&_button]:min-h-9">
-          <Button type="button" variant="dangerSoft" className="col-span-2 lg:order-first lg:mr-auto" onClick={() => setConfirming(true)}>
+        <div className="flex flex-wrap items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[36px]">
+          <Button type="button" variant="dangerSoft" className="mr-auto" onClick={() => setConfirming(true)}>
             <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
           </Button>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" className="min-w-[6rem]" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" variant="primary" loading={saving}>
+          <Button type="submit" variant="primary" className="min-w-[6rem]" loading={saving}>
             Simpan
           </Button>
         </div>

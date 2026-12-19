@@ -125,7 +125,7 @@ export function ChartTooltipContent({
   if (!rows.length) return null;
   const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
-    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-3 py-2.5 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
+    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
       {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-semibold">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
@@ -157,7 +157,7 @@ export function ChartLegendContent({ payload, reverse = false, className }: { pa
   if (!payload?.length) return null;
   const items = reverse ? [...payload].reverse() : payload;
   return (
-    <ul className={cn("flex flex-wrap justify-center gap-x-4 gap-y-1.5 pt-2 text-xs leading-relaxed text-muted", className)}>
+    <ul className={cn("flex flex-wrap justify-center gap-x-3 gap-y-1 pt-1 text-xs leading-snug text-muted", className)}>
       {items.map((entry) => {
         const key = String(entry.dataKey ?? entry.value);
         const item = config[key];

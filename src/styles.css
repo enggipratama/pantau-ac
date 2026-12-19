@@ -64,6 +64,8 @@
 
 @layer base {
   html {
+    scroll-padding-top: 4.25rem;
+    scroll-padding-bottom: 1rem;
     -webkit-font-smoothing: antialiased;
     background: #f6f3ee;
     overscroll-behavior: none;
@@ -87,6 +89,13 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+  .app-workspace :is(h1, h2, h3, section[id], [id]) {
+    scroll-margin-top: 4.25rem;
+  }
+  @media (max-width: 767.98px) {
+    html { scroll-padding-top: 7.75rem; scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+    .app-workspace :is(h1, h2, h3, section[id], [id]) { scroll-margin-top: 7.75rem; }
+  }
   /* "Segera" carries diagonal stripes so it never relies on color alone. */
   .hatch-urgent {
     background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.38) 0 2px, transparent 2px 6px);
@@ -102,7 +111,7 @@
   }
   /* Dark steel surfaces (mobile header, desktop icon rail) need the light
      outline; the desktop topbar is light, so it keeps the steel outline. */
-  @media (max-width: 1023.98px) {
+  @media (max-width: 767.98px) {
     header a:focus-visible,
     header button:focus-visible {
       outline-color: var(--color-steel-ink);
@@ -258,7 +267,7 @@ body {
     border-radius: 1rem;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .app-topbar {
     background: var(--color-card); /* Opaque sticky desktop header: content below must never show through. */
     border-bottom: 1px solid var(--color-line);
@@ -278,7 +287,7 @@ body {
     color: var(--color-ink);
   }
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   .app-layout {
     background: var(--color-steel);
   }
@@ -331,7 +340,7 @@ body {
 }
 
 /* Safe-area and navigation polish: don't blur or shadow content behind the mobile nav. */
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   html:has(.app-layout),
   html:has(.app-layout) body {
     background-color: var(--color-steel);
@@ -355,7 +364,7 @@ body {
   }
 }
 
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   .app-workspace .dashboard-priority-notice {
     gap: 0.5rem;
     padding: 0.65rem 0.75rem;
@@ -462,7 +471,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
   font-size: clamp(1.375rem, 4.8vw, 1.625rem);
   line-height: 1.25;
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   .app-layout:has(.app-status-embedded) .app-footer {
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
@@ -508,11 +517,10 @@ html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
   height: 0;
 }
 
-/* FormActions inside overlays sticks to the overlay bottom, not above the phone nav. */
-[data-slot="dialog-content"] [data-slot="form-actions"],
-[data-slot="drawer-content"] [data-slot="form-actions"],
-[data-slot="sheet-content"] [data-slot="form-actions"] {
-  bottom: 0;
+/* Bar aksi/pagination bersama tidak pernah sticky menimpa isi (audit 19 Des 2026):
+   statis di aliran halaman; ruang bawah disediakan shell untuk bar bawah mobile. */
+.app-workspace :is([data-slot="form-actions"], [data-slot="page-controls"], [data-slot="pagination"]) {
+  position: static;
 }
 
 
@@ -523,9 +531,9 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace {
   --ui-font-body: clamp(0.875rem, calc(0.84rem + 0.12vw), 1rem);
   --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
-  --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
-  --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
+  --ui-card-pad: clamp(0.625rem, calc(0.55rem + 0.25vw), 0.875rem);
+  --ui-card-gap: clamp(0.375rem, calc(0.32rem + 0.18vw), 0.625rem);
+  --ui-control-height: 36px;
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
@@ -550,17 +558,19 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace svg.recharts-surface { overflow: visible; }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
+@media (max-width: 767.98px) {
+  .app-workspace { --ui-card-pad: 0.625rem; --ui-card-gap: 0.5rem; --ui-control-height: 44px; }
+}
 @media (max-width: 639px) {
-  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; --ui-control-height: 40px; }
   .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
   .app-workspace [data-slot="card-title"] { font-size: 0.875rem; }
   .app-workspace [data-slot="button"] { padding-inline: 0.625rem; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
+  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; }
 }
 @media (min-width: 1600px) {
-  .app-workspace { --ui-card-pad: 1.125rem; --ui-card-gap: 0.875rem; }
+  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
 }
 
 /* Portalled overlays live outside .app-workspace; scale them as well. */
@@ -578,8 +588,13 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
 }
 [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button {
-  min-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
+  min-height: 36px;
 }
+@media (max-width: 767.98px) {
+  [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button { min-height: 44px; }
+}
+.app-workspace .recharts-legend-wrapper { padding-top: 0.25rem; }
+.app-workspace [data-slot="chart"] { min-width: 0; }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
   font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }

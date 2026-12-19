@@ -9,13 +9,14 @@ import { cn } from "@/lib/cn";
  * danger: only the final Hapus inside a confirm dialog.
  * dangerText: quiet delete link inside a list row (red text, no fill).
  * dangerSoft: the delete entry point in a form or dialog (Hapus catatan ini): framed soft red.
- * Controls share one token: 36px tall (sm: 32px for row actions), rounded-lg, 13-14px semibold text.
- * Form/modal footers raise buttons back to 40px on phones for touch (FormActions/DialogFooter).
+ * Controls share one token: 44px touch target on phones, 36px from md (sm: 40/32px
+ * for row actions), rounded-lg, 13-14px semibold text. Width follows the label:
+ * never full-column by default and the label is never truncated (audit 19 Des 2026).
  * Never override the text size per button: every button in a group must read the same.
  * Radius scale (DESIGN.md): badges rounded-md, controls rounded-lg, small panels rounded-xl, cards/dialogs rounded-2xl. Flat: no decorative shadow (overlay only).
  */
 export const buttonVariants = cva(
-  "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 text-center text-[13px] font-semibold leading-tight [overflow-wrap:anywhere] transition-[background-color,border-color] duration-150 sm:text-sm " +
+  "inline-flex w-auto min-w-0 max-w-full shrink-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg px-3 py-1 text-center text-[13px] font-semibold leading-tight transition-[background-color,border-color] duration-150 sm:text-sm " +
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-wait [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
@@ -32,10 +33,10 @@ export const buttonVariants = cva(
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-9 px-3",
-        sm: "min-h-8 px-2.5 text-[13px] sm:text-[13px]",
-        icon: "min-h-9 min-w-9 px-0",
-        iconSm: "min-h-8 min-w-8 px-0",
+        default: "min-h-[44px] px-3 md:min-h-[36px]",
+        sm: "min-h-[40px] px-2.5 text-[13px] sm:text-[13px] md:min-h-[32px]",
+        icon: "min-h-[44px] min-w-[44px] px-0 md:min-h-[36px] md:min-w-[36px]",
+        iconSm: "min-h-[40px] min-w-[40px] px-0 md:min-h-[32px] md:min-w-[32px]",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -47,7 +48,7 @@ export type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>["var
 export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
 export function buttonClass(variant: ButtonVariant = "secondary", opts: { full?: boolean; fullOnMobile?: boolean; size?: ButtonSize; className?: string } = {}): string {
-  const width = opts.full ? "w-full" : opts.fullOnMobile ? "w-full sm:w-auto" : "";
+  const width = opts.full ? "w-full" : opts.fullOnMobile ? "w-full sm:w-auto" : "w-auto";
   return cn(buttonVariants({ variant, size: opts.size }), width, opts.className);
 }
 
@@ -61,7 +62,7 @@ export const btnDangerText = buttonClass("dangerText");
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-10 w-full min-w-0 rounded-lg border border-field bg-card px-3 py-[7px] font-sans text-base leading-6 tabular-nums text-ink md:h-9 md:py-[5px] md:text-[13px] md:leading-5 " +
+  "block h-[44px] w-full min-w-0 rounded-lg border border-field bg-card px-3 py-[9px] font-sans text-base leading-6 tabular-nums text-ink md:h-[36px] md:py-[7px] md:text-[13px] md:leading-5 " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

@@ -77,7 +77,7 @@ function UnitPage() {
           description="Kode unit belum ada di master site aktif."
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah</Link>
+            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
           </>} />
       </div>
     );
@@ -95,7 +95,7 @@ function UnitPage() {
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2.5">
       <PageHeader icon={Gauge} eyebrow="Detail unit" title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p className="break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
@@ -253,23 +253,23 @@ function History({ events }: { events: EventRec[] }) {
   const visible = events.slice(start ? start - 1 : 0, end);
   const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti Part";
 
-  if (!events.length) return <EmptyState message="Belum ada catatan." />;
+  if (!events.length) return <EmptyState compact message="Belum ada catatan." />;
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
+        <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
               meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
               value={formatHm(event.hm)}
               valueLabel="HM"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge>}
-              actions={<RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge>}
+              actions={<RowAction kind="view" className="!w-auto px-2" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
             />
           ))}
         </div>
-        <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
+        <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
           <Table className="table-sticky-action min-w-[560px] w-full text-left xl:min-w-[820px] 2xl:min-w-[940px]">
             <TableHeader className="sticky top-0 z-30 bg-card">
               <TableRow className="bg-soft">
@@ -283,7 +283,7 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge></TableCell>
+                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5"><span className="block max-w-56 line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
@@ -304,7 +304,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3">
+          <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],

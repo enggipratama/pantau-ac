@@ -9,11 +9,11 @@ function ToastStack({ placement }: {placement: "bottom" | "top"}) {
   return <Toast.Portal>
     <Toast.Viewport aria-label="Pemberitahuan"
       className={placement === "top"
-        ? "pointer-events-none fixed inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[100] mx-auto flex max-w-md flex-col gap-2 sm:inset-x-auto sm:right-5 sm:top-5"
-        : "pointer-events-none fixed inset-x-3 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-[100] mx-auto flex max-w-md flex-col-reverse gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5"}>
+        ? "pointer-events-none fixed inset-x-3 top-[calc(7.75rem+env(safe-area-inset-top))] z-[100] mx-auto flex max-w-sm flex-col gap-2 md:inset-x-auto md:right-4 md:top-[4rem]"
+        : "pointer-events-none fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[100] mx-auto flex max-w-sm flex-col-reverse gap-2 md:inset-x-auto md:bottom-4 md:right-4"}>
       {toasts.map((toast) => (
         <Toast.Root key={toast.id} toast={toast} swipeDirection={["right", "down"]}
-          className="pointer-events-auto relative flex min-w-0 items-start gap-2 rounded-xl border border-line border-l-4 border-l-steel bg-card px-3 py-2.5 text-ink shadow-[0_14px_44px_rgba(18,50,63,0.16)] data-[type=success]:border-l-ok data-[type=error]:border-l-danger">
+          className="pointer-events-auto relative flex min-w-0 items-start gap-2 rounded-xl border border-line border-l-4 border-l-steel bg-card px-3 py-2 text-ink shadow-[0_14px_44px_rgba(18,50,63,0.16)] data-[type=success]:border-l-ok data-[type=error]:border-l-danger">
           <Toast.Content className="flex min-w-0 flex-1 items-start gap-2">
             {toast.type === "success" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok"/> :
              toast.type === "error" ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-danger"/> :
