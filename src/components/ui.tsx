@@ -149,7 +149,7 @@ export function Modal({
 export type PickOption = ComboOption;
 
 /** Searchable picker: shadcn Combobox (Popover + cmdk). */
-export function Picker(props: { label: string; value: string; options: PickOption[]; onChange: (value: string) => void; placeholder?: string }) {
+export function Picker(props: { label: string; value: string; options: PickOption[]; onChange: (value: string) => void; placeholder?: string; hideLabel?: boolean }) {
   return <Combobox {...props} />;
 }
 
@@ -182,9 +182,9 @@ export function Toolbar({ search, filters, actions, children, className, sticky 
 }) {
   return (
     <div data-slot="toolbar" data-sticky={sticky || undefined} data-compact={compact || undefined} className={cn("flex w-full min-w-0 max-w-full flex-wrap items-end gap-1.5", className)}>
-      {search ? <div className="min-w-[9rem] max-w-full flex-1 basis-40 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
+      {search ? <div className="min-w-[11rem] max-w-full flex-1 basis-full sm:basis-44 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex min-w-0 max-w-full flex-wrap items-end gap-1.5 [&>*]:min-w-0 [&_a]:min-h-[36px] [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full">
+        <div className="flex min-w-0 max-w-full flex-1 basis-full flex-wrap items-end gap-1.5 sm:basis-auto [&>*]:min-w-0 [&_a]:min-h-[44px] [&_a]:justify-center lg:[&_a]:min-h-[40px] [&_button]:min-h-[44px] [&_button]:justify-center lg:[&_button]:min-h-[40px] [&_input:not([type=checkbox])]:w-full [&_select]:w-full max-sm:[&>button]:flex-1 max-sm:[&>a]:flex-1">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -198,7 +198,7 @@ export function Toolbar({ search, filters, actions, children, className, sticky 
 export function ChipRow({ children, className, label = "Filter aktif" }: { children: ReactNode; className?: string; label?: string }) {
   return (
     <div data-slot="chip-row" role="group" aria-label={label}
-      className={cn("-mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [&>*]:shrink-0 [&_button]:min-h-[40px] lg:[&_button]:min-h-[40px]", className)}>
+      className={cn("-mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [&>*]:shrink-0 [&_button]:min-h-[44px] lg:[&_button]:min-h-[40px]", className)}>
       {children}
     </div>
   );
@@ -211,9 +211,9 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
+        "static z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center",
-        "[&>*:only-child]:col-span-2 lg:[&_a]:min-h-[36px] lg:[&_button]:min-h-[36px] max-lg:[&>*[class*=\"text-danger\"]:nth-last-child(3)]:col-span-2 max-lg:[&>*[class*=\"text-danger\"]:nth-last-child(3)]:order-first max-lg:[&>*[class*=\"text-danger\"]:nth-child(3):last-child]:col-span-2",
+        "[&>*:only-child]:col-span-2 lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] max-lg:[&>*[class*=\"text-danger\"]:nth-last-child(3)]:col-span-2 max-lg:[&>*[class*=\"text-danger\"]:nth-last-child(3)]:order-first max-lg:[&>*[class*=\"text-danger\"]:nth-child(3):last-child]:col-span-2",
         "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none",
         className,
       )}>
@@ -315,6 +315,7 @@ export function PaginationBar({ total, start, end, noun = "data", page, pageCoun
   onPage: (next: number) => void; onPerPage: (size: number) => void;
   sizes?: number[]; className?: string;
 }) {
+  if (total === 0) return null;
   return (
     <div data-slot="pagination-bar" className={cn("flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-3.5", className)}>
       <p className="min-w-0 break-words text-left text-sm tabular-nums text-muted" aria-live="polite">

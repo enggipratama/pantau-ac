@@ -489,7 +489,7 @@ function ChatPage() {
                 {[0,1,2].map((i) => <div key={i} className="flex items-center gap-3 border-b border-line py-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-32 max-w-full" /><Skeleton className="h-3 w-full" /></div></div>)}
               </div>
             ) : null}
-            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-md flex-1 px-6 py-10" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
+            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-sm px-4 py-6" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
@@ -688,7 +688,7 @@ function ChatPage() {
               <Toolbar
                 search={(
                   <div className="min-w-0">
-                    <label className="mb-0.5 block text-xs font-medium text-muted" htmlFor="chat-contact-search">Cari</label>
+                    <label className="sr-only" htmlFor="chat-contact-search">Cari</label>
                     <span className="relative block min-w-0">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                       <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg pl-9 pr-3 text-sm placeholder:text-muted lg:min-h-10" />
@@ -722,6 +722,7 @@ function ChatPage() {
                 {filteredPeople.length === 0 ? <li className="px-2 py-3 text-sm text-muted">Tidak ada orang yang cocok.</li> : null}
               </ul>
             </section>
+            <p className="px-3 py-4 text-center text-xs leading-relaxed text-muted">Pilih ruang atau kontak untuk mulai chat.</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true"/><span className="tabular-nums">{overview?.onlineUsers.length ?? 0} online</span></span>
@@ -732,9 +733,9 @@ function ChatPage() {
 
       <Modal open={onlineOpen} title={`${overview?.onlineUsers.length ?? 0} online`} description={overview?.onlineSite.nama ?? "Site aktif"} onClose={() => setOnlineOpen(false)}>
         <div className="space-y-2.5">
-          {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
+          {overview?.mayChooseOnlineSite ? <SelectField hideLabel label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
-            <label className="block min-w-0"><span className="mb-0.5 block text-xs font-medium text-muted">Cari</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm lg:min-h-10" placeholder="Cari pengguna…" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></span></label>
+            <label className="block min-w-0"><span className="sr-only">Cari</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm lg:min-h-10" placeholder="Cari pengguna…" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></span></label>
           )} />
           {onlineFilter.trim() ? (
             <ChipRow label="Filter pengguna aktif">

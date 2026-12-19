@@ -183,20 +183,20 @@ function EmployeePage(){
    actions={admin?<Button variant="primary" className="min-h-10 min-w-0 whitespace-nowrap px-3" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah</Button>:null}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="gap-2 md:grid-cols-4" aria-busy={loading}>
-   <KpiCard label="Total" value={loading?"…":employees.length} unit="karyawan" hint={loading?"Memuat data karyawan…":"Seluruh karyawan di site ini"} icon={Users} tone="steel"/>
-   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="karyawan" hint={loading?"Memuat data karyawan…":"Karyawan aktif, siap dipilih"} icon={UserCheck} tone="ok"/>
-   <KpiCard label="Nonaktif" value={loading?"…":inactiveCount} unit="karyawan" hint={loading?"Memuat data karyawan…":"Karyawan tidak aktif di site ini"} icon={UserX} tone="neutral"/>
-   <KpiCard label="Verifikasi" value={loading?"…":pending.length} unit="nama" hint={loading?"Memuat data karyawan…":"Nama lama perlu diverifikasi"} icon={ShieldCheck} tone="prepare"/>
+   <KpiCard label="Total" value={loading?"…":employees.length} unit="karyawan" hint={loading?"Memuat…":"Di site ini"} icon={Users} tone="steel"/>
+   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="karyawan" hint={loading?"Memuat…":"Siap dipilih"} icon={UserCheck} tone="ok"/>
+   <KpiCard label="Nonaktif" value={loading?"…":inactiveCount} unit="karyawan" hint={loading?"Memuat…":"Tidak aktif"} icon={UserX} tone="neutral"/>
+   <KpiCard label="Verifikasi" value={loading?"…":pending.length} unit="nama" hint={loading?"Memuat…":"Perlu verifikasi"} icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>
   <RingkasanKaryawan className="lg:hidden" loading={loading} total={employees.length} activeCount={activeCount} inactiveCount={inactiveCount} activePercent={activePercent} jabatanSummary={jabatanSummary} maxJabatan={maxJabatan}/>
 
   <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
   <SectionCard title="Daftar" description="Identitas, jabatan, dan status site." className="flex min-w-0 flex-col [&>div:last-child]:flex [&>div:last-child]:min-h-0 [&>div:last-child]:min-w-0 [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
-   <Toolbar className="mb-2"
-    search={<label className="block min-w-0"><span className="mb-0.5 block text-xs font-medium text-muted">Cari</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, atau jabatan" className="pl-9"/></span></label>}
-    filters={<div className="min-w-0"><SelectField label="Status" value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
+   <Toolbar className="mb-2 [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0"
+    search={<label className="block min-w-0"><span className="sr-only">Cari</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, atau jabatan" className="pl-9"/></span></label>}
+    filters={<div className="min-w-0"><SelectField hideLabel label="Status" value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
    />
-   <div className="mb-2 flex min-w-0 flex-wrap justify-end gap-2 [&_button]:min-h-10 [&_button]:w-auto [&_button]:min-w-0 [&_button]:whitespace-nowrap [&_button]:px-2.5">
+   <div className="mb-2 grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end [&_button]:min-h-[44px] [&_button]:w-full [&_button]:min-w-0 [&_button]:whitespace-nowrap [&_button]:px-2.5 sm:[&_button]:w-auto lg:[&_button]:min-h-[40px]">
      <Button variant="secondary" size="sm" aria-label="Unduh data karyawan" title="Unduh data karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh</Button><Button variant="secondary" size="sm" aria-label="Unduh template karyawan" title="Unduh template karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template</Button>
      {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang data karyawan" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>{loading?"Memuat…":"Muat"}</Button>

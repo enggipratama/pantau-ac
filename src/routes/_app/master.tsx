@@ -38,7 +38,7 @@ import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRe
 type Tab = "unit" | "komponen" | "problem" | "kategori";
 
 /** KPI captions: 2-3 words so every card stays one line tall. */
-const KPI_HINT: Record<Tab, string> = { unit: "Total unit terdaftar di site ini", komponen: "Jenis part master", problem: "Bisa dipilih saat catat", kategori: "Kategori unit" };
+const KPI_HINT: Record<Tab, string> = { unit: "Terdaftar di site", komponen: "Jenis part master", problem: "Pilihan saat catat", kategori: "Kategori unit" };
 
 /** Indonesian decimal input: "8,5" and "1.240,5" parse like "8.5". NaN when not a number. */
 function parseDecimalId(value: string): number {
@@ -223,12 +223,12 @@ function MasterPage() {
         ))}
       </BentoGrid>
 
-      <section aria-label="Pencarian data master" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 lg:top-[53px]">
+      <section aria-label="Pencarian data master" className="filter-bar min-w-0">
         <div className="rounded-2xl border border-line bg-card p-2 shadow-sm">
           <Toolbar className="[&>div:last-child]:max-lg:hidden"
             search={
               <label className="block min-w-0">
-                <span className="mb-0.5 block text-xs font-medium text-muted">Cari</span>
+                <span className="sr-only">Cari</span>
                 <span className="relative block min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit, model, section..." : `Cari ${TAB_META[tab].noun}...`} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -247,11 +247,11 @@ function MasterPage() {
             </ChipRow>
           ) : null}
       <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
-        <summary className="flex min-h-10 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2">
           <span className="min-w-0 text-sm font-semibold text-ink" title="Excel master: unduh, template, dan impor unit, part, kerusakan, dan kategori">Excel</span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">xlsx · maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <div className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line p-2.5 [&>*]:min-w-0 [&_button]:w-auto [&_button]:justify-center [&_button]:px-3">
+        <div className="grid min-w-0 grid-cols-3 gap-2 border-t border-line p-2.5 sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0 [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center [&_button]:px-3 sm:[&_button]:w-auto lg:[&_button]:min-h-[40px]">
           <button type="button" aria-label="Unduh semua data master" title="Unduh semua data master" className={`${btnSecondary} min-h-10 min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
             <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh

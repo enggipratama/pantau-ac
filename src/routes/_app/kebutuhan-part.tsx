@@ -73,9 +73,9 @@ function ForecastPage() {
     ...Array.from(new Set(future.map(p=>monthKey(p.tglPlan!)))).sort().map(key=>chartRow(monthLabel(key),future.filter(p=>monthKey(p.tglPlan!)===key),"__month:"+key)),
   ];
   const selectedMonth = detail?.startsWith("__month:") ? detail.slice(8) : null;
-  const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
-  const detailTitle = detail==="__unknown" ? "Belum" : detail==="__overdue" ? "Lewat" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
-  const groupedDetail = !!selectedMonth||detail==="__overdue"||detail==="__unknown";
+  const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : detail==="__future" ? future : detail==="__total" ? [...future,...overdue] : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
+  const detailTitle = detail==="__unknown" ? "Belum" : detail==="__overdue" ? "Lewat" : detail==="__future" ? "Mendatang" : detail==="__total" ? "Total" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
+  const groupedDetail = !!selectedMonth||detail==="__overdue"||detail==="__unknown"||detail==="__future"||detail==="__total";
   const modalDescription = groupedDetail ? detailTitle+" · "+siteNama : siteNama+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"");
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
@@ -96,8 +96,8 @@ function ForecastPage() {
   }
   return <div className="min-w-0 space-y-3">
     <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan" description="Estimasi ganti berikutnya · site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh" title="Unduh" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh"}</button>}/>
-    <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 [&_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
-      <div className="flex min-w-0 flex-wrap items-end gap-1.5 [&>div]:min-w-32 [&>div]:flex-1 [&>div]:basis-36 sm:[&>div]:flex-none sm:[&>div]:basis-40">
+    <section aria-label="Filter kebutuhan part" className="filter-bar min-w-0 rounded-2xl border border-line bg-card p-2.5 [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-1.5 sm:flex sm:flex-wrap [&>button]:w-full sm:[&>button]:w-auto [&>div]:min-w-0 sm:[&>div]:min-w-32 sm:[&>div]:flex-none sm:[&>div]:basis-40">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi",hint:"multi-bulan"},{value:"custom",label:"Rentang",hint:"rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
         {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
         {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
@@ -128,23 +128,23 @@ function ForecastPage() {
       </form>
         </Modal>
       ) : null}
-      <p className="mt-2 text-[13px] text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span></p>
+      <p className="mt-1.5 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span></p>
       {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-11 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 py-1 text-[13px] font-medium text-steel md:min-h-10"><span className="break-words">{v}</span></span>)}</ChipRow>}
     </section>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
     <BentoGrid className="grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-4">
-      <KpiCard icon={Layers3} tone="ok" label="Total" value={rangeOK?num(total):"—"} unit="part" hint={`${num(groups.length)} jenis`}/>
-      <KpiCard icon={CalendarRange} tone="steel" label="Mendatang" value={num(future.length)} unit="part" hint={rangeOK?`${formatDate(begin)} – ${formatDate(end)}`:"Dalam periode"}/>
+      <KpiCard icon={Layers3} tone="ok" label="Total" value={rangeOK?num(total):"—"} unit="part" hint={`${num(groups.length)} jenis`} onClick={()=>openDetail("__total")}/>
+      <KpiCard icon={CalendarRange} tone="steel" label="Mendatang" value={num(future.length)} unit="part" hint={rangeOK?`${formatDate(begin)} – ${formatDate(end)}`:"Dalam periode"} onClick={()=>openDetail("__future")}/>
       <KpiCard icon={Wrench} tone="danger" label="Lewat" value={num(overdue.length)} unit="part" hint={`Lewat jadwal · sebelum ${formatDate(today)}`} onClick={()=>openDetail("__overdue")}/>
-      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum" value={num(unknown.length)} unit="part" hint="Tanpa estimasi · periksa HM/target" onClick={()=>openDetail("__unknown")}/>
+      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum" value={num(unknown.length)} unit="part" hint="Periksa HM/target" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:[&>section:first-child]:flex xl:[&>section:first-child]:flex-col xl:[&>section:first-child>[data-slot=card-content]]:flex xl:[&>section:first-child>[data-slot=card-content]]:min-h-0 xl:[&>section:first-child>[data-slot=card-content]]:flex-1">
     <Panel title="Bulan" note="Pilih batang · Lewat tetap dihitung." compact>
-      {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-44 touch-pan-y sm:h-48 xl:h-auto xl:min-h-52 xl:flex-1"><BarChart data={months} margin={{top:18,right:12,left:0,bottom:0}} barCategoryGap="18%"><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={11} fill="var(--color-muted)"><tspan x={x} dy={0}>{first}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={36} tickLine={false}/><YAxis allowDecimals={false} width={32}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={72} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-2 flex flex-nowrap gap-x-3 overflow-x-auto border-t border-line pt-2 text-[13px] text-muted [&>*]:shrink-0 [&>*]:whitespace-nowrap" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span></li>)}</ul></>:<EmptyState compact message="Tidak ada estimasi periode ini."/>}
+      {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-44 touch-pan-y sm:h-48 xl:h-auto xl:min-h-52 xl:flex-1"><BarChart data={months} margin={{top:18,right:12,left:0,bottom:0}} barCategoryGap="32%"><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={11} fill="var(--color-muted)"><tspan x={x} dy={0}>{first}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={36} tickLine={false}/><YAxis allowDecimals={false} width={32} domain={[0,(dataMax:number)=>Math.max(1,Math.ceil(dataMax*1.15))]}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={56} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="chart-legend mt-2 border-t border-line pt-2 text-[13px] text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span></li>)}</ul></>:<EmptyState compact message="Tidak ada estimasi periode ini."/>}
     </Panel>
     <Panel title="Part" note="Total = mendatang + lewat." compact>
       <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
-      <table className="w-full table-fixed text-left text-[12.5px]"><colgroup><col className="w-[36%]"/><col className="hidden w-[16%] sm:table-column"/><col className="w-[16%]"/><col className="w-[16%]"/><col className="w-[16%]"/></colgroup>
+      <table className="w-full table-fixed text-left text-[12.5px]"><colgroup><col className="w-[32%]"/><col className="hidden w-[14%] sm:table-column"/><col className="w-[14%]"/><col className="w-[14%]"/><col className="w-[26%]"/></colgroup>
         <thead><tr className="text-xs text-muted">
           <th className="sticky top-0 z-20 h-10 bg-soft px-2.5 font-semibold leading-tight sm:px-3">Part</th>
           <th className="sticky top-0 z-20 hidden h-10 bg-soft px-2 text-right font-semibold leading-tight sm:table-cell">Datang</th>

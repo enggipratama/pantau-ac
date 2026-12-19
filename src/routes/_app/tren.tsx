@@ -118,16 +118,16 @@ function TrenPage() {
           ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.peak ? ` · tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")})` : ""}.`
           : `${stats.total.toLocaleString("id-ID")} ganti · ${span === "semua" ? "semua tahun" : year}${stats.peak ? ` · puncak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")})` : ""}.`}</>} />
 
-      <section aria-label="Filter tren" className="sticky top-16 z-30 min-w-0 space-y-2 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
-        <div className="rounded-2xl border border-line bg-card p-2.5 [&_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
-          <Toolbar className="[&_button]:whitespace-nowrap [&_[data-slot=field]]:min-w-28 [&_[data-slot=field]]:flex-1 [&_[data-slot=field]]:basis-32 sm:[&_[data-slot=field]]:flex-none sm:[&_[data-slot=field]]:basis-36"            filters={<>
+      <section aria-label="Filter tren" className="filter-bar min-w-0 space-y-2">
+        <div className="rounded-2xl border border-line bg-card p-2.5 [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
+          <Toolbar className="[&_button]:whitespace-nowrap [&_[data-slot=field]]:min-w-28 [&_[data-slot=field]]:flex-1 [&_[data-slot=field]]:basis-32 sm:[&_[data-slot=field]]:basis-36 lg:[&_[data-slot=field]]:flex-1"            filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua", hint: "semua tahun" },
                 { value: "tahun", label: "Tahunan" },
                 { value: "bulan", label: "Bulanan" },
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
-              <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
-                onChange={(value) => setYear(Number(value))} />
+              {span !== "bulan" ? <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
+                onChange={(value) => setYear(Number(value))} /> : null}
               <div className="min-w-28 flex-1 basis-32 sm:flex-none sm:basis-44">
                 <Picker label="Part" value={komponen} placeholder="Semua"
                   options={[{ value: "", label: "Semua" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
@@ -145,10 +145,9 @@ function TrenPage() {
               </button>
             }
           />
-          {komponen || span === "bulan" ? (
+          {komponen ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-              <span className="inline-flex min-h-11 items-center break-words rounded-lg border border-line bg-soft/60 lg:min-h-10 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua" : String(year)}</span>
               {komponen ? (
                 <button type="button" aria-label={`Hapus filter Part: ${komponen}`} onClick={() => setKomponen("")}
                   title={`Part: ${komponen}`}
@@ -173,14 +172,13 @@ function TrenPage() {
         ) : (
           <>
             <Stat label="Total" value={stats.total.toLocaleString("id-ID")} hint={komponen ? `Ganti · ${komponen}` : "Ganti · periode ini"} icon={Layers3} tone="steel" unit="kali" />
-            <Stat label="Rata-rata" value={formatAvg(stats.avg)} hint={`${span === "semua" ? "Per tahun" : "Per bulan"} · ${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
+            <Stat label="Rata-rata" value={formatAvg(stats.avg)} hint={`${span === "semua" ? "Per tahun" : "Per bulan"} · ${stats.months} ${span === "semua" ? "tahun" : "bulan"}`} icon={Activity} tone="ok" unit={span === "semua" ? "/tahun" : "/bulan"} />
             <Stat label="Tersibuk" value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak ? `${span === "semua" ? "Tahun" : "Bulan"} · ${stats.peak.label}` : "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
             <Stat label="Terakhir" value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `3 ${span === "semua" ? "tahun" : "bulan"} · sebelumnya ${stats.prev3}` : `3 ${span === "semua" ? "tahun" : "bulan"} · belum cukup`} icon={CalendarRange} tone="neutral" unit="kali" />
           </>
         )}
       </BentoGrid>
 
-      <OperationalReport />
       <Panel
         title={span === "bulan" ? `Part · ${monthLabel(picked)}` : span === "semua" ? "Ganti · Semua" : komponen ? `Riwayat · ${komponen}` : `Ganti · ${year}`}
         note={span === "bulan" ? "Diganti bulan terpilih." : span === "semua" ? "Batang/tahun · garis rata-rata." : "Batang = ganti · garis rata-rata."}
@@ -194,7 +192,7 @@ function TrenPage() {
               {(width) => (
                 <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(120, monthBars.length * 16 + axisOf(width).lines * 12 + 20) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 2, right: 24, left: 0, bottom: 0 }}>
-                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
@@ -261,7 +259,7 @@ function TrenPage() {
           ) : (
             <>
             <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
-            <dl className="mt-auto grid grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center">
+            <dl className="mt-3 grid grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center">
               <div className="min-w-0 px-2"><dt className="break-words text-[11px] font-medium text-muted">Total</dt><dd className="mt-0.5 break-words text-base font-bold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">catatan</span></dd></div>
               <div className="min-w-0 px-2"><dt className="break-words text-[11px] font-medium text-muted">Rata-rata</dt><dd className="mt-0.5 break-words text-base font-bold tabular-nums text-ink">{formatAvg(hmStats.avg)} <span className="text-[11px] font-medium text-muted">catatan</span></dd></div>
               <div className="min-w-0 px-2"><dt className="break-words text-[11px] font-medium text-muted">Tersibuk</dt><dd className="mt-0.5 break-words text-base font-bold tabular-nums text-ink">{hmStats.peak ? `${hmStats.peak.count.toLocaleString("id-ID")} catatan` : "Belum ada data"}</dd><dd className="break-words text-[11px] text-muted">{hmStats.peak?.label ?? ""}</dd></div>
@@ -270,6 +268,7 @@ function TrenPage() {
           )}
         </Panel>
       </CardGrid>
+      <OperationalReport />
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>
   );
@@ -338,7 +337,7 @@ function RankingList({
                   {row.count.toLocaleString("id-ID")} kali · {percent(row.count, total)}
                 </span>
               </span>
-              <span className="block h-2 overflow-hidden rounded-md bg-soft" role="img" aria-label={`Bar ${percent(row.count, max)} dari skala part terbanyak; ${percent(row.count, total)} dari total pergantian`}>
+              <span className="block h-2 overflow-hidden rounded-md border border-line bg-line/60" role="img" aria-label={`Bar ${percent(row.count, max)} dari skala part terbanyak; ${percent(row.count, total)} dari total pergantian`}>
                 <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
@@ -536,7 +535,7 @@ function OperationalReport() {
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-2.5">
     <Panel compact title="Laporan" note="Mekanik · aktivitas per site" icon={UsersRound}>
-      <Toolbar className="[&_label]:sr-only [&_[data-slot=field]>*]:!mt-0 [&_button]:whitespace-nowrap"
+      <Toolbar className="[&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0 [&_button]:whitespace-nowrap"
         search={<label className="block min-w-0"><span className="sr-only">Cari mekanik</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" type="search" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></span></label>}
         filters={<div className="min-w-32 flex-1 basis-36 sm:flex-none sm:basis-40"><Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/></div>}
         actions={<>
@@ -548,12 +547,12 @@ function OperationalReport() {
       {error?<div role="alert" className="mt-2 rounded-lg bg-danger-bg p-2 text-xs text-danger">{error}</div>:null}
     </Panel>
     <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 md:grid-cols-4">
-      <KpiCard label="Mekanik" value={knownMechanics.length} unit="orang" hint="Tercatat bulan laporan" icon={UsersRound}/>
+      <KpiCard label="Mekanik" value={knownMechanics.length} unit="orang" hint="Bulan laporan" icon={UsersRound}/>
       <KpiCard label="Pergantian" value={replacements.length} unit="kali" hint="Part bulan laporan" icon={Activity}/>
-      <KpiCard label="Unit" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Ditangani · diganti part-nya" icon={Truck}/>
-      <KpiCard label="SPO" value={avg==null?"-":avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})} unit="%" hint="Rata-rata · interval valid" icon={BarChart3} compact/>
+      <KpiCard label="Unit" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Diganti part-nya" icon={Truck}/>
+      <KpiCard label="SPO" value={avg==null?"-":avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})} unit="%" hint="Interval valid" icon={BarChart3} compact/>
     </div>
-    <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-2">
+    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
       <Panel compact title="Aktivitas" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
         <div className="grid max-h-72 min-w-0 gap-x-4 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:max-h-64 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} className="h-auto rounded-none border-0 border-b border-line bg-transparent px-0 py-2.5 last:border-b-0 sm:px-0" title={g.name}

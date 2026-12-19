@@ -225,10 +225,10 @@ function Dashboard() {
               </div>
             </dl>
           </SectionCard>
-          <section className="grid min-w-0 flex-1 auto-rows-fr grid-cols-3 items-stretch gap-2" aria-label="Ringkasan cepat">
+          <section className="grid min-w-0 flex-1 auto-rows-fr grid-cols-3 items-stretch gap-1.5 sm:gap-2 [&>*]:min-w-0" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Periksa" hint="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Periksa" hint="Dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" compact />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan OK">
@@ -236,10 +236,10 @@ function Dashboard() {
           </div>
         )}
         <Link to="/monitoring" search={{ month: nextKey }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal" hint={kpis.bulanDepanLabel} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
+          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal" hint={kpis.bulanDepanLabel} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="part" compact />
         </Link>
         <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={Layers3} tone="neutral" label="Belum" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit tanpa catatan" />
+          <KpiCardContent icon={Layers3} tone="neutral" label="Belum" value={belum.toLocaleString("id-ID")} unit="unit" hint="Tanpa catatan" />
         </Link>
       </section>
         </div>
@@ -545,10 +545,10 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
       {(width) => {
         const narrow = width < 640;
         return (
-          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-44" : "h-48"}>
-              <BarChart data={withTotals(months)} margin={{ top: 14, right: 4, left: 0, bottom: 0 }}>
+          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-40" : "h-44"}>
+              <BarChart data={withTotals(months)} margin={{ top: 14, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
-                <YAxis allowDecimals={false} width={32} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} width={32} domain={[0,(dataMax:number)=>Math.max(1,Math.ceil(dataMax*1.12))]} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 {StatusPatternDefs({ prefix: pid })}
                 {statusBars(pid, "top",onPick)}
               </BarChart>
@@ -629,7 +629,7 @@ function MiniStat({ label, value, unit, hint, icon }: { label: string; value: st
 }
 
 /** Quick cards in the narrow right column: compact padding, content fills the card. */
-const QUICK = "h-full";
+const QUICK = "h-full px-2 py-2.5 sm:p-3";
 
 function RankCard({
   title,
@@ -707,12 +707,11 @@ function PartList({
               <li key={row.id} className="min-w-0">
                 <ListRow
                   flat
-                  title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="break-words text-pretty text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
+                  title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} aria-label={`Lihat unit ${row.cn} ${row.komponen}`} className="break-words text-pretty text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · {days == null ? formatDate(row.tglPlan) : relativeDay(days)}</>}
                   value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{formatHm(sisa)}</span> : undefined}
                   valueLabel={sisa != null ? "HM sisa" : undefined}
                   badge={<StatusBadge status={row.status} />}
-                  actions={<Link to="/unit/$cn" params={{ cn: row.cn }} aria-label={`Lihat unit ${row.cn}`} className={buttonClass("secondary")}>Lihat</Link>}
                 />
               </li>
             );

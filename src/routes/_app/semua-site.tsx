@@ -87,17 +87,17 @@ function CompareSites() {
         description={<>Ringkasan lintas site, hanya lihat · {n(rows.length)} site.</>} />
 
       <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2">
-        <Stat label="Unit" value={n(total.units)} hint="Total unit di seluruh site" icon={Layers3} tone="steel" />
-        <Stat label="Aktif" value={n(total.partAktif)} hint="Part aktif yang masih terpasang" icon={Wrench} tone="ok" />
-        <Stat label="Tindakan" value={n(total.urgent + total.overdue)} hint="Perlu tindakan: segera + lewat" icon={Activity} tone="prepare" />
-        <Stat label="Lewat" value={n(total.overdue)} hint="Part lewat jadwal di seluruh site" icon={AlertTriangle} tone="danger" />
+        <Stat label="Unit" value={n(total.units)} hint="Seluruh site" icon={Layers3} tone="steel" />
+        <Stat label="Aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
+        <Stat label="Tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
+        <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="sticky top-16 z-30 min-w-0 rounded-2xl border border-line bg-card p-2 shadow-sm lg:top-[53px]">
-        <Toolbar
+      <section aria-label="Filter semua site" className="filter-bar min-w-0 rounded-2xl border border-line bg-card p-2 shadow-sm">
+        <Toolbar className="[&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0"
           search={
             <label className="block min-w-0">
-              <span className="mb-0.5 block text-xs font-medium text-muted">Cari</span>
+              <span className="sr-only">Cari</span>
               <span className="relative block min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                 <Input type="search" className="w-full pl-9" placeholder="Nama atau kode site" value={query}

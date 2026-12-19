@@ -99,13 +99,13 @@ function HmPage() {
         })}
       </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
-        <div className="rounded-2xl border border-line bg-card p-2.5 [&_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
+      <section aria-label="Pencarian dan filter HM" className="filter-bar min-w-0 space-y-2.5">
+        <div className="rounded-2xl border border-line bg-card p-2.5 [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
           <Toolbar className="[&_button]:whitespace-nowrap" search={<label className="block min-w-0">
               <span className="sr-only">Cari unit</span>
               <span className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="w-full pl-9" type="search" aria-label="Cari unit, kategori, atau section" placeholder="Cari unit / kategori / section" value={query} onChange={(event) => setQuery(event.target.value)} />
+              <Input className="w-full border-field bg-soft/50 pl-9" type="search" aria-label="Cari unit, kategori, atau section" placeholder="Cari unit / kategori / section" value={query} onChange={(event) => setQuery(event.target.value)} />
               </span>
             </label>}
             filters={<div className="min-w-32 flex-1 basis-36 sm:flex-none sm:basis-40"><Picker label="Status HM" value={filter} placeholder="Semua" options={[
@@ -180,7 +180,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               meta={<>{row.kategori || "Tanpa kategori"} · {row.section || "-"}<span className="block">Catatan {formatDate(row.tglTerakhir)} · {row.readings}× update</span></>}
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{formatHm(row.hmTerakhir)}</span>}
               valueLabel="HM"
-              badge={<Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.status}><span className="whitespace-nowrap">{row.qualifies ? "Mencukupi" : "Belum"}</span></Badge>}
+              badge={<Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.reason || "Data HM belum mencukupi"} aria-label={row.qualifies ? "Data HM mencukupi" : row.reason || "Data HM belum mencukupi"}><span className="whitespace-nowrap">{row.qualifies ? "Mencukupi" : "Kurang"}</span></Badge>}
               actions={<RowAction kind="view" className="min-h-11 min-w-20 lg:min-h-10" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />}
             />
           ))}
@@ -216,7 +216,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : <>{formatAvg(row.avgUsed)} <span className="font-normal text-muted">HM/hari</span></>}</TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : <>{formatAvg(row.avgLog)} <span className="font-normal text-muted">HM/hari</span></>}</TableCell>
-                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.status}><span className="whitespace-nowrap">{row.qualifies ? "Mencukupi" : "Belum"}</span></Badge></TableCell>
+                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.reason || "Data HM belum mencukupi"} aria-label={row.qualifies ? "Data HM mencukupi" : row.reason || "Data HM belum mencukupi"}><span className="whitespace-nowrap">{row.qualifies ? "Mencukupi" : "Kurang"}</span></Badge></TableCell>
                   <TableCell className={`${td} text-center`}>
                     <RowAction kind="view" className="min-h-11 !w-auto min-w-20 lg:min-h-10" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
                   </TableCell>

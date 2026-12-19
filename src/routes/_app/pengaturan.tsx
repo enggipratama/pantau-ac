@@ -243,7 +243,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
         <p title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</p>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
-        <RowAction kind="view" label="Detail" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} className="col-span-2 mt-1 w-auto justify-center justify-self-end sm:col-span-1 sm:mt-0" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} />
+        <RowAction kind="view" label="Lihat" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} className="col-span-2 mt-1 w-auto justify-center justify-self-end sm:col-span-1 sm:mt-0" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} />
       </div>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
     </div>
@@ -327,7 +327,7 @@ function WebsiteTab({ data }: { data: Data }) {
   }
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-3 md:grid-cols-2">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-3 md:grid-cols-2">
       <Section title="Tampilan" note="Langsung berlaku, tanpa deploy.">
         <div className="space-y-3">
           <FormGrid>
@@ -381,7 +381,7 @@ function WebsiteTab({ data }: { data: Data }) {
           </FormActions>
         </div>
       </Section>
-      <div className="flex min-w-0 flex-col gap-3 [&>*]:flex-1">
+      <div className="flex min-w-0 flex-col gap-3">
         <AssetEditor kind="logo" current={b.logo} />
         <AssetEditor kind="favicon" current={b.favicon} />
         <EmailPreview />
@@ -435,7 +435,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       </div>
       {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-3">{message}</Alert> : null}
       <CardActions className="-mx-3 -mb-3 mt-3 sm:-mx-3.5 sm:-mb-3.5">
-        <label aria-label={`Pilih ${label.toLowerCase()}`} title={`Pilih ${label.toLowerCase()}`} className="inline-flex min-h-10 w-auto min-w-24 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-sm font-semibold text-steel hover:bg-soft">
+        <label aria-label={`Pilih ${label.toLowerCase()}`} title={`Pilih ${label.toLowerCase()}`} className="inline-flex min-h-[44px] w-auto min-w-24 max-w-36 flex-none cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-sm font-semibold text-steel hover:bg-soft">
           Pilih
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
