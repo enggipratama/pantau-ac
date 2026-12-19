@@ -9,6 +9,7 @@ export { RoleBadge, type AppRole } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
+import { PageControls } from "@/components/ui/page-controls";
 import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -22,20 +23,15 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 };
 
 
-/** Short badge text (RESPONSIVE-BRIEF): full status stays in title/aria-label. */
-const STATUS_SHORT: Record<StatusName, string> = {
-  AMAN: "Aman",
-  "PREPARE PART": "Siapkan",
-  "URGENT PREPARE": "Segera",
-  OVERDUE: "Lewat",
-};
-
+/** Badge status memakai label utuh (spesifikasi pemilik: teks tidak
+ *  dipendekkan) — "Lewat jadwal", "Segera siapkan", "Siapkan part", "Aman".
+ *  Badge kecil, berwarna menurut urgensi, teks tidak terpotong. */
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span className="truncate">Belum</span></Badge>;
+  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span className="whitespace-nowrap">Belum dihitung</span></Badge>;
   return (
     <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
       <StatusIcon status={status} />
-      <span className="truncate">{STATUS_SHORT[status]}</span>
+      <span className="whitespace-nowrap">{STATUS_LABEL[status]}</span>
     </Badge>
   );
 }
@@ -127,8 +123,8 @@ export function Modal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
           <DialogHeader className={`px-3 sm:px-3.5 ${scrollList ? "shrink-0" : ""}`}>
-            <DialogTitle className="line-clamp-2 text-[15px] font-semibold leading-snug">{title}</DialogTitle>
-            {description ? <DialogDescription className="mt-0.5 line-clamp-3 text-xs">{description}</DialogDescription> : null}
+            <DialogTitle className="break-words text-[15px] font-semibold leading-snug">{title}</DialogTitle>
+            {description ? <DialogDescription className="mt-0.5 break-words text-xs">{description}</DialogDescription> : null}
           </DialogHeader>
           <DialogBody className={`px-3 py-3 sm:px-3.5 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
@@ -140,8 +136,8 @@ export function Modal({
       <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
         <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-3 sm:px-3.5 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
-            <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
-            {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
+            <DrawerTitle className="break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
+            {description ? <DrawerDescription className="mt-0.5 break-words text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
           <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose>
         </DrawerHeader>
@@ -165,7 +161,7 @@ export function Picker(props: { label: string; value: string; options: PickOptio
 
 /** List/table toolbar (simetri 16 Des 2026): search full width on phones, then
  *  filters + actions in equal cells filling the row on phones/tablet. From lg
- *  search flexes and each control is capped at 14rem, group right; no control
+ *  search flexes and each control is capped at 12rem, group right; no control
  *  sits in a narrow cell with empty space beside it. Direct children only (no wrapper div).
  *  Search is flex-1/min-w-0 (never w-full): when a caller forces one row on
  *  phones (chat search + X), search absorbs the squeeze instead of the action
@@ -185,7 +181,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
     <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-2 lg:flex-row lg:items-stretch", className)}>
       {search ? <div className={cn("min-w-0 max-w-full flex-1 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-64")}>{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 max-w-full grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,14rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 max-w-full grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full md:[&_button]:min-h-9 lg:ml-auto lg:auto-cols-[minmax(0,12rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -215,7 +211,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
         "sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-3 mt-4 grid grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 py-3",
         "[&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-center",
         "[&>*:only-child]:col-span-2 sm:[&_button]:min-h-9",
-        "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
+        "lg:static lg:mx-0 lg:flex lg:justify-end lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -232,7 +228,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
       className={cn(
         "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2 sm:px-3.5",
         "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center",
-        "lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none",
+        "lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none",
         className,
       )}>
       {children}
@@ -245,15 +241,15 @@ export function SectionCard({ title, description, actions, children, className }
   title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
-    <section data-slot="section-card" className={cn("min-w-0 rounded-2xl border border-line bg-card", className)}>
+    <section data-slot="section-card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2 sm:px-3.5">
         <div className="min-w-0">
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,12rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
+        {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">{actions}</div> : null}
       </header>
-      <div className="min-w-0 p-3 sm:p-3.5">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">{children}</div>
     </section>
   );
 }
@@ -265,16 +261,18 @@ export function FormGrid({ children, className }: { children: ReactNode; classNa
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
  *  actions (when given) on a full-width equal row underneath. */
-export function ListRow({ title, meta, value, valueLabel, badge, actions, className }: {
+export function ListRow({ title, meta, value, valueLabel, badge, actions, flat = false, className }: {
   title: ReactNode; meta?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
-  badge?: ReactNode; actions?: ReactNode; className?: string;
+  badge?: ReactNode; actions?: ReactNode;
+  /** Di dalam card lain: tanpa bingkai card sendiri (anti card-in-card), cukup garis bawah. */
+  flat?: boolean; className?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-3 py-2.5 sm:px-3.5 sm:py-3", className)}>
+    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col", flat ? "border-b border-line px-1 py-2.5" : "rounded-2xl border border-line bg-card px-3 py-2.5 sm:px-3.5 sm:py-3", className)}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
+          <div className="break-words text-pretty text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
+          {meta ? <div className="mt-0.5 break-words text-pretty text-xs leading-relaxed text-muted">{meta}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex shrink-0 flex-col items-end gap-1 text-right">
@@ -289,10 +287,34 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       {actions ? <div className="h-1.5" /> : null}
       {actions ? (
-        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-8 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-8 [&_button]:w-full [&_button]:justify-center lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none">
           {actions}
         </div>
       ) : null}
     </article>
+  );
+}
+
+/**
+ * Satu pola pagination untuk semua daftar/tabel (audit 19 Des): bar dalam
+ * aliran dokumen (tidak pernah sticky/fixed, jadi tidak menimpa baris
+ * terakhir), jumlah data di kiri, kontrol halaman rata kanan. Di HP
+ * bertumpuk penuh. Halaman cukup memasang komponen ini di bawah daftarnya
+ * (atau lewat prop `footer` DataTable) alih-alih membungkus PageControls
+ * dengan gaya sendiri-sendiri.
+ */
+export function PaginationBar({ total, start, end, noun = "data", page, pageCount, perPage, onPage, onPerPage, sizes, className }: {
+  total: number; start: number; end: number; noun?: string;
+  page: number; pageCount: number; perPage: number;
+  onPage: (next: number) => void; onPerPage: (size: number) => void;
+  sizes?: number[]; className?: string;
+}) {
+  return (
+    <div data-slot="pagination-bar" className={cn("flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-3.5", className)}>
+      <p className="min-w-0 break-words text-xs tabular-nums text-muted" aria-live="polite">
+        {total > 0 ? `${start.toLocaleString("id-ID")}–${end.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}` : `Tidak ada ${noun}`}
+      </p>
+      <PageControls page={page} pageCount={pageCount} perPage={perPage} sizes={sizes} noun="Baris" onPage={onPage} onPerPage={onPerPage} />
+    </div>
   );
 }

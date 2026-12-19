@@ -27,14 +27,14 @@ export function DialogBody({ className, ...props }: React.ComponentProps<"div">)
   return <div data-slot="dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-3.5", className)} {...props}/>;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
-  return <BaseDialog.Title data-slot="dialog-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
+  return <BaseDialog.Title data-slot="dialog-title" className={cn("break-words text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;
 }
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
-  return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
+  return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 break-words text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 
 /** One shared footer: Batal left, primary right; HP/tablet equal cells filling
  *  the popup width (single full), lg capped 8rem group right, single centred. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("sticky bottom-0 z-10 -mx-3 mt-3 grid shrink-0 grid-cols-2 items-center gap-2 border-t border-line bg-card px-3 pb-3 pt-3 [&>*]:min-w-0 [&_a]:w-full [&_a]:justify-center [&_button]:min-h-10 [&_button]:w-full sm:[&_button]:min-h-9 [&_button]:justify-center [&>*:only-child]:col-span-2 lg:flex lg:items-stretch lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-32 lg:[&_button]:whitespace-nowrap lg:[&_a]:w-auto lg:[&_a]:min-w-32 lg:[&_a]:whitespace-nowrap lg:[&>*]:flex-none sm:-mx-3.5 sm:px-3.5 sm:pb-3.5", className)} {...props}/>;
 }

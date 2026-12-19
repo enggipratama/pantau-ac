@@ -66,7 +66,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[12rem] lg:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 lg:border-line lg:bg-soft/60 lg:px-3 md:text-[13px] lg:max-w-[16rem]" title={label}>
+      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[14rem] lg:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[16rem] md:gap-2 lg:border-line lg:bg-soft/60 lg:px-3 md:text-[13px] lg:max-w-[20rem]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -96,7 +96,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-10 min-h-10 w-auto lg:h-9 lg:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:border-field lg:bg-card lg:px-3 lg:text-ink lg:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink lg:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-10 min-h-10 w-auto lg:h-9 lg:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:border-field lg:bg-card lg:px-3 lg:text-ink lg:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink lg:[&_svg]:text-muted ${compact ? "max-w-[14rem] md:max-w-[16rem] lg:max-w-[20rem]" : "max-w-[20rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -138,31 +138,31 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
       
         <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
           <div className="mb-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
-            <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
-            {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
-            <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
+            <p className="break-words text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
+            {app.user.username ? <p className="break-all text-xs font-semibold text-steel">@{app.user.username}</p> : null}
+            <p className="break-all font-mono text-xs text-muted">{app.user.email}</p>
             {role ? <p className="mt-1.5"><RoleBadge role={role} /></p> : null}
           </div>
           <div className="space-y-1">
           {app.isSuperAdmin ? (
             <Link to="/pengaturan" className={item}>
               <span className={tile}><Settings className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1 truncate">Pengaturan</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
+              <span className="min-w-0 flex-1 break-words">Pengaturan</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           {app.canCompare ? (
             <Link to="/semua-site" className={item}>
               <span className={tile}><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1 truncate">Semua site</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
+              <span className="min-w-0 flex-1 break-words">Semua site</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
             </Link>
           ) : null}
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("profile"); setProfileOpen(true); }}>
             <span className={tile}><UserRound className="h-4 w-4" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1 truncate">Ubah profil</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
+            <span className="min-w-0 flex-1 break-words">Ubah profil</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button type="button" className={item} onClick={() => { setOpen(false); setProfileMode("password"); setProfileOpen(true); }}>
             <span className={tile}><KeyRound className="h-4 w-4" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1 truncate">Ganti kata sandi</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
+            <span className="min-w-0 flex-1 break-words">Ganti kata sandi</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -174,7 +174,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
             }}
           >
             <span className={tile}><LogOut className="h-4 w-4" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1 truncate">{busy ? "Keluar…" : "Keluar"}</span>
+            <span className="min-w-0 flex-1 break-words">{busy ? "Keluar…" : "Keluar"}</span>
           </button>
           </div>
         </PopoverContent>
@@ -223,13 +223,13 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
                   {notice.hash ? (
                     <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
-                      <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
+                      <span className="min-w-0"><span className="block break-words text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 block break-words text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </a>
                   ) : (
                     <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
-                      <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
+                      <span className="min-w-0"><span className="block break-words text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 block break-words text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </Link>
                   )}
@@ -284,7 +284,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     void router.navigate({ to: "/unit/$cn", params: { cn } });
   }
   return (
-    <div className="relative w-full max-w-xl">
+    <div className="relative w-full min-w-0 max-w-2xl flex-1">
       <label className="relative block">
         <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -301,7 +301,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit, part, mekanik..."
           autoComplete="off"
-          className="h-10 w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base lg:h-9 lg:py-1.5 lg:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
+          className={`h-10 w-full min-w-0 rounded-lg border border-field bg-card py-2 pl-9 text-base text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15 lg:h-9 lg:min-w-80 lg:py-1.5 lg:text-[13px] ${query ? "pr-10" : "pr-3"}`}
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
@@ -317,13 +317,13 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
               title={`${item.title} · ${item.detail || item.type}`} className="mb-1.5 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-left last:mb-0 hover:bg-soft focus-visible:bg-soft">
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold">{item.title}</span>
-                <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
+                <span className="block break-words text-[13px] font-semibold">{item.title}</span>
+                <span className="block break-words text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <Badge tone="info" className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
+              <Badge tone="info" className="shrink-0"><span className="whitespace-nowrap">{item.type}</span></Badge>
             </button>
           )) : <p className="px-3 py-3 text-[13px] text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
-          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-lg border border-steel/45 bg-card px-3 py-1.5 text-xs font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
+          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-lg border border-steel/45 bg-card px-3 py-1.5 text-xs font-semibold text-steel hover:bg-soft">Tampilkan 20 lagi</button>:null}
           </div>
           {filtered.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
         </div>
@@ -395,19 +395,19 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col lg:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-28 shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-[7.5rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
           <Link to="/" className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-10 !max-w-10 !border-0 !p-0" />
           </Link>
-          <nav className="min-h-0 w-full flex-1 space-y-1 overflow-y-auto px-2" aria-label="Menu utama">
+          <nav className="min-h-0 w-full flex-1 space-y-1 overflow-y-auto px-2 py-1" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 transition-colors focus-visible:outline-offset-[-2px] " + (active ? "bg-white/25 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]" : "text-white/80 hover:bg-white/15 hover:text-white")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full break-words text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                  <span className={"w-full whitespace-nowrap text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
@@ -423,8 +423,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
-                <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
-                {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block truncate text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
+                <span className="block break-words text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
+                {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block break-words text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
               </span>
             </Link>
             <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
@@ -441,12 +441,12 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1280px] flex-1 bg-bg px-3 pb-4 pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1280px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
-            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
+            <span className={`min-w-0 ${chatWorkspace ? "break-words text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
             <AppVersion className="text-muted" />
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-24 lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[7.5rem] lg:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
@@ -509,7 +509,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
                       onClick={() => setOpen(false)}
                       title={link.label} className={"flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[13px] transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-                      <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                      <span className="min-w-0 flex-1 break-words">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
                         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread + " pesan belum dibaca"}>
                           {chatUnread > 99 ? "99+" : chatUnread}

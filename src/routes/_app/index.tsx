@@ -12,8 +12,7 @@ import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartLegendContent, type ChartConfig } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { partDetailRows, type ChartDetail } from "@/lib/chart-detail";
-import { WrapTick } from "@/components/excel-charts";
-import { wrapAxis } from "@/lib/wrap-label";
+import { chartAxis, WrapTick } from "@/components/excel-charts";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs } from "@/components/viz";
@@ -187,8 +186,8 @@ function Dashboard() {
         </div>
       </section>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-5">
-          <SectionCard title="Selamat datang" actions={<RoleBadge role={roleName} />}>
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:h-full">
+          <SectionCard title="Selamat datang" className="h-auto shrink-0" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2.5">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
@@ -197,22 +196,36 @@ function Dashboard() {
               </div>
               <WelcomeClock />
             </div>
+            <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
+              <div className="min-w-0 rounded-xl bg-soft/60 px-2 py-1.5">
+                <dt className="break-words text-[11px] leading-tight text-muted">Part terpasang</dt>
+                <dd className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-ink">{kpis.partAktif.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
+              </div>
+              <div className="min-w-0 rounded-xl bg-soft/60 px-2 py-1.5">
+                <dt className="break-words text-[11px] leading-tight text-muted">Unit dipantau</dt>
+                <dd className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-ink">{kpis.unitDipantau.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">unit</small></dd>
+              </div>
+              <div className="min-w-0 rounded-xl bg-soft/60 px-2 py-1.5">
+                <dt className="break-words text-[11px] leading-tight text-muted">Perlu tindak lanjut</dt>
+                <dd className={`mt-0.5 break-words text-base font-bold leading-tight tabular-nums ${aksi > 0 ? "text-danger" : "text-ok"}`}>{aksi.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
+              </div>
+            </dl>
           </SectionCard>
-          <section className="grid min-w-0 auto-rows-fr grid-cols-3 items-stretch gap-2" aria-label="Ringkasan cepat">
+          <section className="grid min-w-0 flex-1 auto-rows-fr grid-cols-3 items-stretch gap-2" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Periksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Periksa" value="0" unit="catatan" hint="Semua OK" />
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" hint="Semua catatan OK" />
           </div>
         )}
         <Link to="/monitoring" search={{ month: nextKey }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal" hint={kpis.bulanDepanLabel} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
+          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal ganti" hint={kpis.bulanDepanLabel} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
         </Link>
         <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={Layers3} tone="neutral" label="Tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" />
+          <KpiCardContent icon={Layers3} tone="neutral" label="Unit tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" />
         </Link>
       </section>
         </div>
@@ -286,9 +299,9 @@ function Dashboard() {
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
           <div role="group" aria-label="Statistik operasional" className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 md:grid-cols-4">
-        <MiniStat icon={PackageCheck} label="Terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
+        <MiniStat icon={PackageCheck} label="Part terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
         <MiniStat icon={ClipboardList} label="Total ganti" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="Semua riwayat" />
-        <MiniStat icon={Truck} label="Unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} ada riwayat`} />
+        <MiniStat icon={Truck} label="Unit terdaftar" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit ada riwayat`} />
         <MiniStat icon={Timer} label="Umur rata-rata" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="Riwayat ganti" />
       </div>
         </div>
@@ -313,10 +326,20 @@ function Dashboard() {
       </section>
 
       <section aria-label="Grafik periode" className="min-w-0 space-y-2.5">
-        <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-3">
-          <div className="min-w-0">
+        <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-stretch lg:gap-3">
+          <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-line bg-card p-3 sm:p-3.5">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Analisis jadwal</h2>
             <p className="mt-1 break-words text-xs text-muted">Jadwal dan pemasangan per periode.</p>
+            <dl className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="min-w-0 rounded-xl bg-soft/60 px-2.5 py-2">
+                <dt className="break-words text-[11px] leading-tight text-muted">Jadwal ganti {span === "semua" ? "semua tahun" : span === "tahun" ? `tahun ${year}` : monthLabel(picked)}</dt>
+                <dd className="mt-0.5 text-lg font-bold leading-tight tabular-nums text-ink">{(span === "bulan" ? plannedNames.reduce((sum, row) => sum + row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, 0) : (span === "semua" ? plannedYears : planned).reduce((sum, row) => sum + row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, 0)).toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
+              </div>
+              <div className="min-w-0 rounded-xl bg-soft/60 px-2.5 py-2">
+                <dt className="break-words text-[11px] leading-tight text-muted">Pemasangan {span === "semua" ? "semua tahun" : span === "tahun" ? `tahun ${year}` : monthLabel(picked)}</dt>
+                <dd className="mt-0.5 text-lg font-bold leading-tight tabular-nums text-ink">{(span === "bulan" ? installedNames.reduce((sum, row) => sum + row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, 0) : (span === "semua" ? installedYears : installed).reduce((sum, row) => sum + row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, 0)).toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
+              </div>
+            </dl>
           </div>
           <PeriodPicker
             years={years}
@@ -347,9 +370,9 @@ function Dashboard() {
             <NameBars rows={plannedNames} onPick={name=>openSchedule("plan",picked,name)} empty="Tidak ada jadwal ganti pada bulan ini." />
           )}
           {span === "bulan" ? (
-            <div className="mt-2">
-              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} justify-center`}>
-                Lihat daftar
+            <div className="mt-auto flex pt-2 sm:justify-end">
+              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+                Lihat daftar jadwal
               </Link>
             </div>
           ) : null}
@@ -372,9 +395,9 @@ function Dashboard() {
             <NameBars rows={installedNames} onPick={name=>openSchedule("install",picked,name)} empty="Tidak ada part yang dipasang pada bulan ini." />
           )}
           {span === "bulan" ? (
-            <div className="mt-2">
-              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} justify-center`}>
-                Lihat dipasang
+            <div className="mt-auto flex pt-2 sm:justify-end">
+              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+                Lihat part dipasang
               </Link>
             </div>
           ) : null}
@@ -511,7 +534,7 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
         );
       }}
     </FitBox>
-    <ChartDetailList items={months.map((row, index) => ({ key: `${row.label}-${index}`, label: statusDetailLabel(row.label, row), onPick: () => onPick(index) }))} />
+    <ChartDetailList items={months.map((row, index) => ({ key: `${row.label}-${index}`, label: statusDetailLabel(row.label, row), count: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, shortLabel: row.label, onPick: () => onPick(index) }))} />
     </>
   );
 }
@@ -524,9 +547,9 @@ function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; o
     <>
     <FitBox>
       {(width) => {
-        const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
+        const { axis, maxChars, lines } = chartAxis(width, shown.map((row) => row.name));
         return (
-        <ChartContainer touchTooltip={false} config={STATUS_CHART} style={{ height: Math.max(180, shown.length * 22 + lines * 11 + 52) }}>
+        <ChartContainer touchTooltip={false} config={STATUS_CHART} style={{ height: Math.max(180, shown.length * 26 + lines * 12 + 52) }}>
             <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis
@@ -546,7 +569,7 @@ function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; o
         );
       }}
     </FitBox>
-    <ChartDetailList items={shown.map((row) => ({ key: row.name, label: statusDetailLabel(row.name, row), onPick: () => onPick(row.name) }))} />
+    <ChartDetailList items={shown.map((row) => ({ key: row.name, label: statusDetailLabel(row.name, row), count: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, shortLabel: row.name, onPick: () => onPick(row.name) }))} />
     </>
   );
 }
@@ -560,8 +583,8 @@ function MiniStat({ label, value, unit, hint, icon }: { label: string; value: st
   return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone="neutral" className="h-full min-h-0 p-2.5 sm:min-h-0" />;
 }
 
-/** Quick cards in the narrow right column: stack icon over text from xl so labels don't wrap. */
-const QUICK = "min-h-0 p-2 sm:min-h-0 xl:flex-col xl:items-start xl:justify-center xl:gap-2 xl:p-2.5";
+/** Quick cards in the narrow right column: compact padding, content fills the card. */
+const QUICK = "min-h-0 p-2 sm:min-h-0 xl:p-2.5";
 
 function RankCard({
   title,
@@ -578,16 +601,15 @@ function RankCard({
 }) {
   return (
     <Panel compact icon={AlertTriangle} title={title} note={note}>
-      <StatusKey />
       {rows.length === 0 ? (
         <EmptyState compact className="mt-3" message={empty} />
       ) : (
-        <ol className="mt-2 space-y-1.5">
+        <ol className="min-w-0">
           {rows.map((row) => (
-            <li key={row.name}>
-              <button type="button" onClick={()=>onPick(row.name)} aria-label={`Lihat detail ${row.name}`} className="block min-h-9 w-full rounded-xl border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-steel/40 hover:bg-soft/60">
+            <li key={row.name} className="border-b border-line last:border-b-0">
+              <button type="button" onClick={()=>onPick(row.name)} aria-label={`Lihat detail ${row.name}`} className="block min-h-9 w-full rounded-lg px-2 py-2 text-left transition-colors hover:bg-soft/60">
                 <span className="mb-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs sm:text-sm">
-                  <span className="min-w-0 line-clamp-2 break-words font-medium leading-snug" title={row.name}>{row.name}</span>
+                  <span className="min-w-0 break-words text-pretty font-medium leading-snug" title={row.name}>{row.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-right font-mono text-[11px] tabular-nums text-muted">
                     {row.attention > 0 ? <span className="font-semibold text-danger">{row.attention} perhatian</span> : <span className="font-semibold text-ok">{row.total} aman</span>} · {row.total} total
                   </span>
@@ -600,6 +622,9 @@ function RankCard({
           ))}
         </ol>
       )}
+      <div className="mt-auto border-t border-line pt-2">
+        <StatusKey />
+      </div>
     </Panel>
   );
 }
@@ -627,32 +652,41 @@ function PartList({
         <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold"><ListChecks className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="break-words" title={title}>{title}</span></h2>
         {more > 0 ? (
           <Link to={href} search={search} aria-label={`Lihat ${more} part lainnya: ${title}`} className="-my-1 inline-flex min-h-9 shrink-0 items-center whitespace-nowrap px-1 text-[13px] font-semibold text-steel">
-            +{more} lagi
+            +{more} part lagi
           </Link>
         ) : null}
       </div>
       {rows.length === 0 ? (
         <div className="p-2"><EmptyState compact className="px-3 py-3" message={empty} /></div>
       ) : (
-        <ul className="grid gap-1.5 p-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <ul className="grid auto-rows-fr gap-x-4 px-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             const sisa = displaySisaHm(row, today);
             return (
               <li key={row.id} className="min-w-0">
                 <ListRow
-                  title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="line-clamp-2 break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
+                  flat
+                  title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="break-words text-pretty text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · {days == null ? formatDate(row.tglPlan) : relativeDay(days)}</>}
                   value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{formatHm(sisa)}</span> : undefined}
                   valueLabel={sisa != null ? "HM sisa" : undefined}
                   badge={<StatusBadge status={row.status} />}
-                  actions={<Link to="/unit/$cn" params={{ cn: row.cn }} aria-label={`Lihat unit ${row.cn}`} className={buttonClass("secondary", { size: "sm" })}>Lihat</Link>}
+                  actions={<Link to="/unit/$cn" params={{ cn: row.cn }} aria-label={`Lihat unit ${row.cn}`} className={buttonClass("secondary", { size: "sm" })}>Lihat unit</Link>}
                 />
               </li>
             );
           })}
         </ul>
       )}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
+        <p className="min-w-0 break-words text-xs tabular-nums text-muted">
+          {rows.length > 0 ? `${rows.length.toLocaleString("id-ID")} part ditampilkan${more > 0 ? `, ${more.toLocaleString("id-ID")} part lagi di daftar` : ""}` : "Tidak ada part pada daftar ini"}
+        </p>
+        <Link to={href} search={search} aria-label={`Lihat daftar lengkap: ${title}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+          Lihat daftar lengkap
+        </Link>
+      </div>
     </section>
   );
 }

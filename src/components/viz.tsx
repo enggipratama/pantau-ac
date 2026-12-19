@@ -37,6 +37,7 @@ export function Panel({
   action,
   icon: Icon,
   compact = false,
+  className,
   children,
 }: {
   title: string;
@@ -44,21 +45,23 @@ export function Panel({
   action?: ReactNode;
   icon?: LucideIcon;
   compact?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <Card className="h-auto min-w-0 self-start rounded-2xl p-3 sm:p-3.5">
+    // h-full (bukan h-auto/self-start): card kiri-kanan sama tinggi di grid.
+    <Card className={`h-full min-w-0 rounded-2xl p-3 sm:p-3.5 ${className ?? ""}`}>
       <CardHeader className={compact ? "mb-2" : undefined}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
             {Icon ? <Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}
-            <CardTitle title={typeof title === "string" ? title : undefined}>{title}</CardTitle>
+            <CardTitle className="line-clamp-none" title={typeof title === "string" ? title : undefined}>{title}</CardTitle>
           </div>
-          {note ? <CardDescription className="leading-snug">{note}</CardDescription> : null}
+          {note ? <CardDescription className="line-clamp-none leading-snug">{note}</CardDescription> : null}
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="flex min-w-0 flex-1 flex-col">{children}</CardContent>
     </Card>
   );
 }
@@ -111,7 +114,7 @@ export function StatusKey() {
 
 const GUIDE = [
   { key: "OVERDUE", title: "Lewat jadwal", text: "Tanggal ganti sudah lewat." },
-  { key: "URGENT PREPARE", title: "Segera siapkan", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
+  { key: "URGENT PREPARE", title: "Segera siapkan", text: "Jadwal sudah dekat, siapkan part-nya sekarang." },
   { key: "PREPARE PART", title: "Siapkan part", text: "Siapkan part-nya, jadwal ganti sudah mendekat." },
   { key: "AMAN", title: "Aman", text: "Jadwal ganti masih jauh, belum perlu disiapkan." },
 ] as const;
@@ -136,9 +139,7 @@ export function StatusGuide() {
 
 
 
-/**
- * Dashboard panels follow their own content height by default; equal-height layouts must opt in explicitly.
- */
+/** Grid card sama tinggi (spesifikasi pemilik): item meregang, Panel h-full. */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-stretch ${gap} ${cols} ${className}`}>{children}</div>;
 }
