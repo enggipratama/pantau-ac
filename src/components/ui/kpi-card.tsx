@@ -35,18 +35,18 @@ export type KpiContentProps = {
 export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, chevron = false }: KpiContentProps) {
   return (
     <span className="flex min-w-0 flex-1 items-start gap-2.5">
-      <span className={cn("flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-xl", TONE[tone])}>
+      <span className={cn("flex h-7 w-7 shrink-0 sm:h-[32px] sm:w-[32px] items-center justify-center rounded-xl", TONE[tone])}>
         <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-center text-left">
         <span className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
-        <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <span className="mt-0.5 flex min-w-0 flex-nowrap items-baseline gap-x-1.5">
           <strong className={cn("font-bold tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-[22px] leading-none sm:text-[24px]")}>{value}</strong>
-          {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+          {unit != null && value !== "-" ? <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-muted">{unit}</span> : null}
         </span>
-        {hint != null ? <span className="mt-1 block break-words text-left text-xs leading-snug text-muted">{hint}</span> : null}
+        {hint != null ? <span className="mt-1 block break-words text-left text-[11px] leading-snug text-muted">{hint}</span> : null}
       </span>
-      {chevron ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" /> : null}
+      {chevron ? <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" /> : null}
     </span>
   );
 }

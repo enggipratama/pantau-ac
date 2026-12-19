@@ -225,14 +225,14 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   return (
     <div className="grid min-w-0 items-start gap-3 lg:h-[calc(100dvh-9rem)] lg:items-stretch lg:grid-cols-2 xl:gap-4">
-      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:min-h-0 lg:overflow-hidden">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card p-3 lg:min-h-0">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat" />
           <a href="#daftar-catatan" aria-label={`Lihat daftar catatan, ${data.events.length.toLocaleString("id-ID")} catatan`} title="Lihat daftar catatan" className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-steel/45 bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft md:min-h-10 lg:hidden">
             Daftar ({data.events.length.toLocaleString("id-ID")})
           </a>
         </div>
-        <div className="min-w-0 flex-1 space-y-2.5 pb-3 pt-2.5 [scroll-padding-bottom:1rem] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+        <div className="min-w-0 flex-1 space-y-2.5 pb-3 pt-2.5 [scroll-padding-bottom:4.5rem] lg:min-h-0 lg:overflow-y-auto lg:pb-16 lg:overscroll-contain lg:pr-2">
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Draft dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card md:min-h-10" aria-label="Hapus draft" title="Hapus draft" onClick={discardDraft}>Hapus</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
@@ -404,7 +404,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <div className="pb-1 pt-1"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
-        <FormActions className="static mt-0 shrink-0 border-t border-line pt-2.5 shadow-none">
+        <FormActions className="static mt-0 shrink-0 scroll-mb-24 border-t border-line pt-2.5 shadow-none">
           <Button variant="secondary" disabled={busy} aria-label="Hapus draft" title="Hapus draft" onClick={discardDraft}>
             Hapus
           </Button>
@@ -428,7 +428,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid min-h-0 auto-rows-fr content-start items-stretch gap-2 bg-soft/30 p-2.5 [scroll-padding-bottom:1rem] sm:grid-cols-2 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <ul className="grid min-h-0 auto-rows-fr content-start items-stretch gap-2 bg-soft/30 p-2.5 pb-16 [scroll-padding-bottom:4.5rem] sm:grid-cols-2 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 cursor-pointer" onClick={() => setEditing(event)}>
               <ListRow

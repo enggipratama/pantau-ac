@@ -112,7 +112,7 @@ function Panduan() {
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan"
         description="Cara memakai menu, mencatat, dan membaca angka." />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 grid min-w-0 grid-cols-2 gap-1.5 rounded-xl border border-line bg-card p-1.5 shadow-sm sm:grid-cols-3 lg:top-[53px] lg:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="filter-bar grid min-w-0 grid-cols-2 gap-1.5 rounded-xl border border-line bg-card p-1.5 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
         {([
           { n: 1, label: "Alur", full: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Catatan", full: "Jenis catatan", icon: ClipboardList },

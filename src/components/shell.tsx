@@ -440,8 +440,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </header>
         {app && modeBadge ? <div className="relative z-0 flex min-w-0 items-center bg-steel px-3 pb-2 text-steel-ink sm:px-5 lg:hidden">{modeBadge}</div> : null}
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1400px] flex-1 bg-bg px-3 pb-24 pt-2.5 md:pb-6 sm:px-5 sm:pt-3 lg:px-6 lg:pb-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
-        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1400px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(72px+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1400px] flex-1 bg-bg px-3 pb-[calc(88px+env(safe-area-inset-bottom))] pt-2.5 md:pb-6 sm:px-5 sm:pt-3 lg:px-6 lg:pb-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1400px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(88px+env(safe-area-inset-bottom))] pt-4 md:pb-6 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "break-words text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
             <AppVersion className="text-muted" />
@@ -502,7 +502,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
                 className="z-50 w-[min(20rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1"><p className="text-base font-semibold">Lainnya</p><button type="button" aria-label="Tutup" onClick={() => setOpen(false)} className="flex h-[40px] w-[40px] items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button></div><div className="max-h-[min(78dvh,32rem)] space-y-1 overflow-y-auto overscroll-contain pb-1 [scrollbar-width:thin]">
+                <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1"><p className="text-base font-semibold">Lainnya</p><button type="button" aria-label="Tutup" onClick={() => setOpen(false)} className="flex h-[44px] w-[44px] items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="max-h-[min(78dvh,32rem)] space-y-1 overflow-y-auto overscroll-contain pb-1 [scrollbar-width:thin]">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);

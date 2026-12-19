@@ -599,4 +599,16 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
 [data-slot="badge"] { white-space: nowrap; }
-@media (max-width: 1023.98px) { html { scroll-padding-bottom: 5rem; scroll-padding-top: 7rem; } }
+@media (max-width: 1023.98px) { html { scroll-padding-bottom: 6rem; scroll-padding-top: 7rem; } }
+html { scroll-padding-top: calc(var(--app-header-h) + 1rem); }
+/* Filter bar: statis di <lg (tidak menimpa card saat scroll, audit mobile);
+   sticky lg dengan latar solid penuh + offset header persis + padding,
+   jadi KPI/card tidak mengintip di atas/bawah bar (audit desktop Tren). */
+.filter-bar { position: relative; z-index: 30; min-width: 0; }
+@media (min-width: 1024px) {
+  .filter-bar { position: sticky; top: var(--app-header-h); background: var(--color-bg); padding-block: 0.5rem; box-shadow: 0 12px 16px -16px rgb(23 43 59 / 0.45); }
+}
+/* Legenda grafik: satu baris scroll, tidak membungkus yatim. */
+.chart-legend { display: flex; flex-wrap: nowrap; gap: 0.25rem 0.75rem; overflow-x: auto; scrollbar-width: none; }
+.chart-legend > * { flex-shrink: 0; white-space: nowrap; }
+.chart-legend::-webkit-scrollbar { display: none; }

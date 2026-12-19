@@ -12,7 +12,7 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof BaseDialog.Popup>) {
   return <BaseDialog.Portal>
     <DialogOverlay/>
-    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg sm:max-w-[40rem]", className)} {...props}>
+    <BaseDialog.Popup data-slot="dialog-content" className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg sm:max-w-[40rem]", className)} {...props}>
       {children}
     </BaseDialog.Popup>
   </BaseDialog.Portal>;
@@ -20,7 +20,7 @@ export function DialogContent({ className, children, ...props }: React.Component
 export function DialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="dialog-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-3.5", className)} {...props}>
     <div className="min-w-0">{children}</div>
-    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel lg:h-[40px] lg:w-[40px]"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
+    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
   </div>;
 }
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {

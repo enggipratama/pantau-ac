@@ -11,10 +11,10 @@ export type ComboOption = { value: string; label: string; hint?: string };
 /** Searchable select: Base UI Combobox with a search field inside the popup.
  * Preserves all existing option values and the controlled onChange API. */
 export function Combobox({
-  label, value, options, onChange, placeholder = "Cari", mono = false,
+  label, value, options, onChange, placeholder = "Cari", mono = false, hideLabel = false,
 }: {
   label: string; value: string; options: ComboOption[];
-  onChange: (value: string) => void; placeholder?: string; mono?: boolean;
+  onChange: (value: string) => void; placeholder?: string; mono?: boolean; hideLabel?: boolean;
 }) {
   const id = useId();
   const selected = options.find((option) => option.value === value);
@@ -30,8 +30,8 @@ export function Combobox({
     if (typeof next === "string") onChange(next);
   }}>
     <Field>
-      <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
-      <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} data-slot="combobox-trigger" className={cn(fieldTriggerClass, "min-h-[40px] w-full text-base lg:min-h-[36px] lg:text-sm")}>
+      <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : "mb-1.5"}>{label}</FieldLabel>
+      <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} data-slot="combobox-trigger" className={cn(fieldTriggerClass, "min-h-[44px] w-full text-base lg:min-h-[40px] lg:text-sm")}>
         <span className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
           {selected?.label ?? placeholder}
         </span>

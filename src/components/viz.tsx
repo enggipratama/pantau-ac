@@ -101,7 +101,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
 
 export function StatusKey() {
   return (
-    <ul className="flex flex-wrap justify-start gap-x-4 gap-y-1 text-left text-xs text-muted">
+    <ul className="chart-legend justify-start text-left text-xs text-muted">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />

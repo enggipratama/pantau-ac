@@ -229,9 +229,9 @@ function MonitoringParts() {
         <BentoGrid className="grid-cols-2 gap-2.5 md:grid-cols-4" role="group" aria-label="Status cepat">
           {([
             { id: "", title: "Total", value: scoped.length, icon: Layers3, tone: "steel", change: `${new Set(scoped.map((part) => part.cn)).size.toLocaleString("id-ID")} unit` },
-            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: scoped.length ? `${Math.round(counts.AMAN / scoped.length * 100).toLocaleString("id-ID")}% dari total` : "Jadwal aman" },
-            { id: "perawatan", title: "Siapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: `Siapkan ${counts["PREPARE PART"].toLocaleString("id-ID")} · segera ${counts["URGENT PREPARE"].toLocaleString("id-ID")}` },
-            { id: "OVERDUE", title: "Lewat", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: scoped.length ? `${Math.round(counts.OVERDUE / scoped.length * 100).toLocaleString("id-ID")}% dari total` : "Segera ganti" },
+            { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: scoped.length ? `${Math.round(counts.AMAN / scoped.length * 100).toLocaleString("id-ID")}% total` : "Jadwal aman" },
+            { id: "perawatan", title: "Siapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: `${counts["PREPARE PART"].toLocaleString("id-ID")} siapkan · ${counts["URGENT PREPARE"].toLocaleString("id-ID")} segera` },
+            { id: "OVERDUE", title: "Lewat", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: scoped.length ? `${Math.round(counts.OVERDUE / scoped.length * 100).toLocaleString("id-ID")}% total` : "Segera ganti" },
           ] as const).map((card) => {
             const active = (search.status ?? "") === card.id;
             return (
@@ -243,8 +243,8 @@ function MonitoringParts() {
       </section>
 
       {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
-      <section aria-label="Pencarian dan filter monitoring" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
-        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] [&_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
+      <section aria-label="Pencarian dan filter monitoring" className="filter-bar min-w-0">
+        <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
           <Toolbar className="[&_button]:whitespace-nowrap"
             search={<div className="min-w-0">
               <label htmlFor="daftar-cari" className="sr-only">Cari</label>
@@ -253,7 +253,7 @@ function MonitoringParts() {
                 <Input id="daftar-cari" className="w-full pl-9" type="search" aria-label="Cari unit, part, section, atau mekanik" placeholder="Cari unit / part / section" value={query} onChange={(event) => setQuery(event.target.value)} />
               </span>
             </div>}
-            filters={<div className="min-w-32 flex-1 basis-36 sm:flex-none sm:basis-40"><Picker label="Status" value={search.status ?? ""} placeholder="Semua" options={[{value:"",label:"Semua"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat",hint:"lewat jadwal"},{value:"PREPARE PART",label:"Siapkan",hint:"siapkan part"},{value:"URGENT PREPARE",label:"Segera",hint:"segera siapkan"},{value:"aksi",label:"Tindakan",hint:"perlu tindakan"},{value:"hm",label:"Kosong",hint:"HM belum diisi"},{value:"belum",label:"Belum",hint:"belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} /></div>}
+            filters={<div className="min-w-28 flex-1 basis-28 sm:flex-none sm:basis-40"><Picker label="Status" value={search.status ?? ""} placeholder="Semua" options={[{value:"",label:"Semua"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat",hint:"lewat jadwal"},{value:"PREPARE PART",label:"Siapkan",hint:"siapkan part"},{value:"URGENT PREPARE",label:"Segera",hint:"segera siapkan"},{value:"aksi",label:"Tindakan",hint:"perlu tindakan"},{value:"hm",label:"Kosong",hint:"HM belum diisi"},{value:"belum",label:"Belum",hint:"belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} /></div>}
             actions={<>
               <Popover open={filtersOpen} onOpenChange={(next) => { if (next) openAdvancedFilters(); else setFiltersOpen(false); }}>
                 <PopoverTrigger asChild>
@@ -406,7 +406,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           })}
           {!visible.length ? <EmptyState compact message="Tidak ada part yang sesuai filter." /> : null}
         </div>
-        <div className="hidden min-w-0 lg:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
+        <div className="hidden min-w-0 lg:block lg:max-h-[calc(100dvh-16rem)] lg:overflow-auto lg:overscroll-contain" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <Table className="table-sticky-action w-full border-separate border-spacing-0 text-left lg:[&_td:last-child_button]:w-auto lg:[&_td:last-child_button]:min-w-24">
             <TableHeader>
               <TableRow>
@@ -636,8 +636,8 @@ function ReplacementHistory() {
         <div className="mt-2 grid flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2">{([["Mekanik kosong","Mekanik"],["HM tidak wajar","HM"],["Potensi duplikasi","Duplikasi"],["Part tidak ada di master","Master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex min-h-14 min-w-0 flex-col justify-center rounded-lg border p-2.5 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length.toLocaleString("id-ID")}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
       </SectionCard>
     </section>
-    <section aria-label="Pencarian dan filter riwayat" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
-      <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] [&_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
+    <section aria-label="Pencarian dan filter riwayat" className="filter-bar min-w-0 space-y-2.5">
+      <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] [&_[data-slot=field]_label]:sr-only [&_[data-slot=field]>*]:!mt-0">
         <Toolbar className="[&_button]:whitespace-nowrap"
           search={<div className="min-w-0">
             <label htmlFor="riwayat-cari" className="sr-only">Cari</label>
