@@ -415,7 +415,7 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2.5 overflow-hidden">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
@@ -434,7 +434,7 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-2 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
@@ -460,7 +460,7 @@ function ChatPage() {
 
           {searchOpen ? (
             <div className="shrink-0 border-b border-line bg-soft/40 px-3 py-2">
-              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                   <Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari pesan…" aria-label="Cari di 60 pesan terbaru" className="h-10 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-9" />
@@ -598,13 +598,13 @@ function ChatPage() {
                 <span className="hidden sm:inline">{editing ? "Simpan pesan" : sending ? "Mengirim…" : "Kirim pesan"}</span>
               </button>
             </div>
-            <div className="mx-auto mt-1.5 hidden w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-3 text-[11px] text-muted sm:flex"><span className="min-w-0 truncate">Enter kirim · Shift+Enter baris baru · @ sebut</span><span className="shrink-0 tabular-nums">Maks. 2.000</span></div>
+            <div className="mx-auto mt-1.5 hidden w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-2 text-[11px] text-muted sm:flex"><span className="min-w-0 truncate">Enter kirim · Shift+Enter baris baru · @ sebut</span><span className="shrink-0 tabular-nums">Maks. 2.000</span></div>
           </form>
         </Card>
 
         <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card max-lg:max-h-full max-lg:self-start lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
                 <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Site aktif"}>{overview?.site.nama ?? "Site aktif"}</p>

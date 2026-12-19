@@ -36,5 +36,5 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
 /** One shared footer: Batal left, primary right; HP/tablet equal cells filling
  *  the popup width (single full), lg capped 8rem group right, single centred. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("mt-3 flex shrink-0 flex-wrap items-stretch justify-end gap-2 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[36px]", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("mt-3 flex shrink-0 flex-wrap items-center justify-end gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]", className)} {...props}/>;
 }

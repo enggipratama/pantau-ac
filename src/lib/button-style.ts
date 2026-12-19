@@ -33,10 +33,10 @@ export const buttonVariants = cva(
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-[44px] px-3 md:min-h-[36px]",
-        sm: "min-h-[40px] px-2.5 text-[13px] sm:text-[13px] md:min-h-[32px]",
-        icon: "min-h-[44px] min-w-[44px] px-0 md:min-h-[36px] md:min-w-[36px]",
-        iconSm: "min-h-[40px] min-w-[40px] px-0 md:min-h-[32px] md:min-w-[32px]",
+        default: "min-h-[40px] px-2.5 md:min-h-[32px]",
+        sm: "min-h-[36px] px-2 text-[13px] sm:text-[13px] md:min-h-[28px]",
+        icon: "min-h-[40px] min-w-[40px] px-0 md:min-h-[32px] md:min-w-[32px]",
+        iconSm: "min-h-[36px] min-w-[36px] px-0 md:min-h-[28px] md:min-w-[28px]",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -62,7 +62,7 @@ export const btnDangerText = buttonClass("dangerText");
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-[44px] w-full min-w-0 rounded-lg border border-field bg-card px-3 py-[9px] font-sans text-base leading-6 tabular-nums text-ink md:h-[36px] md:py-[7px] md:text-[13px] md:leading-5 " +
+  "block h-[40px] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-[7px] font-sans text-base leading-6 tabular-nums text-ink md:h-[32px] md:py-[5px] md:text-[13px] md:leading-5 " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

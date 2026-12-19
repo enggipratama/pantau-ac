@@ -55,7 +55,7 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(next) => onChange(next as T)}
-      className={cn("inline-grid w-auto max-w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-1 [&>*]:min-w-0", className)}
+      className={cn("inline-grid w-full max-w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-1 [&>*]:min-w-0", className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(min-content, 1fr))` }}
     >
       {options.map((option) => (

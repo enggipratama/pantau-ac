@@ -92,7 +92,7 @@ function ForecastPage() {
       X.writeFile(book,"MEKTEK-Kebutuhan-Part-"+site+"-"+begin+"_"+end+".xlsx");
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
-  return <div className="min-w-0 space-y-3">
+  return <div className="min-w-0 space-y-2">
     <PageHeader icon={PackageSearch} eyebrow="Perencanaan" title="Kebutuhan Part" description="Estimasi ganti berikutnya di site aktif." actions={<button type="button" className={btnPrimary+" justify-center whitespace-nowrap"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-3">
       <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-4">
@@ -108,7 +108,7 @@ function ForecastPage() {
     </section>
     <Modal open={filtersOpen} title="Filter" onClose={()=>setFiltersOpen(false)}>
       <form className="space-y-2.5" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
-        <FormGrid className="grid-cols-2 gap-2.5">
+        <FormGrid className="grid-cols-2 gap-2">
         <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
@@ -117,13 +117,13 @@ function ForecastPage() {
       </form>
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
-    <BentoGrid className="grid-cols-2 items-stretch gap-2.5 sm:gap-3 lg:grid-cols-4">
+    <BentoGrid className="grid-cols-2 items-start gap-2 sm:gap-2 lg:grid-cols-4">
       <KpiCard icon={Layers3} tone="ok" label="Total" value={rangeOK?num(total):"—"} unit="part" hint="Mendatang + lewat"/>
       <KpiCard icon={CalendarRange} tone="steel" label="Mendatang" value={num(future.length)} unit="part" hint="Dalam periode"/>
       <KpiCard icon={Wrench} tone="danger" label="Lewat" value={num(overdue.length)} unit="part" hint="Sudah lewat jadwal" onClick={()=>openDetail("__overdue")}/>
       <KpiCard icon={AlertTriangle} tone="prepare" label="Tanpa estimasi" value={num(unknown.length)} unit="part" hint="Periksa data" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
-    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
     <Panel title="Per bulan" note="Klik batang untuk detail. Lewat = sebelum hari ini." compact>
       {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-52 touch-pan-y sm:h-56"><BarChart data={months} margin={{top:20,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={10} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={56} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span></li>)}</ul></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
@@ -156,7 +156,7 @@ function ForecastPage() {
       </table>
       </div>
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-2.5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
+      {groups.length>0&&<div className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
         <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
         <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
       </div>}

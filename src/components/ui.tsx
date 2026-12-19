@@ -182,10 +182,10 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-2 lg:flex-row lg:items-center", className)}>
-      {search ? <div className={cn("min-w-0 max-w-full flex-1 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-64")}>{search}</div> : null}
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-wrap items-center gap-1.5 [&_button]:!min-h-[40px] md:[&_button]:!min-h-[32px] [&_input:not([type=checkbox])]:!h-[40px] md:[&_input:not([type=checkbox])]:!h-[32px] [&_select]:!h-[40px] md:[&_select]:!h-[32px]", className)}>
+      {search ? <div className={cn("min-w-[10rem] max-w-full flex-1 basis-40 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-56")}>{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 max-w-full grid-cols-2 items-center gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_[data-slot=button]]:w-auto [&_[data-slot=button]]:justify-self-end [&_a[data-slot=button]]:justify-center [&_button]:min-h-[44px] md:[&_button]:min-h-[36px] [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:ml-auto lg:auto-cols-[minmax(0,12rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 [&>*]:min-w-0 [&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -211,8 +211,8 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-3 flex flex-wrap items-stretch justify-end gap-2 border-t border-line pt-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[36px]",
+        "mt-2 flex flex-wrap items-center justify-end gap-1.5 border-t border-line pt-2",
+        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:justify-center md:[&_a]:min-h-[32px] [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]",
         className,
       )}>
       {children}
@@ -226,8 +226,8 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto flex flex-wrap items-stretch justify-end gap-2 border-t border-line px-2.5 py-2 sm:px-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[44px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[34px] md:[&_button]:min-h-[34px]",
+        "mt-1.5 flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
+        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]",
         className,
       )}>
       {children}
@@ -246,27 +246,30 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[36px]">{actions}</div> : null}
+        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]">{actions}</div> : null}
       </header>
-      <div className="min-w-0 p-2.5 sm:p-3">{children}</div>
+      <div className="min-w-0 p-2 sm:p-2.5">{children}</div>
     </section>
   );
 }
 
 /** Short fields in two columns from sm, one column on phones. */
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 [&>*:only-child]:sm:col-span-2", className)}>{children}</div>;
+  return <div data-slot="form-grid" className={cn("grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 [&>*:only-child]:sm:col-span-2", className)}>{children}</div>;
 }
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
  *  actions (when given) on a full-width equal row underneath. */
-export function ListRow({ title, meta, value, valueLabel, badge, actions, className }: {
+export function ListRow({ title, meta, value, valueLabel, badge, actions, className, onOpen, openLabel }: {
   title: ReactNode; meta?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
   badge?: ReactNode; actions?: ReactNode; className?: string;
+  /** Seluruh card clickable membuka detail; tombol Lihat tidak perlu. Aksi sekunder tetap terpisah. */
+  onOpen?: () => void; openLabel?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2.5", className)}>
-      <div className="flex min-w-0 items-start justify-between gap-3">
+    <article data-slot="list-row" className={cn("relative flex h-auto min-w-0 flex-col self-start rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors hover:border-steel/50 hover:bg-soft/40 focus-within:border-steel", className)}>
+      {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
+      <div className="pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
           {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
@@ -282,9 +285,9 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
           </div>
         ) : null}
       </div>
-      {actions ? <div className="h-1.5" /> : null}
+      
       {actions ? (
-        <div className="mt-auto flex flex-wrap items-stretch justify-end gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[44px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[34px] md:[&_button]:min-h-[34px]">
+        <div className="relative z-[1] mt-1.5 flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]">
           {actions}
         </div>
       ) : null}

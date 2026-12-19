@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** Card: rounded-2xl, flat line border, white fill, compact padding (audit 19 Des 2026). */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 text-ink sm:px-3 sm:py-2.5", className)} {...props} />;
+  return <section data-slot="card" className={cn("flex h-auto min-w-0 flex-col self-start rounded-2xl border border-line bg-card px-2.5 py-2 text-ink sm:px-3 sm:py-2.5", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -28,5 +28,5 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
 
 /** Card footer: tombol compact selebar label, grup rata kanan, tinggi sama. */
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("mt-auto flex flex-wrap items-stretch justify-end gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[44px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[34px] md:[&_button]:min-h-[34px]", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("mt-2 flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]", className)} {...props} />;
 }
