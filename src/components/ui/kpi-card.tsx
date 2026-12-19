@@ -26,10 +26,10 @@ export type KpiContentProps = {
   wide?: boolean;
 };
 
-/** Layout padat (audit 16 Des): icon tile + label on top, value directly
- *  under it with unit and hint right beside the number (never stranded at
- *  the far right with an empty middle). Wide: label group left, value+hint
- *  group right, hint under the number. */
+/** Layout mengisi card (audit 19 Des): icon tile besar di kiri, label di atas
+ *  angka besar, hint mengisi sisi kanan bawah card (rata kanan) supaya tidak
+ *  ada separuh card kosong. Teks utuh: tanpa line-clamp/truncate.
+ *  Wide: grup label kiri, grup angka+hint kanan. */
 export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, wide = false }: KpiContentProps) {
   if (wide) {
     return (
@@ -45,24 +45,28 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
             <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-xl sm:text-[22px]")}>{value}</strong>
             {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
           </span>
-          {hint != null ? <span className="mt-0.5 block line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
+          {hint != null ? <span className="mt-0.5 block break-words text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
         </span>
       </span>
     );
   }
   return (
-    <span className="flex min-w-0 flex-1 flex-col justify-center">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+    <span className="flex min-w-0 flex-1 flex-wrap items-stretch gap-x-2.5 gap-y-1">
+      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-xl", TONE[tone])}>
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+      </span>
+      <span className="flex min-w-28 flex-1 flex-col justify-center">
+        <span className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
+        <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <strong className={cn("font-bold tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-[22px] leading-tight sm:text-2xl")}>{value}</strong>
+          {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
         </span>
-        <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
       </span>
-      <span className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-xl leading-tight sm:text-[22px]")}>{value}</strong>
-        {unit != null && value !== "-" ? <span className="whitespace-nowrap text-xs font-medium leading-tight text-muted">{unit}</span> : null}
-        {hint != null ? <span className="min-w-0 line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs"><span aria-hidden="true">· </span>{hint}</span> : null}
-      </span>
+      {hint != null ? (
+        <span className="ml-auto flex min-w-0 max-w-[45%] shrink items-end justify-end pb-0.5 text-right">
+          <span className="break-words text-[11px] leading-tight text-muted sm:text-xs">{hint}</span>
+        </span>
+      ) : null}
     </span>
   );
 }

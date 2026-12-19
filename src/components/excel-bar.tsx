@@ -155,34 +155,34 @@ export function ExcelBar({
         updates={serverReview?.updates ?? []}
         updateMechanics={updateMechanics}
         onToggleMechanics={(enabled) => void reviewMechanicOption(enabled)}
-        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
+        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm == null ? "-" : e.hm.toLocaleString("id-ID")}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
         errors={[...(pending?.errors ?? []), ...(serverReview?.errors ?? [])]}
         busy={busy}
         reviewing={Boolean(pending?.rows.length) && !pending?.errors.length && serverReview === null}
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none lg:auto-cols-[minmax(0,12rem)] lg:justify-end sm:[&>*:only-child]:col-span-1">
-        <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:flex sm:flex-wrap sm:items-stretch sm:justify-end sm:[&>*:only-child]:col-span-1">
+        <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
-          {all ? "Tampil" : "Unduh"}
+          {all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
-            Semua
+            Unduh semua
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
-          Template
+          Template Excel
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="min-h-10 w-full min-w-0 justify-center px-2.5 sm:min-h-9 sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 sm:min-h-9 sm:w-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               <Upload className="size-4 shrink-0" aria-hidden="true" />
-              Impor
+              Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>

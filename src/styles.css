@@ -111,6 +111,8 @@
   .app-icon-rail a:focus-visible,
   .app-icon-rail button:focus-visible {
     outline-color: var(--color-steel-ink);
+    /* Garis fokus di dalam item: tidak terpotong tepi sidebar/scroll nav. */
+    outline-offset: -2px;
   }
 }
 

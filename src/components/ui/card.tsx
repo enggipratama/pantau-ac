@@ -11,11 +11,11 @@ export function CardHeader({ className, ...props }: React.ComponentProps<"div">)
 }
 
 export function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  return <h2 data-slot="card-title" className={cn("line-clamp-2 break-words text-[15px] font-semibold leading-snug tracking-tight", className)} {...props} />;
+  return <h2 data-slot="card-title" className={cn("break-words text-[15px] font-semibold leading-snug tracking-tight", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p data-slot="card-description" className={cn("mt-0.5 line-clamp-2 text-xs leading-relaxed text-pretty text-muted", className)} {...props} />;
+  return <p data-slot="card-description" className={cn("mt-0.5 break-words text-xs leading-relaxed text-pretty text-muted", className)} {...props} />;
 }
 
 export function CardAction({ className, ...props }: React.ComponentProps<"div">) {
