@@ -499,15 +499,15 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 w-[min(15.5rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <div className="px-2.5 pb-1.5 pt-1"><p className="text-base font-semibold">Menu lainnya</p><p className="mt-0.5 text-left text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="max-h-[min(70dvh,28rem)] space-y-1 overflow-y-auto overscroll-contain">
+                className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="px-2.5 pb-1.5 pt-1"><p className="text-base font-semibold">Menu lainnya</p><p className="mt-0.5 text-left text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="max-h-[min(78dvh,32rem)] space-y-1 overflow-y-auto overscroll-contain pb-1 [scrollbar-width:thin]">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      title={link.label} className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                      title={link.label} className={"flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1 text-sm transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
                       <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 break-words">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
@@ -521,7 +521,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
                 })}
                 {canCompare ? (
                   <Link to="/semua-site" aria-current={pathname.startsWith("/semua-site") ? "page" : undefined} onClick={() => setOpen(false)}
-                    className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (pathname.startsWith("/semua-site") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                    className={"flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1 text-sm transition-colors " + (pathname.startsWith("/semua-site") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
                     <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1 break-words">Semua Site</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
@@ -529,13 +529,13 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
                 ) : null}
                 {isSuperAdmin ? (
                   <Link to="/pengaturan" aria-current={pathname.startsWith("/pengaturan") ? "page" : undefined} onClick={() => setOpen(false)}
-                    className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (pathname.startsWith("/pengaturan") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                    className={"flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1 text-sm transition-colors " + (pathname.startsWith("/pengaturan") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
                     <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Settings className="h-4 w-4" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1 break-words">Pengaturan</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
                   </Link>
                 ) : null}
-                </div>
+                </div><p className="px-2.5 pb-1 pt-1.5 text-center text-[11px] text-muted">Geser untuk menu lain</p>
               </PopoverContent>
             
           </Popover>

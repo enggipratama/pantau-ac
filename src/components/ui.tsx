@@ -185,7 +185,7 @@ export function Toolbar({ search, filters, actions, children, className, sticky 
     <div data-slot="toolbar" data-sticky={sticky || undefined} data-compact={compact || undefined} className={cn("flex w-full min-w-0 max-w-full flex-col gap-2 lg:flex-row lg:items-end", className)}>
       {search ? <div className={cn("min-w-0 max-w-full flex-1 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-64")}>{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 max-w-full grid-cols-2 items-end gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:ml-auto lg:auto-cols-[minmax(0,13rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="grid min-w-0 max-w-full grid-cols-2 items-end gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:ml-auto lg:auto-cols-[minmax(0,13rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -199,7 +199,7 @@ export function Toolbar({ search, filters, actions, children, className, sticky 
 export function ChipRow({ children, className, label = "Filter aktif" }: { children: ReactNode; className?: string; label?: string }) {
   return (
     <div data-slot="chip-row" role="group" aria-label={label}
-      className={cn("-mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [&>*]:shrink-0 [&_button]:min-h-[44px] lg:[&_button]:min-h-[40px]", className)}>
+      className={cn("-mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [&>*]:shrink-0 [&_button]:min-h-[40px] lg:[&_button]:min-h-[40px]", className)}>
       {children}
     </div>
   );
@@ -230,9 +230,8 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line px-3 py-2.5 sm:px-3.5",
-        "[&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px]",
-        "lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none",
+        "mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line px-3 py-2 sm:px-3.5",
+        "[&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-24 [&_a]:max-w-44 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-24 [&_button]:max-w-44 [&_button]:justify-center",
         className,
       )}>
       {children}
@@ -251,7 +250,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-base font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-left text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px]">{actions}</div> : null}
+        {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px]">{actions}</div> : null}
       </header>
       <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">{children}</div>
     </section>
@@ -295,7 +294,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, flat =
       </div>
       {actions ? <div className="h-1.5" /> : null}
       {actions ? (
-        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none">
+        <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-24 [&_a]:max-w-44 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-24 [&_button]:max-w-44 [&_button]:justify-center">
           {actions}
         </div>
       ) : null}

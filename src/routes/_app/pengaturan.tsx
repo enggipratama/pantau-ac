@@ -110,12 +110,12 @@ function Settings() {
           <RoleBadge role="superadmin" />
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-3 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
+        <TabsList aria-label="Bagian pengaturan" className="flex w-full min-w-0 gap-1.5 overflow-x-auto border-0 bg-transparent p-0 pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
           {tabs.map((item, index) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex min-h-11 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 `}>
+                className={`flex min-h-10 min-w-[7.5rem] flex-1 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2 sm:min-w-0 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 `}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>

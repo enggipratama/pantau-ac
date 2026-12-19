@@ -603,7 +603,7 @@ function ChatPage() {
           </form>
         </Card>
 
-        <aside className={`h-full max-h-full min-h-0 min-w-0 flex-col self-stretch overflow-hidden rounded-2xl border border-line bg-card lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`max-h-full min-h-0 min-w-0 flex-col self-start lg:h-full lg:self-stretch overflow-hidden rounded-2xl border border-line bg-card lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

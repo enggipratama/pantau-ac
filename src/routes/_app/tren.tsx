@@ -233,7 +233,7 @@ function TrenPage() {
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} max={maxShare} onPick={setKomponen} onDetails={openRank} />
               {ranking.length > RANK_TOP ? (
                 <div className="mt-auto flex justify-end pt-2">
-                  <button type="button" className={`${btnSecondary} min-h-11 w-full justify-center lg:min-h-10 sm:w-auto sm:min-w-48`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
+                  <button type="button" className={`${btnSecondary} min-h-10 w-auto min-w-40 justify-center`} aria-haspopup="dialog" aria-label={`Lihat semua ${ranking.length} jenis part`} onClick={() => setAllOpen(true)}>
                     Lihat semua part ({ranking.length})
                   </button>
                 </div>
@@ -284,7 +284,7 @@ function RincianGrafikButton({ items }: { items: { key: string; label: string; o
   return (
     <>
       <div className="mt-2 flex justify-end">
-        <button type="button" aria-haspopup="dialog" className={`${btnSecondary} min-h-11 w-full justify-center lg:min-h-10 sm:w-auto sm:min-w-48`} onClick={() => setOpen(true)}>
+        <button type="button" aria-haspopup="dialog" className={`${btnSecondary} min-h-10 w-auto min-w-40 justify-center`} onClick={() => setOpen(true)}>
           Rincian grafik
         </button>
       </div>
@@ -385,16 +385,15 @@ function YearChart({
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
           <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-52 touch-pan-y" : "h-60 touch-pan-y lg:h-64"}>
-              <ComposedChart data={rows} margin={{ top: 26, right: 8, left: 4, bottom: 0 }}>
+              <ComposedChart data={rows} margin={{ top: 30, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
-                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <ChartLegend content={<LineLegend lineName={lineName} />} verticalAlign="bottom" />
+                <YAxis allowDecimals={false} domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.18)]} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Bar dataKey="count" className="cursor-pointer" onClick={(_,index)=>{if(data[index])onPick(data[index]);}} name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
                   <LabelList
                     dataKey="count"
                     position="top"
-                    offset={10}
+                    offset={6}
                     fontSize={11}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
@@ -407,14 +406,15 @@ function YearChart({
         );
       }}
     </FitBox>
+    <LineLegend lineName={lineName} barName={barName} barColor={barColor} />
     <RincianGrafikButton items={data.map((row) => ({ key: row.month, label: `${row.label} — ${row.count.toLocaleString("id-ID")} ${barName.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
     </>
   );
 }
 
 /** Legend: bar swatch + solid line + dashed line explained in words (no colour-only meaning). */
-function LineLegend({ lineName, payload }: { lineName: string; payload?: { value?: string; dataKey?: string | number; color?: string; type?: string }[] }) {
-  const bar = payload?.find((entry) => entry.dataKey === "count");
+function LineLegend({ lineName, barName, barColor }: { lineName: string; barName: string; barColor: string }) {
+  const bar = { value: barName, color: barColor };
   return (
     <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pt-2 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs">
       {bar ? (
