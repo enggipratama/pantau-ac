@@ -78,9 +78,9 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
     <>
       <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-        Rincian grafik
+        Rincian
       </button>
-      <Modal open={open} title="Rincian grafik" onClose={() => setOpen(false)} size="lg" scrollList>
+      <Modal open={open} title="Rincian" onClose={() => setOpen(false)} size="lg" scrollList>
         <ul className="grid gap-2 sm:grid-cols-2">
           {entries.map((entry) => entry.kind === "zero" ? (
             <li key={entry.key} className="min-w-0 sm:col-span-2">

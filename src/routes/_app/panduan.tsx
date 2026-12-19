@@ -17,11 +17,11 @@ export const Route = createFileRoute("/_app/panduan")({
 });
 
 const STEPS = [
-  { title: "Cek data dasar", text: "Unit, part, kerusakan, dan kategori harus sudah ada di Master. Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
-  { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti Part kalau part diganti. Pilih Update HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
-  { title: "Lihat yang penting", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
-  { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari atau Filter supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
-  { title: "Siapkan kebutuhan", text: "Buka Kebutuhan Part untuk melihat perkiraan part yang akan diganti pada bulan yang dipilih.", to: "/kebutuhan-part", link: "Kebutuhan Part" },
+  { title: "Master", text: "Unit, part, kerusakan, dan kategori harus sudah ada di Master. Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
+  { title: "Catat", text: "Di menu Catat, pilih Ganti Part kalau part diganti. Pilih Update HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
+  { title: "Hari ini", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
+  { title: "Daftar", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari atau Filter supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
+  { title: "Kebutuhan", text: "Buka Kebutuhan Part untuk melihat perkiraan part yang akan diganti pada bulan yang dipilih.", to: "/kebutuhan-part", link: "Kebutuhan Part" },
 ] as const;
 
 const MENUS = [
@@ -44,10 +44,10 @@ const PAGES = [
 ] as const;
 
 const ROLES = [
-  ["Super admin", "Bisa mengatur semua site dan semua pengguna."],
-  ["Admin site", "Bisa mencatat dan mengatur data di site yang diberikan kepadanya."],
-  ["Lihat semua", "Bisa melihat semua site, tetapi tidak bisa mengubah data."],
-  ["Lihat saja", "Bisa melihat site yang diberikan, tetapi tidak bisa mengubah data."],
+  ["Super", "Super admin: bisa mengatur semua site dan semua pengguna."],
+  ["Admin", "Admin site: bisa mencatat dan mengatur data di site yang diberikan kepadanya."],
+  ["Semua", "Lihat semua site, tetapi tidak bisa mengubah data."],
+  ["Lihat", "Lihat saja site yang diberikan, tetapi tidak bisa mengubah data."],
 ] as const;
 
 const COLUMNS = [
@@ -109,21 +109,21 @@ function Section({ n, title, description, children }: { n: number; title: string
 function Panduan() {
   return (
     <div className="min-w-0 space-y-2.5">
-      <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
+      <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan"
         description="Cara memakai menu, mencatat, dan membaca angka." />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 flex min-w-0 flex-wrap gap-1.5 rounded-xl border border-line bg-card p-1.5 lg:top-[53px]">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 grid min-w-0 grid-cols-2 gap-1.5 rounded-xl border border-line bg-card p-1.5 shadow-sm sm:grid-cols-3 lg:top-[53px] lg:grid-cols-6">
         {([
-          { n: 1, label: "Menu dan alur", icon: Workflow },
-          { n: 2, label: "Jenis catatan", icon: ClipboardList },
-          { n: 3, label: "Arti angka", icon: Calculator },
-          { n: 4, label: "Status dan Daftar", icon: ShieldCheck },
-          { n: 5, label: "Halaman lain", icon: ListChecks },
-          { n: 6, label: "Pesan cek", icon: AlertTriangle },
+          { n: 1, label: "Alur", full: "Menu dan alur", icon: Workflow },
+          { n: 2, label: "Catatan", full: "Jenis catatan", icon: ClipboardList },
+          { n: 3, label: "Angka", full: "Arti angka", icon: Calculator },
+          { n: 4, label: "Status", full: "Status dan Daftar", icon: ShieldCheck },
+          { n: 5, label: "Halaman", full: "Halaman lain", icon: ListChecks },
+          { n: 6, label: "Cek", full: "Pesan cek", icon: AlertTriangle },
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-soft/50 px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft lg:min-h-10">
+            <a key={item.n} href={`#panduan-${item.n}`} aria-label={item.full} title={item.full} className="flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-soft/50 px-2 text-left transition-colors hover:border-steel/50 hover:bg-soft">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
               <span className="text-[12.5px] font-semibold leading-snug text-ink">{item.label}</span>
@@ -132,17 +132,17 @@ function Panduan() {
         })}
       </nav>
 
-      <Section n={1} title="Menu dan alur kerja" description="Di HP menu utama ada di bawah. Catat ada di bar bawah untuk admin site aktif, dan di menu Lainnya untuk peran lain.">
+      <Section n={1} title="Alur" description="Di HP menu utama ada di bawah. Catat ada di bar bawah untuk admin site aktif, dan di menu Lainnya untuk peran lain.">
         <ol className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className={`flex h-full min-w-0 flex-col border-t-2 border-steel/25 pt-2 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
+            <li key={step.title} className={`flex h-full min-w-0 flex-col border-t-2 border-steel/25 pt-2 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-2 xl:col-span-1" : ""}`}>
               <span className="flex items-center gap-2 px-0.5 py-1">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-card font-mono text-xs font-semibold text-steel">{index + 1}</span>
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>
               </span>
               <span className="flex-1 px-0.5 py-1.5 text-sm leading-relaxed text-pretty text-muted">{step.text}</span>
-              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mb-1 mt-1 inline-flex min-h-11 items-center gap-1 self-start rounded-lg px-1 text-sm font-semibold text-steel underline-offset-4 hover:underline lg:min-h-10">
-                Buka {step.link} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="mb-1 mt-1 inline-flex min-h-10 items-center gap-1 self-start rounded-lg px-1 text-sm font-semibold text-steel underline-offset-4 hover:underline">
+                {step.link} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -157,7 +157,7 @@ function Panduan() {
         </dl>
       </Section>
 
-      <Section n={2} title="Dua jenis catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
+      <Section n={2} title="Catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
         <CardGrid gap="gap-2" cols="sm:grid-cols-2">
           <div className="h-full min-w-0 border-t-2 border-steel/25 pt-2.5">
             <h3 className="text-sm font-semibold">Ganti Part</h3>
@@ -196,7 +196,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={3} title="Arti angka" description="Cara membaca umur, sisa HM, persen, dan rencana ganti.">
+      <Section n={3} title="Angka" description="Cara membaca umur, sisa HM, persen, dan rencana ganti.">
         <dl className="divide-y divide-line border-y border-line md:hidden">
           {COLUMNS.map(([name, how, read]) => (
             <div key={name} className="grid grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-3 px-2.5 py-2 even:bg-soft/30">
@@ -233,7 +233,7 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={4} title="Status dan cara memakai Daftar" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
+      <Section n={4} title="Status" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
         <ul className="grid auto-rows-fr grid-cols-2 items-stretch gap-2 text-sm md:grid-cols-4">
           <li className="flex h-full min-w-0 flex-col items-start gap-1.5 border-t border-line pt-2.5">
             <StatusBadge status="AMAN" />
@@ -255,7 +255,7 @@ function Panduan() {
         <div className="mt-3 grid auto-rows-fr grid-cols-2 items-stretch gap-x-4 gap-y-3 text-sm leading-relaxed lg:grid-cols-4">
           <p className="h-full min-w-0 border-t border-line pt-2.5"><strong>Mode Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="h-full min-w-0 border-t border-line pt-2.5"><strong>Mode Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
-          <p className="h-full min-w-0 border-t border-line pt-2.5"><strong>Filter</strong> untuk menyaring, misalnya hanya status Lewat atau hanya part tertentu. Pilih Atur ulang untuk kembali seperti semula.</p>
+          <p className="h-full min-w-0 border-t border-line pt-2.5"><strong>Filter</strong> untuk menyaring, misalnya hanya status Lewat atau hanya part tertentu. Pilih Reset untuk kembali seperti semula.</p>
           <p className="h-full min-w-0 border-t border-line pt-2.5"><strong>Atur rencana ganti</strong> untuk mengatur batas Siapkan dan Segera, dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-pretty text-muted">
@@ -263,7 +263,7 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={5} title="Halaman lain, Excel, dan hak akses" description="Menu di Lainnya, cara impor dan unduh, serta arti tulisan peran.">
+      <Section n={5} title="Halaman" description="Menu di Lainnya, cara impor dan unduh, serta arti tulisan peran.">
         <dl className="mb-3 grid auto-rows-fr grid-cols-2 items-stretch gap-x-4 gap-y-3 lg:grid-cols-4">
           {PAGES.map(([name, text]) => (
             <div key={name} className="h-full min-w-0 border-t border-line pt-2">
@@ -294,7 +294,7 @@ function Panduan() {
             ))}
           </ul>
           <ul className="h-full min-w-0 space-y-1.5 rounded-xl bg-danger-bg/60 p-3 text-sm leading-relaxed">
-            <li className="pb-1 text-sm font-semibold text-ink">Jangan dilakukan</li>
+            <li className="pb-1 text-sm font-semibold text-ink">Jangan</li>
             {DONT.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-danger" aria-hidden="true">✕</span>
@@ -305,7 +305,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={6} title="Pesan cek" description="Kalau muncul pesan ini, perbaiki seperti petunjuk di sebelahnya.">
+      <Section n={6} title="Cek" description="Kalau muncul pesan ini, perbaiki seperti petunjuk di sebelahnya.">
         <dl className="divide-y divide-line border-y border-line text-sm">
           {CHECKS.map(([message, fix]) => (
             <div key={message} className="grid gap-0.5 px-2.5 py-1.5 even:bg-soft/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">

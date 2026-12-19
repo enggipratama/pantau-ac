@@ -19,7 +19,7 @@ export const SelectGroup = BaseSelect.Group;
 
 export function SelectTrigger({ className, children, ...props }: React.ComponentProps<typeof BaseSelect.Trigger>) {
   const bars = React.useContext(FloatingBarsCtx);
-  return <BaseSelect.Trigger ref={bars?.triggerRef as React.Ref<HTMLButtonElement> | undefined} data-slot="select-trigger" className={cn(fieldTriggerClass, "min-h-[44px] text-base lg:min-h-[40px] lg:text-sm [&>span]:min-w-0 [&>span]:truncate", className)} {...props}>
+  return <BaseSelect.Trigger ref={bars?.triggerRef as React.Ref<HTMLButtonElement> | undefined} data-slot="select-trigger" className={cn(fieldTriggerClass, "min-h-[40px] text-base lg:min-h-[36px] lg:text-sm [&>span]:min-w-0 [&>span]:truncate", className)} {...props}>
     {children}
     <BaseSelect.Icon><ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/></BaseSelect.Icon>
   </BaseSelect.Trigger>;

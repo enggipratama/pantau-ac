@@ -525,7 +525,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
   --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
   --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
+  --ui-control-height: 36px;
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
@@ -597,5 +597,5 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 [data-slot="sheet-body"]:has([data-slot="form-actions"]) {
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
-[data-slot="badge"] { white-space: normal; overflow-wrap: anywhere; }
+[data-slot="badge"] { white-space: nowrap; }
 @media (max-width: 1023.98px) { html { scroll-padding-bottom: 5rem; scroll-padding-top: 7rem; } }

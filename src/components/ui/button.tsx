@@ -13,8 +13,8 @@ export function Button({
   // teks 14px; utama terisi teal, sekunder outline lebih tegas, destruktif
   // merah muda (varian dari button-style, dipertegas di sini).
   const sizeClass = size === "icon" || size === "iconSm"
-    ? "h-[44px] min-h-[44px] w-[44px] min-w-[44px] px-0 lg:h-[40px] lg:min-h-[40px] lg:w-[40px] lg:min-w-[40px]"
-    : "min-h-[44px] px-3.5 text-sm lg:min-h-[40px]";
+    ? "h-[40px] min-h-[40px] w-[40px] min-w-[40px] px-0 lg:h-[36px] lg:min-h-[36px] lg:w-[36px] lg:min-w-[36px]"
+    : "min-h-[40px] px-3 text-[13px] lg:min-h-[36px]";
   const variantClass = variant === "secondary" ? "border-steel/60" : variant === "dangerSoft" ? "border-danger/45" : undefined;
   return <BaseButton data-slot="button" render={asChild && React.isValidElement(children) ? children : undefined}
     type={asChild ? undefined : type ?? "button"} disabled={disabled || loading} aria-busy={loading || undefined}
