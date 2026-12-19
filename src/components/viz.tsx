@@ -47,7 +47,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-auto min-w-0 self-start rounded-2xl p-2.5 sm:p-3">
+    <Card className="h-full min-w-0 rounded-2xl p-2.5 sm:p-3">
       <CardHeader className={compact ? "mb-1" : "mb-1.5"}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
@@ -118,15 +118,15 @@ const GUIDE = [
 
 export function StatusGuide() {
   return (
-    <ul className="grid grid-cols-2 items-start gap-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="min-w-0 rounded-xl border border-line bg-card p-2.5 sm:p-3">
+          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
             </p>
-            <p className="mt-1 text-xs text-pretty text-muted">{item.text}</p>
+            <p className="mt-1 flex-1 text-xs text-pretty text-muted">{item.text}</p>
           </li>
         );
       })}
@@ -136,9 +136,7 @@ export function StatusGuide() {
 
 
 
-/**
- * Dashboard panels follow their own content height by default; equal-height layouts must opt in explicitly.
- */
+/** Panel sebaris sama tinggi/lebar; ruang sisa diisi ringkasan mt-auto oleh pemakai. */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2.5", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-stretch [&>*]:h-full [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
 }

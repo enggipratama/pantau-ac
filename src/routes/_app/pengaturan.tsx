@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Wrench, ShieldCheck, ExternalLink, Clock, CheckCircle2, AlertTriangle, LoaderCircle, CircleX, Ban, MinusCircle } from "lucide-react";
+import { SlidersHorizontal as PageIcon, Globe2, UsersRound, Building2, ScrollText, Search, RotateCcw, DatabaseBackup, Download, Wrench, ShieldCheck, ExternalLink, Clock, ChevronRight, CheckCircle2, AlertTriangle, LoaderCircle, CircleX, Ban, MinusCircle } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Copy, Plus, Trash2 } from "lucide-react";
@@ -228,7 +228,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Pencadangan terakhir tidak berhasil. Periksa detailnya.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 py-1.5">
-        <p title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</p>
+        <span title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</span>
         <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"} restore/>
         <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}</p>
         <a className="inline-flex min-h-8 items-center justify-end whitespace-nowrap text-xs font-semibold text-steel" href={`https://github.com/enggipratama/pantau-ac/actions/runs/${r.id}`} target="_blank" rel="noopener noreferrer">Log GitHub</a>
@@ -239,12 +239,11 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <h3 className="mt-3 text-sm font-bold">Riwayat cadangan</h3>
     <p className="mb-2 text-xs text-muted">100 workflow terbaru dari main.</p>
     <div className="divide-y divide-line rounded-xl border border-line lg:grid lg:grid-cols-2 lg:divide-y-0 [&>*]:lg:border-b [&>*]:lg:border-line [&>*:nth-child(odd)]:lg:border-r">
-      {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2">
-        <p title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</p>
-        <BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/>
-        <p className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</p>
-        <RowAction kind="view" label="Detail cadangan" aria-label="Lihat detail cadangan" className="col-span-2 mt-0.5 w-auto justify-center justify-self-start px-2.5" onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} />
-      </div>)}
+      {runs.slice((current-1)*perPage,current*perPage).map(r=><button type="button" key={r.id} aria-haspopup="dialog" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} className="grid min-h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
+        <span title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</span>
+        <span className="flex items-center gap-1"><BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>
+        <span className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</span>
+      </button>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat."}</p>:null}
     </div>
     <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted">{runs.length} riwayat cadangan</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
@@ -327,7 +326,7 @@ function WebsiteTab({ data }: { data: Data }) {
   }
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2 md:items-start">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-2 md:grid-cols-2 [&>*]:h-full">
       <Section title="Nama & warna" note="Langsung berlaku, tanpa deploy.">
         <div className="space-y-2">
           <FormGrid>
@@ -381,7 +380,7 @@ function WebsiteTab({ data }: { data: Data }) {
           </FormActions>
         </div>
       </Section>
-      <div className="space-y-2.5">
+      <div className="flex h-full min-w-0 flex-col gap-2.5 [&>*]:flex-1">
         <AssetEditor kind="logo" current={b.logo} />
         <AssetEditor kind="favicon" current={b.favicon} />
         <EmailPreview />
@@ -502,6 +501,7 @@ function UsersTab({ data }: { data: Data }) {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
+  const [detail, setDetail] = useState<SettingsUser | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const users = useMemo(() => {
@@ -584,11 +584,14 @@ function UsersTab({ data }: { data: Data }) {
       ) : null}
       <p className="mb-2 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna ditampilkan</p>
       {users.length ? (
-        <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
-              <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl p-0 sm:p-0">
-                <div className="flex min-w-0 items-start gap-2 px-3 pt-2.5">
+              <Card className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors hover:border-steel/50 focus-within:border-steel sm:p-0">
+                <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail pengguna ${u.name}`} onClick={() => setDetail(u)}
+                  className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+                <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-3 pr-7 pt-2.5">
                   <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={u.name}>
@@ -599,7 +602,7 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                   {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <dl className="mx-3 mt-2 grid grid-cols-2 gap-1.5">
+                <dl className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-2 gap-1.5">
                   <div className="col-span-2 min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
                     <dt className="text-[11px] text-muted">Akses</dt>
                     <dd className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5" title={roleSummary(u, data.sites)}>
@@ -621,14 +624,12 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                 </dl>
                 {(u.mustChangePassword || u.badgeIds.length > 0) ? (
-                  <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 px-3">
+                  <div className="pointer-events-none relative z-[1] mt-2 flex min-w-0 flex-wrap items-center gap-1.5 px-3">
                     {u.mustChangePassword ? <Badge tone="warning" className="whitespace-nowrap" title="Wajib ganti kata sandi">Ganti sandi</Badge> : null}
                     {u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}
                   </div>
                 ) : null}
-                <CardActions className="mt-2 justify-start lg:justify-start [&_button]:!w-auto">
-                  <RowAction kind="edit" onClick={() => setEditing(u)} aria-label={`Ubah pengguna ${u.name}`} />
-                </CardActions>
+                <div className="mt-auto h-3 shrink-0" aria-hidden="true" />
               </Card>
             </li>
           ))}
@@ -640,6 +641,35 @@ function UsersTab({ data }: { data: Data }) {
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
           sizes={[10, 20, 50]} noun="Pengguna" />
       </div>
+      <Modal open={detail !== null} title={detail ? `Detail pengguna · ${detail.name}` : "Detail pengguna"}
+        description={detail ? detail.email : undefined} onClose={() => setDetail(null)}>
+        {detail ? (
+          <div className="space-y-2">
+            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+              {([
+                ["Nama", detail.name],
+                ["Username", detail.username ? `@${detail.username}` : "Belum diatur"],
+                ["Email", detail.email],
+                ["Status", detail.aktif ? "Aktif" : "Nonaktif"],
+                ["Akses", roleSummary(detail, data.sites)],
+                ["Sesi aktif", `${detail.sessions} sesi`],
+                ["Badge chat", `${detail.badgeIds.length} badge`],
+                ["Kata sandi", detail.mustChangePassword ? "Wajib ganti" : "Normal"],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2">
+                  <dt className="truncate text-[11px] text-muted">{label}</dt>
+                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+              <Button type="button" variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+              <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
+                onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
+            </div>
+          </div>
+        ) : null}
+      </Modal>
       {editing ? <UserModal key={editing === "new" ? "new" : editing.id} data={data} user={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
     </Section>
   );
@@ -1086,6 +1116,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
 
 function SitesTab({ data }: { data: Data }) {
   const [editing, setEditing] = useState<Data["sites"][number] | "new" | null>(null);
+  const [detail, setDetail] = useState<Data["sites"][number] | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -1126,11 +1157,14 @@ function SitesTab({ data }: { data: Data }) {
       ) : null}
       <p className="mb-2 text-xs tabular-nums text-muted">{sites.length} site ditemukan</p>
       {sites.length ? (
-        <ul className="grid min-w-0 grid-cols-1 items-start gap-2 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {visibleSites.map((s) => (
             <li key={s.id} className="min-w-0">
-              <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl p-0 sm:p-0">
-                <div className="flex min-w-0 items-start gap-2 px-3 pt-2.5">
+              <Card className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors hover:border-steel/50 focus-within:border-steel sm:p-0">
+                <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail site ${s.nama}`} onClick={() => setDetail(s)}
+                  className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+                <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-3 pr-7 pt-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={s.nama}>{s.nama}</p>
                     <p className="truncate text-xs text-muted" title={[s.kode, s.lokasi].filter(Boolean).join(" · ")}>
@@ -1139,7 +1173,7 @@ function SitesTab({ data }: { data: Data }) {
                   </div>
                   {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <div className="mx-3 mt-2 grid grid-cols-3 gap-1.5">
+                <div className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-3 gap-1.5">
                   <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
                     <p className="truncate text-[11px] text-muted">Unit</p>
                     <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")} unit</p>
@@ -1153,9 +1187,7 @@ function SitesTab({ data }: { data: Data }) {
                     <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")} catatan</p>
                   </div>
                 </div>
-                <CardActions className="mt-2 justify-start lg:justify-start [&_button]:!w-auto">
-                  <RowAction kind="edit" aria-label={`Ubah site ${s.nama}`} onClick={() => setEditing(s)} />
-                </CardActions>
+                <div className="mt-auto h-3 shrink-0" aria-hidden="true" />
               </Card>
             </li>
           ))}
@@ -1167,6 +1199,34 @@ function SitesTab({ data }: { data: Data }) {
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
           sizes={[10, 20, 50]} noun="Site" />
       </div>
+      <Modal open={detail !== null} title={detail ? `Detail site · ${detail.nama}` : "Detail site"}
+        description={detail ? [detail.kode, detail.lokasi].filter(Boolean).join(" · ") : undefined} onClose={() => setDetail(null)}>
+        {detail ? (
+          <div className="space-y-2">
+            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+              {([
+                ["Nama site", detail.nama],
+                ["Kode", detail.kode],
+                ["Lokasi", detail.lokasi || "-"],
+                ["Status", detail.aktif ? "Aktif" : "Nonaktif"],
+                ["Unit", `${detail.units.toLocaleString("id-ID")} unit`],
+                ["Pengguna", `${detail.users} pengguna`],
+                ["Riwayat", `${detail.events.toLocaleString("id-ID")} catatan`],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2">
+                  <dt className="truncate text-[11px] text-muted">{label}</dt>
+                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+              <Button type="button" variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+              <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
+                onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
+            </div>
+          </div>
+        ) : null}
+      </Modal>
       {editing ? <SiteModal key={editing === "new" ? "new" : editing.id} data={data} site={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
     </Section>
   );
@@ -1432,10 +1492,11 @@ function AuditTab({ data }: { data: Data }) {
       </Modal>
       <p className="mb-2 text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="grid min-w-0 gap-1.5 rounded-2xl border border-line bg-soft/30 p-2 md:grid-cols-2" aria-label="Log aktivitas">
+      <ul className="grid min-w-0 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/30 p-2 md:grid-cols-2" aria-label="Log aktivitas">
         {visible.map((r) => (
-          <li key={r.id} className="min-w-0">
-            <ListRow
+          <li key={r.id} className="min-w-0 [&>article]:h-full">
+            <ListRow className="h-full"
+              badge={r.before || r.after ? <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /> : undefined}
               title={<span className="line-clamp-2" title={r.ringkasan}>{r.ringkasan}</span>}
               meta={<><span className="font-mono tabular-nums">{r.at}</span> · {r.user_email ?? "-"}{r.site ? ` · ${r.site}` : " · semua site"} · {r.aksi.replaceAll("_", " ")}</>}
               onOpen={r.before || r.after ? ()=>setSelected(r) : undefined} openLabel="Lihat detail log"
