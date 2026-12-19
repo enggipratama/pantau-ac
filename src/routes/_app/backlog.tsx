@@ -66,7 +66,7 @@ function DropField({label,value,onChange,options}: {label:string;value:string;on
 function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
   return <div className="relative min-w-0">
     <DatePicker label={label} value={value} onChange={onChange}/>
-    {value ? <button type="button" onClick={()=>onChange("")} aria-label={`Kosongkan ${label.toLowerCase()}`} title={`Kosongkan ${label.toLowerCase()}`} className="absolute right-0 top-0 inline-flex min-h-8 items-center rounded-lg px-2 text-xs font-medium leading-snug text-steel hover:underline">Kosongkan</button> : null}
+    {value ? <button type="button" onClick={()=>onChange("")} aria-label={`Kosongkan ${label.toLowerCase()}`} title={`Kosongkan ${label.toLowerCase()}`} className="absolute right-0 top-0 inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-medium leading-snug text-steel hover:underline">Kosongkan</button> : null}
   </div>;
 }
 const textareaClass = "min-h-[4.5rem] w-full min-w-0 resize-y rounded-lg border border-field bg-card px-3 py-2 text-base text-ink md:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
@@ -358,7 +358,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label="No. PO"><Input value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/></FieldLabel>
       <FieldLabel label={`Terima baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-xs leading-relaxed text-muted">Jumlah yang benar-benar diterima.</span></FieldLabel>
       <FieldLabel label="Catatan"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
-      <div className="sm:"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
+      <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
       {workStatus==="done" ? <div className="space-y-2 border-y border-line py-2.5">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Bukti ganti (wajib)</h4>
@@ -425,7 +425,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       </button>}
     </div> : null}
     <div className="border-t border-line pt-3"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Clock3 className="size-4 shrink-0 text-steel" aria-hidden="true"/>Riwayat</h3>
-      {history.length?<ul className="space-y-2">{history.map(x=><li key={x.id} className="min-w-0 border-b border-line/70 py-2.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 break-words capitalize">{x.action}</b><span className="shrink-0 tabular-nums text-muted">{formatDate(x.at)}</span></div><p className="mt-1 break-words text-muted">{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Tidak ada riwayat.</p>}
+      {history.length?<ul className="max-h-48 space-y-2 overflow-y-auto overscroll-contain pr-1">{history.map(x=><li key={x.id} className="min-w-0 border-b border-line/70 py-2.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 break-words capitalize">{x.action}</b><span className="shrink-0 tabular-nums text-muted">{formatDate(x.at)}</span></div><p className="mt-1 break-words text-muted">{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Tidak ada riwayat.</p>}
     </div>
   </div>;
 }

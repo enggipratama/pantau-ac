@@ -105,7 +105,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         </DialogFooter>
       </form>
     ) : mode==="devices"?<div className="space-y-3"><DeviceSessions/><Button variant="secondary" onClick={()=>setMode("profile")}>Kembali</Button></div>: <form onSubmit={(event) => void savePassword(event)} className="space-y-3">
-      <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="inline-flex min-h-8 items-center text-[13px] font-medium text-steel">← Kembali</button>
+      <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="inline-flex min-h-10 items-center text-[13px] font-medium text-steel">← Kembali</button>
       <Field label="Kata sandi lama"><Input required type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}/></Field>
       <Field label="Kata sandi baru" helper="Minimal 8 karakter."><Input required type="password" minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}/></Field>
       <Field label="Konfirmasi kata sandi baru"><Input required type="password" minLength={8} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)}/></Field>

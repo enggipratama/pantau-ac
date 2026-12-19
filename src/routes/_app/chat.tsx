@@ -489,7 +489,7 @@ function ChatPage() {
                 {[0,1,2].map((i) => <div key={i} className="flex items-center gap-3 border-b border-line py-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-32 max-w-full" /><Skeleton className="h-3 w-full" /></div></div>)}
               </div>
             ) : null}
-            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-md flex-1 px-6 py-10" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
+            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-sm px-4 py-6" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
