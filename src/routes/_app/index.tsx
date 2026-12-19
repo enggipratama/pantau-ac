@@ -75,7 +75,7 @@ function Dashboard() {
   const masterComponents = data.components;
   const displayName = app.user.name.trim() || "Pengguna";
   const siteName = app.active?.nama || data.site.nama;
-  const roleName = app.isSuperAdmin ? "superadmin" : app.sites.some(site => site.role === "admin") ? "admin" : app.user.globalRole === "viewer_all" ? "viewer_all" : "viewer";
+  const roleName = app.isSuperAdmin ? "superadmin" : app.active?.role ?? (app.user.globalRole === "viewer_all" ? "viewer_all" : "viewer");
   const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);
   const perluDicek = useMemo(() => [...checks.values()].filter((value) => value !== "OK").length, [checks]);
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);

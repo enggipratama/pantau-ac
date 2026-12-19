@@ -86,14 +86,14 @@ function CompareSites() {
       <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
         description={<>Ringkasan lintas site, hanya lihat · {n(rows.length)} site.</>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="auto-rows-fr gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-3">
         <Stat label="Total unit" value={n(total.units)} hint="Semua unit di seluruh site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Part yang masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera disiapkan + lewat jadwal" icon={Activity} tone="prepare" />
         <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Part lewat jadwal di seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="sticky top-16 z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <section aria-label="Filter semua site" className="sticky top-16 z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <Toolbar
           search={
             <label className="block min-w-0">

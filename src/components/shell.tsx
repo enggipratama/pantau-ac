@@ -395,31 +395,31 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col lg:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-[8.5rem] shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
-          <Link to="/" className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-[9rem] shrink-0 flex-col items-center bg-steel py-3 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+          <Link to="/" className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-10 !max-w-10 !border-0 !p-0" />
           </Link>
-          <nav className="min-h-0 w-full flex-1 space-y-1 overflow-y-auto px-2 py-1" aria-label="Menu utama">
+          <nav className="min-h-0 w-full flex-1 space-y-0.5 overflow-y-auto px-2 py-0.5" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[56px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 transition-colors focus-visible:outline-offset-[-2px] " + (active ? "bg-white/25 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]" : "text-white/80 hover:bg-white/15 hover:text-white")}>
-                  <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full whitespace-nowrap text-center text-xs leading-[1.2] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[46px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 transition-colors focus-visible:outline-offset-[-2px] " + (active ? "bg-white/25 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                  <span className={"w-full whitespace-nowrap text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-2 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-3">
+          <div className="mt-1.5 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-2">
             <AccountMenu app={app} rail />
           </div>
         </aside>
       ) : null}
       <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
         <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
-          <div className="flex min-h-[56px] items-center gap-2 px-3 py-1.5 sm:px-5 lg:gap-3 lg:px-6 lg:py-2">
+          <div className="flex min-h-[52px] items-center gap-2 px-3 py-1 sm:px-5 lg:gap-3 lg:px-6 lg:py-1.5">
             <Link to="/" aria-label="Hari ini" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 lg:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
@@ -437,8 +437,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             </div>
           </div>
         </header>
-        {app ? <div className="relative z-0 flex min-w-0 flex-wrap items-center justify-between gap-2 bg-steel px-3 pb-2.5 text-steel-ink sm:px-5 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1280px] flex-1 bg-bg px-3 pb-4 pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        {app ? <div className="relative z-0 flex min-w-0 flex-wrap items-center justify-between gap-2 bg-steel px-3 pb-2 text-steel-ink sm:px-5 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1280px] flex-1 bg-bg px-3 pb-4 pt-2.5 sm:px-5 sm:pt-3 lg:px-6 lg:pb-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1280px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(72px+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "break-words text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
@@ -446,7 +446,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[8.5rem] lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[9rem] lg:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} canCompare={app.canCompare} isSuperAdmin={app.isSuperAdmin} /> : null}
@@ -460,7 +460,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
 
   const primaryKeys: NavTo[] = isAdmin ? PHONE_ADMIN : PHONE_VIEW;
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
-  const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
+  const rest = LINKS.filter((link) => !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to)) || pathname.startsWith("/semua-site") || pathname.startsWith("/pengaturan");
   const item = "relative flex min-h-[56px] min-w-0 w-full flex-col items-center justify-center gap-1 rounded-lg px-0 text-xs font-medium leading-none transition-colors";
   return (
@@ -499,16 +499,16 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <div className="px-3 pb-2 pt-1"><p className="text-base font-semibold">Menu lainnya</p><p className="mt-0.5 text-left text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="max-h-[min(70dvh,28rem)] space-y-1 overflow-y-auto overscroll-contain">
+                className="z-50 w-[min(15.5rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="px-2.5 pb-1.5 pt-1"><p className="text-base font-semibold">Menu lainnya</p><p className="mt-0.5 text-left text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="max-h-[min(70dvh,28rem)] space-y-1 overflow-y-auto overscroll-contain">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      title={link.label} className={"flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
-                      <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                      title={link.label} className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                      <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 break-words">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
                         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread + " pesan belum dibaca"}>
@@ -521,16 +521,16 @@ function PhoneNav({ pathname, isAdmin, chatUnread, canCompare, isSuperAdmin }: {
                 })}
                 {canCompare ? (
                   <Link to="/semua-site" aria-current={pathname.startsWith("/semua-site") ? "page" : undefined} onClick={() => setOpen(false)}
-                    className={"flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors " + (pathname.startsWith("/semua-site") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
-                    <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
+                    className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (pathname.startsWith("/semua-site") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                    <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><LayoutGrid className="h-4 w-4" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1 break-words">Semua Site</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
                   </Link>
                 ) : null}
                 {isSuperAdmin ? (
                   <Link to="/pengaturan" aria-current={pathname.startsWith("/pengaturan") ? "page" : undefined} onClick={() => setOpen(false)}
-                    className={"flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors " + (pathname.startsWith("/pengaturan") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
-                    <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Settings className="h-4 w-4" aria-hidden="true" /></span>
+                    className={"flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-sm transition-colors " + (pathname.startsWith("/pengaturan") ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                    <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Settings className="h-4 w-4" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1 break-words">Pengaturan</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
                   </Link>

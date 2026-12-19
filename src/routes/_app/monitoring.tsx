@@ -65,7 +65,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-3"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-[26rem]">{([["parts","Daftar Part"],["history","Riwayat pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-11 min-w-0 break-words rounded-lg px-2 py-1 text-[13px] font-semibold leading-tight md:min-h-10 ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-2.5"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-[26rem]">{([["parts","Daftar Part"],["history","Riwayat pergantian"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`min-h-11 min-w-0 break-words rounded-lg px-2 py-1 text-[13px] font-semibold leading-tight md:min-h-10 ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -205,12 +205,12 @@ function MonitoringParts() {
   );
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-2.5">
       <PageHeader icon={ListFilter} eyebrow="Monitoring part" title="Daftar Part"
         description={<>{ordered.length.toLocaleString("id-ID")} part pada {new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")} unit
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}
-            {` · Rencana siapkan ${thresholds.prepareMonths} bulan, segera siapkan ${thresholds.urgentMonths} bulan · ${today ? formatDate(today) : "Hari ini"}`}</>}
+            {` · Siapkan ${thresholds.prepareMonths} bln, segera ${thresholds.urgentMonths} bln · ${today ? formatDate(today) : "Hari ini"}`}</>}
         actions={isAdmin ? <button type="button" className={buttonClass("secondary")} aria-label="Atur rencana ganti" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur rencana ganti</button> : undefined} />
 
       <Modal open={planOpen} size="md" title="Atur rencana ganti" description="Site aktif saja. HM dan tanggal tidak berubah." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
@@ -226,7 +226,7 @@ function MonitoringParts() {
       </Modal>
 
       <section aria-label="Ringkasan status part" className="min-w-0">
-        <BentoGrid className="auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4" role="group" aria-label="Status cepat">
+        <BentoGrid className="grid-cols-2 gap-2.5 md:grid-cols-4" role="group" aria-label="Status cepat">
           {([
             { id: "", title: "Total", value: scoped.length, icon: Layers3, tone: "steel", change: `${new Set(scoped.map((part) => part.cn)).size.toLocaleString("id-ID")} unit` },
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: scoped.length ? `${Math.round(counts.AMAN / scoped.length * 100).toLocaleString("id-ID")}% dari total` : "Jadwal aman" },
@@ -243,7 +243,7 @@ function MonitoringParts() {
       </section>
 
       {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
-      <section aria-label="Pencarian dan filter monitoring" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <section aria-label="Pencarian dan filter monitoring" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)]">
           <Toolbar className="lg:items-end lg:[&>div:last-child]:grid-flow-row lg:[&>div:last-child]:grid-cols-[minmax(0,11rem)_minmax(0,11rem)_minmax(0,9.5rem)] [&_button]:whitespace-nowrap"
             search={<div className="min-w-0">
@@ -297,7 +297,7 @@ function MonitoringParts() {
         </ChipRow>
       ) : null}
 
-      <section aria-label="Hasil monitoring part" className="min-w-0 space-y-3">
+      <section aria-label="Hasil monitoring part" className="min-w-0 space-y-2">
         <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
@@ -380,7 +380,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   const end = Math.min(currentPage * perPage, rows.length);
   const editRecord = editing ? snapshot.events.find((event) => event.id === editing.id) : null;
   const head = "sticky !top-16 !z-20 h-10 whitespace-nowrap border-b border-line bg-soft px-2.5 py-1.5 text-left text-xs font-semibold text-ink shadow-[0_1px_0_var(--color-line)] lg:!top-[8.75rem]";
-  const cell = "border-b border-line px-2.5 py-1.5 align-middle text-[13px]";
+  const cell = "border-b border-line px-2.5 py-1 align-middle text-[13px]";
   const desktop = "hidden lg:table-cell";
   const wide = "hidden xl:table-cell";
 
@@ -596,7 +596,7 @@ function ReplacementHistory() {
   ].filter((f): f is {value: string; clear: () => void} => Boolean(f));
   return <div className="min-w-0 space-y-3">
     <PageHeader icon={Wrench} eyebrow="Monitoring part" title="Riwayat ganti" description={`${rows.length.toLocaleString("id-ID")} part · ${new Set(rows.map(e=>e.cn)).size.toLocaleString("id-ID")} unit`} />
-    <BentoGrid className="auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4">
+    <BentoGrid className="grid-cols-2 gap-2.5 md:grid-cols-4">
       {([{label:"Total ganti",value:scoped.length,unit:"kali",filter:"",icon:Wrench,tone:"steel",hint:`${new Set(scoped.map(e=>e.komponen)).size.toLocaleString("id-ID")} jenis part`},{label:"Unit ganti",value:new Set(scoped.map(e=>e.cn)).size,unit:"unit",filter:"",icon:Layers3,tone:"steel",hint:scoped.length?`Rata-rata ${(scoped.length/Math.max(1,new Set(scoped.map(e=>e.cn)).size)).toLocaleString("id-ID",{maximumFractionDigits:1})} kali per unit`:"Sesuai filter"},{label:"Pertama",value:scoped.filter(e=>e.sequence===1).length,unit:"kali",filter:"1",icon:ShieldCheck,tone:"ok",hint:scoped.length?`${Math.round(scoped.filter(e=>e.sequence===1).length/scoped.length*100).toLocaleString("id-ID")}% dari total ganti`:"Sesuai filter"},{label:"Berulang",value:scoped.filter(e=>e.sequence>=2).length,unit:"kali",filter:"repeat",icon:RotateCcw,tone:"prepare",hint:scoped.length?`${Math.round(scoped.filter(e=>e.sequence>=2).length/scoped.length*100).toLocaleString("id-ID")}% dari total ganti`:"Sesuai filter"}] as const).map(c=><KpiCard key={c.label} label={c.label} value={c.value.toLocaleString("id-ID")} unit={c.unit} icon={c.icon} tone={c.tone} pressed={sequence===c.filter && c.label!=="Unit ganti"} onClick={()=>{setSequence(c.filter);setPage(1);}} hint={c.hint} />)}
     </BentoGrid>
     <p className="text-[13px] leading-relaxed text-muted">Urutan per unit dan part. Pencapaian memakai SPO master saat ini. Lifetime adalah selisih HM dari ganti sebelumnya; kosong jika HM tidak valid atau tanggal sama.</p>
@@ -636,7 +636,7 @@ function ReplacementHistory() {
         <div className="mt-2 grid flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2">{([["Mekanik kosong","Mekanik kosong"],["HM tidak wajar","HM tidak wajar"],["Potensi duplikasi","Potensi duplikasi"],["Part tidak ada di master","Part tidak ada di master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex min-h-14 min-w-0 flex-col justify-center rounded-lg border p-2.5 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length.toLocaleString("id-ID")}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
       </SectionCard>
     </section>
-    <section aria-label="Pencarian dan filter riwayat" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+    <section aria-label="Pencarian dan filter riwayat" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
       <div className="rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)]">
         <Toolbar className="lg:items-end lg:[&>div:last-child]:grid-flow-row lg:[&>div:last-child]:grid-cols-[minmax(0,11rem)_minmax(0,11rem)_minmax(0,9.5rem)_minmax(0,10.5rem)] [&_button]:whitespace-nowrap"
           search={<div className="min-w-0">

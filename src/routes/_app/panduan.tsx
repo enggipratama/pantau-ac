@@ -110,9 +110,9 @@ function Panduan() {
   return (
     <div className="min-w-0 space-y-2.5">
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
-        description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana." />
+        description="Cara memakai menu, mencatat, dan membaca angka." />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto scroll-px-3 bg-bg px-3 py-1.5 shadow-[0_-2rem_0_var(--color-bg)] sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:top-14 lg:-mx-6 lg:scroll-px-6 lg:px-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto scroll-px-3 bg-bg px-3 py-1.5 shadow-[0_-0.75rem_0_var(--color-bg)] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:top-[53px] lg:-mx-6 lg:scroll-px-6 lg:px-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -132,7 +132,7 @@ function Panduan() {
         })}
       </nav>
 
-      <Section n={1} title="Menu dan alur kerja" description="Di HP menu utama ada di bawah: Hari ini, Catat, Daftar, HM, dan Lainnya.">
+      <Section n={1} title="Menu dan alur kerja" description="Di HP menu utama ada di bawah. Catat ada di bar bawah untuk admin site aktif, dan di menu Lainnya untuk peran lain.">
         <ol className="grid auto-rows-fr grid-cols-1 items-stretch gap-2 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`flex h-full min-w-0 flex-col border-t-2 border-steel/25 pt-2 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>

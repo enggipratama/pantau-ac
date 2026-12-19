@@ -71,9 +71,9 @@ function GuestInput() {
   return (
     <div className="max-w-xl">
       <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
-        description="Akun ini hanya bisa melihat site yang sedang aktif." />
+        description="Peranmu di site aktif hanya bisa melihat data." />
       <div className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-muted">
-        Catat dan impor Excel hanya untuk admin site aktif. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
+        Catat dan impor Excel hanya untuk admin site aktif. Kalau kamu admin di site lain, ganti site aktif dulu lewat pemilih site di atas, lalu buka Catat lagi.
       </div>
     </div>
   );
@@ -429,7 +429,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid min-h-0 content-start items-stretch gap-2 bg-soft/30 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <ul className="grid min-h-0 content-start items-stretch gap-2 bg-soft/30 p-2.5 pb-4 [scroll-padding-bottom:1rem] sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:shadow-[inset_0_-18px_14px_-14px_rgb(0_0_0/0.28)]">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 cursor-pointer" onClick={() => setEditing(event)}>
               <ListRow
@@ -461,7 +461,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <li className="sm:col-span-2"><EmptyState compact message="Tidak ada catatan yang sesuai pencarian." /></li>
           ) : null}
         </ul>
-        <PaginationBar className="shrink-0 bg-card" total={filteredEvents.length} start={start} end={end} noun="catatan"
+        <PaginationBar className="shrink-0 border-t border-line bg-card shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.35)]" total={filteredEvents.length} start={start} end={end} noun="catatan"
           page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]}
           onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
       </section>

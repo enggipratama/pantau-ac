@@ -486,7 +486,7 @@ function ChatPage() {
             {(loading && !overview) || messagesLoading ? (
               <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3 lg:max-w-4xl">
                 <span className="sr-only">Memuat percakapan…</span>
-                {[0,1,2,3].map((i) => <div key={i} className="flex items-center gap-3 border-b border-line py-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-32 max-w-full" /><Skeleton className="h-3 w-full" /></div></div>)}
+                {[0,1,2].map((i) => <div key={i} className="flex items-center gap-3 border-b border-line py-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-32 max-w-full" /><Skeleton className="h-3 w-full" /></div></div>)}
               </div>
             ) : null}
             {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-md px-6 py-10" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
@@ -617,7 +617,7 @@ function ChatPage() {
               <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-11 min-w-0 whitespace-normal break-words rounded-lg px-2 text-[13px] font-semibold lg:min-h-10 ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scroll-padding-bottom:0.75rem] shadow-[inset_0_-18px_14px_-14px_rgb(0_0_0/0.28)]">
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
@@ -657,7 +657,7 @@ function ChatPage() {
                   <span className="block break-words text-xs text-muted">{overview?.onlineSite.nama ?? "Site"}</span>
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold tabular-nums text-ok">{overview?.onlineUsers.length ?? 0} <ChevronDown className="h-3 w-3"/></span>
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2 py-1 text-xs font-semibold tabular-nums text-ok">{overview?.onlineUsers.length ?? 0} online <ChevronDown className="h-3 w-3"/></span>
             </button>
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
@@ -723,7 +723,7 @@ function ChatPage() {
               </ul>
             </section>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2.5 text-xs text-muted">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.35)]">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true"/><span className="tabular-nums">{overview?.onlineUsers.length ?? 0} online</span></span>
             <span className="tabular-nums">{conversations.length} percakapan langsung · {totalUnread > 0 ? `${totalUnread} belum dibaca` : "semua terbaca"}</span>
           </div>

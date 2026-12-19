@@ -17,17 +17,17 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
   className?: string;
 }) {
   return (
-    <header data-slot="page-header" className={cn("flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
+    <header data-slot="page-header" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
       <div className="min-w-0 flex-1">
         {eyebrow ? (
-          <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-steel">
+          <div className="mb-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-steel">
             {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null} {eyebrow}
           </div>
         ) : null}
-        <h1 className={cn("text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[28px]", titleClassName)}>{title}</h1>
-        {description ? <div className="mt-1 max-w-2xl break-words text-left text-sm leading-relaxed text-muted">{description}</div> : null}
+        <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-2xl", titleClassName)}>{title}</h1>
+        {description ? <div className="mt-0.5 max-w-2xl break-words text-left text-[13px] leading-snug text-muted">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 justify-items-stretch [&>[data-slot=header-chip]]:justify-self-end items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end [&>[data-slot=header-chip]]:justify-self-end [&_a]:h-full [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] [&:has(>[data-slot=header-chip])]:grid-cols-[auto_minmax(0,1fr)] sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:[&>[data-slot=header-chip]]:w-auto sm:grid-flow-col sm:grid-cols-none sm:justify-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 lg:flex-none">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="grid w-full min-w-0 grid-cols-2 justify-items-stretch [&>[data-slot=header-chip]]:justify-self-end items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>[data-slot=header-chip][data-long=true]+*]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end [&>[data-slot=header-chip]]:justify-self-end [&_a]:h-full [&_a]:h-[44px] [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:h-[44px] [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:h-[40px] lg:[&_a]:min-h-[40px] lg:[&_button]:h-[40px] lg:[&_button]:min-h-[40px] [&:has(>[data-slot=header-chip])]:grid-cols-[auto_minmax(0,1fr)] sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:[&>[data-slot=header-chip]]:w-auto sm:grid-flow-col sm:grid-cols-none sm:justify-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 sm:[&>[data-slot=header-chip][data-long=true]+*]:col-span-1 lg:flex-none">{actions}</div> : null}
     </header>
   );
 }

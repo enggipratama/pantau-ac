@@ -18,9 +18,9 @@ export function EmptyState({ message, title, icon: Icon = Inbox, action, childre
   className?: string;
 }) {
   return (
-    <Empty className={cn(compact ? "rounded-xl border-0 bg-soft/60 px-3 py-4" : "px-3 py-4 sm:py-5", className)}>
+    <Empty className={cn(compact ? "rounded-xl border-0 bg-soft/60 px-3 py-3" : "px-3 py-3 sm:py-4", className)}>
       <EmptyHeader>
-        <span className="flex h-[40px] w-[40px] items-center justify-center rounded-xl bg-soft text-steel" aria-hidden="true"><Icon className="h-5 w-5" /></span>
+        <span className="flex h-[36px] w-[36px] items-center justify-center rounded-xl bg-soft text-steel" aria-hidden="true"><Icon className="h-5 w-5" /></span>
         {title ? <p className="text-base font-semibold text-ink">{title}</p> : null}
         <EmptyDescription>{message}</EmptyDescription>
       </EmptyHeader>

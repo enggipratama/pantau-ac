@@ -47,8 +47,8 @@ export function StatusTile({ status, size = "md", className }: { status: StatusN
   const Icon = STATUS_ICON[status];
   return (
     <span aria-hidden="true" title={STATUS_LABEL[status]}
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-6 w-6" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
-      <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} strokeWidth={2.5} />
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-7 w-7" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
+      <Icon className={size === "sm" ? "h-4 w-4" : "h-4 w-4"} strokeWidth={2.5} />
     </span>
   );
 }
@@ -276,11 +276,11 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, flat =
     // container scroll); di grid, stretch bawaan grid tetap menyamakan
     // tinggi sebaris dan actions mt-auto menempel bawah. Pemakai yang
     // memang butuh penuh bisa className="h-full".
-    <article data-slot="list-row" className={cn("flex min-h-0 min-w-0 flex-col", flat ? "border-b border-line px-1 py-2.5" : "rounded-2xl border border-line bg-card px-3 py-2.5 sm:px-3.5 sm:py-3", className)}>
+    <article data-slot="list-row" className={cn("flex min-h-0 min-w-0 flex-col", flat ? "border-b border-line px-1 py-2.5" : "rounded-2xl border border-line bg-card px-3 py-2 sm:px-3.5 sm:py-2.5", className)}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="break-words text-pretty text-base font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 break-words text-pretty text-left text-xs leading-relaxed text-muted">{meta}</div> : null}
+          {meta ? <div className="mt-0.5 break-words text-pretty text-left text-xs leading-snug text-muted">{meta}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex shrink-0 flex-col items-end gap-1 text-right">
@@ -295,7 +295,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, flat =
       </div>
       {actions ? <div className="h-1.5" /> : null}
       {actions ? (
-        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&_a]:min-h-[44px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:flex lg:justify-end lg:[&_button]:w-auto lg:[&_button]:min-w-28 lg:[&_button]:max-w-44 lg:[&_a]:w-auto lg:[&_a]:min-w-28 lg:[&_a]:max-w-44 lg:[&>*]:flex-none">
           {actions}
         </div>
       ) : null}
