@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Empty({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-card p-3 text-center", className)} {...props} />;
+  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-card px-3 py-3 text-center", className)} {...props} />;
 }
 export function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="empty-header" className={cn("flex max-w-md flex-col items-center gap-1", className)} {...props} />;
@@ -14,5 +14,5 @@ export function EmptyDescription({ className, ...props }: React.ComponentProps<"
   return <p data-slot="empty-description" className={cn("line-clamp-3 text-[13px] leading-relaxed text-muted", className)} {...props} />;
 }
 export function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="empty-content" className={cn("grid w-full max-w-sm grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 lg:flex lg:justify-center lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center", className)} {...props} />;
+  return <div data-slot="empty-content" className={cn("flex w-auto max-w-full flex-wrap items-stretch justify-center gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[36px]", className)} {...props} />;
 }

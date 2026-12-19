@@ -82,14 +82,14 @@ function CompareSites() {
   const reset = () => { setQuery(""); setStatus("semua"); setSort("tindakan"); setPage(1); };
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-3">
       <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
         description={<>Ringkasan lintas site, hanya lihat.</>}
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2.5">
         <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
@@ -123,7 +123,7 @@ function CompareSites() {
           actions={
             <div className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
-              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-full min-w-0 shrink-0 justify-center gap-1.5 md:min-h-9`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-auto min-w-0 shrink-0 justify-center gap-1.5 self-start px-3 md:min-h-9`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>
@@ -152,7 +152,7 @@ function CompareSites() {
         ) : null}
       </section>
 
-      <section aria-label="Perbandingan per site" className="min-w-0 space-y-3">
+      <section aria-label="Perbandingan per site" className="min-w-0 space-y-2.5">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
@@ -166,9 +166,9 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {visible.map((row) => (
-              <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
+              <article key={row.kode} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
                 <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
@@ -176,7 +176,7 @@ function CompareSites() {
                   </div>
                   <SiteBadge row={row} />
                 </header>
-                <dl className="mx-3 my-2.5 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
+                <dl className="mx-3 my-2 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part aktif" value={n(row.partAktif)} />
@@ -188,7 +188,7 @@ function CompareSites() {
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
-                <CardActions className="mt-auto">
+                <CardActions className="mt-0 justify-start lg:justify-start [&_button]:!w-auto">
                   <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
                 </CardActions>
               </article>

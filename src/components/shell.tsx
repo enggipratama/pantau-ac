@@ -66,8 +66,8 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[12rem] lg:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 lg:border-line lg:bg-soft/60 lg:px-3 md:text-[13px] lg:max-w-[16rem]" title={label}>
-        <Building2 className="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" aria-hidden="true" />
+      <span className="inline-flex min-h-[40px] w-auto min-w-0 max-w-[12rem] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 md:border-line md:bg-soft/60 md:px-3 md:text-[13px]" title={label}>
+        <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
     );
@@ -96,7 +96,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-10 min-h-10 w-auto lg:h-9 lg:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 lg:border-field lg:bg-card lg:px-3 lg:text-ink lg:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink lg:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[15rem] lg:max-w-[18rem]" : "max-w-[18rem]"}`}
+        className={`h-[40px] min-h-[40px] w-auto md:h-[36px] md:min-h-[36px] min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:border-field md:bg-card md:px-3 md:text-ink md:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink md:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[16rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -127,16 +127,16 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft";
+  const item = "flex min-h-[44px] md:min-h-[40px] w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft";
   const tile = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel";
   const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "flex h-12 w-12 items-center justify-center rounded-lg text-white/85 hover:bg-white/15" : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 lg:text-ink lg:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
-        <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />
+      <PopoverTrigger className={rail ? "group relative flex h-11 w-11 items-center justify-center rounded-xl text-white/85 hover:bg-white/15 focus-visible:bg-white/15" : "inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+        <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Profil</span> : null}
       </PopoverTrigger>
       
-        <PopoverContent align="end" sideOffset={6} collisionPadding={8} className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
+        <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={8} className="z-50 max-h-[calc(100dvh-1rem)] w-[min(17rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
           <div className="mb-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
             <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
@@ -205,13 +205,13 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 lg:h-9 lg:w-9 lg:rounded-xl lg:border lg:border-line lg:bg-card lg:text-ink lg:hover:bg-soft"
+        className="relative flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 md:h-[36px] md:w-[36px] md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel lg:ring-card" aria-hidden="true" /> : null}
+        {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
       </PopoverTrigger>
       
-        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] lg:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
           <div className="px-3 pb-2 pt-1">
             <h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
             <p className="mt-1 text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
@@ -284,7 +284,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     void router.navigate({ to: "/unit/$cn", params: { cn } });
   }
   return (
-    <div className="relative w-full max-w-xl">
+    <div className="relative w-full min-w-[15rem] max-w-[32rem]">
       <label className="relative block">
         <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -301,11 +301,11 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit, part, mekanik..."
           autoComplete="off"
-          className="h-10 w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base lg:h-9 lg:py-1.5 lg:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
+          className="h-[40px] w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base md:h-[36px] md:py-1.5 md:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
-            className="absolute right-0.5 top-1/2 flex h-9 w-9 lg:h-8 lg:w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
+            className="absolute right-0.5 top-1/2 flex h-9 w-9 md:h-8 md:w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4" aria-hidden="true" /></button>
         ) : null}
       </label>
       {(mobile || focused) && term.length >= 2 ? (
@@ -341,7 +341,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [mobileViewport, setMobileViewport] = useState(false);
-  useEffect(() => { const media = window.matchMedia("(max-width: 1023px)"); const sync = () => { setMobileViewport(media.matches); if (!media.matches) setMobileSearchOpen(false); }; sync(); media.addEventListener("change",sync); return () => media.removeEventListener("change",sync); }, []);
+  useEffect(() => { const media = window.matchMedia("(max-width: 767.98px)"); const sync = () => { setMobileViewport(media.matches); if (!media.matches) setMobileSearchOpen(false); }; sync(); media.addEventListener("change",sync); return () => media.removeEventListener("change",sync); }, []);
   useEffect(() => setMobileSearchOpen(false), [pathname, siteCode]);
 
 
@@ -393,60 +393,60 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const inputWorkspace = pathname.startsWith("/input");
   const chatWorkspace = pathname.startsWith("/chat");
   return (
-    <div className={`app-layout flex min-h-dvh flex-col lg:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
+    <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-28 shrink-0 flex-col items-center bg-steel py-4 text-steel-ink lg:flex" aria-label="Navigasi desktop">
-          <Link to="/" className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
-            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-10 !max-w-10 !border-0 !p-0" />
+        <aside className="app-icon-rail sticky top-0 z-40 hidden h-dvh w-[60px] shrink-0 flex-col items-center self-start bg-steel py-3 text-steel-ink md:flex" aria-label="Navigasi utama">
+          <Link to="/" className="group relative mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" /><span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Hari ini</span>
           </Link>
-          <nav className="min-h-0 w-full flex-1 space-y-1 overflow-y-auto px-2" aria-label="Menu utama">
+          <nav className="flex w-full flex-1 flex-col items-center gap-1" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"group relative flex h-[clamp(38px,6dvh,44px)] w-11 shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full break-words text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                  <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{link.label}</span>
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-2 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-3">
+          <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-1 border-t border-white/20 pt-2.5">
             <AccountMenu app={app} rail />
           </div>
         </aside>
       ) : null}
-      <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "lg:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
-        <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink lg:border-b lg:border-line lg:bg-card lg:text-ink">
-          <div className="flex min-h-[3.25rem] items-center gap-2 px-3 py-1.5 sm:px-5 lg:min-h-14 lg:gap-3 lg:px-6 lg:py-2">
-            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+      <div className={`flex min-w-0 flex-1 flex-col ${inputWorkspace ? "md:min-h-0" : ""} ${chatWorkspace ? "min-h-0 overflow-hidden" : ""}`}>
+        <header ref={headerRef} className="app-topbar sticky top-0 z-40 w-full shrink-0 bg-steel text-steel-ink md:border-b md:border-line md:bg-card md:text-ink">
+          <div className="mx-auto flex min-h-[3.25rem] w-full max-w-[1680px] items-center gap-2 px-3 py-1.5 sm:px-4 md:min-h-[3.25rem] md:gap-2.5 md:px-4 md:py-2 xl:px-6">
+            <Link to="/" aria-label="Hari ini" className="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
               <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !w-9 !max-w-9 !rounded-lg !border-white/20 !p-0.5" />
               <span className="min-w-0">
                 <span className="block truncate text-[0.95rem] font-bold leading-tight tracking-tight" title={brand.name}>{brand.name}</span>
                 {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block truncate text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
               </span>
             </Link>
-            <div className="hidden lg:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start px-3 lg:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
-            <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
-              <div className="hidden lg:block">{modeBadge}</div>
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl lg:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
+            <div className="hidden shrink-0 md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            {app?.active ? <div className="hidden min-w-0 flex-1 justify-start md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            {app ? <div className="hidden shrink-0 md:block">{modeBadge}</div> : null}
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site aktif.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-4 w-4"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site aktif.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
-              {app ? <div className="lg:hidden"><AccountMenu app={app} /></div> : null}
+              {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
-          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-5 lg:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
+          {app ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-4 md:hidden"><SitePicker app={app} compact />{modeBadge}</div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1280px] flex-1 bg-bg px-3 pb-4 pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-8 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 lg:!pb-0 lg:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
-        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1280px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-5 lg:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 lg:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 lg:pb-6"} ${inputWorkspace ? "lg:pt-0 lg:pb-1" : ""}`}>
-          <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "max-w-[42rem] flex-col gap-y-1 border-t border-line pt-4 text-center lg:flex-row lg:justify-between lg:text-left"} ${inputWorkspace ? "lg:min-h-5 lg:max-w-none lg:border-0 lg:pt-0" : ""}`}>
-            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "lg:truncate lg:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
+        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 md:px-4 md:pb-6 md:pt-4 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 md:pb-5"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
+          <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>
+            <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "md:truncate md:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
             <AppVersion className="text-muted" />
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-24 lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 md:left-[60px] md:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} /> : null}
@@ -462,9 +462,9 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
   const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "relative flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-[11px] font-medium leading-none transition-colors";
+  const item = "relative flex min-h-[52px] min-w-0 w-full flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-none transition-colors";
   return (
-    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavigationProgress />
       <ul className="grid grid-cols-5 items-stretch gap-0 px-1 pt-1">
         {primary.map((link) => {
@@ -499,15 +499,15 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 w-[min(17rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <div className="px-3 pb-2 pt-1"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><div className="space-y-1">
+                className="z-50 max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="flex items-start justify-between gap-2 px-2 pb-2 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><button type="button" aria-label="Tutup menu lainnya" onClick={() => setOpen(false)} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-4 w-4" aria-hidden="true" /></button></div><div className="space-y-1">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);
                   return (
                     <Link key={link.to} to={link.to} aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      title={link.label} className={"flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[13px] transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
+                      title={link.label} className={"flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-[13px] transition-colors " + (active ? "border-steel/40 bg-soft font-semibold text-steel" : "border-line bg-card hover:bg-soft")}>
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (

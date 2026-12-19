@@ -219,8 +219,8 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 lg:h-[calc(100dvh-9rem)] lg:items-stretch lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:min-h-0 lg:overflow-hidden">
+    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
+      <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:max-h-[calc(100dvh-9.5rem)] lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
             description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
@@ -345,13 +345,13 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </div>
                   </FormGrid>
                   {lines.length > 1 && (
-                    <Button variant="dangerSoft" size="sm" className="mt-2.5 w-full justify-center min-[480px]:w-44" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
+                    <Button variant="dangerSoft" size="sm" className="mt-2 w-auto justify-center px-3" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
                       <Trash2 className="size-4 shrink-0" aria-hidden="true" /> Hapus baris
                     </Button>
                   )}
                 </div>
               ))}
-              <Button variant="secondary" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+              <Button variant="secondary" className="w-auto justify-self-start px-3" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                 <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
               </Button>
             </div>
@@ -371,11 +371,11 @@ function InputForm({draftKey}:{draftKey:string}) {
             Hapus draft
           </Button>
           <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
-            Simpan
+            Simpan catatan
           </Button>
         </FormActions>
       </section>
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:min-h-0">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:max-h-[calc(100dvh-9.5rem)] lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
           <h2 className="min-w-0 truncate text-[15px] font-semibold">Daftar catatan</h2>
           <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
@@ -388,7 +388,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid min-h-0 content-start gap-2 bg-soft/30 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1 lg:overflow-y-auto lg:overscroll-contain">
+        <ul className="grid min-h-0 content-start gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:p-2.5 sm:[&>li:only-child]:col-span-2 lg:flex-1 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1 lg:overflow-y-auto lg:overscroll-contain">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 cursor-pointer" onClick={() => setEditing(event)}>
               <ListRow
@@ -405,6 +405,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </span>}
                 actions={
                   <RowAction
+                    className="!w-auto shrink-0 px-2"
                     kind="edit"
                     aria-label={`Ubah catatan ${event.cn} ${formatDate(event.tanggal)}`}
                     onClick={(click) => {

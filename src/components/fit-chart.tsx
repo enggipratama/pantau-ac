@@ -14,7 +14,7 @@ export function FitBox({ children, className = "w-full" }: { children: (width: n
   }, []);
   return (
     <div ref={ref} className={className}>
-      {width > 0 ? children(width) : <div className="h-56" />}
+      {width > 0 ? children(width) : <div className="h-44" aria-hidden="true" />}
     </div>
   );
 }

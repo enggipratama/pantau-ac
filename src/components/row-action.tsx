@@ -14,7 +14,7 @@ const actions = {
 };
 export type RowActionKind = keyof typeof actions;
 
-/** Row action per DESIGN.md: secondary 32px button, icon + short text, same on phone and desktop. */
+/** Row action: compact icon + full label, 40px touch target on phones, 32px from md. */
 export function RowAction({ kind, label, className, type = "button", title, "aria-label": ariaLabel, ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { kind: RowActionKind; label?: string }) {
   const { Icon, label: fallback, variant } = actions[kind];
@@ -22,7 +22,7 @@ export function RowAction({ kind, label, className, type = "button", title, "ari
   const name = ariaLabel ?? text;
   return (
     <button type={type} aria-label={name} title={title ?? name}
-      className={cn(buttonClass(variant, { size: "sm", className: "gap-1 px-2.5 shadow-none hover:shadow-none" }), className)} {...props}>
+      className={cn(buttonClass(variant, { size: "sm", className: "w-auto gap-1 px-2.5 shadow-none hover:shadow-none" }), className)} {...props}>
       <Icon className="size-3.5" aria-hidden="true" />
       <span className="whitespace-nowrap">{text}</span>
     </button>

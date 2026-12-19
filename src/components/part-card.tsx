@@ -50,7 +50,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
   return (
     <article className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/40 ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
-      <div className="min-w-0 p-3 pb-0 sm:p-3.5 sm:pb-0">
+      <div className="min-w-0 p-2.5 pb-0 sm:p-3 sm:pb-0">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
             <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1.5 inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[13px] font-semibold text-steel">
@@ -70,7 +70,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact ? <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={`Mekanik: ${part.mechanicName || "Belum dicatat"}`}><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate">Mekanik: {part.mechanicName || "Belum dicatat"}</span></p> : null}
       </div>
 
-      <div className="min-w-0 px-3 pt-2 sm:px-3.5">
+      <div className="min-w-0 px-2.5 pt-1.5 sm:px-3">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
             <p className="truncate text-[11px] leading-snug text-muted">Umur pakai</p>
@@ -112,9 +112,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <div className="mx-3 mt-2 sm:mx-3.5">
+      <div className="mx-2.5 mt-1.5 sm:mx-3">
         <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
-        <p className={`mt-0.5 text-[22px] font-bold leading-none tabular-nums sm:text-2xl ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
+        <p className={`mt-0.5 text-xl font-bold leading-none tabular-nums sm:text-[22px] ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
@@ -132,10 +132,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </p>
       ) : null}
       <div className={denseMobile ? "hidden lg:block" : ""}>
-        <DueAlert part={part} days={days} className="mx-3 mt-2 sm:mx-3.5" />
+        <DueAlert part={part} days={days} className="mx-2.5 mt-1.5 sm:mx-3" />
       </div>
       {avgCheck?.suspect ? (
-        <p className="mx-3 mt-2 sm:mx-3.5">
+        <p className="mx-2.5 mt-1.5 sm:mx-3">
           <Badge
             tone="warning"
             className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
@@ -146,17 +146,17 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </p>
       ) : null}
       {part.hmGanti == null ? (
-        <Alert tone="warning" compact live="off" className="mx-3 mt-2.5 sm:mx-3.5" title="Angka HM belum diisi">
+        <Alert tone="warning" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Angka HM belum diisi">
           Jadwal ganti belum bisa dihitung.
         </Alert>
       ) : null}
       {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-3 mt-2.5 sm:mx-3.5" title="Catatan perlu dicek">
+        <Alert tone="danger" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Catatan perlu dicek">
           {part.cek}
         </Alert>
       ) : null}
 
-      <div className="mt-auto h-2.5" />
+      <div className="mt-auto h-1.5" />
       <CardActions>
         <RowAction kind="view" className="justify-center" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} />
         {isAdmin ? (
@@ -194,7 +194,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
 export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   return (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
             {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
@@ -235,7 +235,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-3 [&>*]:min-w-0 [&>*:only-child]:col-span-2 lg:flex lg:justify-end lg:[&_button]:w-32 lg:[&_button]:max-w-32 lg:[&_a]:w-32 lg:[&_a]:max-w-32 lg:[&>*]:flex-none [&_a]:w-full [&_a]:justify-center [&_button]:w-full [&_button]:justify-center">
+            <div className="flex flex-wrap items-stretch justify-end gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[44px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[34px] md:[&_button]:min-h-[34px]">
               {part.aktif ? (
                 <Link
                   to="/backlog"
@@ -243,7 +243,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                   className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                  <span className="truncate">Backlog</span>
+                  <span className="whitespace-nowrap">Backlog</span>
                 </Link>
               ) : null}
               <button
@@ -254,7 +254,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                 onClick={onEdit}
               >
                 <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                <span className="truncate">{part.hmGanti == null ? "Isi HM" : "Ubah"}</span>
+                <span className="whitespace-nowrap">{part.hmGanti == null ? "Isi HM" : "Ubah"}</span>
               </button>
             </div>
           ) : null}
@@ -288,7 +288,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
 }
 
 /** Overdue: red with the real days late. Due within a month: orange with days left. */
-export function DueAlert({ part, days, className = "mx-3 mt-2.5 sm:mx-3.5" }: { part: PartRow; days: number | null; className?: string }) {
+export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { part: PartRow; days: number | null; className?: string }) {
   if (!part.aktif || days == null || !part.tglPlan) return null;
   if (part.status === "OVERDUE") {
     const late = Math.max(1, -days);

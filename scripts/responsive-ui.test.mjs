@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const file = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
-test("mobile navigation is visible below 1024px and desktop rail starts at 1024px", () => {
+test("mobile navigation is visible below 768px and icon rail starts at 768px", () => {
   const shell = file("src/components/shell.tsx");
   const styles = file("src/styles.css");
-  assert.match(shell, /app-icon-rail[^\n]*lg:flex/);
-  assert.match(shell, /Menu utama mobile[^\n]*lg:hidden/);
-  assert.match(shell, /app-layout flex min-h-dvh flex-col lg:flex-row/);
-  assert.match(styles, /@media \(max-width: 1023\.98px\)/);
+  assert.match(shell, /app-icon-rail[^\n]*md:flex/);
+  assert.match(shell, /Menu utama mobile[^\n]*md:hidden/);
+  assert.match(shell, /app-layout flex min-h-dvh flex-col md:flex-row/);
+  assert.match(styles, /@media \(max-width: 767\.98px\)/);
   assert.match(styles, /@media \(min-width: 768px\)/);
 });
 
