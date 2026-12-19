@@ -14,7 +14,7 @@ export type AppRole = "superadmin" | "admin" | "viewer_all" | "viewer";
 const ROLE_BADGE: Record<AppRole, { label: string; full: string; tone: BadgeTone; icon: LucideIcon }> = {
   superadmin: { label: "Super admin", full: "Super admin", tone: "danger", icon: ShieldCheck },
   admin: { label: "Admin site", full: "Admin site", tone: "warning", icon: Shield },
-  viewer_all: { label: "Lihat semua", full: "Lihat semua site", tone: "steel", icon: Globe },
+  viewer_all: { label: "Lihat semua site", full: "Lihat semua site", tone: "steel", icon: Globe },
   viewer: { label: "Lihat saja", full: "Lihat saja", tone: "info", icon: Eye },
 };
 
@@ -24,9 +24,9 @@ export function RoleBadge({ role, className, size = "default" }: { role: AppRole
   if (!meta) return <Badge tone="info" className={cn(small, className)} title={role} aria-label={role}><Eye aria-hidden="true" /><span className="truncate">{role}</span></Badge>;
   const Icon = meta.icon;
   return (
-    <Badge tone={meta.tone} className={cn("shrink-0", small, className)} title={meta.full} aria-label={meta.full}>
+    <Badge tone={meta.tone} className={cn("max-w-full shrink", small, className)} title={meta.full} aria-label={meta.full}>
       <Icon aria-hidden="true" />
-      <span className="truncate">{meta.label}</span>
+      <span className="whitespace-normal break-words">{meta.label}</span>
     </Badge>
   );
 }

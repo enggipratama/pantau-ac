@@ -112,7 +112,7 @@ function Panduan() {
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
         description="Cara memakai menu, mencatat, dan membaca angka." />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 -mx-3 flex min-w-0 gap-1.5 overflow-x-auto scroll-px-3 bg-bg px-3 py-1.5 shadow-[0_-0.75rem_0_var(--color-bg)] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:top-[53px] lg:-mx-6 lg:scroll-px-6 lg:px-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6rem] z-30 flex min-w-0 gap-1.5 overflow-x-auto rounded-xl border border-line bg-card p-1.5 lg:top-[53px]">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -123,10 +123,10 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft lg:min-h-10">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-soft/50 px-2.5 text-left transition-colors hover:border-steel/50 hover:bg-soft lg:min-h-10">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
-              <span className="text-[13px] font-semibold leading-snug text-ink">{item.label}</span>
+              <span className="text-[12.5px] font-semibold leading-snug text-ink">{item.label}</span>
             </a>
           );
         })}
@@ -168,13 +168,13 @@ function Panduan() {
               <dd className="min-w-0 break-words">tanggal penggantian</dd>
               <dt className="min-w-0 break-words font-medium text-muted">HM</dt>
               <dd className="min-w-0 break-words">HM unit saat penggantian</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Part</dt>
-              <dd className="min-w-0 break-words">part yang diganti, satu baris untuk setiap part</dd>
+              <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
+              <dd className="min-w-0 break-words">yang diganti, satu baris per komponen</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Kerusakan</dt>
               <dd className="min-w-0 break-words">alasan ganti (wajib)</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-pretty text-muted">
-              Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris part.
+              Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
             </p>
           </div>
           <div className="h-full min-w-0 border-t-2 border-steel/25 pt-2.5">
@@ -186,7 +186,7 @@ function Panduan() {
               <dd className="min-w-0 break-words">tanggal pembacaan HM</dd>
               <dt className="min-w-0 break-words font-medium text-muted">HM</dt>
               <dd className="min-w-0 break-words">angka HM meter</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Part</dt>
+              <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
               <dd className="min-w-0 break-words">kosongkan</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-pretty text-muted">

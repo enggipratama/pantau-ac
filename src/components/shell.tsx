@@ -311,7 +311,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
       {(mobile || focused) && term.length >= 2 ? (
         <div className={mobile ? "mt-2 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
           <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 text-xs font-semibold text-muted"><span>Hasil dari site aktif</span><span>{results.length} hasil</span></div>
-          <div className="mb-2 flex flex-wrap gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-[44px] items-center rounded-lg border px-3 text-xs font-medium lg:min-h-[40px] "+(category===type?"border-steel bg-soft font-semibold text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
+          <div className="mb-2 grid grid-cols-4 gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-[40px] min-w-0 items-center justify-center rounded-lg border px-1.5 text-center text-[11.5px] font-medium leading-tight "+(category===type?"border-steel bg-soft font-semibold text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
           <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
           {filtered.length ? filtered.slice(0,limit).map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
@@ -325,7 +325,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           )) : <p className="px-3 py-3 text-left text-sm text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
           {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-[44px] items-center rounded-lg border border-steel/60 bg-card px-3.5 py-1.5 text-sm font-semibold text-steel hover:bg-soft lg:min-h-[40px]">Tampilkan 20 lagi</button>:null}
           </div>
-          {filtered.length ? <p className="border-t border-line px-2 pt-2 text-left text-xs text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
+          {filtered.length ? <p className="break-words border-t border-line px-2 pt-2 text-left text-xs leading-relaxed text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
         </div>
       ) : null}
     </div>

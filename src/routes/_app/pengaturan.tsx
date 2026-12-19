@@ -110,12 +110,12 @@ function Settings() {
           <RoleBadge role="superadmin" />
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-2 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
+        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-3 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
           {tabs.map((item, index) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex min-h-11 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                className={`flex min-h-11 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 `}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
@@ -374,7 +374,7 @@ function WebsiteTab({ data }: { data: Data }) {
           </Field></div>
           </FormGrid>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <FormActions className="lg:justify-stretch lg:[&_button]:w-full lg:[&_button]:max-w-none lg:[&>*]:flex-1">
+          <FormActions className="static mx-0 border-t-0 px-0 lg:justify-stretch lg:[&_button]:w-full lg:[&_button]:max-w-none lg:[&>*]:flex-1">
             <Button variant="primary" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim() || !subtitle.trim()} onClick={() => void save()}>
               Simpan
             </Button>
