@@ -1,7 +1,7 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
-import { HeaderChip, PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -87,10 +87,7 @@ function HmPage() {
   return (
     <div className="min-w-0 space-y-3 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
-        description={<>HM terbaru dan rata-rata per unit.</>}
-        actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit</HeaderChip>
-        </>} />
+        description={<>HM terbaru dan rata-rata per unit · {shown.length.toLocaleString("id-ID")} unit.</>} />
 
       <BentoGrid role="group" aria-label="Ringkasan HM" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         {stats.map((stat) => {
@@ -102,9 +99,9 @@ function HmPage() {
         })}
       </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2.5 bg-bg pb-2 lg:top-[3.75rem]">
+      <section aria-label="Pencarian dan filter HM" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
         <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="[&>div:last-child]:grid-cols-3 lg:[&>div:last-child]:!grid-cols-[14rem_9.5rem_14rem]" search={<label className="block min-w-0">
+          <Toolbar className="[&>div:last-child]:grid-cols-2 lg:[&>div:last-child]:!grid-cols-[14rem_14rem_9.5rem]" search={<label className="block min-w-0">
               <span className="mb-1 block text-[13px] font-medium text-ink">Cari unit</span>
               <span className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -118,10 +115,10 @@ function HmPage() {
                 { value: "syarat", label: "Data mencukupi" },
               ]} onChange={(value) => setFilter(value as Filter)} />}
             actions={<>
-              <button type="button" className={`${btnSecondary} min-w-0 self-end px-2.5`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
+              <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
+              <button type="button" className={`${btnSecondary} col-span-2 min-h-11 min-w-0 self-end px-2.5 lg:min-h-10 lg:col-span-1`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
-              <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
             </>}
           />
           {filter !== "semua" || query.trim() ? (
@@ -129,7 +126,7 @@ function HmPage() {
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
               {filter !== "semua" ? (
                 <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card lg:min-h-10 px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
                   {filter === "ada" ? "Sudah ada HM" : filter === "belum" ? "Belum ada HM" : "Data mencukupi"}
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
@@ -137,7 +134,7 @@ function HmPage() {
               {query.trim() ? (
                 <button type="button" aria-label={`Hapus filter Cari: ${query.trim()}`} onClick={() => setQuery("")}
                   title={`Cari: ${query.trim()}`}
-                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card lg:min-h-10 px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
                   <span className="min-w-0 break-words text-left">Cari: {query.trim()}</span>
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
@@ -179,17 +176,17 @@ function HmList({ rows }: { rows: HmRow[] }) {
         <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn}
-              title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-all font-mono text-steel hover:underline">{row.cn}</Link>}
+              title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="inline-flex min-h-11 items-center break-all font-mono text-steel hover:underline lg:min-h-10">{row.cn}</Link>}
               meta={<>{row.kategori || "Tanpa kategori"} · {row.section || "-"}<span className="block">Catatan {formatDate(row.tglTerakhir)} · {row.readings}× update</span></>}
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{formatHm(row.hmTerakhir)}</span>}
               valueLabel="HM"
               badge={<Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.status}><span className="break-words">{row.qualifies ? "Data mencukupi" : "Data belum mencukupi"}</span></Badge>}
-              actions={<RowAction kind="view" className="min-w-20" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />}
+              actions={<RowAction kind="view" className="min-h-11 min-w-20 lg:min-h-10" onClick={() => setSelected(row)} aria-label={`Lihat detail HM ${row.cn}`} />}
             />
           ))}
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
-        <div className="hidden max-h-[calc(100dvh-20rem)] min-w-0 scroll-pt-10 overflow-auto pb-2 lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
+        <div className="hidden max-h-[calc(100dvh-20rem)] min-w-0 scroll-pt-12 overflow-auto pb-3 lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
           <Table className="table-sticky-action w-full min-w-[640px] border-separate border-spacing-0 text-left xl:min-w-[880px] 2xl:min-w-[980px]">
             <TableHeader>
               <TableRow>
@@ -210,7 +207,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableRow key={row.cn} className="even:bg-soft/40 hover:bg-soft">
                   <TableCell className={`${td} hidden text-right tabular-nums text-muted xl:table-cell`}>{start + index}</TableCell>
                   <TableCell className={td}>
-                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="whitespace-nowrap font-mono font-bold text-steel hover:underline">{row.cn}</Link>
+                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="inline-flex min-h-11 items-center whitespace-nowrap font-mono font-bold text-steel hover:underline lg:min-h-10">{row.cn}</Link>
                     <p className="mt-0.5 max-w-44 break-words text-[11px] leading-snug text-muted" title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</p>
                   </TableCell>
                   <TableCell className={`${td} hidden xl:table-cell`}><span className="block max-w-40 break-words leading-snug" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
@@ -221,7 +218,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : <>{formatAvg(row.avgLog)} <span className="font-normal text-muted">HM/hari</span></>}</TableCell>
                   <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM mencukupi" : row.status}><span className="break-words">{row.qualifies ? "Data mencukupi" : "Data belum mencukupi"}</span></Badge></TableCell>
                   <TableCell className={`${td} text-center`}>
-                    <RowAction kind="view" className="!w-auto min-w-20" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
+                    <RowAction kind="view" className="min-h-11 !w-auto min-w-20 lg:min-h-10" aria-label={`Lihat detail HM ${row.cn}`} onClick={() => setSelected(row)} />
                   </TableCell>
                 </TableRow>
               ))}

@@ -163,24 +163,24 @@ export function ExcelBar({
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
       <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:flex sm:flex-wrap sm:items-stretch sm:justify-end sm:[&>*:only-child]:col-span-1">
-        <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
+        <button type="button" className={buttonClass("secondary", { className: "min-h-[44px] w-full min-w-0 justify-center whitespace-nowrap px-3.5 text-sm shadow-none hover:shadow-none lg:min-h-[40px] sm:w-auto" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
           {all ? "Unduh yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "min-h-[44px] w-full min-w-0 justify-center whitespace-nowrap px-3.5 text-sm shadow-none hover:shadow-none lg:min-h-[40px] sm:w-auto" })} aria-label="Unduh semua part" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
-            Unduh semua
+            Unduh semua part
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 shadow-none hover:shadow-none sm:min-h-9 sm:w-auto" })}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-[44px] w-full min-w-0 justify-center whitespace-nowrap px-3.5 text-sm shadow-none hover:shadow-none lg:min-h-[40px] sm:w-auto" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
           Template Excel
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="min-h-10 w-full min-w-0 justify-center whitespace-nowrap px-3 sm:min-h-9 sm:w-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="min-h-[44px] w-full min-w-0 justify-center whitespace-nowrap px-3.5 text-sm lg:min-h-[40px] sm:w-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor Excel
             </Button>
@@ -206,11 +206,11 @@ export function ExcelBar({
         </Alert>
       ) : null}
       {quiet ? null : (
-        <p className="max-w-sm break-words text-xs leading-relaxed text-pretty text-muted">
+        <p className="max-w-sm break-words text-left text-xs leading-relaxed text-pretty text-muted">
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduhan yang tampil mengikuti filter. Unduh semua mencakup seluruh catatan site aktif."
+            ? "Unduhan yang tampil mengikuti filter. Unduh semua part mencakup seluruh catatan site aktif."
             : isAdmin
               ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
               : "Unduhan berisi riwayat aktivitas."}

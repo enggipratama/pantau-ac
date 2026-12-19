@@ -11,7 +11,7 @@ import { EditEvent } from "@/components/edit-event";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { cardNumbers, displaySisaHm, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
 import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
-import { daysFrom, relativeDay } from "@/lib/insights";
+import { daysFrom } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
 
@@ -44,7 +44,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const percent = fig ? fig.percent : nums.percent;
   const overTarget = percent != null && percent > 100;
   const hmMundur = part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti;
-  const percentText = hmMundur ? "perlu dicek" : percent == null ? null : `${percent.toLocaleString("id-ID")}%`;
+  const percentText = hmMundur ? "perlu dicek" : percent == null ? null : `${percent.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
   const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
@@ -53,7 +53,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <div className="min-w-0 p-3 pb-0 sm:p-3.5 sm:pb-0">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {showUnit ? (
-            <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1.5 inline-flex min-h-8 min-w-0 items-center break-all font-mono text-[13px] font-semibold text-steel">
+            <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="-my-1 inline-flex min-h-[44px] min-w-0 items-center break-all rounded-lg px-1 font-mono text-sm font-semibold text-steel lg:min-h-[40px]">
               {part.cn}
             </Link>
           ) : <span aria-hidden="true" />}
@@ -61,7 +61,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti">Diganti</Badge>}
           </div>
         </div>
-        <h3 className="mt-1 break-words text-[15px] font-semibold leading-snug text-ink" title={part.komponen}>
+        <h3 className="mt-1 break-words text-base font-semibold leading-snug text-ink" title={part.komponen}>
           {part.komponen}
         </h3>
         <p className="mt-0.5 break-words text-xs leading-relaxed text-muted" title={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || "Lokasi belum diisi"}>
@@ -73,11 +73,11 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <div className="min-w-0 px-3 pt-2 sm:px-3.5">
         {denseMobile ? (
           <div className="mb-1.5 lg:hidden">
-            <p className="break-words text-[11px] leading-snug text-muted">Umur pakai</p>
+            <p className="break-words text-xs leading-snug text-muted">Umur pakai</p>
             <p className="mt-0.5 break-words text-xs font-bold leading-snug tabular-nums text-ink">
               {fig ? `${formatHm(fig.used)} / ${fig.spo == null ? "-" : formatHm(fig.spo)} HM` : "Belum dihitung"}
             </p>
-            <div className="mt-1 flex min-w-0 items-center justify-between gap-1 text-[11px] text-muted">
+            <div className="mt-1 flex min-w-0 items-center justify-between gap-1 text-xs text-muted">
               <span className="break-words">{fig ? (fig.kind === "estimasi" ? `Estimasi · data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : "Aktual") : "Data HM"}</span>
               <span className={`shrink-0 font-bold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`}>{percentText ?? "-"}{overTarget ? " lewat target" : ""}</span>
             </div>
@@ -113,26 +113,18 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       </div>
 
       <div className="mx-3 mt-2 sm:mx-3.5">
-        <p className="text-[11px] font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
-        <p className={`mt-0.5 text-[22px] font-bold leading-none tabular-nums sm:text-2xl ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
+        <p className="text-xs font-medium leading-snug text-muted">{fig?.kind === "estimasi" ? "Sisa HM (est.)" : "Sisa HM"}</p>
+        <p className={`mt-0.5 text-[28px] font-bold leading-none tabular-nums sm:text-[30px] ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>
           {signedHm(remainingHm)} <span className="text-xs font-medium text-muted">HM</span>
         </p>
       </div>
       <dl className="mx-3 mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-soft/60 sm:mx-3.5">
         <Meter label="Sisa hari" value={signedDays(nums.sisaHari)} danger={late} />
-        <Meter label="Jadwal ganti" value={part.tglPlan ? `${formatDate(part.tglPlan)} · ${relativeDay(days ?? 0)}` : "Belum ada jadwal"} />
+        <Meter label="Jadwal ganti" value={part.tglPlan ? formatDate(part.tglPlan) : "Belum ada jadwal"} />
       </dl>
 
-      {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
-        <p className="mx-3 mt-2 lg:hidden">
-          <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
-            {part.status === "OVERDUE" ? `Lewat ${Math.max(1, -(days ?? 0))} hari` : days == null ? "Segera disiapkan" : `Ganti dalam ${Math.max(0, days)} hari`}
-          </Badge>
-        </p>
-      ) : null}
-      <div className={denseMobile ? "hidden lg:block" : ""}>
-        <DueAlert part={part} days={days} className="mx-3 mt-2 sm:mx-3.5" />
-      </div>
+      {/* Metrik sekali saja (pola 6): badge status di header, Sisa hari +
+          Jadwal ganti di dl di atas; tanpa badge "Lewat X hari" tambahan. */}
       {avgCheck?.suspect ? (
         <p className="mx-3 mt-2 sm:mx-3.5">
           <Badge
@@ -264,8 +256,8 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
 function Meter({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
   return (
     <div className="min-w-0 border-l border-line px-2 py-1.5 first:border-l-0 sm:px-2.5">
-      <dt className="break-words text-[11px] leading-snug text-muted">{label}</dt>
-      <dd className={`mt-0.5 break-words text-[13px] font-semibold leading-snug tabular-nums ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
+      <dt className="break-words text-xs leading-snug text-muted">{label}</dt>
+      <dd className={`mt-0.5 break-words text-sm font-semibold leading-snug tabular-nums ${danger ? "text-danger" : "text-ink"}`}>{value}</dd>
     </div>
   );
 }
@@ -273,38 +265,15 @@ function Meter({ label, value, danger = false }: { label: string; value: string;
 function FactGroup({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
     <section>
-      <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
+      <h4 className="text-sm font-semibold text-ink">{title}</h4>
       <dl className="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0 border-b border-line/70 py-1.5">
-            <dt className="break-words text-[11px] text-muted">{label}</dt>
-            <dd className="mt-0.5 break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
+            <dt className="break-words text-xs text-muted">{label}</dt>
+            <dd className="mt-0.5 break-words text-sm font-medium leading-snug text-pretty">{value}</dd>
           </div>
         ))}
       </dl>
     </section>
   );
-}
-
-/** Overdue: red with the real days late. Due within a month: orange with days left. */
-export function DueAlert({ part, days, className = "mx-3 mt-2.5 sm:mx-3.5" }: { part: PartRow; days: number | null; className?: string }) {
-  if (!part.aktif || days == null || !part.tglPlan) return null;
-  if (part.status === "OVERDUE") {
-    const late = Math.max(1, -days);
-    return (
-      <p className={className}>
-        <Badge tone="danger" title={`Jadwal ganti ${formatDate(part.tglPlan)} sudah lewat.`}>Lewat {late.toLocaleString("id-ID")} hari</Badge>
-        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
-      </p>
-    );
-  }
-  if (part.status === "URGENT PREPARE") {
-    return (
-      <p className={className}>
-        <Badge tone="warning" title={`Siapkan part sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jatuh tempo hari ini" : `Ganti dalam ${days.toLocaleString("id-ID")} hari`}</Badge>
-        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
-      </p>
-    );
-  }
-  return null;
 }

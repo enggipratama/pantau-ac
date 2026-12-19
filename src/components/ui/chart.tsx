@@ -71,7 +71,7 @@ export function ChartContainer({
         data-chart={chartId}
         style={{ ...vars, ...style }}
         className={cn(
-          "relative flex w-full justify-center text-xs",
+          "relative flex w-full justify-center text-sm",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-reference-line_line]:stroke-danger",
           "[&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-none [&_.recharts-sector]:outline-none",
           className,
@@ -84,7 +84,7 @@ export function ChartContainer({
         <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-        {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute -right-2 -top-2 flex size-9 items-center justify-center rounded-lg border border-line bg-card text-base leading-none text-muted shadow-lg hover:bg-soft hover:text-ink" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
+        {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute -right-2 -top-2 flex h-[44px] w-[44px] items-center justify-center rounded-lg border border-line bg-card text-lg leading-none text-muted shadow-lg hover:bg-soft hover:text-ink lg:h-[40px] lg:w-[40px]" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
       </div>
     </ChartContext.Provider>
   );
@@ -125,7 +125,7 @@ export function ChartTooltipContent({
   if (!rows.length) return null;
   const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
-    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-3 py-2.5 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
+    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-3 py-2.5 text-left text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
       {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-semibold">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
@@ -148,7 +148,10 @@ export function ChartTooltipContent({
   );
 }
 
-export const ChartLegend = RechartsPrimitive.Legend;
+/** Legenda selalu di bawah grafik (standar Enggi), rata kiri. */
+export function ChartLegend(props: Omit<React.ComponentProps<typeof RechartsPrimitive.Legend>, "ref">) {
+  return <RechartsPrimitive.Legend {...props} verticalAlign="bottom" align="left" />;
+}
 
 type LegendItem = { value?: string; dataKey?: string | number; color?: string; type?: string };
 
@@ -157,7 +160,7 @@ export function ChartLegendContent({ payload, reverse = false, className }: { pa
   if (!payload?.length) return null;
   const items = reverse ? [...payload].reverse() : payload;
   return (
-    <ul className={cn("flex flex-wrap justify-center gap-x-4 gap-y-1.5 pt-2 text-xs leading-relaxed text-muted", className)}>
+    <ul className={cn("flex flex-wrap justify-start gap-x-4 gap-y-1.5 pt-2 text-left text-xs leading-relaxed text-muted", className)}>
       {items.map((entry) => {
         const key = String(entry.dataKey ?? entry.value);
         const item = config[key];

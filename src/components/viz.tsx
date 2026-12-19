@@ -87,7 +87,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
   return (
     <div className="min-w-0">
       {bar}
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
+      <ul className="mt-2 flex flex-wrap justify-start gap-x-3 gap-y-1 text-left text-xs text-muted" aria-label="Keterangan status">
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="inline-flex items-center gap-1.5">
             <StatusTile status={segment.key} size="sm" />
@@ -101,7 +101,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
 
 export function StatusKey() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <ul className="flex flex-wrap justify-start gap-x-4 gap-y-1 text-left text-xs text-muted">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />
@@ -125,11 +125,11 @@ export function StatusGuide() {
       {GUIDE.map((item) => {
         return (
           <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-3.5">
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
             </p>
-            <p className="mt-1 text-xs text-pretty text-muted">{item.text}</p>
+            <p className="mt-1 text-left text-xs text-pretty text-muted">{item.text}</p>
           </li>
         );
       })}
