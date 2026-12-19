@@ -182,7 +182,7 @@ function EmployeePage(){
    description="Identitas, status, dan verifikasi mekanik."
    actions={admin?<Button variant="primary" className="min-h-11 min-w-0 whitespace-nowrap px-3 lg:min-h-10" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
-  <BentoGrid className="auto-rows-fr gap-2.5 md:grid-cols-4" aria-busy={loading}>
+  <BentoGrid className="gap-2.5 md:grid-cols-4" aria-busy={loading}>
    <KpiCard label="Total karyawan" value={loading?"…":employees.length} unit="karyawan" hint={loading?"Memuat data karyawan…":"Seluruh karyawan di site ini"} icon={Users} tone="steel"/>
    <KpiCard label="Karyawan aktif" value={loading?"…":activeCount} unit="karyawan" hint={loading?"Memuat data karyawan…":"Aktif dan siap dipilih"} icon={UserCheck} tone="ok"/>
    <KpiCard label="Karyawan nonaktif" value={loading?"…":inactiveCount} unit="karyawan" hint={loading?"Memuat data karyawan…":"Tidak aktif di site ini"} icon={UserX} tone="neutral"/>
@@ -192,7 +192,7 @@ function EmployeePage(){
 
   <div className="grid min-w-0 items-stretch gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
   <SectionCard title="Daftar karyawan" description="Identitas, jabatan, dan status site." className="flex min-w-0 flex-col [&>div:last-child]:flex [&>div:last-child]:min-h-0 [&>div:last-child]:min-w-0 [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
-   <Toolbar className="sticky top-16 z-20 mb-3 bg-card pb-2 md:flex-row lg:top-[65px] md:items-stretch [&>div:first-child]:md:w-auto [&>div:first-child]:md:flex-1 [&>div:last-child]:md:w-48 [&>div:last-child]:md:shrink-0 [&>div:last-child]:md:grid-cols-1 md:[&>div:last-child>*:only-child]:col-span-1"
+   <Toolbar className="sticky top-16 z-20 mb-3 bg-card pb-2 md:flex-row lg:top-[53px] md:items-stretch [&>div:first-child]:md:w-auto [&>div:first-child]:md:flex-1 [&>div:last-child]:md:w-48 [&>div:last-child]:md:shrink-0 [&>div:last-child]:md:grid-cols-1 md:[&>div:last-child>*:only-child]:col-span-1"
     search={<label className="block min-w-0"><span className="mb-1 block text-[13px] font-medium text-ink">Cari karyawan</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, atau jabatan" className="pl-9"/></span></label>}
     filters={<div className="min-w-0"><SelectField label="Status karyawan" value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
    />

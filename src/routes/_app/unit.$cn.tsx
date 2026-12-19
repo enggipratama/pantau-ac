@@ -123,7 +123,7 @@ function UnitPage() {
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Dicatat" value={formatDate(last?.tanggal)} hint="Terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />

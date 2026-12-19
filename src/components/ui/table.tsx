@@ -17,10 +17,10 @@ export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return <tr data-slot="table-row" className={cn("border-b border-line transition-colors even:bg-soft/40 hover:bg-soft/70", className)} {...props} />;
 }
 export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("h-[40px] max-w-56 whitespace-nowrap px-3 text-left align-middle text-xs font-semibold leading-tight text-ink", className)} {...props} />;
+  return <th data-slot="table-head" className={cn("h-[36px] max-w-56 whitespace-nowrap px-2.5 text-left align-middle text-xs font-semibold leading-tight text-ink", className)} {...props} />;
 }
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("h-[44px] max-w-72 px-3 py-2 align-middle lg:h-[40px]", className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("h-[44px] max-w-72 px-2.5 py-1.5 align-middle lg:h-[40px]", className)} {...props} />;
 }
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
   return <caption data-slot="table-caption" className={cn("mt-2 break-words text-left text-xs text-muted", className)} {...props} />;

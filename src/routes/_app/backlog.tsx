@@ -144,7 +144,7 @@ function BacklogPage() {
           <span className="font-semibold text-ink">{completed.length.toLocaleString("id-ID")} selesai</span> · {(closed.length - completed.length).toLocaleString("id-ID")} dibatalkan
         </p>
       ) : null}
-      <div className="sticky top-16 z-30 min-w-0 rounded-2xl border border-line bg-card p-3 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <div className="sticky top-16 z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 shadow-[0_10px_20px_-16px_rgb(0_0_0/0.45)] before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <Toolbar className="lg:items-end lg:[&>div:last-child]:grid-flow-row lg:[&>div:last-child]:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_minmax(0,9.5rem)] [&_button]:whitespace-nowrap"
           search={
             <div className="min-w-0">
@@ -210,7 +210,7 @@ function BacklogPage() {
             <RowAction kind="view" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} />
           </CardActions>
         </li>)}
-      </ul>:<div className="flex min-h-[38dvh] min-w-0 items-center [&>*]:w-full"><EmptyState message={query || kind!=="all" || lateOnly ? "Tidak ada backlog yang sesuai filter." : scope==="history" ? "Belum ada riwayat backlog selesai atau dibatalkan." : admin ? "Belum ada backlog. Gunakan tombol Tambah backlog di atas untuk membuat yang pertama." : "Belum ada backlog pada site ini."} action={query || kind!=="all" || lateOnly ? {label:"Atur ulang filter",onClick:()=>{setQuery("");setKind("all");setLateOnly(false);resetPage();}} : undefined} /></div>}
+      </ul>:<div className="min-w-0 py-2 [&>*]:w-full"><EmptyState message={query || kind!=="all" || lateOnly ? "Tidak ada backlog yang sesuai filter." : scope==="history" ? "Belum ada riwayat backlog selesai atau dibatalkan." : admin ? "Belum ada backlog. Gunakan tombol Tambah backlog di atas untuk membuat yang pertama." : "Belum ada backlog pada site ini."} action={query || kind!=="all" || lateOnly ? {label:"Atur ulang filter",onClick:()=>{setQuery("");setKind("all");setLateOnly(false);resetPage();}} : undefined} /></div>}
       <PaginationBar className="rounded-2xl border border-line bg-card" total={filtered.length} start={filtered.length ? (currentPage-1)*perPage+1 : 0} end={Math.min(currentPage*perPage,filtered.length)} noun="backlog" page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}} />
     </section>
     <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti aktual.">

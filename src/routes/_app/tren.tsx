@@ -115,10 +115,10 @@ function TrenPage() {
     <div className="min-w-0 space-y-3">
       <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
         description={<>{span === "bulan"
-          ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.${monthStats.peak ? ` Tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
-          : `${trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")} ${stats.total.toLocaleString("id-ID")} ganti · ${span === "semua" ? "semua tahun" : year}.`}</>} />
+          ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.peak ? ` · tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")})` : ""}.`
+          : `${stats.total.toLocaleString("id-ID")} ganti · ${span === "semua" ? "semua tahun" : year}${stats.peak ? ` · puncak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")})` : ""}.`}</>} />
 
-      <section aria-label="Filter tren" className="sticky top-16 z-30 min-w-0 space-y-2 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <section aria-label="Filter tren" className="sticky top-16 z-30 min-w-0 space-y-2 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className={`[&_button]:max-[479px]:gap-1.5 [&_button]:max-[479px]:!px-2 [&_button]:max-[479px]:text-[13px] [&_button_svg]:max-[479px]:size-3.5 ${span === "bulan" ? "[&>div]:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] md:[&>div]:grid-cols-5 lg:[&>div]:!grid-cols-[repeat(4,minmax(0,1fr))_9.5rem]" : "[&>div]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] md:[&>div]:grid-cols-4 lg:[&>div]:!grid-cols-[repeat(3,minmax(0,1fr))_9.5rem]"} lg:[&>div]:!ml-0 lg:[&>div]:w-full lg:[&>div]:!justify-stretch`}            filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
@@ -162,7 +162,7 @@ function TrenPage() {
         </div>
       </section>
 
-      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-4">
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="grid-cols-2 gap-2.5 md:grid-cols-4">
         {span === "bulan" ? (
           <>
             <Stat label="Total ganti" value={monthStats.total.toLocaleString("id-ID")} hint={komponen ? `Part ${komponen}` : `Semua part · ${monthLabel(picked)}`} icon={Layers3} tone="steel" unit="kali" />
@@ -583,6 +583,6 @@ function OperationalReport() {
         <section className="min-w-0"><h3 className="text-sm font-semibold text-ink">Lifetime</h3><p className="mb-1 text-xs text-muted">{selectedLifetime.length} interval valid</p><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm leading-snug" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})}% SPO`}><span className="break-words">{r.pct.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})}% SPO</span></Badge><p className="break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></section>
       </div>
     </Modal>
-    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari {lifetimes.length} interval valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. {lifetimes.length ? `SPO dari ${lifetimes.length} interval valid memakai master kini, bukan penilaian mekanik.` : "Belum ada interval valid untuk menilai SPO."} Plan = estimasi terkini.</p>
   </section>;
 }

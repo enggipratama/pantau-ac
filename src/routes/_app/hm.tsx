@@ -85,11 +85,11 @@ function HmPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2.5 sm:space-y-3">
       <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
         description={<>HM terbaru dan rata-rata per unit · {shown.length.toLocaleString("id-ID")} unit.</>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         {stats.map((stat) => {
           const active = filter === stat.id;
           return (
@@ -99,7 +99,7 @@ function HmPage() {
         })}
       </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <section aria-label="Pencarian dan filter HM" className="sticky top-16 z-30 min-w-0 space-y-2.5 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&>div:last-child]:grid-cols-2 lg:[&>div:last-child]:!grid-cols-[14rem_14rem_9.5rem]" search={<label className="block min-w-0">
               <span className="mb-1 block text-[13px] font-medium text-ink">Cari unit</span>
@@ -187,7 +187,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden max-h-[calc(100dvh-20rem)] min-w-0 scroll-pt-12 overflow-auto pb-3 lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="table-sticky-action w-full min-w-[640px] border-separate border-spacing-0 text-left xl:min-w-[880px] 2xl:min-w-[980px]">
+          <Table className="table-sticky-action w-full min-w-[640px] border-separate border-spacing-0 text-left">
             <TableHeader>
               <TableRow>
                 <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>

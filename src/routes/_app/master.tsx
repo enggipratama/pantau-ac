@@ -39,7 +39,7 @@ import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRe
 type Tab = "unit" | "komponen" | "problem" | "kategori";
 
 /** KPI captions: 2-3 words so every card stays one line tall. */
-const KPI_HINT: Record<Tab, string> = { unit: "Unit terdaftar di site ini", komponen: "Jenis part pada master", problem: "Kerusakan yang bisa dipilih", kategori: "Kategori unit pada master" };
+const KPI_HINT: Record<Tab, string> = { unit: "Terdaftar di site ini", komponen: "Jenis part master", problem: "Bisa dipilih saat catat", kategori: "Kategori unit" };
 
 /** Indonesian decimal input: "8,5" and "1.240,5" parse like "8.5". NaN when not a number. */
 function parseDecimalId(value: string): number {
@@ -200,7 +200,7 @@ function MasterPage() {
             </>;
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2.5 sm:space-y-3">
       <PageHeader icon={PageIcon} eyebrow="Data induk" title="Data Master"
         description={<>Unit, part, kerusakan, dan kategori · {data.units.length.toLocaleString("id-ID")} unit.</>}
         actions={<>
@@ -217,14 +217,14 @@ function MasterPage() {
           ) : null}
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan data master" className="auto-rows-fr gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan data master" className="gap-3">
         {cards.map((card) => (
           <KpiCard key={card.id} pressed={tab === card.id} onClick={() => { setTab(card.id); setQuery(""); }}
             icon={card.icon} tone={card.tone} label={card.label} value={card.count.toLocaleString("id-ID")} unit={card.id === "problem" ? "jenis" : TAB_META[card.id].noun} hint={KPI_HINT[card.id]} />
         ))}
       </BentoGrid>
 
-      <div className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
+      <div className="min-w-0 rounded-2xl border border-line bg-card p-2">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid auto-cols-fr grid-cols-2 gap-1 overflow-visible sm:grid-cols-4 [&>*]:w-full">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
@@ -233,7 +233,7 @@ function MasterPage() {
             </TabsList>
           </Tabs>
       </div>
-      <section aria-label="Pencarian data master" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg before:content-[''] lg:top-[65px]">
+      <section aria-label="Pencarian data master" className="sticky top-16 z-30 min-w-0 bg-bg pb-2 before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5 before:bg-bg before:content-[''] lg:top-[53px]">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&>div:last-child]:max-lg:hidden"
             search={

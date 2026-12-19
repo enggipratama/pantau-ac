@@ -41,7 +41,7 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
       <span className="flex min-w-0 flex-1 flex-col justify-center text-left">
         <span className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
         <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <strong className={cn("font-bold tabular-nums text-ink", compact ? "break-words text-lg leading-tight sm:text-xl" : "whitespace-nowrap text-[28px] leading-none sm:text-[30px]")}>{value}</strong>
+          <strong className={cn("font-bold tabular-nums text-ink", compact ? "break-words text-lg leading-tight sm:text-xl" : "whitespace-nowrap text-[26px] leading-none sm:text-[28px]")}>{value}</strong>
           {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
         </span>
         {hint != null ? <span className="mt-1 block break-words text-left text-xs leading-snug text-muted">{hint}</span> : null}
@@ -55,13 +55,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" data-slot="kpi-card" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-[84px] px-3 py-2.5 sm:min-h-[88px] sm:px-3.5", pressed && "ring-2 ring-steel/50", className) })}>
+      <button type="button" data-slot="kpi-card" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-[80px] px-3 py-2 sm:min-h-[84px] sm:px-3.5", pressed && "ring-2 ring-steel/50", className) })}>
         <KpiCardContent {...content} chevron />
       </button>
     );
   }
   return (
-    <div data-slot="kpi-card" className={kpiCardClass({ className: cn("min-h-[84px] px-3 py-2.5 sm:min-h-[88px] sm:px-3.5", className) })}>
+    <div data-slot="kpi-card" className={kpiCardClass({ className: cn("min-h-[80px] px-3 py-2 sm:min-h-[84px] sm:px-3.5", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

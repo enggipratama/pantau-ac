@@ -93,6 +93,7 @@
     overflow-x: clip;
   }
   html, body { max-width: 100%; }
+  @media (max-width: 1023.98px) { html { scroll-padding-bottom: 5rem; scroll-padding-top: 7rem; } }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -211,7 +212,7 @@ body {
   }
   .app-workspace h1 {
     color: var(--color-ink);
-    font-size: clamp(1.5rem, 2vw, 1.75rem);
+    font-size: clamp(1.375rem, 2vw, 1.5rem);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
