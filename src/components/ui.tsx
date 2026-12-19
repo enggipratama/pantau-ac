@@ -1,4 +1,4 @@
-import { STATUS_LABEL } from "@/lib/status-label";
+import { STATUS_LABEL, STATUS_LABEL_FULL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
@@ -23,13 +23,12 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 };
 
 
-/** Badge status memakai label utuh (spesifikasi pemilik: teks tidak
- *  dipendekkan) — "Lewat jadwal", "Segera siapkan", "Siapkan part", "Aman".
- *  Badge kecil, berwarna menurut urgensi, teks tidak terpotong. */
+/** Badge status 1 kata (arahan pemilik 19 Des malam): Lewat/Segera/Siapkan/
+ *  Aman; makna utuh di title/aria-label. Kecil, berwarna menurut urgensi. */
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span className="whitespace-nowrap">Belum dihitung</span></Badge>;
+  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span className="whitespace-nowrap">Belum</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL_FULL[status]} aria-label={STATUS_LABEL_FULL[status]}>
       <StatusIcon status={status} />
       <span className="whitespace-nowrap">{STATUS_LABEL[status]}</span>
     </Badge>
@@ -46,7 +45,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 export function StatusTile({ status, size = "md", className }: { status: StatusName; size?: "sm" | "md"; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
-    <span aria-hidden="true" title={STATUS_LABEL[status]}
+    <span aria-hidden="true" title={STATUS_LABEL_FULL[status]}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-7 w-7" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
       <Icon className={size === "sm" ? "h-4 w-4" : "h-4 w-4"} strokeWidth={2.5} />
     </span>
@@ -87,8 +86,8 @@ export function Field({ label, children, error, helper, group = false }: { label
   return (
     <div className="block min-w-0" role={labelable ? undefined : "group"} aria-labelledby={labelable ? undefined : id + "-label"}>
       {labelable
-        ? <label htmlFor={controlId} className="mb-1 block text-sm font-medium leading-snug text-ink">{label}</label>
-        : <span id={id + "-label"} className="mb-1 block text-sm font-medium leading-snug text-ink">{label}</span>}
+        ? <label htmlFor={controlId} className="mb-0.5 block text-xs font-medium leading-snug text-muted">{label}</label>
+        : <span id={id + "-label"} className="mb-0.5 block text-xs font-medium leading-snug text-muted">{label}</span>}
       {content}
       {helper ? <p id={helperId} className="mt-1.5 text-left text-xs leading-relaxed text-muted">{helper}</p> : null}
       {error ? <p id={errorId} role="alert" className="mt-1.5 text-left text-xs font-medium text-danger">{error}</p> : null}
@@ -182,10 +181,10 @@ export function Toolbar({ search, filters, actions, children, className, sticky 
   compact?: boolean;
 }) {
   return (
-    <div data-slot="toolbar" data-sticky={sticky || undefined} data-compact={compact || undefined} className={cn("flex w-full min-w-0 max-w-full flex-col gap-2 lg:flex-row lg:items-end", className)}>
-      {search ? <div className={cn("min-w-0 max-w-full flex-1 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-64")}>{search}</div> : null}
+    <div data-slot="toolbar" data-sticky={sticky || undefined} data-compact={compact || undefined} className={cn("flex w-full min-w-0 max-w-full flex-wrap items-end gap-1.5", className)}>
+      {search ? <div className="min-w-[9rem] max-w-full flex-1 basis-40 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="grid min-w-0 max-w-full grid-cols-2 items-end gap-2 [&>*]:min-w-0 [&>*]:w-full [&>*:only-child]:col-span-2 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px] lg:ml-auto lg:auto-cols-[minmax(0,13rem)] lg:grid-flow-col lg:grid-cols-none lg:justify-end lg:[&>*:only-child]:col-span-1">
+        <div className="flex min-w-0 max-w-full flex-wrap items-end gap-1.5 [&>*]:min-w-0 [&_a]:min-h-[36px] [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full">
           {filters}
           {actions ? <div className="contents">{actions}</div> : null}
         </div>
@@ -231,7 +230,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
     <div data-slot="card-actions"
       className={cn(
         "mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line px-3 py-2 sm:px-3.5",
-        "[&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-24 [&_a]:max-w-44 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-24 [&_button]:max-w-44 [&_button]:justify-center",
+        "[&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-16 [&_a]:max-w-36 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-16 [&_button]:max-w-36 [&_button]:justify-center",
         className,
       )}>
       {children}
@@ -245,14 +244,14 @@ export function SectionCard({ title, description, actions, children, className }
 }) {
   return (
     <section data-slot="section-card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-b border-line px-3 py-2 sm:px-3.5">
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-1.5">
         <div className="min-w-0">
-          <h2 className="break-words text-base font-semibold leading-snug text-ink">{title}</h2>
+          <h2 className="break-words text-sm font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-left text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="grid w-auto min-w-0 grid-cols-2 items-stretch gap-2 ml-auto sm:w-auto sm:min-w-0 sm:auto-cols-[minmax(0,11rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-end lg:ml-auto lg:flex-none [&>*]:min-w-0 [&>*:only-child]:col-span-2 [&>*:nth-child(odd):last-child:not(:only-child)]:col-span-2 [&>span]:max-w-full [&>span]:justify-self-end sm:[&>*:only-child]:col-span-1 sm:[&>*:nth-child(odd):last-child:not(:only-child)]:col-span-1 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center lg:[&_a]:min-h-[40px] lg:[&_button]:min-h-[40px]">{actions}</div> : null}
       </header>
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">{children}</div>
     </section>
   );
 }
@@ -294,7 +293,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, flat =
       </div>
       {actions ? <div className="h-1.5" /> : null}
       {actions ? (
-        <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-24 [&_a]:max-w-44 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-24 [&_button]:max-w-44 [&_button]:justify-center">
+        <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:flex-none [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:min-w-16 [&_a]:max-w-36 [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:min-w-16 [&_button]:max-w-36 [&_button]:justify-center">
           {actions}
         </div>
       ) : null}

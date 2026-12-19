@@ -425,9 +425,9 @@ function ChatPage() {
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
-        title="Chat tim"
+        title="Chat"
         description="Umum, site, dan pribadi."
-        className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
+        className={`shrink-0 ${mobileRoomOpen ? "hidden md:flex" : ""}`}
         actions={(
           <HeaderChip className="min-h-11 justify-center whitespace-nowrap lg:min-h-10">
             <span className="inline-flex items-center gap-1.5" aria-live="polite">
@@ -440,10 +440,10 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
-        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
+      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(15rem,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+        <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden md:col-start-2 md:row-start-1 md:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-card px-3 py-2">
-            <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft md:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-soft text-steel sm:flex lg:h-10 lg:w-10" aria-hidden="true">{selection.kind === "dm" ? <MessageCircle className="h-4 w-4" /> : <Users className="h-4 w-4" />}</span>
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-[15px] font-semibold leading-snug text-ink" title={roomTitle}>{roomTitle}</h2>
@@ -454,11 +454,11 @@ function ChatPage() {
             </div>
             <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft/60 p-0.5">
               {overview ? <button type="button" onClick={() => setOnlineOpen(true)} aria-label={`Lihat ${overview.onlineUsers.length} pengguna online`} className="inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-ok/20 bg-card px-2 text-xs font-semibold text-ok hover:bg-ok-bg/70 lg:h-10"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok"/>{overview.onlineUsers.length} online <ChevronDown className="h-3 w-3"/></button> : null}
-              <button type="button" aria-label="Cari pesan" title="Cari pesan" aria-pressed={searchOpen} className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-steel hover:bg-card lg:h-10" onClick={() => setSearchOpen((v) => !v)}><Search className="h-4 w-4 shrink-0" aria-hidden="true" />Cari pesan</button>
+              <button type="button" aria-label="Cari pesan" title="Cari pesan" aria-pressed={searchOpen} className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold text-steel hover:bg-card lg:h-10" onClick={() => setSearchOpen((v) => !v)}><Search className="h-4 w-4 shrink-0" aria-hidden="true" />Cari</button>
               {selection.kind === "dm" ? (
                 <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-11 !min-w-11 items-center justify-center gap-1 !px-2 hover:bg-card lg:!min-h-10" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Hapus percakapan</span>
+                  <span>Hapus</span>
                 </Button>
               ) : null}
             </div>
@@ -489,7 +489,7 @@ function ChatPage() {
                 {[0,1,2].map((i) => <div key={i} className="flex items-center gap-3 border-b border-line py-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-32 max-w-full" /><Skeleton className="h-3 w-full" /></div></div>)}
               </div>
             ) : null}
-            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-md px-6 py-10" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
+            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact icon={MessageCircle} title={messageSearch ? "Tidak ada pesan yang cocok" : "Belum ada pesan"} className="m-auto w-full max-w-md flex-1 px-6 py-10" message={messageSearch ? "Tidak ada pesan yang cocok dengan kata cari. Ubah atau hapus kata cari untuk melihat semua pesan." : "Belum ada pesan di ruang ini. Tulis pesan pertama di kotak pesan di bawah untuk memulai percakapan."} /> : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
@@ -539,7 +539,7 @@ function ChatPage() {
             })}
           </div>
 
-          <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5">
+          <form onSubmit={submitMessage} className="shrink-0 border-t border-line bg-card px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5">
             {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-2 rounded-lg border-l-2 border-steel bg-soft px-3 py-2 text-xs"><span className="min-w-0 break-words" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink lg:h-10 lg:w-10"><X className="h-4 w-4"/></button></div> : null}
             <div className="mx-auto flex w-full min-w-0 max-w-3xl lg:max-w-4xl items-end gap-2 rounded-2xl border border-line bg-soft/40 p-2">
               <div className="relative min-w-0 flex-1">
@@ -594,20 +594,20 @@ function ChatPage() {
                   </div>
                 ) : null}
               </div>
-              <button type="submit" aria-label={sending ? "Mengirim pesan" : "Kirim pesan"} disabled={!draft.trim() || sending || !overview || loading || messagesLoading} className={buttonClass("primary", { className: "min-h-11 shrink-0 self-end px-3 lg:min-h-10 lg:min-w-28" })}>
+              <button type="submit" aria-label={sending ? "Mengirim pesan" : "Kirim pesan"} disabled={!draft.trim() || sending || !overview || loading || messagesLoading} className={buttonClass("primary", { className: "min-h-10 shrink-0 self-end px-3" })}>
                 <Send className="h-4 w-4" aria-hidden="true" />
-                <span className="whitespace-nowrap">{editing ? "Simpan" : sending ? "Mengirim…" : "Kirim pesan"}</span>
+                <span className="whitespace-nowrap">{editing ? "Simpan" : sending ? "Mengirim…" : "Kirim"}</span>
               </button>
             </div>
             <div className="mx-auto mt-1.5 hidden w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-3 text-[11px] text-muted sm:flex"><span className="min-w-0 break-words">Enter untuk kirim · Shift+Enter untuk baris baru · @ untuk menyebut orang</span><span className="shrink-0 tabular-nums">Maks. 2.000</span></div>
           </form>
         </Card>
 
-        <aside className={`max-h-full min-h-0 min-w-0 flex-col self-start lg:h-full lg:self-stretch overflow-hidden rounded-2xl border border-line bg-card lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`h-full min-h-0 min-w-0 flex-col self-stretch overflow-hidden rounded-2xl border border-line bg-card md:col-start-1 md:row-start-1 md:flex ${mobileRoomOpen ? "hidden md:flex" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
+                <h2 className="break-words text-sm font-semibold leading-snug text-ink" title="Ruang dan kontak">Kontak</h2>
                 <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Site aktif"}>{overview?.site.nama ?? "Site aktif"}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
@@ -617,11 +617,11 @@ function ChatPage() {
               <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-11 min-w-0 whitespace-normal break-words rounded-lg px-2 text-[13px] font-semibold lg:min-h-10 ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scroll-padding-bottom:0.75rem] shadow-[inset_0_-18px_14px_-14px_rgb(0_0_0/0.28)]">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scroll-padding-bottom:1rem]">
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
-                <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
-                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">2 ruang</span>
+                <h2 className="text-[13px] font-semibold text-ink">Ruang</h2>
+                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted" title="2 ruang">2</span>
               </div>
               <div className="space-y-1">
                 <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left ${isSelectedRoom("general") ? "border-steel/40 bg-soft" : "border-line bg-soft/30 hover:bg-soft"}`}>
@@ -661,7 +661,7 @@ function ChatPage() {
             </button>
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
-                <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
+                <h2 className="text-[13px] font-semibold text-ink" title="Pesan langsung">Pribadi</h2>
                 <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{conversations.length}</span>
               </div>
               {conversations.length ? (
@@ -677,18 +677,18 @@ function ChatPage() {
                     </li>
                   ))}
                 </ul>
-              ) : <EmptyState compact className="px-3 py-2.5" message="Belum ada percakapan langsung." />}
+              ) : <EmptyState compact className="px-3 py-2.5" message="Belum ada percakapan pribadi." />}
             </section>
 
             <section className={`px-3 py-2 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
               <div className="flex items-center justify-between gap-2 pb-2">
-                <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink"><Users className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="min-w-0 break-words">Orang di {overview?.site.nama ?? "site ini"}</span></h2>
+                <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink"><Users className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="min-w-0 break-words" title={`Orang di ${overview?.site.nama ?? "site ini"}`}>Orang</span></h2>
                 <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{filteredPeople.length}</span>
               </div>
               <Toolbar
                 search={(
                   <div className="min-w-0">
-                    <label className="mb-1 block text-[13px] font-medium text-ink" htmlFor="chat-contact-search">Cari orang</label>
+                    <label className="mb-0.5 block text-xs font-medium text-muted" htmlFor="chat-contact-search">Cari</label>
                     <span className="relative block min-w-0">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                       <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang…" className="min-h-11 w-full rounded-lg border border-field bg-bg pl-9 pr-3 text-sm placeholder:text-muted lg:min-h-10" />
@@ -723,9 +723,9 @@ function ChatPage() {
               </ul>
             </section>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.35)]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true"/><span className="tabular-nums">{overview?.onlineUsers.length ?? 0} online</span></span>
-            <span className="tabular-nums">{conversations.length} percakapan langsung · {totalUnread > 0 ? `${totalUnread} belum dibaca` : "semua terbaca"}</span>
+            <span className="tabular-nums">{conversations.length} pribadi · {totalUnread > 0 ? `${totalUnread} belum dibaca` : "semua terbaca"}</span>
           </div>
         </aside>
       </div>
@@ -734,7 +734,7 @@ function ChatPage() {
         <div className="space-y-2.5">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
-            <label className="block min-w-0"><span className="mb-1 block text-[13px] font-medium text-ink">Cari pengguna</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm lg:min-h-10" placeholder="Cari pengguna…" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></span></label>
+            <label className="block min-w-0"><span className="mb-0.5 block text-xs font-medium text-muted">Cari</span><span className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm lg:min-h-10" placeholder="Cari pengguna…" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></span></label>
           )} />
           {onlineFilter.trim() ? (
             <ChipRow label="Filter pengguna aktif">

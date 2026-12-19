@@ -7,9 +7,9 @@ import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
-  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat jadwal" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan" },
-  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part" },
+  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera" },
+  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan" },
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman" },
 ];
 

@@ -31,7 +31,7 @@ export function Combobox({
   }}>
     <Field>
       <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
-      <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} data-slot="combobox-trigger" className={cn(fieldTriggerClass, "min-h-[44px] w-full text-base lg:min-h-[40px] lg:text-sm")}>
+      <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} data-slot="combobox-trigger" className={cn(fieldTriggerClass, "min-h-[40px] w-full text-base lg:min-h-[36px] lg:text-sm")}>
         <span className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
           {selected?.label ?? placeholder}
         </span>

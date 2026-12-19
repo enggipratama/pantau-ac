@@ -170,7 +170,7 @@ export function ExcelBar({
         {all ? (
           <button type="button" className={buttonClass("secondary", { className: "min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] shadow-none hover:shadow-none lg:min-h-[36px] sm:w-auto" })} aria-label="Unduh semua part" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
-            Unduh semua part
+            Semua
           </button>
         ) : null}
         {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] shadow-none hover:shadow-none lg:min-h-[36px] sm:w-auto" })}
@@ -182,7 +182,7 @@ export function ExcelBar({
           <>
             <Button className="min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] lg:min-h-[36px] sm:w-auto" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               <Upload className="size-4 shrink-0" aria-hidden="true" />
-              Impor Excel
+              Impor
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="hidden" onChange={(event) => void onFile(event.target.files)} />
           </>
