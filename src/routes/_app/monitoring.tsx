@@ -198,7 +198,7 @@ function MonitoringParts() {
         </span>
       </label>
       <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto">
-        <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Reset</button>
+        <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", section: "", sort: "jadwal", aktifOnly: true })}>Atur ulang</button>
         <button type="submit" className={btnPrimary} aria-label="Terapkan filter monitoring">Terapkan</button>
       </div>
     </form>
@@ -276,7 +276,7 @@ function MonitoringParts() {
           />
         </div>
         {!wide ? (
-          <Modal open={filtersOpen} title="Filter" description="Sesuaikan hasil monitoring." onClose={() => setFiltersOpen(false)}>
+          <Modal open={filtersOpen} title="Filter lainnya" description="Sesuaikan hasil monitoring." onClose={() => setFiltersOpen(false)}>
             {advancedFilterForm}
           </Modal>
         ) : null}
@@ -658,7 +658,7 @@ function ReplacementHistory() {
         <fieldset className="min-w-0 sm:col-span-2"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto border-y border-line py-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft md:min-h-10"><input type="checkbox" className="size-5 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
         <Picker label="Validasi data" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Reset</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></div>
         </div>
       </PopoverContent> : null}</Popover>
             <button type="button" className={btnSecondary+" min-w-0 px-2.5"} aria-label="Atur ulang semua filter" title="Atur ulang semua filter" onClick={()=>{setQuery("");setMonth("");setPart("");setProblems([]);setDateFrom("");setDateTo("");setMechanic("");setSequence("");setQuality("");setPage(1);}}><RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang</button>
@@ -666,7 +666,7 @@ function ReplacementHistory() {
           </>}
         />
         {!wide ? (
-          <Modal open={filtersOpen} title="Filter" description="Sesuaikan riwayat pergantian." onClose={() => setFiltersOpen(false)}>
+          <Modal open={filtersOpen} title="Filter lainnya" description="Sesuaikan riwayat pergantian." onClose={() => setFiltersOpen(false)}>
             <div className="space-y-3">
         {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan riwayat pergantian.</p></div> : null}
         <FormGrid className="grid-cols-1 gap-2.5 sm:grid-cols-2">        <Picker label="Periode" value={draft.month} options={[{value:"",label:"Semua periode"},...[...new Set(history.map(e=>monthKey(e.tanggal)))].sort().reverse().map(value=>({value,label:monthLabel(value)}))]} onChange={v=>setDraft(d=>({...d,month:v}))} />
@@ -676,7 +676,7 @@ function ReplacementHistory() {
         <fieldset className="min-w-0 sm:col-span-2"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto border-y border-line py-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft md:min-h-10"><input type="checkbox" className="size-5 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
         <Picker label="Validasi data" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Reset</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:""})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setPage(1);setFiltersOpen(false);}}>Terapkan</button></div>
         </div>
           </Modal>
         ) : null}

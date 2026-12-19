@@ -342,7 +342,7 @@ function RankingList({
                 <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
-            <button type="button" aria-pressed={active} aria-label={active ? `Lepas filter ${row.name}` : `Filter part ini: ${row.name}`} className="inline-flex min-h-10 shrink-0 items-center self-end whitespace-nowrap rounded-lg border border-line px-2.5 text-xs font-semibold text-steel hover:bg-soft sm:self-center" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas":"Filter"}</button>
+            <button type="button" aria-pressed={active} aria-label={active ? `Lepas filter ${row.name}` : `Filter part ini: ${row.name}`} className="inline-flex min-h-10 shrink-0 items-center self-end whitespace-nowrap rounded-lg border border-line px-2.5 text-xs font-semibold text-steel hover:bg-soft sm:self-center" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas filter":"Filter part ini"}</button>
           </li>
         );
       })}

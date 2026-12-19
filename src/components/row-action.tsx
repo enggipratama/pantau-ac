@@ -9,7 +9,7 @@ const actions = {
   delete: { Icon: Trash2, label: "Hapus", variant: "dangerSoft" as const },
   complete: { Icon: Check, label: "Selesai", variant: "secondary" as const },
   download: { Icon: Download, label: "Unduh", variant: "secondary" as const },
-  reset: { Icon: RotateCcw, label: "Reset", variant: "secondary" as const },
+  reset: { Icon: RotateCcw, label: "Atur ulang", variant: "secondary" as const },
   more: { Icon: Ellipsis, label: "Lainnya", variant: "secondary" as const },
 };
 export type RowActionKind = keyof typeof actions;

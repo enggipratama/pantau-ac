@@ -110,13 +110,13 @@ function ForecastPage() {
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
       </form>
     </PopoverContent> : null}</Popover>
-        <button type="button" className={btnSecondary+` h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10 ${period==="monthly" ? "" : "col-span-2 lg:col-span-1"}`} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Reset</span></button>
+        <button type="button" className={btnSecondary+` h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10 ${period==="monthly" ? "" : "col-span-2 lg:col-span-1"}`} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Atur ulang</span></button>
       </div>
       {!wide ? (
-        <Modal open={filtersOpen} title="Filter" description="Sesuaikan kebutuhan part." onClose={() => setFiltersOpen(false)}>
+        <Modal open={filtersOpen} title="Filter lainnya" description="Sesuaikan kebutuhan part." onClose={() => setFiltersOpen(false)}>
           <form className="space-y-3" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
         {wide ? <div className="min-w-0"><h3 className="text-[15px] font-semibold leading-snug text-ink">Filter</h3><p className="mt-0.5 text-[13px] leading-relaxed text-muted">Sesuaikan kebutuhan part.</p></div> : null}
         <FormGrid className="grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -124,7 +124,7 @@ function ForecastPage() {
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan</button></div>
       </form>
         </Modal>
       ) : null}
