@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --spacing: 0.20rem;
+  --spacing: 0.18rem;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-bg: #f6f3ee;
@@ -540,29 +540,29 @@ html { font-size: 16px; }
 
 /* Responsive density system: fluid sizing with safe readable bounds. */
 .app-workspace {
-  --ui-font-body: clamp(13px, calc(12.8px + 0.1vw), 14px);
-  --ui-font-label: clamp(11.5px, calc(11.3px + 0.08vw), 12px);
-  --ui-card-pad: clamp(0.625rem, calc(0.55rem + 0.3vw), 0.875rem);
-  --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: 36px;
+  --ui-font-body: clamp(12.5px, calc(12.3px + 0.1vw), 13px);
+  --ui-font-label: clamp(11px, calc(10.8px + 0.08vw), 11.5px);
+  --ui-card-pad: clamp(0.5rem, calc(0.45rem + 0.25vw), 0.75rem);
+  --ui-card-gap: clamp(0.375rem, calc(0.32rem + 0.2vw), 0.625rem);
+  --ui-control-height: 32px;
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
 .app-workspace [data-slot="card-header"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace [data-slot="card-title"] {
-  font-size: clamp(14px, calc(13.6px + 0.12vw), 15px);
+  font-size: clamp(13px, calc(12.6px + 0.12vw), 14px);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .app-workspace [data-slot="card-description"] { font-size: var(--ui-font-label); line-height: 1.45; }
 .app-workspace [data-slot="button"] {
   min-height: var(--ui-control-height);
-  font-size: clamp(12.5px, calc(12.3px + 0.08vw), 13px);
-  padding-inline: clamp(0.625rem, calc(0.55rem + 0.2vw), 0.875rem);
+  font-size: clamp(12px, calc(11.8px + 0.08vw), 12.5px);
+  padding-inline: clamp(0.5rem, calc(0.45rem + 0.2vw), 0.75rem);
 }
 .app-workspace [data-slot="badge"] {
   max-width: 100%;
-  font-size: clamp(10.5px, calc(10.3px + 0.08vw), 11px);
+  font-size: clamp(10px, calc(9.8px + 0.08vw), 10.5px);
 }
 .app-workspace [data-slot="toolbar"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace .recharts-responsive-container { min-width: 0; max-width: 100%; }
@@ -570,27 +570,27 @@ html { font-size: 16px; }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
 @media (max-width: 1023.98px) {
-  .app-workspace { --ui-control-height: 40px; }
+  .app-workspace { --ui-control-height: 36px; }
 }
 @media (max-width: 639px) {
-  .app-workspace { --ui-card-pad: 0.625rem; --ui-card-gap: 0.4375rem; }
-  .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
-  .app-workspace [data-slot="card-title"] { font-size: 14px; }
-  .app-workspace [data-slot="button"] { padding-inline: 0.625rem; }
+  .app-workspace { --ui-card-pad: 0.5rem; --ui-card-gap: 0.375rem; }
+  .app-workspace [data-slot="card"] { border-radius: 0.75rem; }
+  .app-workspace [data-slot="card-title"] { font-size: 13px; }
+  .app-workspace [data-slot="button"] { padding-inline: 0.5rem; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
+  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; }
 }
 @media (min-width: 1600px) {
-  .app-workspace { --ui-card-pad: 1.125rem; --ui-card-gap: 0.875rem; }
+  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
 }
 
 /* Portalled overlays live outside .app-workspace; scale them as well. */
 [data-slot="dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"] {
-  font-size: clamp(14px, calc(13.6px + 0.12vw), 15px);
+  font-size: clamp(13px, calc(12.6px + 0.12vw), 14px);
 }
 [data-slot="dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"] {
-  font-size: clamp(12.5px, calc(12.3px + 0.08vw), 13px);
+  font-size: clamp(12px, calc(11.8px + 0.08vw), 12.5px);
   text-align: left;
 }
 [data-slot="dialog-header"], [data-slot="drawer-header"] {
@@ -601,10 +601,10 @@ html { font-size: 16px; }
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
 }
 [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button, [data-slot="sheet-footer"] button {
-  min-height: 44px;
+  min-height: 40px;
 }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
-  font-size: clamp(11.5px, calc(11.2px + 0.08vw), 12.5px);
+  font-size: clamp(11px, calc(10.7px + 0.08vw), 12px);
 }
 
 /* ===== Desain gabungan 19 Des 2026 — jaring pengaman global (P1.1) =====
@@ -612,8 +612,8 @@ html { font-size: 16px; }
    --spacing 0,22rem hanya 28-42px). Target sentuh: 44px <lg, 40px >=lg.
    Kontrol dengan min-height eksplisit lebih besar (KPI 84px, bar bawah
    56px) tidak ikut pola ini karena kelasnya min-h-[...]. */
-:root { --app-header-h: 56px; }
-@media (min-width: 1024px) { :root { --app-header-h: 57px; } } /* +1px border bawah topbar desktop */
+:root { --app-header-h: 50px; }
+@media (min-width: 1024px) { :root { --app-header-h: 51px; } } /* +1px border bawah topbar desktop */
 button[class*="min-h-8"], button[class*="min-h-9"], button[class*="min-h-10"],
 button[class*="min-h-11"], button[class*="min-h-12"],
 a[class*="min-h-8"], a[class*="min-h-9"], a[class*="min-h-10"],
@@ -621,7 +621,7 @@ a[class*="min-h-11"], a[class*="min-h-12"],
 [data-slot="button"], [data-slot="tabs-trigger"], [data-slot="radio-group-segment"],
 [data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input"],
 [data-slot="textarea"], [data-slot="select-item"], [data-slot="combobox-item"] {
-  min-height: 44px;
+  min-height: 40px;
 }
 @media (min-width: 1024px) {
   button[class*="min-h-8"], button[class*="min-h-9"], button[class*="min-h-10"],
@@ -633,28 +633,28 @@ a[class*="min-h-11"], a[class*="min-h-12"],
   [data-slot="textarea"], [data-slot="select-item"], [data-slot="combobox-item"],
   [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button,
   [data-slot="sheet-footer"] button {
-    min-height: 40px;
+    min-height: 36px;
   }
   [data-slot="input"], [data-slot="select-trigger"], [data-slot="combobox-trigger"],
   [data-slot="textarea"], select, textarea {
-    font-size: 14px;
+    font-size: 13px;
   }
 }
 /* Teks arbitrer lama di bawah patokan dinaikkan ke token baru. */
-[class*="text-[10px]"] { font-size: 11.5px; }
-[class*="text-[11px]"] { font-size: 12.5px; }
-[class*="text-[12px]"] { font-size: 12.5px; }
-[class*="text-[13px]"] { font-size: 14px; }
+[class*="text-[10px]"] { font-size: 11px; }
+[class*="text-[11px]"] { font-size: 12px; }
+[class*="text-[12px]"] { font-size: 12px; }
+[class*="text-[13px]"] { font-size: 13px; }
 /* Keterangan bersama: rata kiri, kontras token muted baru. */
 [data-slot="card-description"], [data-slot="field-description"],
 [data-slot="empty-description"], [data-slot="table-caption"] { text-align: left; }
 /* Checkbox/radio terbaca + area label sentuh. */
 input[type="checkbox"], input[type="radio"] {
-  width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--color-steel);
+  width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--color-steel);
 }
 .app-workspace label:has(> input[type="checkbox"]),
 .app-workspace label:has(> input[type="radio"]) {
-  min-height: 44px; align-items: center;
+  min-height: 40px; align-items: center;
 }
 @media (min-width: 1024px) {
   .app-workspace label:has(> input[type="checkbox"]),
@@ -669,7 +669,7 @@ input[type="checkbox"], input[type="radio"] {
   background: var(--color-card);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  padding: 0.625rem;
+  padding: 0.5rem;
   box-shadow: 0 8px 20px -12px rgb(23 43 59 / 0.35);
 }
 /* Sticky ringkas mobile: label filter disembunyikan visual (tetap untuk
@@ -686,7 +686,7 @@ input[type="checkbox"], input[type="radio"] {
 [data-slot="dialog-body"]:has([data-slot="form-actions"]),
 [data-slot="sheet-body"]:has([data-slot="form-actions"]),
 [data-slot="drawer-content"]:has([data-slot="form-actions"]) [data-slot="drawer-scroll"] {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }
 /* Skeleton netral (P3.18): abu lembut, tanpa bentuk gelembung chat. */
 [data-slot="skeleton"] { background: color-mix(in srgb, var(--color-line) 65%, var(--color-soft)); }

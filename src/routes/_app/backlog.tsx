@@ -170,7 +170,7 @@ function BacklogPage() {
             <div className={scope!=="history" ? "col-span-2 min-w-0 self-end lg:col-span-1" : "min-w-0 self-end"}>
               <button type="button" className={btnSecondary+" min-w-0 w-full px-2"} aria-label="Atur ulang filter backlog" title="Atur ulang semua filter"
                 onClick={()=>{setQuery("");setKind("all");setLateOnly(false);resetPage();}}>
-                <RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Atur ulang
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true"/> Reset
               </button>
             </div>
           }
@@ -210,7 +210,7 @@ function BacklogPage() {
             <RowAction kind="view" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} />
           </CardActions>
         </li>)}
-      </ul>:<div className="min-w-0 py-2 [&>*]:w-full"><EmptyState message={query || kind!=="all" || lateOnly ? "Tidak ada backlog yang sesuai filter." : scope==="history" ? "Belum ada riwayat backlog selesai atau dibatalkan." : admin ? "Belum ada backlog. Gunakan tombol Tambah backlog di atas untuk membuat yang pertama." : "Belum ada backlog pada site ini."} action={query || kind!=="all" || lateOnly ? {label:"Atur ulang filter",onClick:()=>{setQuery("");setKind("all");setLateOnly(false);resetPage();}} : undefined} /></div>}
+      </ul>:<div className="min-w-0 py-2 [&>*]:w-full"><EmptyState message={query || kind!=="all" || lateOnly ? "Tidak ada backlog yang sesuai filter." : scope==="history" ? "Belum ada riwayat backlog selesai atau dibatalkan." : admin ? "Belum ada backlog. Gunakan tombol Tambah backlog di atas untuk membuat yang pertama." : "Belum ada backlog pada site ini."} action={query || kind!=="all" || lateOnly ? {label:"Reset",onClick:()=>{setQuery("");setKind("all");setLateOnly(false);resetPage();}} : undefined} /></div>}
       <PaginationBar className="rounded-2xl border border-line bg-card" total={filtered.length} start={filtered.length ? (currentPage-1)*perPage+1 : 0} end={Math.min(currentPage*perPage,filtered.length)} noun="backlog" page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}} />
     </section>
     <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti aktual.">

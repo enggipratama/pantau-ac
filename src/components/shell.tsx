@@ -213,7 +213,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
       
         <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] lg:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
           <div className="px-3 pb-2 pt-1">
-            <h2 className="text-base font-semibold">Notifikasi operasional</h2>
+            <h2 className="text-base font-semibold">Notifikasi</h2>
             <p className="mt-1 text-left text-xs text-muted">Berdasarkan data site aktif, bukan pesan chat atau push notification.</p>
           </div>
           {notices.length ? (

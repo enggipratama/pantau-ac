@@ -194,7 +194,7 @@ function MasterPage() {
             {(q || (tab === "unit" && belumAktif)) ? (
               <button type="button" className={`${btnSecondary} min-h-11 min-w-0 self-end justify-center gap-1.5 px-2.5 lg:min-h-10 lg:!w-40 lg:justify-self-end`} aria-label="Atur ulang filter" title="Atur ulang filter"
                 onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
+                <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset
               </button>
             ) : null}
             </>;

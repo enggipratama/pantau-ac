@@ -117,7 +117,7 @@ function HmPage() {
             actions={<>
               <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
               <button type="button" className={`${btnSecondary} col-span-2 min-h-11 min-w-0 self-end px-2.5 lg:min-h-10 lg:col-span-1`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
-                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Reset
               </button>
             </>}
           />

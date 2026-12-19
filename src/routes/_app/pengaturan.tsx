@@ -236,7 +236,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {!restore?.runs.length&&!restore?.error?<p className="py-2 text-xs text-muted">{busy?"Memuat…":"Belum ada hasil uji restore."}</p>:null}
       </div>
     </div>
-    <h3 className="mt-4 text-sm font-bold">Riwayat cadangan</h3>
+    <h3 className="mt-4 text-sm font-bold">Riwayat</h3>
     <p className="mb-2 text-xs text-muted">100 workflow terbaru dari main.</p>
     <div className="divide-y divide-line rounded-xl border border-line lg:grid lg:grid-cols-2 lg:divide-y-0 [&>*]:lg:border-b [&>*]:lg:border-line [&>*:nth-child(odd)]:lg:border-r">
       {runs.slice((current-1)*perPage,current*perPage).map(r=><div key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-3">
