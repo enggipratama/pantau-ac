@@ -224,7 +224,7 @@ function TrenPage() {
       <CardGrid className="items-stretch [&>*]:!h-full [&>*]:!self-stretch">
         <Panel className="flex flex-col"
           title="Part tersering diganti"
-          note={top ? `${top.name} menyumbang ${percent(top.count, shareTotal)} dari total ganti part. Panjang bar dibandingkan dengan part terbanyak (100%).` : "Belum ada data."}
+          note={top ? `${top.name} menyumbang ${percent(top.count, shareTotal)} dari total pergantian. Panjang bar dibandingkan dengan part terbanyak (100%).` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
             <EmptyState compact message="Belum ada catatan ganti part." />
@@ -325,24 +325,24 @@ function RankingList({
       {rows.map((row) => {
         const active = komponen === row.name;
         return (
-          <li key={row.name} className="flex min-w-0 items-stretch gap-2 border-b border-line py-1.5 last:border-b-0">
+          <li key={row.name} className="flex min-w-0 flex-col items-stretch gap-1 border-b border-line py-1.5 last:border-b-0 sm:flex-row sm:gap-2">
             <button
               type="button"
               onClick={() => onDetails(row.name)}
               aria-haspopup="dialog"
               aria-label={`Lihat rincian ${row.name}`} className={`min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left lg:min-h-10 ${active ? "bg-soft" : "hover:bg-soft"}`}
             >
-              <span className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+              <span className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
                 <span className="min-w-0 break-words font-medium leading-snug" title={row.name}>{row.name}</span>
                 <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-steel">
                   {row.count.toLocaleString("id-ID")} kali · {percent(row.count, total)} dari total
                 </span>
               </span>
-              <span className="block h-2 overflow-hidden rounded-md bg-soft" role="img" aria-label={`Bar ${percent(row.count, max)} dari skala part terbanyak; ${percent(row.count, total)} dari total ganti part`}>
+              <span className="block h-2 overflow-hidden rounded-md bg-soft" role="img" aria-label={`Bar ${percent(row.count, max)} dari skala part terbanyak; ${percent(row.count, total)} dari total pergantian`}>
                 <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
               </span>
             </button>
-            <button type="button" aria-pressed={active} aria-label={active ? `Lepas filter ${row.name}` : `Filter part ini: ${row.name}`} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg border border-line px-2.5 text-xs font-semibold text-steel hover:bg-soft lg:min-h-10" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas filter":"Filter part ini"}</button>
+            <button type="button" aria-pressed={active} aria-label={active ? `Lepas filter ${row.name}` : `Filter part ini: ${row.name}`} className="inline-flex min-h-10 shrink-0 items-center self-end whitespace-nowrap rounded-lg border border-line px-2.5 text-xs font-semibold text-steel hover:bg-soft sm:self-center" onClick={()=>onPick(active?"":row.name)}>{active?"Lepas filter":"Filter part ini"}</button>
           </li>
         );
       })}
@@ -385,7 +385,7 @@ function YearChart({
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
           <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-52 touch-pan-y" : "h-60 touch-pan-y lg:h-64"}>
-              <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
+              <ComposedChart data={rows} margin={{ top: 26, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -394,7 +394,7 @@ function YearChart({
                   <LabelList
                     dataKey="count"
                     position="top"
-                    offset={4}
+                    offset={10}
                     fontSize={11}
                     fill="var(--color-muted)"
                     formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
@@ -528,7 +528,7 @@ function OperationalReport() {
       const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Ganti part aktual (kali)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata SPO (%)",avg==null?"—":avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat ganti part</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
+      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Pergantian aktual (kali)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata SPO (%)",avg==null?"—":avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
       popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
@@ -548,7 +548,7 @@ function OperationalReport() {
     </Panel>
     <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2.5 md:grid-cols-4">
       <KpiCard label="Mekanik" value={knownMechanics.length} unit="orang" hint="Tercatat pada bulan laporan" icon={UsersRound}/>
-      <KpiCard label="Ganti part" value={replacements.length} unit="kali" hint="Jumlah ganti part pada bulan laporan" icon={Activity}/>
+      <KpiCard label="Pergantian" value={replacements.length} unit="kali" hint="Pergantian part bulan laporan" icon={Activity}/>
       <KpiCard label="Unit ditangani" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Unit yang diganti part-nya" icon={Truck}/>
       <KpiCard label="Rata-rata SPO" value={avg==null?"-":avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})} unit="%" hint="Dari interval lifetime valid" icon={BarChart3} compact/>
     </div>
@@ -559,7 +559,7 @@ function OperationalReport() {
       <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
         <div className="grid max-h-72 min-w-0 gap-x-4 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:max-h-64 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} className="h-auto rounded-none border-0 border-b border-line bg-transparent px-0 py-2.5 last:border-b-0 sm:px-0" title={g.name}
-            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Ganti part</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
+            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
             value={g.count} valueLabel="kali"
             actions={!g.missing ? <RowAction kind="view" aria-label={"Lihat detail "+g.name} onClick={()=>setSelectedMechanic(identity(g.name))} /> : undefined}
           />)}
@@ -579,7 +579,7 @@ function OperationalReport() {
     </div>
     <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <section className="min-w-0"><h3 className="text-sm font-semibold text-ink">Aktivitas</h3><p className="mb-1 text-xs text-muted">{selectedJobs.length} kali ganti part</p><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm leading-snug" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></section>
+        <section className="min-w-0"><h3 className="text-sm font-semibold text-ink">Aktivitas</h3><p className="mb-1 text-xs text-muted">{selectedJobs.length} kali pergantian</p><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm leading-snug" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></section>
         <section className="min-w-0"><h3 className="text-sm font-semibold text-ink">Lifetime</h3><p className="mb-1 text-xs text-muted">{selectedLifetime.length} interval valid</p><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block break-words text-sm leading-snug" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})}% SPO`}><span className="break-words">{r.pct.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})}% SPO</span></Badge><p className="break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada interval valid."/>:null}</div></section>
       </div>
     </Modal>

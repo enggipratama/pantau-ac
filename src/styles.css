@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --spacing: 0.22rem;
+  --spacing: 0.20rem;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-bg: #f6f3ee;
@@ -540,29 +540,29 @@ html { font-size: 16px; }
 
 /* Responsive density system: fluid sizing with safe readable bounds. */
 .app-workspace {
-  --ui-font-body: clamp(14px, calc(13.8px + 0.1vw), 15px);
-  --ui-font-label: clamp(12.5px, calc(12.3px + 0.08vw), 13px);
-  --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
+  --ui-font-body: clamp(13px, calc(12.8px + 0.1vw), 14px);
+  --ui-font-label: clamp(11.5px, calc(11.3px + 0.08vw), 12px);
+  --ui-card-pad: clamp(0.625rem, calc(0.55rem + 0.3vw), 0.875rem);
   --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: 40px;
+  --ui-control-height: 36px;
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
 .app-workspace [data-slot="card-header"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace [data-slot="card-title"] {
-  font-size: clamp(15px, calc(14.6px + 0.12vw), 16px);
+  font-size: clamp(14px, calc(13.6px + 0.12vw), 15px);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .app-workspace [data-slot="card-description"] { font-size: var(--ui-font-label); line-height: 1.45; }
 .app-workspace [data-slot="button"] {
   min-height: var(--ui-control-height);
-  font-size: clamp(14px, calc(13.8px + 0.08vw), 15px);
+  font-size: clamp(12.5px, calc(12.3px + 0.08vw), 13px);
   padding-inline: clamp(0.625rem, calc(0.55rem + 0.2vw), 0.875rem);
 }
 .app-workspace [data-slot="badge"] {
   max-width: 100%;
-  font-size: clamp(11.5px, calc(11.2px + 0.08vw), 12px);
+  font-size: clamp(10.5px, calc(10.3px + 0.08vw), 11px);
 }
 .app-workspace [data-slot="toolbar"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace .recharts-responsive-container { min-width: 0; max-width: 100%; }
@@ -570,12 +570,12 @@ html { font-size: 16px; }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
 @media (max-width: 1023.98px) {
-  .app-workspace { --ui-control-height: 44px; }
+  .app-workspace { --ui-control-height: 40px; }
 }
 @media (max-width: 639px) {
-  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; }
+  .app-workspace { --ui-card-pad: 0.625rem; --ui-card-gap: 0.4375rem; }
   .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
-  .app-workspace [data-slot="card-title"] { font-size: 15px; }
+  .app-workspace [data-slot="card-title"] { font-size: 14px; }
   .app-workspace [data-slot="button"] { padding-inline: 0.625rem; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
@@ -587,7 +587,7 @@ html { font-size: 16px; }
 
 /* Portalled overlays live outside .app-workspace; scale them as well. */
 [data-slot="dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"] {
-  font-size: clamp(15px, calc(14.6px + 0.12vw), 16px);
+  font-size: clamp(14px, calc(13.6px + 0.12vw), 15px);
 }
 [data-slot="dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"] {
   font-size: clamp(12.5px, calc(12.3px + 0.08vw), 13px);
@@ -690,3 +690,5 @@ input[type="checkbox"], input[type="radio"] {
 }
 /* Skeleton netral (P3.18): abu lembut, tanpa bentuk gelembung chat. */
 [data-slot="skeleton"] { background: color-mix(in srgb, var(--color-line) 65%, var(--color-soft)); }
+
+[data-slot="dialog-body"],[data-slot="drawer-body"]{padding-bottom:1rem;scroll-padding-bottom:5rem}

@@ -144,7 +144,7 @@ function ForecastPage() {
     </Panel>
     <Panel title="Per jenis part" note="Total adalah mendatang ditambah lewat jadwal." compact>
       <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
-      <table className="table-sticky-action w-full min-w-[21rem] table-fixed text-left text-[13px] sm:min-w-[25rem]"><colgroup><col/><col className="hidden w-[5.5rem] sm:table-column"/><col className="w-[6rem]"/><col className="w-[4.5rem]"/><col className="w-[6.75rem]"/></colgroup>
+      <table className="table-sticky-action w-full min-w-[19rem] table-fixed text-left text-[12.5px] sm:min-w-[25rem]"><colgroup><col/><col className="hidden w-[5.5rem] sm:table-column"/><col className="w-[4.75rem]"/><col className="w-[3.75rem]"/><col className="w-[4.25rem]"/></colgroup>
         <thead><tr className="text-xs text-muted">
           <th className="sticky top-0 z-20 h-10 bg-soft px-2.5 font-semibold leading-tight sm:px-3">Part</th>
           <th className="sticky top-0 z-20 hidden h-10 bg-soft px-2 text-right font-semibold leading-tight sm:table-cell">Mendatang (item)</th>
@@ -154,7 +154,7 @@ function ForecastPage() {
         </tr></thead>
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="border-t border-line even:bg-soft/30 hover:bg-soft">
-          <td className="break-words px-2.5 py-2 font-semibold leading-snug [overflow-wrap:anywhere] sm:px-3">{g.name}</td>
+          <td className="break-words px-2.5 py-2 font-semibold leading-snug sm:px-3">{g.name}</td>
           <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className="whitespace-nowrap px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>

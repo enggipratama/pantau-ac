@@ -272,7 +272,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <FieldError id="input-cn-error" message={errors.cn} />
           </div>
           <FormGrid className="grid-cols-2 gap-2.5">
-            <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
+            <div className="min-w-0"><DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} /><p className="mt-1.5 flex min-h-4 items-start gap-1 text-xs leading-5 text-muted">Tanggal catatan dibuat.</p></div>
             <div id="input-hm" className="min-w-0">
               <Field label={jenis === "UPDATE HM" ? "HM unit *" : "HM unit (opsional)"}>
                 <Input

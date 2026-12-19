@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
  * Radius scale (DESIGN.md): badges rounded-md, controls rounded-lg, small panels rounded-xl, cards/dialogs rounded-2xl. Flat: no decorative shadow (overlay only).
  */
 export const buttonVariants = cva(
-  "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 text-center text-[13px] font-semibold leading-tight [overflow-wrap:anywhere] transition-[background-color,border-color] duration-150 sm:text-sm " +
+  "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 text-center text-[12.5px] font-semibold leading-tight [overflow-wrap:anywhere] transition-[background-color,border-color] duration-150 sm:text-[13px] " +
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
     "disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-wait [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {

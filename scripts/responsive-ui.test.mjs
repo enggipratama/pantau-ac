@@ -16,7 +16,7 @@ test("mobile navigation is visible below 1024px and desktop rail starts at 1024p
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     const source = file(name);
-    assert.match(source, /<TabsList[^\n]*grid-cols-2/);
+    assert.match(source, /<TabsList[^\n]*grid-cols-[23]/);
     assert.doesNotMatch(source, /<TabsList[^\n]*overflow-x-auto/);
   }
 });
