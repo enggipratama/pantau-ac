@@ -1,13 +1,12 @@
 import { DatePicker } from "@/components/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
-import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, CalendarCog, Download } from "lucide-react";
+import { LayoutGrid, ListFilter, TableProperties, RotateCcw, SlidersHorizontal, Search, X, AlertTriangle, ShieldCheck, Layers3, Wrench, CalendarCog, Download, ChevronRight } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useIsAdmin, useSnapshot, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { savePlanThresholds } from "@/lib/plan-settings-api";
@@ -178,10 +177,10 @@ function MonitoringParts() {
         description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
-        actions={<>
-          <HeaderChip>Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
-          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })} aria-label="Atur plan jadwal" title="Atur batas Siapkan dan Segera" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur plan jadwal</button> : null}
-        </>} />
+        actions={<span className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
+          <HeaderChip className="min-w-0 flex-1 basis-56">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
+          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })+" shrink-0 whitespace-nowrap px-3"} aria-label="Atur plan jadwal" title="Atur batas Siapkan dan Segera" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur plan jadwal</button> : null}
+        </span>} />
 
       <Modal open={planOpen} size="md" title="Atur plan jadwal" description="Site aktif saja. HM dan tanggal tidak berubah." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
         <form className="space-y-2" onSubmit={(event) => { void savePlan(event); }}>
@@ -283,8 +282,8 @@ function MonitoringParts() {
             </h2>
             <p className="mt-0.5 break-words text-xs text-muted">{view === "kartu" ? "Tampilan kartu" : "Tabel ringkas"}</p>
           </div>
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
-            <div className="grid w-full shrink-0 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1 sm:w-44" role="group" aria-label="Tampilan data">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+            <div className="grid min-w-40 flex-1 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1 sm:w-44 sm:flex-none" role="group" aria-label="Tampilan data">
               <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" /> Kartu</button>
               <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="h-4 w-4 shrink-0" aria-hidden="true" /> Tabel</button>
             </div>
@@ -324,7 +323,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 [&>*]:h-full">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
@@ -333,7 +332,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
           );
         })}
       </div>
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 rounded-2xl border border-line bg-card">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part
         </p>
@@ -368,19 +367,18 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar monitoring part">
+        <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
             const sisaHm = displaySisaHm(part, today);
             const sisaHari = cardNumbers(part, today).sisaHari;
             return (
             <ListRow key={part.id}
               title={part.komponen}
-              meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className="break-all font-mono font-bold text-steel hover:underline">{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="whitespace-nowrap tabular-nums">{formatDate(part.tglPlan)}</span> · <span className={"whitespace-nowrap tabular-nums " + (sisaHari != null && sisaHari < 0 ? "font-semibold text-danger" : "")}>{signedDays(sisaHari)}</span></>}
+              meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className="break-all font-mono font-bold text-steel hover:underline">{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="whitespace-nowrap tabular-nums">{formatDate(part.tglPlan)}</span>{sisaHari != null && sisaHari >= 0 ? <> · <span className="whitespace-nowrap tabular-nums">{signedDays(sisaHari)}</span></> : null}</>}
               value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{signedHm(sisaHm)}</span>}
               valueLabel="HM sisa"
               badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
               onOpen={() => setSelected(part)} openLabel={`Lihat detail ${part.cn} ${part.komponen}`}
-              actions={isAdmin ? <RowAction kind="edit" className="!w-auto px-2" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)} disabled={!snapshot.events.some((event) => event.id === part.id)} /> : undefined}
             />
             );
           })}
@@ -398,12 +396,12 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>Sisa HM</TableHead>
                 <TableHead scope="col" className={`${head} w-[34%] lg:w-auto`}>Status / Jadwal</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal Ganti</TableHead>
-                <TableHead scope="col" className={`${head} w-[23%] text-center lg:w-auto`}>Aksi</TableHead>
+                <TableHead scope="col" className={`${head} w-8 text-center`}><span className="sr-only">Detail</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((part, index) => (
-                <TableRow key={part.id} className="bg-card even:bg-soft/40 hover:bg-soft">
+                <TableRow key={part.id} className="cursor-pointer bg-card even:bg-soft/40 hover:bg-soft" onClick={() => setSelected(part)} title={`Lihat detail ${part.cn} ${part.komponen}`}>
                   <TableCell className={`${cell} ${desktop} text-center tabular-nums text-muted`}>{start + index}</TableCell>
                   <TableHead scope="row" className={`${cell} static z-auto bg-transparent min-w-0 text-left font-normal`}>
                     <Link to="/unit/$cn" params={{ cn: part.cn }} className="block break-words font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
@@ -423,11 +421,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   </TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
                   <TableCell className={`${cell} text-center`}>
-                    <div className="flex flex-nowrap items-center justify-center gap-1">
-                      <RowAction kind="view" aria-label={`Lihat detail ${part.cn} ${part.komponen}`} onClick={() => setSelected(part)} />
-                      {isAdmin ? <RowAction kind="edit" aria-label={`Ubah catatan ${part.cn} ${part.komponen}`} onClick={() => setEditing(part)}
-                        disabled={!snapshot.events.some((event) => event.id === part.id)} /> : null}
-                    </div>
+                    <ChevronRight className="mx-auto h-4 w-4 text-muted" aria-hidden="true" />
                   </TableCell>
                 </TableRow>
               ))}
@@ -435,7 +429,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
             </TableBody>
           </Table>
         </div>
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 border-t border-line">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
@@ -579,22 +573,27 @@ function ReplacementHistory() {
       {([{label:"Total ganti",value:scoped.length,unit:"kali",filter:"",icon:Wrench,tone:"steel"},{label:"Unit ganti",value:new Set(scoped.map(e=>e.cn)).size,unit:"unit",filter:"",icon:Layers3,tone:"steel"},{label:"Pertama",value:scoped.filter(e=>e.sequence===1).length,unit:"kali",filter:"1",icon:ShieldCheck,tone:"ok"},{label:"Berulang",value:scoped.filter(e=>e.sequence>=2).length,unit:"kali",filter:"repeat",icon:RotateCcw,tone:"prepare"}] as const).map(c=><KpiCard key={c.label} label={c.label} value={c.value.toLocaleString("id-ID")} unit={c.unit} icon={c.icon} tone={c.tone} pressed={sequence===c.filter && c.label!=="Unit ganti"} onClick={()=>{setSequence(c.filter);setPage(1);}} hint="Sesuai filter" />)}
     </BentoGrid>
     <p className="text-xs leading-relaxed text-muted" title="Urutan per unit dan part. Pencapaian memakai SPO master saat ini. Lifetime = selisih HM dari ganti sebelumnya; kosong jika HM tidak valid atau tanggal sama.">Urutan per unit dan part. Pencapaian memakai SPO master saat ini. Lifetime = selisih HM dari ganti sebelumnya; kosong jika HM tidak valid atau tanggal sama.</p>
-    <section className="grid min-w-0 items-start gap-2 md:grid-cols-2">
+    <section className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 [&>*]:h-full">
       <SectionCard title="Pencapaian SPO per part" description="Rata-rata lifetime valid · ketuk untuk detail" className="min-w-0">
-        <div className="mt-1.5 max-h-[26rem] space-y-1.5 overflow-y-auto pr-1">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
-        <p className="pt-1.5 text-[11px] text-muted">Merah: &lt;50% · Kuning: 50–&lt;100% · Hijau: ≥100%</p>
+        <div className="mt-1.5 max-h-[26rem] flex-1 space-y-1.5 overflow-y-auto pr-1">{partAnalysis.map(g=><button key={g.part} type="button" className="block w-full text-left" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
+        <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Merah: &lt;50% · Kuning: 50–&lt;100% · Hijau: ≥100%</span><span className="font-semibold tabular-nums text-ink">{partAnalysis.length.toLocaleString("id-ID")} jenis part · {partAnalysis.reduce((n,g)=>n+g.valid,0).toLocaleString("id-ID")} lifetime valid</span></p>
       </SectionCard>
       <SectionCard title="Frekuensi per part" description="Ganti ke-2 dan seterusnya · mengikuti filter" className="min-w-0">
-        <div className="mt-1.5 max-h-[26rem] space-y-0.5 overflow-y-auto pr-1">
+        <div className="mt-1.5 max-h-[26rem] flex-1 space-y-0.5 overflow-y-auto pr-1">
           {ranking.map(g=>{const max=ranking[0]?.count||1;const p=pct(g);return <button key={g.part} type="button" className="block min-h-9 w-full min-w-0 rounded-lg px-2 py-1.5 text-left hover:bg-soft" aria-label={`Lihat analisis ${g.part}`} onClick={()=>openAnalysis(g.part)}><span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2"><span className="min-w-0"><span className="line-clamp-2 break-words text-xs font-semibold" title={g.part}>{g.part}</span><span className="block text-[11px] tabular-nums text-muted">{g.units.size} unit</span></span><span className="whitespace-nowrap text-xs font-bold tabular-nums text-steel">{g.count.toLocaleString("id-ID")} kali</span><span className={"whitespace-nowrap text-xs font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"-":p.toFixed(1)+"% SPO"}</span></span><span className="mt-1 block h-2 overflow-hidden rounded-full bg-soft"><span className="block h-full rounded-full bg-steel" style={{width:(g.count/max*100)+"%"}} /></span></button>;})}
           {!ranking.length ? <p className="text-xs text-muted">Belum ada pergantian berulang pada filter ini.</p> : null}
         </div>
+        <dl className="mt-auto grid grid-cols-3 items-stretch gap-2 border-t border-line pt-2 text-[11px]">
+          <div className="min-w-0"><dt className="break-words text-muted">Total berulang</dt><dd className="text-sm font-bold tabular-nums text-ink">{ranking.reduce((n,g)=>n+g.count,0).toLocaleString("id-ID")} kali</dd></div>
+          <div className="min-w-0"><dt className="break-words text-muted">Terbanyak</dt><dd className="break-words text-sm font-bold text-ink" title={ranking[0]?.part}>{ranking[0] ? `${ranking[0].part} (${ranking[0].count.toLocaleString("id-ID")}×)` : "-"}</dd></div>
+          <div className="min-w-0"><dt className="break-words text-muted">Jenis part</dt><dd className="text-sm font-bold tabular-nums text-ink">{ranking.length.toLocaleString("id-ID")} jenis</dd></div>
+        </dl>
         <p className="pt-1.5 text-[11px] text-muted">Ketuk part untuk detail · bar mengikuti frekuensi terbanyak</p>
       </SectionCard>
       <SectionCard title="Tren komponen" description="Semua ganti part per bulan · mengikuti filter" className="min-w-0">
-        {trendMonths.length ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 [&>*:first-child]:order-2">
+        {trendMonths.length ? <div className="mt-1.5 flex min-w-0 flex-1 flex-col gap-1.5 [&>*:first-child]:order-2">
           <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">{trendParts.map((part,i)=><span key={part} className="inline-flex min-w-0 items-center gap-1.5"><span className={"size-2.5 shrink-0 rounded-sm "+trendColors[i]} /><span className="break-words" title={part}>{part}</span><span className="font-bold tabular-nums text-ink">{(trendRanked.find(x=>x.part===part)?.count??0).toLocaleString("id-ID")} kali</span></span>)}<span className="inline-flex items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm bg-line" />Lainnya <span className="font-bold tabular-nums text-ink">{trendOtherCount.toLocaleString("id-ID")} kali</span></span></div>
-          <div className="flex h-36 min-w-0 items-start gap-2 overflow-x-auto pb-1" role="img" aria-label="Grafik tren komponen per bulan">
+          <div className="flex min-h-36 min-w-0 flex-1 items-stretch gap-2 overflow-x-auto pb-1" role="img" aria-label="Grafik tren komponen per bulan">
             {trendMonths.map(m=><div key={m.month} className="flex min-w-10 flex-1 basis-10 flex-col items-center gap-1" title={m.label+": "+m.total+" kali"}>
               <span className="text-[11px] font-bold tabular-nums text-steel">{m.total.toLocaleString("id-ID")}</span>
               <span className="flex min-h-0 w-full max-w-16 flex-1 flex-col-reverse overflow-hidden rounded-t-lg bg-soft">
@@ -604,10 +603,12 @@ function ReplacementHistory() {
               <span className="w-full truncate text-center text-[10px] leading-tight text-muted" title={m.label}>{m.label}</span>
             </div>)}
           </div>
-        </div> : <p className="mt-1.5 text-xs text-muted">Tidak ada data pada filter ini.</p>}
+          <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Legenda di bawah grafik · 5 part terbanyak + Lainnya.</span><span className="font-semibold tabular-nums text-ink">{rows.length.toLocaleString("id-ID")} ganti · {trendMonths.length.toLocaleString("id-ID")} bulan</span></p>
+        </div> : <p className="mt-1.5 flex-1 text-xs text-muted">Tidak ada data pada filter ini.</p>}
       </SectionCard>
       <SectionCard title="Validasi data" description="Indikasi tinjau, bukan vonis salah." className="min-w-0">
-        <div className="mt-1.5 grid grid-cols-2 items-start gap-2">{([["Mekanik kosong","Mekanik kosong"],["HM tidak wajar","HM tidak wajar"],["Potensi duplikasi","Duplikasi"],["Part tidak ada di master","Part non-master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex min-w-0 flex-col justify-center rounded-lg border p-2 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
+        <div className="mt-1.5 grid flex-1 grid-cols-2 items-stretch gap-2">{([["Mekanik kosong","Mekanik kosong"],["HM tidak wajar","HM tidak wajar"],["Potensi duplikasi","Duplikasi"],["Part tidak ada di master","Part non-master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex h-full min-w-0 flex-col justify-center rounded-lg border p-2 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
+        <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk kotak untuk menyaring daftar di bawah.</span><span className="font-semibold tabular-nums text-ink">{scoped.filter(e=>e.issues.length>0).length.toLocaleString("id-ID")} catatan berindikasi · {scoped.filter(e=>e.issues.length===0).length.toLocaleString("id-ID")} bersih</span></p>
       </SectionCard>
     </section>
     <section aria-label="Pencarian dan filter riwayat" className="min-w-0 space-y-2.5">
@@ -637,15 +638,15 @@ function ReplacementHistory() {
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-      <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-bold text-steel hover:underline">{e.cn}</Link> · <span className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</span> · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Lifetime {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} onOpen={()=>setSelected(e)} openLabel={`Lihat detail ${e.cn}`} />)}</div>
-      <div className="hidden min-w-0 overflow-x-auto lg:block"><Table className="table-sticky-action min-w-[720px] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:px-2.5 xl:min-w-[980px]"><TableHeader className="sticky top-0 z-30"><TableRow className="bg-soft">{["Tanggal","Unit","Part","HM ganti","Ke-","Lifetime","Problem","Mekanik","Aksi"].map(label=><TableHead key={label} className={`h-9 whitespace-nowrap text-[11px] font-semibold text-ink ${["Problem","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM ganti","Ke-","Lifetime"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="even:bg-soft/40 hover:bg-soft"><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block max-w-52 line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{e.hm == null ? "—" : <>{formatHm(e.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{e.lifetime == null ? "—" : <>{formatHm(e.lifetime)} <span className="font-normal text-muted">HM</span></> }{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-48 line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-40 truncate" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="text-center"><RowAction kind="view" onClick={()=>setSelected(e)} aria-label={`Lihat detail ${e.cn}`} /></TableCell></TableRow>)}</TableBody></Table></div>
+      <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-bold text-steel hover:underline">{e.cn}</Link> · <span className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</span> · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Lifetime {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} onOpen={()=>setSelected(e)} openLabel={`Lihat detail ${e.cn}`} />)}</div>
+      <div className="hidden min-w-0 overflow-x-auto lg:block"><Table className="table-sticky-action min-w-[720px] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:px-2.5 xl:min-w-[980px]"><TableHeader className="sticky top-0 z-30"><TableRow className="bg-soft">{["Tanggal","Unit","Part","HM ganti","Ke-","Lifetime","Problem","Mekanik",""].map(label=><TableHead key={label} className={`h-9 whitespace-nowrap text-[11px] font-semibold text-ink ${["Problem","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM ganti","Ke-","Lifetime"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="cursor-pointer even:bg-soft/40 hover:bg-soft" onClick={() => setSelected(e)} title={`Lihat detail ${e.cn}`}><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block max-w-52 line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{e.hm == null ? "—" : <>{formatHm(e.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{e.lifetime == null ? "—" : <>{formatHm(e.lifetime)} <span className="font-normal text-muted">HM</span></> }{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-48 line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden xl:table-cell"><span className="block max-w-40 truncate" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="text-center"><ChevronRight className="mx-auto h-4 w-4 text-muted" aria-hidden="true" /></TableCell></TableRow>)}</TableBody></Table></div>
       {!rows.length ? <EmptyState compact message="Tidak ada riwayat pergantian sesuai filter." /> : null}
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 border-t border-line"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
     <Modal open={analysisPart!==null} size="md" title={analysisPart||"Analisis part"} onClose={()=>setAnalysisPart(null)}>
       {activeAnalysis?<div className="space-y-2.5">{analysisBar(activeAnalysis)}
-      <div className="grid grid-cols-3 items-start gap-2 text-xs">{[["Capai SPO",activeAnalysis.hit],["Di bawah",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["Kritis",activeAnalysis.critical]].map(([label,n])=><div key={label} className="min-w-0 rounded-lg border border-line p-2.5"><p className="break-words leading-snug text-muted" title={String(label)}>{label}</p><p className={"font-bold tabular-nums "+(label==="Kritis"&&Number(n)>0?"text-danger":label==="Capai SPO"?"text-ok":"text-ink")}>{n} kali</p></div>)}</div>
-      <div className="grid grid-cols-2 items-start gap-2 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:min-h-10 [&_button]:w-full md:[&_button]:min-h-9">
+      <div className="grid grid-cols-3 items-stretch gap-2 text-xs">{[["Capai SPO",activeAnalysis.hit],["Di bawah",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["Kritis",activeAnalysis.critical]].map(([label,n])=><div key={label} className="min-w-0 rounded-lg border border-line p-2.5"><p className="break-words leading-snug text-muted" title={String(label)}>{label}</p><p className={"font-bold tabular-nums "+(label==="Kritis"&&Number(n)>0?"text-danger":label==="Capai SPO"?"text-ok":"text-ink")}>{n} kali</p></div>)}</div>
+      <div className="grid grid-cols-2 items-stretch gap-2 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:min-h-10 [&_button]:w-full md:[&_button]:min-h-9">
       <Input type="search" placeholder="Cari unit..." value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
       <Picker label="Pencapaian" value={unitStatus} options={[{value:"",label:"Semua unit"},{value:"below",label:"Di bawah SPO"},{value:"hit",label:"Capai SPO"},{value:"unknown",label:"Belum valid"}]} onChange={setUnitStatus}/>
       </div>

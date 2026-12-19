@@ -1,7 +1,6 @@
 import { FitBox } from "@/components/fit-chart";
 import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
 import { PageControls } from "@/components/ui/page-controls";
-import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/lib/button-style";
@@ -10,7 +9,7 @@ import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
@@ -280,7 +279,7 @@ function History({ events }: { events: EventRec[] }) {
             </TableHeader>
             <TableBody>
               {visible.map((event, index) => (
-                <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
+                <TableRow key={event.id} className="cursor-pointer even:bg-soft/40 hover:bg-soft" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 tabular-nums">{formatDate(event.tanggal)}</TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
@@ -289,7 +288,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5 text-center">
-                    <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
+                    <ChevronRight className="mx-auto h-4 w-4 text-muted" aria-hidden="true" />
                   </TableCell>
                 </TableRow>
               ))}

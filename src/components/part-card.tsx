@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { RowAction } from "@/components/row-action";
 import { ChevronRight, ClipboardPenLine, UserRound } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { CardActions, Modal, StatusBadge } from "@/components/ui";
+import { Modal, StatusBadge } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { buttonClass } from "@/lib/button-style";
@@ -49,7 +48,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className={`group relative flex h-auto min-w-0 cursor-pointer flex-col self-start overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+    <article className={`group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
       <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
@@ -158,14 +157,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </Alert>
       ) : null}
 
-      
-      {isAdmin ? (
-        <CardActions className="relative z-[2]">
-          <RowAction kind="edit" className="justify-center" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={!editRecord}
-            aria-label={`${part.hmGanti == null ? "Isi angka HM" : "Ubah catatan"} ${part.cn} ${part.komponen}`}
-            title={!editRecord ? "Catatan tidak ditemukan, muat ulang halaman." : undefined} />
-        </CardActions>
-      ) : <div className="h-2" />}
+      <div className="mt-auto h-2.5 shrink-0" aria-hidden="true" />
       <Modal
         open={open}
         size="lg"

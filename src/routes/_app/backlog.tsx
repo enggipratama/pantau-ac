@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { RowAction } from "@/components/row-action";
-import { EmptyState } from "@/components/empty-state";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -126,21 +125,22 @@ function BacklogPage() {
     <PageHeader icon={ClipboardList} eyebrow="Perawatan" title="Backlog Part"
       description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
       actions={admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
-    <section className="grid grid-cols-2 items-start gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
+    <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Aktif" icon={ClipboardList} hint="Belum selesai" count={active.length}/>
       <Summary title="Menunggu part" icon={Truck} tone="prepare" hint="Belum tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Tersedia" icon={PackageCheck} tone="ok" hint="Siap kerja" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Lewat target" icon={AlertTriangle} tone="danger" hint="Perlu dikejar" count={overdue.length}/>
     </section>
     <section className="min-w-0 space-y-2.5">
-      <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}}>
-        <TabsList className="grid w-full max-w-md grid-cols-3" aria-label="Kelompok backlog">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}} className="min-w-0 flex-1 basis-72">
+        <TabsList className="grid w-full grid-cols-3" aria-label="Kelompok backlog">
           <TabsTrigger value="active">Aktif ({active.length})</TabsTrigger>
           <TabsTrigger value="history">Riwayat ({closed.length})</TabsTrigger>
           <TabsTrigger value="all">Semua ({items.length})</TabsTrigger>
         </TabsList>
       </Tabs>
-      <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 text-xs">
+      <dl className="grid min-w-0 flex-1 basis-56 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 rounded-xl border border-line bg-card px-2.5 py-2 text-xs">
         <dt className="font-medium text-muted">Kelompok</dt>
         <dd className="min-w-0 break-words font-semibold tabular-nums text-ink">
           {scope==="history"
@@ -150,6 +150,7 @@ function BacklogPage() {
               : "Aktif, selesai, dan dibatalkan"}
         </dd>
       </dl>
+      </div>
       <div className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
         <Toolbar
           search={
@@ -159,11 +160,11 @@ function BacklogPage() {
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex h-10 w-auto min-w-0 items-center justify-start justify-self-start gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-10 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-8 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="whitespace-nowrap text-xs">Lewat target</span>
             </label> : null}
-            <div className={`w-full min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only ${scope==="history" ? "" : ""}`}>
+            <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
                 {value:"all",label:"Semua jenis"},{value:"corrective",label:"Korektif"},{value:"preventive",label:"Preventif"},
               ]}/>
@@ -171,11 +172,11 @@ function BacklogPage() {
           </>}
         />
       </div>
-      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((item)=><li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col self-start overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
-          <div className="pointer-events-none relative z-[1] min-w-0 p-2.5">
+      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+          <div className="pointer-events-none relative z-[1] min-w-0 flex-1 p-2.5">
           <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
               <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{item.component}</div>
               <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa section"}`}>{item.model || "Unit"} · {item.section || "Tanpa section"}</div>
@@ -199,12 +200,24 @@ function BacklogPage() {
             {item.workStatus==="cancelled" ? <div className=" border-t border-line text-xs font-medium text-danger">Dibatalkan</div> : null}
           </dl>
           </div>
-          <CardActions className="relative z-[2] justify-start lg:justify-start [&_a]:!w-auto [&_button]:!w-auto">
+          <CardActions className="relative z-[2] items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
+            <span className="min-w-0 flex-1 break-words text-xs text-muted">PIC {item.pic || "belum diisi"} · ketuk kartu untuk detail</span>
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
         </li>)}
-      </ul>:<EmptyState compact message={scope==="history" && !query ? "Belum ada riwayat backlog selesai atau dibatalkan." : "Tidak ada backlog yang sesuai filter."} />}
-      {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
+      </ul>:<div className="grid items-stretch gap-2 rounded-2xl border border-line bg-card p-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col">
+          <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
+          <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat target."}</p>
+          {admin && scope!=="history" ? <button type="button" className={buttonClass("primary",{size:"sm"})+" mt-2 w-auto self-start px-3"} onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : null}
+        </div>
+        <dl className="grid grid-cols-2 items-stretch gap-2 text-xs">
+          {([["Aktif",active.length],["Menunggu part",active.filter(x=>x.procurementStatus!=="available").length],["Tersedia",active.filter(x=>x.procurementStatus==="available").length],["Lewat target",overdue.length]] as const).map(([label,n])=>(
+            <div key={label} className="flex h-full min-w-0 flex-col justify-center rounded-xl border border-line bg-soft/40 px-2.5 py-2"><dt className="break-words text-muted">{label}</dt><dd className="text-base font-bold tabular-nums text-ink">{n.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">backlog</span></dd></div>
+          ))}
+        </dl>
+      </div>}
+      {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}

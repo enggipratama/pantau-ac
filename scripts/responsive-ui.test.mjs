@@ -41,9 +41,11 @@ test("form modal uses mobile drawer below 768px", () => {
   assert.match(source, /useMediaQuery\("\(min-width: 768px\)"\)/);
 });
 
-test("card compact mengikuti isi dan clickable tanpa tombol Lihat", () => {
-  assert.doesNotMatch(file("src/components/ui/card.tsx"), /flex h-full/);
-  assert.match(file("src/components/ui/bento-grid.tsx"), /items-start/);
+test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", () => {
+  assert.match(file("src/components/ui/card.tsx"), /flex h-full/);
+  assert.match(file("src/components/ui/bento-grid.tsx"), /items-stretch/);
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="edit"/);
+  assert.doesNotMatch(file("src/routes/_app/input.tsx"), /<RowAction kind="edit" label="Ubah"[^>]*onClick=\{\(\) => setEdit/);
   assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
   assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="view"/);
   assert.match(file("src/components/ui.tsx"), /onOpen/);

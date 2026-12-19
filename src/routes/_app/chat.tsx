@@ -423,18 +423,21 @@ function ChatPage() {
         description="Umum, site, dan pribadi."
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
-          <HeaderChip className="min-h-9 justify-center whitespace-nowrap">
-            <span className="inline-flex items-center gap-1.5" aria-live="polite">
-              <Bell className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" />
-              {totalUnread > 0 ? <span className="font-bold tabular-nums text-steel">{totalUnread > 99 ? "99+" : totalUnread} baru</span> : <span>Terbaca</span>}
-            </span>
-          </HeaderChip>
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <HeaderChip className="min-h-9 justify-center whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5" aria-live="polite">
+                <Bell className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" />
+                {totalUnread > 0 ? <span className="font-bold tabular-nums text-steel">{totalUnread > 99 ? "99+" : totalUnread} baru</span> : <span>Terbaca</span>}
+              </span>
+            </HeaderChip>
+            <HeaderChip className="min-h-9 justify-center whitespace-nowrap"><span className="font-semibold tabular-nums text-ink">{overview?.onlineUsers.length ?? 0}</span> daring · {overview?.site.nama ?? "site aktif"}</HeaderChip>
+          </span>
         )}
       />
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-2 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] items-stretch gap-2 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
@@ -460,7 +463,7 @@ function ChatPage() {
 
           {searchOpen ? (
             <div className="shrink-0 border-b border-line bg-soft/40 px-3 py-2">
-              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                   <Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari pesan…" aria-label="Cari di 60 pesan terbaru" className="h-10 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-9" />
@@ -484,7 +487,16 @@ function ChatPage() {
                 <div className="flex items-start gap-2"><Skeleton className="h-8 w-8 rounded-full" /><div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-12 w-44 rounded-2xl" /></div></div>
               </div>
             ) : null}
-            {!messagesLoading && filteredMessages.length === 0 ? <EmptyState compact className="m-auto w-full max-w-xs px-3 py-3" message={messageSearch ? "Tidak ada pesan yang cocok. Ubah kata cari." : "Belum ada pesan. Tulis pesan pertama di bawah."} /> : null}
+            {!messagesLoading && filteredMessages.length === 0 ? (
+              <div className="m-auto w-full max-w-md rounded-2xl border border-line bg-card p-3 text-left">
+                <p className="text-sm font-semibold text-ink">{messageSearch ? "Tidak ada pesan yang cocok." : "Belum ada pesan di ruang ini."}</p>
+                <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-muted">
+                  <li>{messageSearch ? "Ubah kata cari, atau tutup pencarian untuk melihat semua pesan." : "Tulis pesan pertama di kotak bawah, lalu tekan Kirim pesan."}</li>
+                  <li>Enter untuk kirim · Shift+Enter baris baru · ketik @ untuk menyebut orang.</li>
+                  <li>Pesan baru yang belum dibaca ditandai garis pemisah dan angka merah di menu Chat.</li>
+                </ul>
+              </div>
+            ) : null}
             {filteredMessages.map((message, index) => {
               const mine = message.senderId === overview?.selfId;
               const prev = filteredMessages[index - 1];
@@ -602,7 +614,7 @@ function ChatPage() {
           </form>
         </Card>
 
-        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card max-lg:max-h-full max-lg:self-start lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card max-lg:max-h-full lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -676,7 +688,7 @@ function ChatPage() {
                     </li>
                   ))}
                 </ul>
-              ) : <EmptyState compact className="px-3 py-2.5" message="Belum ada percakapan langsung." />}
+              ) : <EmptyState compact className="px-3 py-2.5" message="Belum ada percakapan langsung. Pilih orang pada daftar kontak di bawah untuk mulai chat pribadi." />}
             </section>
 
             <section className={`px-3 py-2 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">

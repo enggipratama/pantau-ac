@@ -113,14 +113,14 @@ export function EditEvent({
             />
           </>
         )}
-        <div className="flex flex-wrap items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_button]:min-h-[44px] [&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[36px]">
-          <Button type="button" variant="dangerSoft" className="mr-auto" onClick={() => setConfirming(true)}>
+        <div className="grid grid-cols-3 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_button]:min-h-[44px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1.5 md:[&_button]:min-h-[36px]">
+          <Button type="button" variant="dangerSoft" onClick={() => setConfirming(true)}>
             <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
           </Button>
-          <Button variant="secondary" className="min-w-[6rem]" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" variant="primary" className="min-w-[6rem]" loading={saving}>
+          <Button type="submit" variant="primary" loading={saving}>
             Simpan
           </Button>
         </div>
