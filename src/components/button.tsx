@@ -55,9 +55,7 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(next) => onChange(next as T)}
-      // Di atas HP lebar dibatasi per pilihan (~9rem) supaya tombol tidak
-      // meregang mengisi kolom grid; di HP tetap penuh.
-      className={cn("grid w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-[3px] [&>*]:min-w-0", options.length <= 2 ? "sm:max-w-[18rem]" : options.length === 3 ? "sm:max-w-[27rem]" : "sm:max-w-[36rem]", className)}
+      className={cn("grid w-full min-w-0 gap-1 rounded-xl border border-field bg-soft p-1 [&>*]:min-w-0", className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => (

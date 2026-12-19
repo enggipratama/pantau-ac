@@ -525,7 +525,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
   --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
   --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
-  --ui-control-height: 36px;
+  --ui-control-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
@@ -583,32 +583,3 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
   font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
-
-/* Skala main + pengaman cacat development: toolbar sticky solid di bawah
-   header, footer popup tidak menimpa field, badge membungkus utuh. */
-:root { --app-header-h: 56px; }
-@media (max-width: 1023.98px) { [data-slot="toolbar"][data-sticky="true"] { position: static; } }
-[data-slot="toolbar"][data-sticky="true"] {
-  position: sticky; top: calc(var(--app-header-h) + 8px); z-index: 30;
-  background: var(--color-card); border: 1px solid var(--color-line);
-  border-radius: 1rem; padding: 0.5rem;
-  box-shadow: 0 8px 20px -12px rgb(23 43 59 / 0.35);
-}
-[data-slot="dialog-body"]:has([data-slot="form-actions"]),
-[data-slot="sheet-body"]:has([data-slot="form-actions"]) {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
-}
-[data-slot="badge"] { white-space: nowrap; }
-@media (max-width: 1023.98px) { html { scroll-padding-bottom: 6rem; scroll-padding-top: 7rem; } }
-html { scroll-padding-top: calc(var(--app-header-h) + 1rem); }
-/* Filter bar: statis di <lg (tidak menimpa card saat scroll, audit mobile);
-   sticky lg dengan latar solid penuh + offset header persis + padding,
-   jadi KPI/card tidak mengintip di atas/bawah bar (audit desktop Tren). */
-.filter-bar { position: relative; z-index: 30; min-width: 0; }
-@media (min-width: 1024px) {
-  .filter-bar { position: sticky; top: var(--app-header-h); background: var(--color-bg); padding-block: 0.5rem; box-shadow: 0 12px 16px -16px rgb(23 43 59 / 0.45); }
-}
-/* Legenda grafik: satu baris scroll, tidak membungkus yatim. */
-.chart-legend { display: flex; flex-wrap: nowrap; gap: 0.25rem 0.75rem; overflow-x: auto; scrollbar-width: none; }
-.chart-legend > * { flex-shrink: 0; white-space: nowrap; }
-.chart-legend::-webkit-scrollbar { display: none; }

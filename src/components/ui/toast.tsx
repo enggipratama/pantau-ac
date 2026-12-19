@@ -20,11 +20,11 @@ function ToastStack({ placement }: {placement: "bottom" | "top"}) {
              toast.type === "loading" ? <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin"/> :
              <Info className="mt-0.5 h-4 w-4 shrink-0 text-steel"/>}
             <div className="min-w-0 flex-1">
-              <Toast.Title className="break-words text-sm font-semibold leading-snug text-ink"/>
-              <Toast.Description className="mt-0.5 break-words text-left text-xs leading-relaxed text-muted"/>
+              <Toast.Title className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink"/>
+              <Toast.Description className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted"/>
             </div>
           </Toast.Content>
-          <Toast.Close aria-label="Tutup notifikasi" className="-my-1.5 -mr-1.5 inline-flex h-[44px] w-[44px] shrink-0 lg:h-[40px] lg:w-[40px] items-center justify-center rounded-lg text-muted hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4"/></Toast.Close>
+          <Toast.Close aria-label="Tutup notifikasi" className="-my-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4"/></Toast.Close>
         </Toast.Root>
       ))}
     </Toast.Viewport>

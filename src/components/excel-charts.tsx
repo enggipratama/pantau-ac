@@ -10,7 +10,7 @@ import { Panel } from "@/components/viz";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
-import { percentOfTarget, wrapLabel } from "@/lib/wrap-label";
+import { percentOfTarget, wrapAxis, wrapLabel } from "@/lib/wrap-label";
 
 type TickProps = { x?: number; y?: number; payload?: { value: string | number } };
 
@@ -30,22 +30,7 @@ export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & 
   );
 }
 
-/**
- * Lebar sumbu label kategori: label panjang (nama komponen) dapat jatah lebih
- * lebar di card lebar supaya tidak membungkus 3 baris dan menekan bar jadi
- * serpihan; di card sempit tetap dibatasi agar bar masih terbaca.
- */
-export function chartAxis(width: number, names: string[], mono = false): { axis: number; maxChars: number; lines: number } {
-  const longest = names.reduce((max, name) => Math.max(max, name.length), 0);
-  const wanted = Math.ceil(longest * (mono ? 6.8 : 6.1)) + 12;
-  const cap = width < 520 ? 124 : Math.min(248, Math.floor(width * 0.42));
-  const axis = Math.max(84, Math.min(wanted, cap));
-  const maxChars = Math.max(8, Math.floor((axis - 10) / (mono ? 6.8 : 6.1)));
-  const lines = names.reduce((sum, name) => sum + Math.max(1, wrapLabel(name, maxChars).length), 0);
-  return { axis, maxChars, lines };
-}
-
-export type ChartDetailItem = { key: string; label: string; onPick: () => void; count?: number; shortLabel?: string };
+export type ChartDetailItem = { key: string; label: string; onPick: () => void };
 
 /**
  * Keyboard path for charts whose segments only respond to pointer clicks:
@@ -54,42 +39,18 @@ export type ChartDetailItem = { key: string; label: string; onPick: () => void; 
 export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
-  // Periode kosong berurutan (count 0) diringkas jadi satu baris keterangan
-  // supaya daftar tidak diawali sembilan bulan nol; datanya tetap ditampilkan
-  // (rentang + jumlah periode), bukan disembunyikan.
-  const entries: ({ kind: "item"; item: ChartDetailItem } | { kind: "zero"; key: string; label: string })[] = [];
-  for (let i = 0; i < items.length;) {
-    if (items[i].count === 0) {
-      let j = i;
-      while (j < items.length && items[j].count === 0) j++;
-      const run = items.slice(i, j);
-      if (run.length > 1) {
-        const first = run[0].shortLabel ?? run[0].label;
-        const last = run[run.length - 1].shortLabel ?? run[run.length - 1].label;
-        entries.push({ kind: "zero", key: `zero-${run[0].key}`, label: `${first}–${last} — 0 part (${run.length} periode kosong)` });
-        i = j;
-        continue;
-      }
-    }
-    entries.push({ kind: "item", item: items[i] });
-    i++;
-  }
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-        Rincian
+        Rincian grafik
       </button>
-      <Modal open={open} title="Rincian" onClose={() => setOpen(false)} size="lg" scrollList>
+      <Modal open={open} title="Rincian grafik" onClose={() => setOpen(false)} size="lg" scrollList>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {entries.map((entry) => entry.kind === "zero" ? (
-            <li key={entry.key} className="min-w-0 sm:col-span-2">
-              <p className="flex min-h-9 w-full min-w-0 items-center break-words rounded-lg border border-dashed border-line bg-soft/50 px-2.5 py-1.5 text-[13px] text-muted">{entry.label}</p>
-            </li>
-          ) : (
-            <li key={entry.item.key} className="min-w-0">
-              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); entry.item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
-                {entry.item.label}
+          {items.map((item) => (
+            <li key={item.key} className="min-w-0">
+              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
+                {item.label}
               </button>
             </li>
           ))}
@@ -107,8 +68,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
     <>
     <FitBox>
       {(width) => {
-        const { axis, maxChars, lines: lineCount } = chartAxis(width, rows.map((row) => row.name), mono);
-        const height = slots ? Math.max(180, Math.max(rows.length, slots) * 28 + 24) : Math.max(180, rows.length * 20 + lineCount * 13 + 24);
+        const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
+        const height = slots ? Math.max(180, Math.max(rows.length, slots) * 26 + 24) : Math.max(180, rows.length * 18 + lineCount * 13 + 24);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
               <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
@@ -130,7 +91,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
         );
       }}
     </FitBox>
-    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, count: row.n, shortLabel: row.name, onPick: () => onPick(row) }))} />
+    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
     </>
   );
 }
@@ -167,16 +128,16 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         {rows.map((row) => (
           <li key={row.komponen} className="border-b border-line py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span title={row.komponen} className="min-w-0 break-words text-pretty text-[13px] font-medium">{row.komponen}</span>
+              <span title={row.komponen} className="line-clamp-2 min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
               <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
             </div>
             {LIFE_SERIES.map((series) => {
               const value = row[series.key];
               const pct = percentOfTarget(value, row.spo);
               return (
-                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-10 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
+                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-8 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="sr-only">{series.label}</span>
+                    <span className="text-muted">{series.label}</span>
                     <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
                       {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
                     </span>
@@ -201,7 +162,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat." className="@container">
+    <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
@@ -210,22 +171,22 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft @[44rem]:grid @[44rem]:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] @[44rem]:gap-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-all font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
-                    <span className="mt-0.5 block break-words text-pretty text-[11px] leading-relaxed text-muted @[44rem]:hidden">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+                  <span className="min-w-0 flex-1 lg:flex-none">
+                    <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
                       {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
-                  <span className="hidden whitespace-nowrap text-xs text-muted @[44rem]:block">{formatDate(row.tanggal)}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-ink @[44rem]:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted @[44rem]:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-muted @[44rem]:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
+                  <span className="hidden whitespace-nowrap text-xs text-muted 2xl:block">{formatDate(row.tanggal)}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
+                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
                   <span className={`inline-flex shrink-0 items-center gap-1 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
                     {cek === "OK" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {cek === "OK" ? "Catatan OK" : "Perlu dicek"}
+                    {cek === "OK" ? "OK" : "Cek"}
                   </span>
                 </Link>
               </li>
@@ -257,11 +218,11 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
               className="flex min-h-11 min-w-0 items-start justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
+                <span className="block truncate font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>
-              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-bg px-2 py-1 text-xs font-semibold text-danger"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />Perlu dicek</span>
+              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-bg px-2 py-1 text-xs font-semibold text-danger"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />Cek</span>
             </Link>
           </li>
         ))}

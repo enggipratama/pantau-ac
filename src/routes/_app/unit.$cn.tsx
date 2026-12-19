@@ -123,7 +123,7 @@ function UnitPage() {
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Dicatat" value={formatDate(last?.tanggal)} hint="Terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
@@ -131,10 +131,10 @@ function UnitPage() {
       </BentoGrid>
       {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
-          actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="whitespace-nowrap">Cek rata-rata</span></Badge> : undefined}>
+          actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
           <p className="text-2xl font-bold text-ink">
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
-            <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="whitespace-nowrap">{stale ? "Estimasi" : "Aktual"}</span></Badge>
+            <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
@@ -264,7 +264,7 @@ function History({ events }: { events: EventRec[] }) {
               meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
               value={formatHm(event.hm)}
               valueLabel="HM"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="whitespace-nowrap">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge>}
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge>}
               actions={<RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
             />
           ))}
@@ -283,11 +283,11 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="whitespace-nowrap">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
+                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge></TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5"><span className="block max-w-56 line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 break-words" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
-                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{formatHm(event.hm)}</TableCell>
+                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
+                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="border-b border-line px-2.5 py-1.5 text-center">
                     <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
                   </TableCell>
