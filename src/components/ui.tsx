@@ -107,6 +107,7 @@ export function Modal({
   description,
   size,
   scrollList = false,
+  dismissible = true,
   children,
 }: {
   open: boolean;
@@ -115,6 +116,7 @@ export function Modal({
   description?: string;
   size?: "md" | "lg";
   scrollList?: boolean;
+  dismissible?: boolean;
   children: ReactNode;
 }) {
   const wide = useMediaQuery("(min-width: 768px)");
@@ -126,7 +128,7 @@ export function Modal({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
-          <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
+          <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
             <DialogTitle className="line-clamp-2 text-[15px] font-semibold leading-snug">{title}</DialogTitle>
             {description ? <DialogDescription className="mt-0.5 line-clamp-3 text-xs">{description}</DialogDescription> : null}
           </DialogHeader>
@@ -143,7 +145,7 @@ export function Modal({
             <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
-          <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose>
+          {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
         <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
@@ -182,12 +184,12 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-wrap items-center gap-1.5 [&_button]:!min-h-[40px] md:[&_button]:!min-h-[32px] [&_input:not([type=checkbox])]:!h-[40px] md:[&_input:not([type=checkbox])]:!h-[32px] [&_select]:!h-[40px] md:[&_select]:!h-[32px]", className)}>
-      {search ? <div className={cn("min-w-[10rem] max-w-full flex-1 basis-40 [&_input:not([type=checkbox])]:w-full", (filters || actions) && "lg:min-w-56")}>{search}</div> : null}
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-[40px] md:[&_button]:!min-h-[32px] [&_input:not([type=checkbox])]:!h-[40px] md:[&_input:not([type=checkbox])]:!h-[32px] [&_select]:!h-[40px] md:[&_select]:!h-[32px]", className)}>
+      {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-1.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-36 [&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_input:not([type=checkbox])]:w-full [&_select]:w-full">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] lg:[&>*]:flex-none lg:[&>*]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
           {filters}
-          {actions ? <div className="contents">{actions}</div> : null}
+          {actions}
         </div>
       ) : null}
       {children}
@@ -211,8 +213,8 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-2 flex flex-wrap items-center justify-end gap-1.5 border-t border-line pt-2",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[40px] [&_a]:w-auto [&_a]:justify-center md:[&_a]:min-h-[32px] [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]",
+        "mt-2 flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2",
+        "[&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap md:[&_a]:min-h-[32px] [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[32px]",
         className,
       )}>
       {children}

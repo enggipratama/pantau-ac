@@ -325,8 +325,8 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 overflow-hidden rounded-xl border border-line text-xs">
-                  <div className="min-w-0 px-2.5 py-2"><dt className="truncate text-[11px] font-medium text-muted">Dipakai di catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div>
+                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
+                  <div><dt className="truncate text-[11px] font-medium text-muted">Dipakai di catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit terdampak</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -342,8 +342,8 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 overflow-hidden rounded-xl border border-line text-xs">
-                  <div className="min-w-0 px-2.5 py-2"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div>
+                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
+                  <div><dt className="truncate text-[11px] font-medium text-muted">Rata-rata</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit kategori ini</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -369,8 +369,7 @@ function MasterPage() {
                 </div>
               ))}
             </dl>
-            <div className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
-              <Button type="button" variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+            <div className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
               {isAdmin ? (
                 <RowAction kind="edit" aria-haspopup="dialog"
                   aria-label={`Ubah ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? "kerusakan" : "kategori"} ${detail.item.nama}`}
@@ -581,8 +580,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           </dl>
         ) : null}
         {selected ? (
-          <div className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
-            <Button type="button" variant="secondary" onClick={() => setSelected(null)}>Tutup</Button>
+          <div className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
             {isAdmin ? (
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah unit ${selected.cn}`}
                 onClick={() => { const item = selected; setSelected(null); onEdit(item); }} />
