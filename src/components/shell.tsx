@@ -395,24 +395,24 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col lg:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-[9rem] shrink-0 flex-col items-center bg-steel py-3 text-steel-ink lg:flex" aria-label="Navigasi desktop">
-          <Link to="/" className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
-            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-10 !max-w-10 !border-0 !p-0" />
+        <aside className="app-icon-rail sticky top-0 hidden h-dvh self-start w-[5.75rem] shrink-0 flex-col items-center bg-steel py-2 text-steel-ink lg:flex" aria-label="Navigasi desktop">
+          <Link to="/" className="mb-1.5 flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" />
           </Link>
-          <nav className="min-h-0 w-full flex-1 space-y-0.5 overflow-y-auto px-2 py-0.5" aria-label="Menu utama">
+          <nav className="min-h-0 w-full flex-1 overflow-y-auto px-1.5 py-0.5" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[46px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 transition-colors focus-visible:outline-offset-[-2px] " + (active ? "bg-white/25 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]" : "text-white/80 hover:bg-white/15 hover:text-white")}>
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span className={"w-full whitespace-nowrap text-center text-[11px] leading-[1.15] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
+                <Link key={link.to} to={link.to} aria-label={link.label} title={link.label} aria-current={active ? "page" : undefined} className={"relative flex min-h-[42px] w-full flex-col items-center justify-center gap-0 rounded-xl px-1 py-0.5 transition-colors focus-visible:outline-offset-[-2px] " + (active ? "bg-white/25 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.45)]" : "text-white/80 hover:bg-white/15 hover:text-white")}>
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                  <span className={"w-full text-center text-[10.5px] leading-[1.1] " + (active ? "font-semibold" : "font-medium")} aria-hidden="true">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-1.5 flex w-full flex-col items-center gap-1 border-t border-white/20 px-2 pt-2">
+          <div className="mt-1.5 flex w-full flex-col items-center gap-1 border-t border-white/20 px-1.5 pt-2">
             <AccountMenu app={app} rail />
           </div>
         </aside>
@@ -446,7 +446,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
         </footer>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[9rem] lg:block"><NavigationProgress /></div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-0.5 lg:left-[5.75rem] lg:block"><NavigationProgress /></div>
       <Toaster />
       {app ? <IdleSession /> : null}
       {app?.active ? <PhoneNav pathname={pathname} isAdmin={canWrite} chatUnread={chatUnread} canCompare={app.canCompare} isSuperAdmin={app.isSuperAdmin} /> : null}
