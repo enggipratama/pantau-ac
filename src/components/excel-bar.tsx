@@ -165,7 +165,7 @@ export function ExcelBar({
       <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:items-stretch sm:justify-end sm:[&>*:only-child]:col-span-1">
         <button type="button" className={buttonClass("secondary", { className: "min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] shadow-none hover:shadow-none lg:min-h-[36px] sm:w-auto" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
-          {all ? "Unduh yang tampil" : "Unduh Excel"}
+          {all ? "Unduh" : "Unduh Excel"}
         </button>
         {all ? (
           <button type="button" className={buttonClass("secondary", { className: "min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] shadow-none hover:shadow-none lg:min-h-[36px] sm:w-auto" })} aria-label="Unduh semua part" onClick={() => void download(all.parts, all.events)}>
@@ -176,7 +176,7 @@ export function ExcelBar({
         {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-[40px] w-full min-w-0 justify-center whitespace-nowrap px-3 text-[12.5px] shadow-none hover:shadow-none lg:min-h-[36px] sm:w-auto" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
-          Template Excel
+          Template
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
@@ -184,7 +184,7 @@ export function ExcelBar({
               <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor Excel
             </Button>
-            <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
+            <input ref={file} type="file" accept=".xlsx,.xls" className="hidden" onChange={(event) => void onFile(event.target.files)} />
           </>
         ) : null}
       </div>
