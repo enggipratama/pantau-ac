@@ -28,12 +28,12 @@ export function SheetContent({ className, side = "bottom", children, ...props }:
 export function SheetHeader({ className, children, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sheet-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-3.5", className)} {...props}>
     <div className="min-w-0">{children}</div>
-    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
+    <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></BaseDialog.Close>
   </div>;
 }
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-3.5", className)} {...props}/>;
 }
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-footer" className={cn("flex shrink-0 flex-wrap items-center justify-end gap-1.5 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-3 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]", className)} {...props}/>;
+  return <div data-slot="sheet-footer" className={cn("flex shrink-0 flex-wrap items-stretch gap-1.5 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[32px]", className)} {...props}/>;
 }

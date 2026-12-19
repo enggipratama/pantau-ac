@@ -250,8 +250,7 @@ function EmployeePage(){
     <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",detail.jobTitle||"Belum diisi"],["Status",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
     </dl>
-    <div className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${admin?"grid-cols-2":"grid-cols-1"}`}>
-     <Button type="button" variant="secondary" onClick={()=>setDetail(null)}>Tutup</Button>
+    <div className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${admin?"grid-cols-1":"hidden"}`}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
     </div>
    </div>:null}

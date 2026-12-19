@@ -264,7 +264,6 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
         ].map(([title,desc],i)=><div key={title} className="flex items-start gap-2 rounded-xl border border-line p-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
         <Alert tone="warning" title="Panduan saja">Tidak mengubah database atau koneksi.</Alert>
       </div>
-      <FormActions><Button variant="secondary" onClick={()=>setRecoveryOpen(false)}>Tutup</Button></FormActions>
     </Modal>
     <Modal open={detailId!==null} title="Detail backup" onClose={()=>setDetailId(null)}>
       {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<div role="status" className="space-y-2 py-2"><div className="h-4 w-32 animate-pulse rounded bg-soft"/><div className="h-14 animate-pulse rounded-lg bg-soft"/><p className="text-xs text-muted">Memuat detail cadangan…</p></div>:<div className="space-y-2">
@@ -662,8 +661,7 @@ function UsersTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
-              <Button type="button" variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
                 onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
             </div>
@@ -1219,8 +1217,7 @@ function SitesTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
-              <Button type="button" variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
                 onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
             </div>
@@ -1509,7 +1506,6 @@ function AuditTab({ data }: { data: Data }) {
         <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"semua site"} · {selected?.entitas} #{selected?.entitas_id}</p>
         {changes.map(k=><div key={k} className="rounded-xl border border-line bg-card p-3"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-soft p-2 text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
         {!changes.length?<p className="text-xs text-muted">Tidak ada perubahan nilai yang tercatat.</p>:null}</div>
-        <FormActions><Button variant="secondary" onClick={()=>setSelected(null)}>Tutup</Button></FormActions>
       </Modal>
       {more ? (
         <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">

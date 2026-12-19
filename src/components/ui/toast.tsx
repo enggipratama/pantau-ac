@@ -24,7 +24,7 @@ function ToastStack({ placement }: {placement: "bottom" | "top"}) {
               <Toast.Description className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted"/>
             </div>
           </Toast.Content>
-          <Toast.Close aria-label="Tutup notifikasi" className="-my-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4"/></Toast.Close>
+          <Toast.Close aria-label="Tutup notifikasi" className="-my-1.5 -mr-1.5 inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4"/></Toast.Close>
         </Toast.Root>
       ))}
     </Toast.Viewport>

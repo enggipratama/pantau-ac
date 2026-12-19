@@ -205,17 +205,10 @@ function BacklogPage() {
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
         </li>)}
-      </ul>:<div className="grid items-stretch gap-2 rounded-2xl border border-line bg-card p-3 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col">
-          <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
-          <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat target."}</p>
-          {admin && scope!=="history" ? <button type="button" className={buttonClass("primary",{size:"sm"})+" mt-2 w-auto self-start px-3"} onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : null}
-        </div>
-        <dl className="grid grid-cols-2 items-stretch gap-2 text-xs">
-          {([["Aktif",active.length],["Menunggu part",active.filter(x=>x.procurementStatus!=="available").length],["Tersedia",active.filter(x=>x.procurementStatus==="available").length],["Lewat target",overdue.length]] as const).map(([label,n])=>(
-            <div key={label} className="flex h-full min-w-0 flex-col justify-center rounded-xl border border-line bg-soft/40 px-2.5 py-2"><dt className="break-words text-muted">{label}</dt><dd className="text-base font-bold tabular-nums text-ink">{n.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">backlog</span></dd></div>
-          ))}
-        </dl>
+      </ul>:
+      <div className="rounded-2xl border border-line bg-card p-3">
+        <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat target."}</p>
       </div>}
       {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>

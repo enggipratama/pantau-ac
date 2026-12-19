@@ -308,6 +308,14 @@ function InputForm({draftKey}:{draftKey:string}) {
               </p>
             </div>
           </FormGrid>
+          <div className="flex flex-1 flex-col justify-center rounded-xl bg-soft/40 px-2.5 py-2 text-xs leading-relaxed text-muted" aria-label="Kelengkapan isian unit dan HM">
+            <p className="font-semibold text-ink">Kelengkapan</p>
+            <ul className="mt-1 space-y-0.5">
+              <li>{cn ? "✓" : "○"} Unit {cn || "belum dipilih"}</li>
+              <li>{tanggal ? "✓" : "○"} Tanggal {tanggal ? formatDate(tanggal) : "belum diisi"}</li>
+              <li>{hm ? "✓" : "○"} HM meter {hm || (jenis === "UPDATE HM" ? "wajib diisi" : "boleh kosong")}</li>
+            </ul>
+          </div>
           <dl className="mt-auto grid grid-cols-3 gap-1.5 pt-1 text-xs" aria-label="Ringkasan site dan unit terpilih">
             <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Site</dt><dd className="truncate font-semibold" title={data.site.nama}>{data.site.nama}</dd></div>
             <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Unit</dt><dd className="truncate font-semibold" title={selectedUnit ? `${selectedUnit.cn} · ${selectedUnit.section || selectedUnit.kategori || selectedUnit.model || ""}` : "Belum dipilih"}>{selectedUnit ? selectedUnit.cn : "Belum dipilih"}</dd></div>
@@ -450,8 +458,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
-              <Button variant="secondary" onClick={() => setDetail(null)}>Tutup</Button>
+            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah catatan ${detail.cn} ${formatDate(detail.tanggal)}`}
                 onClick={() => { const event = detail; setDetail(null); setEditing(event); }} />
             </div>
