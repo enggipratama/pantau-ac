@@ -203,7 +203,7 @@ function Dashboard() {
               </div>
               <WelcomeClock />
             </div>
-            <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-2.5 min-[430px]:grid-cols-3">
+            <dl className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-2 border-t border-line pt-2.5">
               <div className="min-w-0">
                 <dt className="break-words text-xs leading-tight text-muted">Part terpasang</dt>
                 <dd className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-ink">{kpis.partAktif.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
@@ -212,13 +212,13 @@ function Dashboard() {
                 <dt className="break-words text-xs leading-tight text-muted">Unit dipantau</dt>
                 <dd className="mt-0.5 break-words text-base font-bold leading-tight tabular-nums text-ink">{kpis.unitDipantau.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">unit</small></dd>
               </div>
-              <div className="col-span-2 min-w-0 min-[430px]:col-span-1">
+              <div className="min-w-0">
                 <dt className="break-words text-xs leading-tight text-muted">Perlu tindak lanjut</dt>
                 <dd className={`mt-0.5 break-words text-base font-bold leading-tight tabular-nums ${aksi > 0 ? "text-danger" : "text-ok"}`}>{aksi.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></dd>
               </div>
             </dl>
           </SectionCard>
-          <section className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 items-stretch gap-2 sm:grid-cols-3" aria-label="Ringkasan cepat">
+          <section className="grid min-w-0 flex-1 auto-rows-fr grid-cols-3 items-stretch gap-2" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan perlu diperiksa, lihat detail`}>
             <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
@@ -386,7 +386,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-auto flex pt-2 sm:justify-end">
-              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+              <Link to="/monitoring" search={{ month: picked }} aria-label={`Buka daftar jadwal ${monthLabel(picked)}`} className={`${btnSecondary} min-h-10 w-auto min-w-32 justify-center`}>
                 Lihat daftar jadwal
               </Link>
             </div>
@@ -411,7 +411,7 @@ function Dashboard() {
           )}
           {span === "bulan" ? (
             <div className="mt-auto flex pt-2 sm:justify-end">
-              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+              <Link to="/monitoring" search={{ pasang: picked }} aria-label={`Buka part yang dipasang ${monthLabel(picked)}`} className={`${btnSecondary} min-h-10 w-auto min-w-32 justify-center`}>
                 Lihat part dipasang
               </Link>
             </div>
@@ -542,7 +542,6 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <ChartLegend content={<ChartLegendContent reverse />} verticalAlign="bottom" />
                 {StatusPatternDefs({ prefix: pid })}
                 {statusBars(pid, "top",onPick)}
               </BarChart>
@@ -550,6 +549,7 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
         );
       }}
     </FitBox>
+    <div className="mt-1 border-t border-line pt-2"><StatusKey /></div>
     <ChartDetailList items={months.map((row, index) => ({ key: `${row.label}-${index}`, label: statusDetailLabel(row.label, row), count: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE, shortLabel: row.label, onPick: () => onPick(index) }))} />
     </>
   );
@@ -716,7 +716,7 @@ function PartList({
         <p className="min-w-0 break-words text-[13px] tabular-nums text-muted">
           {rows.length > 0 ? `${rows.length.toLocaleString("id-ID")} part ditampilkan${more > 0 ? `, ${more.toLocaleString("id-ID")} part lagi di daftar` : ""}` : "Tidak ada part pada daftar ini"}
         </p>
-        <Link to={href} search={search} aria-label={`Lihat daftar lengkap: ${title}`} className={`${btnSecondary} w-full justify-center sm:w-auto sm:min-w-36`}>
+        <Link to={href} search={search} aria-label={`Lihat daftar lengkap: ${title}`} className={`${btnSecondary} min-h-10 w-auto min-w-32 justify-center`}>
           Lihat daftar lengkap
         </Link>
       </div>

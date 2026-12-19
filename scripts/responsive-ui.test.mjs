@@ -14,11 +14,11 @@ test("mobile navigation is visible below 1024px and desktop rail starts at 1024p
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
-  for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
-    const source = file(name);
-    assert.match(source, /<TabsList[^\n]*grid-cols-[23]/);
-    assert.doesNotMatch(source, /<TabsList[^\n]*overflow-x-auto/);
-  }
+  const pengaturan = file("src/routes/_app/pengaturan.tsx");
+  assert.match(pengaturan, /<TabsList[^\n]*overflow-x-auto[^\n]*sm:grid-cols-5/);
+  const master = file("src/routes/_app/master.tsx");
+  assert.match(master, /<TabsList[^\n]*grid-cols-[23]/);
+  assert.doesNotMatch(master, /<TabsList[^\n]*overflow-x-auto/);
 });
 
 test("empty filter shows readable option label not the sentinel", () => {

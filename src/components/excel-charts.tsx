@@ -176,7 +176,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
               return (
                 <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-8 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="text-muted">{series.label}</span>
+                    <span className="sr-only">{series.label}</span>
                     <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
                       {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
                     </span>

@@ -22,7 +22,7 @@ export function RowAction({ kind, label, className, type = "button", title, "ari
   const name = ariaLabel ?? text;
   return (
     <button type={type} aria-label={name} title={title ?? name}
-      className={cn(buttonClass(variant, { size: "sm", className: "min-h-[40px] min-w-[5.5rem] gap-1.5 px-3 text-[12.5px] shadow-none hover:shadow-none" }), className)} {...props}>
+      className={cn(buttonClass(variant, { size: "sm", className: "min-h-[40px] min-w-[5rem] gap-1.5 px-3 text-[12.5px] shadow-none hover:shadow-none" }), className)} {...props}>
       <Icon className="size-4" aria-hidden="true" />
       <span className="whitespace-nowrap">{text}</span>
     </button>
