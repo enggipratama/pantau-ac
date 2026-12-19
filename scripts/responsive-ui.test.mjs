@@ -10,7 +10,7 @@ test("mobile navigation is visible below 1024px and desktop rail starts at 1024p
   assert.match(shell, /Menu utama mobile[^\n]*lg:hidden/);
   assert.match(shell, /app-layout flex min-h-dvh flex-col lg:flex-row/);
   assert.match(styles, /@media \(max-width: 1023\.98px\)/);
-  assert.match(styles, /@media \(min-width: 768px\)/);
+  assert.match(styles, /@media \(min-width: 1024px\)/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {

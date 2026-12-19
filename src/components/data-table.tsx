@@ -33,7 +33,7 @@ export function TableFrame({
         {children}
       </div>
       <div className="grid min-w-0 grid-cols-2 items-center gap-2 border-t border-line px-3 py-2 sm:px-3.5">
-        <p className="min-w-0 text-xs tabular-nums text-muted [&:only-child]:col-span-2" aria-live="polite">
+        <p className="min-w-0 text-left text-sm tabular-nums text-muted [&:only-child]:col-span-2" aria-live="polite">
           {shown < total
             ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
             : `${total.toLocaleString("id-ID")} ${noun}`}

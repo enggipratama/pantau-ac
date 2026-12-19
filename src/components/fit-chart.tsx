@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SkeletonRows } from "@/components/ui/skeleton";
 
 export function FitBox({ children, className = "w-full" }: { children: (width: number) => ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -14,7 +15,7 @@ export function FitBox({ children, className = "w-full" }: { children: (width: n
   }, []);
   return (
     <div ref={ref} className={className}>
-      {width > 0 ? children(width) : <div className="h-56" />}
+      {width > 0 ? children(width) : <SkeletonRows rows={3} className="min-h-[180px]" />}
     </div>
   );
 }

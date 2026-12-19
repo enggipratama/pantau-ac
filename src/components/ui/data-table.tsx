@@ -60,7 +60,7 @@ export function DataTable<TData>({
             })}
           </TableRow>
         )) : (
-          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-6 text-center text-[13px] text-muted">{emptyMessage}</TableCell></TableRow>
+          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-6 text-center text-sm text-muted">{emptyMessage}</TableCell></TableRow>
         )}
       </TableBody>
     </Table>
