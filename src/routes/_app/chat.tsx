@@ -458,7 +458,7 @@ function ChatPage() {
               {selection.kind === "dm" ? (
                 <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-11 !min-w-11 items-center justify-center gap-1 !px-2 hover:bg-card lg:!min-h-10" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Hapus</span>
+                  <span>Hapus percakapan</span>
                 </Button>
               ) : null}
             </div>

@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --spacing: 0.18rem;
+  --spacing: 0.22rem;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-bg: #f6f3ee;
   --color-ink: #172b3b;
-  --color-muted: #46586a;
+  --color-muted: #586978;
   --color-line: #dce4e5;
   /* Form control borders: >=3:1 against card (3.9), page (3.5) and soft (3.3). */
   --color-field: #7a8a91;
@@ -38,22 +38,6 @@
   --color-border: var(--color-line);
   --color-popover: var(--color-card);
   --color-popover-foreground: var(--color-ink);
-  /* Desain gabungan 19 Des 2026: skala baca minimum. Keterangan >=12,5px,
-     isi >=14px (html 16px, lihat bawah); token px supaya tidak menyusut. */
-  --text-xs: 12.5px;
-  --text-xs--line-height: 1.45;
-  --text-sm: 14px;
-  --text-sm--line-height: 1.45;
-  --text-base: 16px;
-  --text-base--line-height: 1.5;
-  --text-lg: 18px;
-  --text-lg--line-height: 1.4;
-  --text-xl: 20px;
-  --text-xl--line-height: 1.35;
-  --text-2xl: 24px;
-  --text-2xl--line-height: 1.25;
-  --text-3xl: 30px;
-  --text-3xl--line-height: 1.2;
 }
 
 /* Chat uses the shell's available viewport height. Only lists and messages scroll. */
@@ -93,7 +77,6 @@
     overflow-x: clip;
   }
   html, body { max-width: 100%; }
-  @media (max-width: 1023.98px) { html { scroll-padding-bottom: 5rem; scroll-padding-top: 7rem; } }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -128,8 +111,6 @@
   .app-icon-rail a:focus-visible,
   .app-icon-rail button:focus-visible {
     outline-color: var(--color-steel-ink);
-    /* Garis fokus di dalam item: tidak terpotong tepi sidebar/scroll nav. */
-    outline-offset: -2px;
   }
 }
 
@@ -154,9 +135,9 @@ input[type="month"] {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding-block: calc((44px - 1.5rem - 2px) / 2);
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding-block: calc((2.5rem - 1.5rem - 2px) / 2);
   line-height: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -174,20 +155,20 @@ input::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   input[type="date"],
   input[type="time"],
   input[type="datetime-local"],
   input[type="month"] {
-    height: 40px;
-    min-height: 40px;
-    padding-block: calc((40px - 1.25rem - 2px) / 2);
+    height: 2.25rem;
+    min-height: 2.25rem;
+    padding-block: calc((2.25rem - 1.25rem - 2px) / 2);
     line-height: 1.25rem;
   }
 }
 
 /* 16px text in fields on phones: iOS zooms the page into anything smaller. */
-@media (max-width: 1023.98px) {
+@media (max-width: 767.98px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
@@ -212,7 +193,7 @@ body {
   }
   .app-workspace h1 {
     color: var(--color-ink);
-    font-size: clamp(1.375rem, 2vw, 1.5rem);
+    font-size: clamp(1.25rem, 2.2vw, 1.45rem);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -225,11 +206,11 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
   .app-workspace table {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
   .app-workspace table th {
-    font-size: 12.5px;
+    font-size: 0.6875rem;
   }
   .app-workspace table td [data-slot="badge"] {
     max-width: 100%;
@@ -305,7 +286,7 @@ body {
     box-shadow: none;
   }
   .app-workspace h1 {
-    font-size: clamp(1.375rem, 6vw, 1.5rem);
+    font-size: clamp(1.375rem, 6vw, 1.625rem);
   }
 }
 
@@ -344,7 +325,7 @@ body {
     padding-inline: 0.75rem;
   }
   .app-workspace h1 {
-    font-size: clamp(1.375rem, 7vw, 1.5rem);
+    font-size: clamp(1.375rem, 7vw, 1.625rem);
     line-height: 1.18;
   }
 }
@@ -535,63 +516,59 @@ html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
 }
 
 
-/* Root 16px tetap (desain gabungan): root fluid 14px membuat isi 12,25px. */
-html { font-size: 16px; }
+/* Fluid root scale: rem-based type, spacing and controls grow with viewport size. */
+html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 
 /* Responsive density system: fluid sizing with safe readable bounds. */
 .app-workspace {
-  --ui-font-body: clamp(12.5px, calc(12.3px + 0.1vw), 13px);
-  --ui-font-label: clamp(11px, calc(10.8px + 0.08vw), 11.5px);
-  --ui-card-pad: clamp(0.5rem, calc(0.45rem + 0.25vw), 0.75rem);
-  --ui-card-gap: clamp(0.375rem, calc(0.32rem + 0.2vw), 0.625rem);
-  --ui-control-height: 32px;
+  --ui-font-body: clamp(0.875rem, calc(0.84rem + 0.12vw), 1rem);
+  --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
+  --ui-card-pad: clamp(0.75rem, calc(0.65rem + 0.35vw), 1rem);
+  --ui-card-gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
+  --ui-control-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
 .app-workspace [data-slot="card-header"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace [data-slot="card-title"] {
-  font-size: clamp(13px, calc(12.6px + 0.12vw), 14px);
+  font-size: clamp(0.875rem, calc(0.83rem + 0.16vw), 1rem);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .app-workspace [data-slot="card-description"] { font-size: var(--ui-font-label); line-height: 1.45; }
 .app-workspace [data-slot="button"] {
   min-height: var(--ui-control-height);
-  font-size: clamp(12px, calc(11.8px + 0.08vw), 12.5px);
-  padding-inline: clamp(0.5rem, calc(0.45rem + 0.2vw), 0.75rem);
+  font-size: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem);
+  padding-inline: clamp(0.625rem, calc(0.55rem + 0.2vw), 0.875rem);
 }
 .app-workspace [data-slot="badge"] {
   max-width: 100%;
-  font-size: clamp(10px, calc(9.8px + 0.08vw), 10.5px);
+  font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
 .app-workspace [data-slot="toolbar"] { min-width: 0; gap: var(--ui-card-gap); }
 .app-workspace .recharts-responsive-container { min-width: 0; max-width: 100%; }
 .app-workspace svg.recharts-surface { overflow: visible; }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
-@media (max-width: 1023.98px) {
-  .app-workspace { --ui-control-height: 36px; }
-}
 @media (max-width: 639px) {
-  .app-workspace { --ui-card-pad: 0.5rem; --ui-card-gap: 0.375rem; }
-  .app-workspace [data-slot="card"] { border-radius: 0.75rem; }
-  .app-workspace [data-slot="card-title"] { font-size: 13px; }
-  .app-workspace [data-slot="button"] { padding-inline: 0.5rem; }
+  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; --ui-control-height: 40px; }
+  .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
+  .app-workspace [data-slot="card-title"] { font-size: 0.875rem; }
+  .app-workspace [data-slot="button"] { padding-inline: 0.625rem; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .app-workspace { --ui-card-pad: 0.75rem; --ui-card-gap: 0.5rem; }
+  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
 }
 @media (min-width: 1600px) {
-  .app-workspace { --ui-card-pad: 0.875rem; --ui-card-gap: 0.625rem; }
+  .app-workspace { --ui-card-pad: 1.125rem; --ui-card-gap: 0.875rem; }
 }
 
 /* Portalled overlays live outside .app-workspace; scale them as well. */
-[data-slot="dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"] {
-  font-size: clamp(13px, calc(12.6px + 0.12vw), 14px);
+[data-slot="dialog-title"], [data-slot="drawer-title"] {
+  font-size: clamp(0.875rem, calc(0.83rem + 0.16vw), 1rem);
 }
-[data-slot="dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"] {
-  font-size: clamp(12px, calc(11.8px + 0.08vw), 12.5px);
-  text-align: left;
+[data-slot="dialog-description"], [data-slot="drawer-description"] {
+  font-size: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
 }
 [data-slot="dialog-header"], [data-slot="drawer-header"] {
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
@@ -600,95 +577,25 @@ html { font-size: 16px; }
 [data-slot="dialog-footer"], [data-slot="drawer-footer"] {
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
 }
-[data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button, [data-slot="sheet-footer"] button {
-  min-height: 40px;
+[data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button {
+  min-height: clamp(40px, calc(2.5rem + 0.2vw), 44px);
 }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
-  font-size: clamp(11px, calc(10.7px + 0.08vw), 12px);
+  font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
 
-/* ===== Desain gabungan 19 Des 2026 — jaring pengaman global (P1.1) =====
-   Unlayered supaya menang atas utility lama (min-h-8/9/10/11/12 dengan
-   --spacing 0,22rem hanya 28-42px). Target sentuh: 44px <lg, 40px >=lg.
-   Kontrol dengan min-height eksplisit lebih besar (KPI 84px, bar bawah
-   56px) tidak ikut pola ini karena kelasnya min-h-[...]. */
-:root { --app-header-h: 50px; }
-@media (min-width: 1024px) { :root { --app-header-h: 51px; } } /* +1px border bawah topbar desktop */
-button[class*="min-h-8"], button[class*="min-h-9"], button[class*="min-h-10"],
-button[class*="min-h-11"], button[class*="min-h-12"],
-a[class*="min-h-8"], a[class*="min-h-9"], a[class*="min-h-10"],
-a[class*="min-h-11"], a[class*="min-h-12"],
-[data-slot="button"], [data-slot="tabs-trigger"], [data-slot="radio-group-segment"],
-[data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input"],
-[data-slot="textarea"], [data-slot="select-item"], [data-slot="combobox-item"] {
-  min-height: 40px;
-}
-@media (min-width: 1024px) {
-  button[class*="min-h-8"], button[class*="min-h-9"], button[class*="min-h-10"],
-  button[class*="min-h-11"], button[class*="min-h-12"],
-  a[class*="min-h-8"], a[class*="min-h-9"], a[class*="min-h-10"],
-  a[class*="min-h-11"], a[class*="min-h-12"],
-  [data-slot="button"], [data-slot="tabs-trigger"], [data-slot="radio-group-segment"],
-  [data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input"],
-  [data-slot="textarea"], [data-slot="select-item"], [data-slot="combobox-item"],
-  [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button,
-  [data-slot="sheet-footer"] button {
-    min-height: 36px;
-  }
-  [data-slot="input"], [data-slot="select-trigger"], [data-slot="combobox-trigger"],
-  [data-slot="textarea"], select, textarea {
-    font-size: 13px;
-  }
-}
-/* Teks arbitrer lama di bawah patokan dinaikkan ke token baru. */
-[class*="text-[10px]"] { font-size: 11px; }
-[class*="text-[11px]"] { font-size: 12px; }
-[class*="text-[12px]"] { font-size: 12px; }
-[class*="text-[13px]"] { font-size: 13px; }
-/* Keterangan bersama: rata kiri, kontras token muted baru. */
-[data-slot="card-description"], [data-slot="field-description"],
-[data-slot="empty-description"], [data-slot="table-caption"] { text-align: left; }
-/* Checkbox/radio terbaca + area label sentuh. */
-input[type="checkbox"], input[type="radio"] {
-  width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--color-steel);
-}
-.app-workspace label:has(> input[type="checkbox"]),
-.app-workspace label:has(> input[type="radio"]) {
-  min-height: 40px; align-items: center;
-}
-@media (min-width: 1024px) {
-  .app-workspace label:has(> input[type="checkbox"]),
-  .app-workspace label:has(> input[type="radio"]) { min-height: 40px; }
-}
-/* Toolbar sticky bersama (prop sticky di ui.tsx Toolbar): latar solid +
-   offset di bawah header supaya judul tidak terpotong/tertutup. */
+/* Skala main + pengaman cacat development: toolbar sticky solid di bawah
+   header, footer popup tidak menimpa field, badge membungkus utuh. */
+:root { --app-header-h: 56px; }
 [data-slot="toolbar"][data-sticky="true"] {
-  position: sticky;
-  top: calc(var(--app-header-h) + 8px);
-  z-index: 30;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: 1rem;
-  padding: 0.5rem;
+  position: sticky; top: calc(var(--app-header-h) + 8px); z-index: 30;
+  background: var(--color-card); border: 1px solid var(--color-line);
+  border-radius: 1rem; padding: 0.5rem;
   box-shadow: 0 8px 20px -12px rgb(23 43 59 / 0.35);
 }
-/* Sticky ringkas mobile: label filter disembunyikan visual (tetap untuk
-   pembaca layar), tinggal search + baris filter; label utuh lagi >=lg. */
-@media (max-width: 1023.98px) {
-  [data-slot="toolbar"][data-compact="true"] [data-slot="field-label"],
-  [data-slot="toolbar"][data-compact="true"] label {
-    position: absolute; width: 1px; height: 1px; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-  }
-}
-/* Footer sheet/dialog tidak menimpa field terakhir: ruang bawah isi
-   sebesar footer sticky (tombol 44px + padding) bila ada FormActions. */
 [data-slot="dialog-body"]:has([data-slot="form-actions"]),
-[data-slot="sheet-body"]:has([data-slot="form-actions"]),
-[data-slot="drawer-content"]:has([data-slot="form-actions"]) [data-slot="drawer-scroll"] {
-  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+[data-slot="sheet-body"]:has([data-slot="form-actions"]) {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
-/* Skeleton netral (P3.18): abu lembut, tanpa bentuk gelembung chat. */
-[data-slot="skeleton"] { background: color-mix(in srgb, var(--color-line) 65%, var(--color-soft)); }
-
-[data-slot="dialog-body"],[data-slot="drawer-body"]{padding-bottom:1rem;scroll-padding-bottom:5rem}
+[data-slot="badge"] { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 1023.98px) { html { scroll-padding-bottom: 5rem; scroll-padding-top: 7rem; } }
