@@ -96,7 +96,7 @@ function Settings() {
   const navigate = useNavigate({ from: "/pengaturan" });
   const tab = search.tab ?? "website";
   const tabs = [
-    { id: "website" as const, title: "Website", desc: "Nama & warna", icon: Globe2 },
+    { id: "website" as const, title: "Website", desc: "Nama", icon: Globe2 },
     { id: "user" as const, title: "Pengguna", desc: `${data.users.length} akun`, icon: UsersRound },
     { id: "site" as const, title: "Site", desc: `${data.sites.length} lokasi`, icon: Building2 },
     { id: "log" as const, title: "Log", desc: "Aktivitas", icon: ScrollText },
@@ -944,7 +944,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               ? "Semua perangkat pengguna ini keluar sekarang."
               : "Pengguna langsung kehilangan akses yang dicabut. Perubahan dicatat di Log."
         }
-        confirmLabel={confirm === "reset" ? "Atur ulang" : confirm === "revoke" ? "Paksa keluar" : "Simpan"}
+        confirmLabel={confirm === "reset" ? "Reset" : confirm === "revoke" ? "Paksa keluar" : "Simpan"}
         loadingText="Menyimpan…"
         busy={busy}
         onOpenChange={(open) => !open && setConfirm(null)}
@@ -1439,7 +1439,7 @@ function AuditTab({ data }: { data: Data }) {
             <DatePicker label="Sampai tanggal" value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/>
           </FormGrid>
           {invalidDates?<p role="alert" className="text-xs text-danger">Tanggal akhir tidak boleh sebelum tanggal awal.</p>:null}
-          <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Atur ulang</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
+          <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Reset</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
         </div>
       </Modal>
       <p className="mb-2 text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>

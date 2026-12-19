@@ -234,7 +234,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                   className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                  <span className="whitespace-nowrap">Tambah backlog</span>
+                  <span className="whitespace-nowrap">Tambah</span>
                 </Link>
               ) : null}
               <button

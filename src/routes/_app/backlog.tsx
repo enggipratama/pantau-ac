@@ -241,7 +241,7 @@ function BacklogPage() {
         <section aria-label="Keterangan" className="min-w-0 border-t border-line pt-3"><h3 className="mb-2.5 text-[15px] font-semibold leading-snug text-ink">Keterangan</h3>
         <div className="space-y-3">
         <FormGrid className="grid-cols-2 gap-2.5">
-        <FieldLabel label="Problem"><Input value={draft.problem} maxLength={500} placeholder="Contoh: AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
+        <FieldLabel label="Problem"><Input value={draft.problem} maxLength={500} placeholder="AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
         <FieldLabel label="PIC"><Input value={draft.pic} maxLength={120} onChange={e=>setDraft({...draft,pic:e.target.value})}/></FieldLabel>
         </FormGrid>
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>

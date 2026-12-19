@@ -85,7 +85,7 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan lewat jadwal",today],["Part","Kebutuhan mendatang (item)","Lewat jadwal (item)","Total kebutuhan (item)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan lewat jadwal",today],["Part","Kebutuhan mendatang (item)","Lewat","Total kebutuhan (item)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
       const header=["Kode unit (unit)","Model","Section","Part","Sisa HM (HM)","Estimasi ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
@@ -110,10 +110,10 @@ function ForecastPage() {
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
       </form>
     </PopoverContent> : null}</Popover>
-        <button type="button" className={btnSecondary+` h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10 ${period==="monthly" ? "" : "col-span-2 lg:col-span-1"}`} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Atur ulang</span></button>
+        <button type="button" className={btnSecondary+` h-11 min-w-0 w-full justify-center whitespace-nowrap px-3 md:h-10 ${period==="monthly" ? "" : "col-span-2 lg:col-span-1"}`} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="whitespace-nowrap">Reset</span></button>
       </div>
       {!wide ? (
         <Modal open={filtersOpen} title="Filter lainnya" description="Sesuaikan kebutuhan part." onClose={() => setFiltersOpen(false)}>
@@ -124,7 +124,7 @@ function ForecastPage() {
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="min-w-0 sm:col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 [&_button]:w-full [&_button]:whitespace-nowrap sm:flex sm:justify-end sm:[&_button]:w-auto"><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Reset</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter kebutuhan part">Terapkan filter</button></div>
       </form>
         </Modal>
       ) : null}
@@ -144,12 +144,12 @@ function ForecastPage() {
     </Panel>
     <Panel title="Per jenis part" note="Total adalah mendatang ditambah lewat jadwal." compact>
       <div className="max-h-[28rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
-      <table className="table-sticky-action w-full min-w-[19rem] table-fixed text-left text-[12.5px] sm:min-w-[25rem]"><colgroup><col/><col className="hidden w-[5.5rem] sm:table-column"/><col className="w-[4.75rem]"/><col className="w-[3.75rem]"/><col className="w-[4.25rem]"/></colgroup>
+      <table className="table-sticky-action w-full table-fixed text-left text-[12.5px] "><colgroup><col/><col className="hidden w-[5.5rem] sm:table-column"/><col className="w-[3.5rem]"/><col className="w-[3rem]"/><col className="w-[3.5rem]"/></colgroup>
         <thead><tr className="text-xs text-muted">
           <th className="sticky top-0 z-20 h-10 bg-soft px-2.5 font-semibold leading-tight sm:px-3">Part</th>
-          <th className="sticky top-0 z-20 hidden h-10 bg-soft px-2 text-right font-semibold leading-tight sm:table-cell">Mendatang (item)</th>
-          <th className="sticky top-0 z-20 h-10 bg-soft px-2 text-right font-semibold leading-tight sm:px-2.5">Lewat jadwal (item)</th>
-          <th className="sticky top-0 z-20 h-10 bg-soft px-2 text-right font-semibold leading-tight sm:px-2.5">Total (item)</th>
+          <th className="sticky top-0 z-20 hidden h-10 bg-soft px-2 text-right font-semibold leading-tight sm:table-cell">Datang</th>
+          <th className="sticky top-0 z-20 h-10 bg-soft px-2 text-right font-semibold leading-tight sm:px-2.5">Lewat</th>
+          <th className="sticky top-0 z-20 h-10 bg-soft px-2 text-right font-semibold leading-tight sm:px-2.5">Total</th>
           <th className="sticky top-0 z-20 h-10 bg-soft px-2 text-right font-semibold leading-tight sm:px-2.5">Aksi</th>
         </tr></thead>
         <tbody>
