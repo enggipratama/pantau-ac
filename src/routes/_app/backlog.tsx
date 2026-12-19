@@ -58,7 +58,7 @@ type Option = { value: string; label: string };
 /** All Backlog dropdowns use the same searchable menu, trigger, labels, and placeholder. */
 function DropField({label,value,onChange,options}: {label:string;value:string;onChange:(next:string)=>void;options:Option[]}) {
   return <Picker label={label} value={value} onChange={onChange} options={options}
-    placeholder={`Cari ${label.toLowerCase()}...`}/>;
+    placeholder={`Cari ${label.toLowerCase()}`}/>;
 }
 function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
   return <div className="relative min-w-0">
@@ -221,9 +221,9 @@ function BacklogPage() {
         <SectionCard title="Unit dan part">
         <FormGrid>
           <Picker label="Unit" value={draft.cn} options={data.units.filter(u=>u.status==="Aktif").map(u=>({value:u.cn,label:u.cn,hint:u.model}))}
-            onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit..."/>
+            onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit"/>
           <Picker label="Part" value={draft.component} options={data.components.filter(c=>c.status==="Aktif").map(c=>({value:c.nama,label:c.nama}))}
-            onChange={v=>setDraft({...draft,component:v})} placeholder="Cari part..."/>
+            onChange={v=>setDraft({...draft,component:v})} placeholder="Cari part"/>
           <DropField label="Jenis" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
             options={[{value:"corrective",label:"Korektif · Rusak"},{value:"preventive",label:"Preventif · Terencana"}]}/>
           <DropField label="Prioritas" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}

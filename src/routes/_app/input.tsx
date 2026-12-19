@@ -273,7 +273,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 <Input
                   className={hmProblem || errors.hm ? "border-danger" : undefined}
                   inputMode="numeric"
-                  placeholder="Angka di meter"
+                  placeholder="Angka HM"
                   aria-invalid={hmProblem || errors.hm ? true : undefined}
                   aria-describedby={errors.hm ? "hm-note input-hm-error" : "hm-note"}
                   value={hm}
@@ -458,7 +458,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah catatan ${detail.cn} ${formatDate(detail.tanggal)}`}
                 onClick={() => { const event = detail; setDetail(null); setEditing(event); }} />
             </div>

@@ -661,7 +661,7 @@ function UsersTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
                 onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
             </div>
@@ -1217,7 +1217,7 @@ function SitesTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
                 onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
             </div>
