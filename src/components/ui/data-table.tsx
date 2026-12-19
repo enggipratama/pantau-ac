@@ -15,21 +15,16 @@ export function DataTable<TData>({
   columns,
   getRowId,
   emptyMessage = "Tidak ada data.",
-  footer,
   className,
 }: {
   data: TData[];
   columns: ColumnDef<TData>[];
   getRowId?: (row: TData, index: number) => string;
   emptyMessage?: string;
-  /** Bar bawah tabel (mis. PaginationBar): selalu dalam aliran dokumen di
-   *  bawah baris terakhir dengan ruangnya sendiri, tidak melayang/menimpa. */
-  footer?: React.ReactNode;
   className?: string;
 }) {
   const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel(), getRowId });
   return (
-    <div className="min-w-0">
     <Table data-slot="data-table" className={cn("w-full table-auto text-left", className)}>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
@@ -60,11 +55,9 @@ export function DataTable<TData>({
             })}
           </TableRow>
         )) : (
-          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-6 text-center text-sm text-muted">{emptyMessage}</TableCell></TableRow>
+          <TableRow className="hover:bg-transparent"><TableCell colSpan={columns.length} className="px-3 py-6 text-center text-[13px] text-muted">{emptyMessage}</TableCell></TableRow>
         )}
       </TableBody>
     </Table>
-    {footer}
-    </div>
   );
 }

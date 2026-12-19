@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** Shell shared by every KPI card (div, button, or link). One height, padding, radius and pressed state. */
 export function kpiCardClass({ interactive = false, pressed = false, className }: { interactive?: boolean; pressed?: boolean; className?: string } = {}) {
   return cn(
-    "flex min-h-[84px] min-w-0 flex-col items-stretch rounded-2xl border bg-card p-3 text-left transition-colors sm:min-h-[88px]",
+    "flex h-full min-h-24 min-w-0 flex-col items-stretch overflow-hidden rounded-2xl border bg-card p-3 text-left transition-colors sm:min-h-[6.5rem]",
     pressed ? "border-steel ring-1 ring-steel/40" : "border-line",
     interactive && !pressed ? "hover:border-steel/50" : "",
     interactive ? "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" : "",

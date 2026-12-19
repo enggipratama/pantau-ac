@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { kpiCardClass } from "@/lib/kpi-card-style";
 
@@ -24,29 +24,45 @@ export type KpiContentProps = {
   compact?: boolean;
   /** Horizontal layout for a full-width (odd, spanned) KPI on phones. */
   wide?: boolean;
-  /** Card bisa diklik (filter): tampilkan chevron kanan. */
-  chevron?: boolean;
 };
 
-/** Pola card statistik pendek (desain gabungan P1.2): ikon kiri, label di
- *  atas angka, angka + satuan, satu keterangan pendek rata kiri di bawah
- *  angka. Target tinggi 84-96px; teks utuh tanpa line-clamp/truncate.
- *  Wide (span penuh di HP) memakai susunan yang sama, hanya lebih lebar. */
-export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, chevron = false }: KpiContentProps) {
-  return (
-    <span className="flex min-w-0 flex-1 items-start gap-2.5">
-      <span className={cn("flex h-7 w-7 shrink-0 sm:h-[32px] sm:w-[32px] items-center justify-center rounded-xl", TONE[tone])}>
-        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col justify-center text-left">
-        <span className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
-        <span className="mt-0.5 flex min-w-0 flex-nowrap items-baseline gap-x-1.5">
-          <strong className={cn("font-bold tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-[22px] leading-none sm:text-[24px]")}>{value}</strong>
-          {unit != null && value !== "-" ? <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-muted">{unit}</span> : null}
+/** Layout padat (audit 16 Des): icon tile + label on top, value directly
+ *  under it with unit and hint right beside the number (never stranded at
+ *  the far right with an empty middle). Wide: label group left, value+hint
+ *  group right, hint under the number. */
+export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "steel", compact = false, wide = false }: KpiContentProps) {
+  if (wide) {
+    return (
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
         </span>
-        {hint != null ? <span className="mt-1 block break-words text-left text-[11px] leading-snug text-muted">{hint}</span> : null}
+        <span className="min-w-0 shrink text-right">
+          <span className="flex items-baseline justify-end gap-x-1.5">
+            <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-xl sm:text-[22px]")}>{value}</strong>
+            {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+          </span>
+          {hint != null ? <span className="mt-0.5 block line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
+        </span>
       </span>
-      {chevron ? <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" /> : null}
+    );
+  }
+  return (
+    <span className="flex min-w-0 flex-1 flex-col justify-center">
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-lg", TONE[tone])}>
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
+      </span>
+      <span className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-xl leading-tight sm:text-[22px]")}>{value}</strong>
+        {unit != null && value !== "-" ? <span className="whitespace-nowrap text-xs font-medium leading-tight text-muted">{unit}</span> : null}
+        {hint != null ? <span className="min-w-0 line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs"><span aria-hidden="true">· </span>{hint}</span> : null}
+      </span>
     </span>
   );
 }
@@ -55,13 +71,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" data-slot="kpi-card" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("h-full min-h-[68px] px-2.5 py-2", pressed && "ring-2 ring-steel/50", className) })}>
-        <KpiCardContent {...content} chevron />
+      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-0 px-2.5 py-2 sm:min-h-0 sm:px-3", className) })}>
+        <KpiCardContent {...content} />
       </button>
     );
   }
   return (
-    <div data-slot="kpi-card" className={kpiCardClass({ className: cn("h-full min-h-[68px] px-2.5 py-2", className) })}>
+    <div className={kpiCardClass({ className: cn("min-h-0 px-2.5 py-2 sm:min-h-0 sm:px-3", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

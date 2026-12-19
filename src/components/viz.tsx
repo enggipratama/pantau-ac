@@ -7,9 +7,9 @@ import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
-  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera" },
-  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan" },
+  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat jadwal" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan" },
+  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part" },
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman" },
 ];
 
@@ -37,7 +37,6 @@ export function Panel({
   action,
   icon: Icon,
   compact = false,
-  className,
   children,
 }: {
   title: string;
@@ -45,23 +44,21 @@ export function Panel({
   action?: ReactNode;
   icon?: LucideIcon;
   compact?: boolean;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    // h-full (bukan h-auto/self-start): card kiri-kanan sama tinggi di grid.
-    <Card className={`h-full min-w-0 rounded-2xl p-3 sm:p-3.5 ${className ?? ""}`}>
+    <Card className="h-auto min-w-0 self-start rounded-2xl p-3 sm:p-3.5">
       <CardHeader className={compact ? "mb-2" : undefined}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
             {Icon ? <Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}
-            <CardTitle className="line-clamp-none" title={typeof title === "string" ? title : undefined}>{title}</CardTitle>
+            <CardTitle title={typeof title === "string" ? title : undefined}>{title}</CardTitle>
           </div>
-          {note ? <CardDescription className="line-clamp-none leading-snug">{note}</CardDescription> : null}
+          {note ? <CardDescription className="leading-snug">{note}</CardDescription> : null}
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-1 flex-col">{children}</CardContent>
+      <CardContent>{children}</CardContent>
     </Card>
   );
 }
@@ -87,7 +84,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
   return (
     <div className="min-w-0">
       {bar}
-      <ul className="mt-2 flex flex-wrap justify-start gap-x-3 gap-y-1 text-left text-xs text-muted" aria-label="Keterangan status">
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="inline-flex items-center gap-1.5">
             <StatusTile status={segment.key} size="sm" />
@@ -101,7 +98,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
 
 export function StatusKey() {
   return (
-    <ul className="chart-legend justify-start text-left text-xs text-muted">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />
@@ -114,7 +111,7 @@ export function StatusKey() {
 
 const GUIDE = [
   { key: "OVERDUE", title: "Lewat jadwal", text: "Tanggal ganti sudah lewat." },
-  { key: "URGENT PREPARE", title: "Segera siapkan", text: "Jadwal sudah dekat, siapkan part-nya sekarang." },
+  { key: "URGENT PREPARE", title: "Segera siapkan", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
   { key: "PREPARE PART", title: "Siapkan part", text: "Siapkan part-nya, jadwal ganti sudah mendekat." },
   { key: "AMAN", title: "Aman", text: "Jadwal ganti masih jauh, belum perlu disiapkan." },
 ] as const;
@@ -125,11 +122,11 @@ export function StatusGuide() {
       {GUIDE.map((item) => {
         return (
           <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-3.5">
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
             </p>
-            <p className="mt-1 text-left text-xs text-pretty text-muted">{item.text}</p>
+            <p className="mt-1 text-xs text-pretty text-muted">{item.text}</p>
           </li>
         );
       })}
@@ -139,7 +136,9 @@ export function StatusGuide() {
 
 
 
-/** Grid card sama tinggi (spesifikasi pemilik): item meregang, Panel h-full. */
+/**
+ * Dashboard panels follow their own content height by default; equal-height layouts must opt in explicitly.
+ */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-stretch ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
 }

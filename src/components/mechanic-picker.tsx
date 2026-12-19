@@ -59,9 +59,9 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selected.map((name) => (
-            <span key={name.toLocaleLowerCase("id-ID")} title={name} className="inline-flex min-h-10 max-w-full items-center gap-0.5 rounded-lg border border-line bg-soft pl-2.5 pr-0.5 text-xs font-medium text-ink">
+            <span key={name.toLocaleLowerCase("id-ID")} title={name} className="inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg border border-line bg-soft pl-2.5 pr-0.5 text-xs font-medium text-ink">
               <span className="truncate">{name}</span>
-              <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink">
+              <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink">
                 <X className="size-3.5" />
               </button>
             </span>
@@ -128,7 +128,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
               <span className="text-xs tabular-nums text-muted">{selected.length} dipilih</span>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
+              <button type="button" onClick={() => setOpen(false)} className="min-h-8 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
             </div>
           </div>
         )}
