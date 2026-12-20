@@ -14,6 +14,7 @@ import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
+import { UnitSpoHistory } from "@/components/unit-spo-history";
 
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
@@ -174,7 +175,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar HM unit mobile">
+        <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn}
               title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-all font-mono text-steel hover:underline">{row.cn}</Link>}
@@ -187,47 +188,46 @@ function HmList({ rows }: { rows: HmRow[] }) {
           ))}
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
-        <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-12 xl:table-column"/><col/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
+        <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="w-32"/><col className="w-28"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
-                <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>
-                <TableHead className={th}>Unit / Kategori</TableHead>
-                <TableHead className={`${th} hidden xl:table-cell`}>Section</TableHead>
-                <TableHead className={`${th} text-right`}>HM terakhir</TableHead>
-                <TableHead className={th}>Tanggal</TableHead>
-                <TableHead className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>
-                <TableHead className={`${th} text-right`}>HM/hari jadwal</TableHead>
-                <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
-                <TableHead className={th}>Status</TableHead>
-                <TableHead className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
+                <TableHead scope="col" className={`${th} hidden lg:table-cell`}>No</TableHead>
+                <TableHead scope="col" className={th}>Kode unit</TableHead>
+                <TableHead scope="col" className={th}>Kategori</TableHead>
+                <TableHead scope="col" className={`${th} hidden xl:table-cell`}>Section</TableHead>
+                <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
+                <TableHead scope="col" className={th}>Tanggal</TableHead>
+                <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>
+                <TableHead scope="col" className={`${th} text-right`}>HM/hari jadwal</TableHead>
+                <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
+                <TableHead scope="col" className={th}>Status</TableHead>
+                <TableHead scope="col" className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((row, index) => (
                 <TableRow key={row.cn} className="cursor-pointer" onClick={() => setSelected(row)} title={`Lihat detail HM ${row.cn}`}>
-                  <TableCell className={`${td} hidden text-right tabular-nums text-muted xl:table-cell`}>{start + index}</TableCell>
-                  <TableCell className={td}>
-                    <Link to="/unit/$cn" params={{ cn: row.cn }} className="whitespace-nowrap font-mono font-bold text-steel hover:underline">{row.cn}</Link>
-                    <p className="mt-0.5 break-words text-[11px] text-muted" title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</p>
-                  </TableCell>
-                  <TableCell className={`${td} hidden xl:table-cell`}><span className="block break-words" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
+                  <TableCell className={`${td} hidden tabular-nums text-muted lg:table-cell`}>{start + index}</TableCell>
+                  <TableCell className={`${td} min-w-0 font-mono font-bold text-steel`}><Link to="/unit/$cn" params={{ cn: row.cn }} className="block min-h-8 truncate leading-8 hover:underline" title={row.cn} onClick={(event) => event.stopPropagation()}>{row.cn}</Link></TableCell>
+                  <TableCell className={`${td} break-words text-muted`} title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</TableCell>
+                  <TableCell className={`${td} hidden break-words text-muted xl:table-cell`} title={row.section || undefined}>{row.section || "-"}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-bold tabular-nums ${row.hmTerakhir == null ? "text-danger" : "text-ink"}`}>{row.hmTerakhir == null ? "—" : <>{formatHm(row.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : formatAvg(row.avgUsed)}</TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)}</TableCell>
-                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM cukup" : row.status}><span className="truncate">{row.qualifies ? "Data cukup" : "Belum cukup"}</span></Badge></TableCell>
+                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} className="whitespace-nowrap" title={row.qualifies ? "Data HM cukup" : row.status}>{row.qualifies ? "Data cukup" : "Belum cukup"}</Badge></TableCell>
                   <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={10} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={11} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 [&_[data-slot=page-controls]]:justify-end">
-          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
+          <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
@@ -247,6 +247,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
               <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
               <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Status unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
             </dl>
+            <UnitSpoHistory cn={selected.cn} />
             <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM terakhir dari catatan terbaru. HM/hari catatan perlu 2 update berjarak 7 hari; jadwal memakai HM/hari unit/kategori.</p>
           </div>
         ) : null}

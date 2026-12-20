@@ -31,6 +31,7 @@ import {
 } from "@/lib/api";
 import { formatAvg, formatHm } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
+import { UnitSpoHistory } from "@/components/unit-spo-history";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
@@ -579,6 +580,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             ))}
           </dl>
         ) : null}
+        {selected ? <div className="mt-2.5"><UnitSpoHistory cn={selected.cn} /></div> : null}
         {selected ? (
           <div data-slot="dialog-footer" className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
             {isAdmin ? (

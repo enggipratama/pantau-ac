@@ -415,7 +415,7 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className={`flex min-h-0 min-w-0 flex-col gap-2 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 ${mobileRoomOpen ? "h-full overflow-hidden" : "lg:h-full lg:overflow-hidden"}`}>
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
@@ -437,7 +437,7 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className={`chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 items-stretch gap-2 lg:grid-rows-[minmax(0,1fr)] ${mobileRoomOpen ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[auto_auto]"} lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]`}>
+      <div className={`chat-content-grid flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden ${mobileRoomOpen ? "overflow-hidden" : "overflow-y-auto overscroll-contain"} lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]`}>
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
@@ -614,7 +614,7 @@ function ChatPage() {
           </form>
         </Card>
 
-        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card h-full max-lg:max-h-full lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card max-lg:shrink-0 lg:h-full lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -735,7 +735,7 @@ function ChatPage() {
           </div>
         </aside>
         {!mobileRoomOpen ? (
-          <section className="min-w-0 rounded-2xl border border-line bg-card px-3 py-2.5 lg:hidden" aria-label="Ringkasan dan panduan chat">
+          <section className="min-w-0 shrink-0 rounded-2xl border border-line bg-card px-3 py-2.5 lg:hidden" aria-label="Ringkasan dan panduan chat">
             <h2 className="text-[13px] font-semibold text-ink">Ringkasan chat</h2>
             <dl className="mt-2 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
