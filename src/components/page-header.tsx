@@ -26,7 +26,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
       </div>
-      {actions ? <div data-slot="page-header-actions" className="flex w-full min-w-0 flex-wrap items-stretch justify-start gap-1.5 sm:w-auto sm:items-center sm:justify-end [&>*]:min-w-0 [&_a]:w-auto [&_button]:min-h-9 md:[&_button]:min-h-8">{actions}</div> : null}
+      {actions ? <div data-slot="page-header-actions" className="flex w-full min-w-0 flex-wrap items-stretch justify-start gap-1.5 sm:w-auto sm:items-center sm:justify-end [&>*]:min-w-0 [&>button]:w-full sm:[&>button]:w-auto [&>a]:w-full sm:[&>a]:w-auto [&_button]:min-h-9 md:[&_button]:min-h-8">{actions}</div> : null}
     </header>
   );
 }

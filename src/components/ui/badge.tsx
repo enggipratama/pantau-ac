@@ -14,7 +14,7 @@ export type AppRole = "superadmin" | "admin" | "viewer_all" | "viewer";
 const ROLE_BADGE: Record<AppRole, { label: string; full: string; tone: BadgeTone; icon: LucideIcon }> = {
   superadmin: { label: "Super admin", full: "Super admin", tone: "danger", icon: ShieldCheck },
   admin: { label: "Admin site", full: "Admin site", tone: "warning", icon: Shield },
-  viewer_all: { label: "Lihat semua", full: "Lihat semua site", tone: "steel", icon: Globe },
+  viewer_all: { label: "Lihat semua site", full: "Lihat semua site", tone: "steel", icon: Globe },
   viewer: { label: "Lihat saja", full: "Lihat saja", tone: "info", icon: Eye },
 };
 

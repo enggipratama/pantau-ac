@@ -47,7 +47,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-full min-w-0 rounded-2xl p-2.5 sm:p-3">
+    <Card className="flex h-full min-w-0 flex-col rounded-2xl p-2.5 sm:p-3">
       <CardHeader className={compact ? "mb-1" : "mb-1.5"}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
@@ -58,7 +58,7 @@ export function Panel({
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="flex min-h-0 flex-1 flex-col">{children}</CardContent>
     </Card>
   );
 }

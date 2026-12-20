@@ -25,17 +25,17 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 /** Short badge text (RESPONSIVE-BRIEF): full status stays in title/aria-label. */
 const STATUS_SHORT: Record<StatusName, string> = {
   AMAN: "Aman",
-  "PREPARE PART": "Siapkan",
-  "URGENT PREPARE": "Segera",
-  OVERDUE: "Lewat",
+  "PREPARE PART": "Siapkan part",
+  "URGENT PREPARE": "Segera siapkan",
+  OVERDUE: "Lewat jadwal",
 };
 
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span className="truncate">Belum</span></Badge>;
+  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span>Belum dihitung</span></Badge>;
   return (
     <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
       <StatusIcon status={status} />
-      <span className="truncate">{STATUS_SHORT[status]}</span>
+      <span>{STATUS_SHORT[status]}</span>
     </Badge>
   );
 }
@@ -145,7 +145,7 @@ export function Modal({
             <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
-          {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose> : null}
+          {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
         <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
@@ -187,7 +187,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
     <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-9 md:[&_button]:!min-h-8 [&_input:not([type=checkbox])]:!h-10 md:[&_input:not([type=checkbox])]:!h-9 [&_select]:!h-10 md:[&_select]:!h-9", className)}>
       {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] lg:[&>*]:flex-none lg:[&>*]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] [&>*:only-child]:basis-full lg:[&>*]:flex-none lg:[&>*]:basis-auto lg:[&>*:only-child]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
           {filters}
           {actions}
         </div>

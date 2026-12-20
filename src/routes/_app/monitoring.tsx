@@ -155,13 +155,13 @@ function MonitoringParts() {
   const shownUnits = new Set(ordered.map((part) => part.cn));
   const activeFilters = [
     search.status ? { key: "status" as const, label: ({
-      aksi: "Tindakan",
+      aksi: "Perlu tindakan",
       perawatan: "Perawatan",
-      hm: "HM kosong",
-      belum: "Tanpa jadwal",
-      OVERDUE: "Lewat",
-      "URGENT PREPARE": "Segera",
-      "PREPARE PART": "Siapkan",
+      hm: "HM belum diisi",
+      belum: "Belum ada jadwal",
+      OVERDUE: "Lewat jadwal",
+      "URGENT PREPARE": "Segera siapkan",
+      "PREPARE PART": "Siapkan part",
       AMAN: "Aman",
     } satisfies Record<NonNullable<MonitoringSearch["status"]>, string>)[search.status] } : null,
     search.komponen ? { key: "komponen" as const, label: `Part: ${search.komponen}` } : null,
@@ -177,9 +177,9 @@ function MonitoringParts() {
         description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
-        actions={<span className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
-          <HeaderChip className="min-w-0 flex-1 basis-56">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
-          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })+" min-w-0 flex-1 whitespace-nowrap sm:flex-none"} aria-label="Atur plan jadwal" title="Atur batas Siapkan dan Segera" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur plan jadwal</button> : null}
+        actions={<span className="flex w-full min-w-0 flex-col items-stretch gap-1.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <HeaderChip className="min-w-0 w-full sm:w-auto sm:flex-1 sm:basis-56">Siapkan {thresholds.prepareMonths} bln · Segera {thresholds.urgentMonths} bln · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
+          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })+" min-w-0 w-full whitespace-nowrap sm:w-auto sm:flex-none"} aria-label="Atur plan jadwal" title="Atur batas Siapkan dan Segera" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur plan jadwal</button> : null}
         </span>} />
 
       <Modal open={planOpen} size="md" title="Atur plan jadwal" description="Site aktif saja. HM dan tanggal tidak berubah." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
@@ -199,8 +199,8 @@ function MonitoringParts() {
           {([
             { id: "", title: "Total", value: scoped.length, icon: Layers3, tone: "steel", change: "Semua part" },
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: "Jadwal aman" },
-            { id: "perawatan", title: "Siapkan", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan + segera" },
-            { id: "OVERDUE", title: "Lewat", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Segera ganti" },
+            { id: "perawatan", title: "Siapkan part", value: perawatan, icon: AlertTriangle, tone: "prepare", change: "Siapkan + segera" },
+            { id: "OVERDUE", title: "Lewat jadwal", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Segera ganti" },
           ] as const).map((card) => {
             const active = (search.status ?? "") === card.id;
             return (
@@ -212,7 +212,7 @@ function MonitoringParts() {
       </section>
 
       {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
-      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[6.5rem] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
+      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="lg: [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 md: lg:"
             search={<label className="relative block min-w-0">

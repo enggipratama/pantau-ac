@@ -46,7 +46,7 @@ const PAGES = [
 const ROLES = [
   ["Super admin", "Bisa mengatur semua site dan semua pengguna."],
   ["Admin site", "Bisa mencatat dan mengatur data di site yang diberikan kepadanya."],
-  ["Lihat semua", "Bisa melihat semua site, tetapi tidak bisa mengubah data."],
+  ["Lihat semua site", "Bisa melihat semua site, tetapi tidak bisa mengubah data."],
   ["Lihat saja", "Bisa melihat site yang diberikan, tetapi tidak bisa mengubah data."],
 ] as const;
 
@@ -93,7 +93,7 @@ const CHECKS: [string, string][] = [
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
   return (
-    <div id={`panduan-${n}`} className="h-full min-w-0 scroll-mt-60 lg:scroll-mt-28">
+    <div id={`panduan-${n}`} className="h-full min-w-0 scroll-mt-[15rem] lg:scroll-mt-28">
       <SectionCard description={description} title={
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
@@ -113,7 +113,7 @@ function Panduan() {
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
 />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.25rem] z-30 grid min-w-0 max-w-full grid-cols-2 gap-1.5 bg-bg/95 py-1.5 backdrop-blur sm:grid-cols-3 lg:top-14 lg:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.75rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full grid-cols-2 gap-1.5 bg-bg/95 py-1.5 backdrop-blur sm:grid-cols-3 lg:top-14 lg:grid-cols-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },

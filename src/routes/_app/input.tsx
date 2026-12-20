@@ -319,7 +319,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <dl className="mt-auto grid grid-cols-3 gap-1.5 pt-1 text-xs" aria-label="Ringkasan site dan unit terpilih">
             <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Site</dt><dd className="truncate font-semibold" title={data.site.nama}>{data.site.nama}</dd></div>
             <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Unit</dt><dd className="truncate font-semibold" title={selectedUnit ? `${selectedUnit.cn} · ${selectedUnit.section || selectedUnit.kategori || selectedUnit.model || ""}` : "Belum dipilih"}>{selectedUnit ? selectedUnit.cn : "Belum dipilih"}</dd></div>
-            <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Section / kategori</dt><dd className="truncate font-semibold" title={selectedUnit ? (selectedUnit.section || selectedUnit.kategori || selectedUnit.model || "-") : "-"}>{selectedUnit ? (selectedUnit.section || selectedUnit.kategori || selectedUnit.model || "-") : "-"}</dd></div>
+            <div className="min-w-0 rounded-lg bg-soft/60 px-2 py-1.5"><dt className="truncate text-[11px] text-muted">Section / kategori</dt><dd className="truncate font-semibold" title={selectedUnit ? (selectedUnit.section || selectedUnit.kategori || selectedUnit.model || "Belum diisi") : "Belum dipilih"}>{selectedUnit ? (selectedUnit.section || selectedUnit.kategori || selectedUnit.model || "Belum diisi") : "Belum dipilih"}</dd></div>
           </dl>
           </div>
         </SectionCard>
@@ -370,8 +370,8 @@ function InputForm({draftKey}:{draftKey:string}) {
                   )}
                 </div>
               ))}
-              <div className="mt-auto grid grid-cols-2 items-stretch gap-2 pt-1">
-                <span className="flex min-w-0 items-center truncate rounded-lg bg-soft/60 px-2.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi · tanggal sama</span>
+              <div className="mt-auto grid grid-cols-1 items-stretch gap-2 pt-1">
+                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-lg bg-soft/60 px-2.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi · tanggal sama</span>
                 <Button variant="secondary" className="w-full justify-center px-2" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                   <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
                 </Button>
@@ -403,7 +403,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <Toolbar search={
             <label className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part / mekanik" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
+              <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
             </label>
           } />
         </div>
@@ -447,9 +447,9 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Tanggal", formatDate(detail.tanggal)],
                 ["Jenis", detail.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
                 ["Part", detail.jenis === "UPDATE HM" ? "-" : (detail.komponen || "-")],
-                ["Kerusakan", detail.jenis === "UPDATE HM" ? "-" : (detail.problem || "-")],
+                ["Kerusakan", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : (detail.problem || "Belum dicatat")],
                 ["HM unit", detail.hm == null ? "Belum diisi" : `${formatHm(detail.hm)} HM`],
-                ["Mekanik", detail.jenis === "UPDATE HM" ? "-" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
+                ["Mekanik", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
                 ["Site", data.site.nama],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2">

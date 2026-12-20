@@ -148,15 +148,16 @@ function BacklogPage() {
             : scope==="active"
               ? "Belum selesai atau terjadwal"
               : "Aktif, selesai, dan dibatalkan"}
+          <span className="float-right font-bold tabular-nums">{shown.length.toLocaleString("id-ID")} tampil</span>
         </dd>
       </dl>
       </div>
-      <div className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+      <div className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
         <Toolbar
           search={
             <label className="relative block min-w-0">
               <Search className="absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true"/>
-              <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit / part / PO / PIC" aria-label="Cari backlog" className="pl-9"/>
+              <Input value={query} onChange={e=>{setQuery(e.target.value);resetPage();}} placeholder="Cari unit / part" aria-label="Cari backlog" className="pl-9"/>
             </label>
           }
           filters={<>
@@ -209,6 +210,9 @@ function BacklogPage() {
       <div className="rounded-2xl border border-line bg-card p-3">
         <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat target."}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-1.5 text-center sm:grid-cols-4" aria-label="Ringkasan backlog kosong">
+          {[["Aktif",active.length],["Menunggu part",active.filter(x=>x.procurementStatus!=="available").length],["Tersedia",active.filter(x=>x.procurementStatus==="available").length],["Lewat target",overdue.length]].map(([label,value])=><div key={label} className="rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] text-muted">{label} (backlog)</dt></div>)}
+        </dl>
       </div>}
       {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>
