@@ -242,7 +242,7 @@ function MasterPage() {
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:px-1.5 [&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
           <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
             <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh Excel
@@ -304,8 +304,8 @@ function MasterPage() {
           <PagedMasterList key="komponen" items={components} noun="part" onOpen={(item) => setDetail({ kind: "komponen", item })} openLabel={(item) => `Lihat detail part ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
-                <div className="flex min-w-0 items-start justify-between gap-2">
-                  <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
+                <div className="flex min-w-0 items-start justify-between gap-2 pr-6">
+                  <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                   <Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div]:border-line">

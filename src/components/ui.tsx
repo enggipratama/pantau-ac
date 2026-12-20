@@ -147,7 +147,7 @@ export function Modal({
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );

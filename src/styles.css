@@ -615,3 +615,15 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
   font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
 }
+
+/* Audit mobile PR #120: daftar chat scroll halaman biasa di mobile (ruang terbuka tetap panel tetap). */
+@media (max-width: 1023.98px) {
+  html.chat-list-scroll .app-layout { height: auto; overflow: visible; }
+  html.chat-list-scroll .app-layout > div { overflow: visible; }
+  html.chat-list-scroll .app-workspace { overflow: visible !important; padding-bottom: calc(4rem + env(safe-area-inset-bottom)) !important; }
+  html.chat-list-scroll .chat-root { height: auto; overflow: visible; }
+  html.chat-list-scroll .chat-content-grid { flex: none; overflow: visible; }
+  html.chat-list-scroll .app-footer { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+}
+/* Satu tombol hapus pencarian: sembunyikan cancel bawaan input search. */
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

@@ -233,7 +233,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
       activePeople(sql, access.site.id, true),
       sql<{ roomId: number; peerId: string; peerName: string; peerImage: string | null; lastMessage: string | null; lastAt: string | null }>`
         select r.id as "roomId", peer.id as "peerId", coalesce(peer.username, peer.name) as "peerName", peer.image as "peerImage",
-          (select m.body from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastMessage",
+          (select m.body from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) and not exists (select 1 from chat_message_hidden h where h.message_id = m.id and h.user_id = ${context.userId}) order by m.id desc limit 1) as "lastMessage",
           (select to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
              from chat_messages m where m.room_id = r.id and (m.expires_at is null or m.expires_at > now()) order by m.id desc limit 1) as "lastAt"
         from chat_rooms r
@@ -254,6 +254,7 @@ export const getChatOverview = createServerFn({ method: "GET" })
         join chat_rooms r on r.id = m.room_id
         where n.recipient_id = ${context.userId} and n.read_at is null
           and (m.expires_at is null or m.expires_at > now())
+          and not exists (select 1 from chat_message_hidden h where h.message_id = m.id and h.user_id = ${context.userId})
           and (
             r.room_type = 'general'
             or (r.room_type = 'site' and r.site_id = ${access.site.id})

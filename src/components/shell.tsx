@@ -289,7 +289,8 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
         <span className="sr-only">Cari unit, part atau mekanik pada site aktif</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <Input
-          type="search"
+          type="text"
+          inputMode="search"
           autoFocus={mobile}
           value={query}
           onChange={(event) => setQuery(event.target.value)}

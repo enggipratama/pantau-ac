@@ -152,6 +152,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const needle = find.trim().toLowerCase();
   const filteredEvents = [...data.events]
     .reverse()
+    .filter((event) => event.jenis === jenis)
     .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicNameDisplay ?? event.mechanicName ?? ""}`.toLowerCase().includes(needle));
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / perPage));
   const currentPage = Math.min(page, pageCount);
@@ -242,7 +243,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             { value: "GANTI KOMPONEN", label: "Ganti part" },
             { value: "UPDATE HM", label: "Catat HM" },
           ]}
-          onChange={(value) => { setJenis(value); setErrors({}); }}
+          onChange={(value) => { setJenis(value); setErrors({}); setPage(1); }}
         />
         <div className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
         <SectionCard title="Unit dan HM" description="Unit, tanggal, dan HM meter." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
@@ -396,8 +397,8 @@ function InputForm({draftKey}:{draftKey:string}) {
       </section>
       <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:max-h-[calc(100dvh-9.5rem)] lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold">Daftar catatan</h2>
-          <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${data.events.length.toLocaleString("id-ID")} catatan`}</span>
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Daftar ganti part"}</h2>
+          <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${filteredEvents.length.toLocaleString("id-ID")} catatan`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-3 py-2.5">
           <Toolbar search={

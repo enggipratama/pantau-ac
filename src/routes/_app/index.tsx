@@ -140,7 +140,7 @@ function Dashboard() {
   return (
     <div className="min-w-0 space-y-2.5 pb-3">
       <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
-        description={<>Data {formatDate(kpis.today)} · part terpasang.</>}
+        description={<>Data {formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang dipantau.</>}
 />
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-12 lg:gap-2">
