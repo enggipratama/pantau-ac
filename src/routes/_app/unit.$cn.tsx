@@ -21,6 +21,7 @@ import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { ChartDetailList } from "@/components/excel-charts";
 import { PartCard } from "@/components/part-card";
+import { UnitSpoHistory } from "@/components/unit-spo-history";
 import { Alert } from "@/components/alert";
 import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
@@ -230,6 +231,7 @@ function UnitPage() {
           </div>
         )}
       </section>
+      <UnitSpoHistory cn={unit.cn} />
       <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>

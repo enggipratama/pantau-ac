@@ -369,7 +369,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Daftar monitoring part">
+        <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
             const sisaHm = displaySisaHm(part, today);
             const sisaHari = cardNumbers(part, today).sisaHari;
@@ -386,54 +386,46 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           })}
           {!visible.length ? <EmptyState compact message="Tidak ada part yang sesuai filter." /> : null}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
-          <Table className="w-full min-w-[720px] table-fixed text-left xl:min-w-[980px]"><colgroup><col className="w-12"/><col/><col className="hidden xl:table-column"/><col className="hidden w-32 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="hidden w-32 lg:table-column"/><col className="w-40"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
+        <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="hidden xl:table-column"/><col className="hidden w-32 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="w-32"/><col className="w-40"/><col className="hidden w-40 lg:table-column"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col" className={`${head} hidden w-12 lg:table-cell`}>No</TableHead>
-                <TableHead scope="col" className={head}>Unit / Part</TableHead>
-                <TableHead scope="col" className={`${head} ${wide}`}>Model / Section</TableHead>
+                <TableHead scope="col" className={`${head} hidden lg:table-cell`}>No</TableHead>
+                <TableHead scope="col" className={head}>Kode unit</TableHead>
+                <TableHead scope="col" className={head}>Part</TableHead>
+                <TableHead scope="col" className={`${head} ${wide}`}>Model</TableHead>
+                <TableHead scope="col" className={`${head} ${wide}`}>Section</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={`${head} ${wide} text-right`}>Target HM</TableHead>
-                <TableHead scope="col" className={`${head} ${desktop} text-right`}>Sisa HM</TableHead>
-                <TableHead scope="col" className={head}>Status / Jadwal</TableHead>
-                <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal Ganti</TableHead>
-                <TableHead scope="col" className={`${head} px-2`}><span className="sr-only">Detail</span></TableHead>
+                <TableHead scope="col" className={`${head} text-right`}>Sisa HM</TableHead>
+                <TableHead scope="col" className={head}>Status</TableHead>
+                <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal ganti</TableHead>
+                <TableHead scope="col" className={`${head} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((part, index) => (
                 <TableRow key={part.id} className="cursor-pointer" onClick={() => setSelected(part)} title={`Lihat detail ${part.cn} ${part.komponen}`}>
                   <TableCell className={`${cell} ${desktop} tabular-nums text-muted`}>{start + index}</TableCell>
-                  <TableHead scope="row" className={`${cell} static z-auto bg-transparent min-w-0 text-left font-normal`}>
-                    <Link to="/unit/$cn" params={{ cn: part.cn }} className="block break-words font-mono text-xs font-bold text-steel hover:underline">{part.cn}</Link>
-                    <span className="mt-0.5 block line-clamp-2 break-words font-semibold leading-snug text-ink" title={part.komponen}>{part.komponen}</span>
-                    <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted lg:hidden">{part.section || part.site || "-"}</span>
-                  </TableHead>
-                  <TableCell className={`${cell} ${wide} text-ink`}>
-                    <span className="block break-words font-medium leading-snug" title={part.eqType || part.kategori || undefined}>{part.eqType || part.kategori || "-"}</span>
-                    <span className="block break-words text-[11px] leading-snug text-muted" title={part.model || part.section || undefined}>{part.model || part.section || "-"}</span>
-                  </TableCell>
+                  <TableCell className={`${cell} min-w-0 font-mono font-bold text-steel`}><Link to="/unit/$cn" params={{ cn: part.cn }} className="block min-h-8 truncate leading-8 hover:underline" title={part.cn} onClick={(event) => event.stopPropagation()}>{part.cn}</Link></TableCell>
+                  <TableCell className={`${cell} min-w-0`}><span className="block break-words font-semibold text-ink" title={part.komponen}>{part.komponen}</span></TableCell>
+                  <TableCell className={`${cell} ${wide} break-words text-muted`} title={part.model || part.eqType || part.kategori || undefined}>{part.model || part.eqType || part.kategori || "-"}</TableCell>
+                  <TableCell className={`${cell} ${wide} break-words text-muted`} title={part.section || part.site || undefined}>{part.section || part.site || "-"}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{part.hmTerakhir == null ? "—" : <>{formatHm(part.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${cell} ${wide} whitespace-nowrap text-right tabular-nums`}>{part.spoHm == null ? "—" : <>{formatHm(part.spoHm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <>{signedHm(displaySisaHm(part, today))} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className={`${cell} min-w-0`}>
-                    {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
-                    <span className={`mt-1 block whitespace-nowrap text-[11px] font-medium tabular-nums ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{signedDays(cardNumbers(part, today).sisaHari)}</span>
-                  </TableCell>
-                  <TableCell className={`${cell} ${desktop} whitespace-nowrap text-xs tabular-nums`}>{formatDate(part.tglPlan)}</TableCell>
-                  <TableCell className={`${cell} px-2 text-muted`}>
-                    <ChevronRight className="size-4" aria-hidden="true" />
-                  </TableCell>
+                  <TableCell className={`${cell} whitespace-nowrap text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <>{signedHm(displaySisaHm(part, today))} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                  <TableCell className={`${cell} min-w-0`}>{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" className="whitespace-nowrap" title="Sudah diganti">Diganti</Badge>}</TableCell>
+                  <TableCell className={`${cell} ${desktop} whitespace-nowrap tabular-nums`}><span className="text-xs">{formatDate(part.tglPlan)}</span> <span className={`text-[11px] font-medium ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{signedDays(cardNumbers(part, today).sisaHari)}</span></TableCell>
+                  <TableCell className={`${cell} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={9} className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={11} className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
-          <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
+          <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part</p>
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `${selected.cn} · ${selected.komponen}` : "Detail part"}
