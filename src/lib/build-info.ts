@@ -1,5 +1,5 @@
 /** Release number is bumped deliberately for each release (SemVer). */
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export type BuildInfo = {
   version: string;
