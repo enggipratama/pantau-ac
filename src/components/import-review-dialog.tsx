@@ -56,15 +56,15 @@ export function ImportReviewDialog({
           <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
         </div>)}
       </div>
-      <div className="mt-3 overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[340px] text-xs">
-          <thead className="bg-soft text-left text-xs font-semibold text-ink"><tr>
-            <th className="h-9 px-2.5 text-left text-[11px] font-semibold">Jenis data</th><th className="h-9 px-2.5 text-right text-[11px] font-semibold">Total</th>
-            <th className="h-9 px-2.5 text-right text-[11px] font-semibold">Baru</th>{onToggleMechanics ? <th className="h-9 px-2.5 text-right text-[11px] font-semibold">Diubah</th> : null}<th className="h-9 px-2.5 text-right text-[11px] font-semibold">Duplikat</th>
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-card">
+        <table className="w-full min-w-[340px] text-left text-[13px]">
+          <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
+            <th className="h-10 px-3 py-2 text-left text-[11px] font-semibold">Jenis data</th><th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Total</th>
+            <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baru</th>{onToggleMechanics ? <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Diubah</th> : null}<th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Duplikat</th>
           </tr></thead>
-          <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line even:bg-soft/40 hover:bg-soft/70">
-            <td className="h-9 max-w-40 truncate px-2.5 py-1.5 font-medium">{g.label}</td><td className="h-9 px-2.5 py-1.5 text-right tabular-nums">{g.total}</td>
-            <td className="h-9 px-2.5 py-1.5 text-right tabular-nums">{g.added}</td>{onToggleMechanics ? <td className="h-9 px-2.5 py-1.5 text-right tabular-nums">{g.updated ?? 0}</td> : null}<td className="h-9 px-2.5 py-1.5 text-right tabular-nums">{g.duplicate}</td>
+          <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft">
+            <td className="break-words px-3 py-2 font-medium">{g.label}</td><td className="px-3 py-2 text-right tabular-nums">{g.total}</td>
+            <td className="px-3 py-2 text-right tabular-nums">{g.added}</td>{onToggleMechanics ? <td className="px-3 py-2 text-right tabular-nums">{g.updated ?? 0}</td> : null}<td className="px-3 py-2 text-right tabular-nums">{g.duplicate}</td>
           </tr>)}</tbody>
         </table>
       </div>
