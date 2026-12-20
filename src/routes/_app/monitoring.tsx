@@ -214,7 +214,7 @@ function MonitoringParts() {
       </section>
 
       {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
-      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
+      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="lg: [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 md: lg:"
             search={<label className="relative block min-w-0">
@@ -607,7 +607,7 @@ function ReplacementHistory() {
         <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk kotak untuk menyaring daftar di bawah.</span><span className="font-semibold tabular-nums text-ink">{scoped.filter(e=>e.issues.length>0).length.toLocaleString("id-ID")} catatan berindikasi · {scoped.filter(e=>e.issues.length===0).length.toLocaleString("id-ID")} bersih</span></p>
       </SectionCard>
     </section>
-    <section aria-label="Pencarian dan filter riwayat" className="min-w-0 space-y-2.5">
+    <section aria-label="Pencarian dan filter riwayat" className="sticky top-[5.95rem] z-30 min-w-0 space-y-2.5 bg-bg pb-2 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] lg:static lg:bg-transparent lg:pb-0 lg:shadow-none">
       <div className="rounded-2xl border border-line bg-card p-2.5">
         <Toolbar className="lg: [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
           search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}

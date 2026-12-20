@@ -184,7 +184,7 @@ function EmployeePage(){
    </div>
    <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
-    filters={<div className="min-w-0"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
+    filters={<div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
    />
    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
     {loading?<div className="p-5 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>

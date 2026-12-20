@@ -83,6 +83,10 @@ function ChatPage() {
   const messageBox = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    document.documentElement.classList.toggle("chat-list-scroll", !mobileRoomOpen);
+    return () => document.documentElement.classList.remove("chat-list-scroll");
+  }, [mobileRoomOpen]);
 
   const refreshOverview = useCallback(async () => {
     if (!siteCode) return;
@@ -415,7 +419,7 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
@@ -689,7 +693,7 @@ function ChatPage() {
                     </li>
                   ))}
                 </ul>
-              ) : <EmptyState compact className="px-3 py-2.5" message="Belum ada percakapan langsung. Pilih orang pada daftar kontak di bawah untuk mulai chat pribadi." />}
+              ) : <p className="rounded-lg bg-soft/50 px-2.5 py-2 text-xs leading-relaxed text-muted">Belum ada percakapan langsung. Pilih orang pada daftar kontak di bawah untuk mulai chat pribadi.</p>}
             </section>
 
             <section className={`px-3 py-2 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">

@@ -132,7 +132,7 @@ function ForecastPage() {
       </dl></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
     <Panel title="Per jenis part" note="Total = mendatang + lewat · ketuk baris untuk detail." compact>
-      <div className="max-h-[24rem] min-w-0 overflow-auto overscroll-contain rounded-2xl border border-line bg-card">
+      <div className="min-w-0 overflow-x-auto rounded-2xl border border-line bg-card lg:max-h-[24rem] lg:overflow-auto">
       <table className="w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-28 sm:table-column"/><col className="w-24"/><col className="w-24"/></colgroup>
         <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
           <th className="h-10 px-3 py-2 font-semibold">Part</th>

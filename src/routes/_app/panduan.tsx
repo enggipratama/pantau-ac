@@ -113,7 +113,7 @@ function Panduan() {
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
 />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.75rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full grid-cols-2 gap-1.5 bg-bg/95 py-1.5 backdrop-blur sm:grid-cols-3 lg:top-14 lg:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] flex min-w-0 max-w-full gap-1.5 overflow-x-auto bg-bg py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 lg:top-14 lg:grid-cols-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -124,7 +124,7 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-center transition-colors hover:border-steel/50 hover:bg-soft">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 py-1.5 text-center transition-colors hover:border-steel/50 hover:bg-soft sm:min-w-0 sm:whitespace-normal">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
               <span className="min-w-0 text-[13px] font-semibold leading-snug text-ink">{item.label}</span>

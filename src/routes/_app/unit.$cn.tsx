@@ -113,13 +113,13 @@ function UnitPage() {
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
-          <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>{" "}
           Paling lama lewat <strong className="tabular-nums text-danger">{maxLate.toLocaleString("id-ID")} hari</strong>.
         </Alert>
       ) : null}
       {soon.length > 0 ? (
         <Alert tone="caution" live="off" title={`${soon.length} part ganti ≤30 hari`}>
-          <span className="break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>{" "}
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}

@@ -152,7 +152,7 @@ function BacklogPage() {
         </dd>
       </dl>
       </div>
-      <div className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+      <div className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
         <Toolbar
           search={
             <label className="relative block min-w-0">
@@ -210,9 +210,7 @@ function BacklogPage() {
       <div className="rounded-2xl border border-line bg-card p-3">
         <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat target."}</p>
-        <dl className="mt-3 grid grid-cols-2 gap-1.5 text-center sm:grid-cols-4" aria-label="Ringkasan backlog kosong">
-          {[["Aktif",active.length],["Menunggu part",active.filter(x=>x.procurementStatus!=="available").length],["Tersedia",active.filter(x=>x.procurementStatus==="available").length],["Lewat target",overdue.length]].map(([label,value])=><div key={label} className="rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] text-muted">{label} (backlog)</dt></div>)}
-        </dl>
+        <p className="mt-2 text-xs text-muted">Total {items.length.toLocaleString("id-ID")} backlog tercatat · {closed.length.toLocaleString("id-ID")} riwayat selesai atau dibatalkan.</p>
       </div>}
       {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>
