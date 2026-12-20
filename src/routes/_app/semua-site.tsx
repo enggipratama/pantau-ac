@@ -92,10 +92,10 @@ function CompareSites() {
         <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
-        <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
+        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+      <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
         <Toolbar
           search={
             <label className="block min-w-0">
@@ -138,7 +138,7 @@ function CompareSites() {
             {status !== "semua" ? (
               <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label="Hapus filter status" onClick={() => { setStatus("semua"); setPage(1); }}>
-                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat jadwal"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
             {sort !== "tindakan" ? (
@@ -181,8 +181,8 @@ function CompareSites() {
                     <Metric label="Part aktif" value={n(row.partAktif)} />
                   </div>
                   <div className="grid grid-cols-4 divide-x divide-line text-xs">
-                    <MetricMini label="Lewat" value={row.overdue} color="text-danger" />
-                    <MetricMini label="Segera" value={row.urgent} color="text-s-urgent" />
+                    <MetricMini label="Lewat jadwal" value={row.overdue} color="text-danger" />
+                    <MetricMini label="Segera siapkan" value={row.urgent} color="text-s-urgent" />
                     <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
@@ -223,8 +223,8 @@ function CompareSites() {
                 ["Part aktif", selected.partAktif, "text-steel"],
                 ["Aman", selected.aman, selected.aman ? "text-ok" : "text-muted"],
                 ["Siapkan", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
-                ["Segera", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
-                ["Lewat", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
+                ["Segera siapkan", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
+                ["Lewat jadwal", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
                 <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 px-3 py-2.5">

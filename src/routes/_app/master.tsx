@@ -184,7 +184,7 @@ function MasterPage() {
       <PageHeader icon={PageIcon} eyebrow="Data induk" title="Data Master"
         description={<>Unit, part, kerusakan, dan kategori.</>}
         actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {TAB_META[tab].noun}</HeaderChip>
           {isAdmin ? (
             <button type="button" aria-label={`Tambah ${TAB_META[tab].noun}`} title={`Tambah ${TAB_META[tab].noun}`} className={`${btnPrimary} min-w-0 flex-1 sm:flex-none`} onClick={() => {
               setNotice(null);

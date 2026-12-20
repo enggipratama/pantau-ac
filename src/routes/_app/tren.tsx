@@ -120,7 +120,7 @@ function TrenPage() {
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
         </>} />
 
-      <section aria-label="Filter tren" className="sticky top-[6.5rem] z-30 min-w-0 space-y-2 lg:static">
+      <section aria-label="Filter tren" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
@@ -264,7 +264,7 @@ function TrenPage() {
           ) : (
             <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
-          <dl className="mt-2 grid flex-1 grid-cols-2 items-stretch gap-1.5 text-center" aria-label="Ringkasan catatan HM">
+          <dl className="mt-2 grid grid-cols-2 items-stretch gap-1.5 text-center" aria-label="Ringkasan catatan HM">
             {[[hmStats.total.toLocaleString("id-ID"),"Total catatan HM"],[formatAvg(hmStats.avg),span === "semua" ? "Rata-rata per tahun" : "Rata-rata per bulan"],[hmStats.peak ? String(hmStats.peak.count) : "-",(span === "semua" ? "Tahun" : "Bulan") + " tersibuk" + (hmStats.peak ? " · " + hmStats.peak.label : "")],[String(hmStats.last3),"3 " + (span === "semua" ? "tahun" : "bulan") + " terakhir"]].map(([value,label])=>(
               <div key={label} className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] leading-snug text-muted">{label}</dt></div>))}
           </dl>

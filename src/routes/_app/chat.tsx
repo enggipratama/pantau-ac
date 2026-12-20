@@ -415,7 +415,7 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className={`flex min-h-0 min-w-0 flex-col gap-2 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 ${mobileRoomOpen ? "h-full overflow-hidden" : "lg:h-full lg:overflow-hidden"}`}>
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
@@ -437,7 +437,7 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] items-stretch gap-2 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+      <div className={`chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 items-stretch gap-2 lg:grid-rows-[minmax(0,1fr)] ${mobileRoomOpen ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[auto_auto]"} lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]`}>
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
@@ -628,7 +628,7 @@ function ChatPage() {
               <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-lg:overflow-visible">
             <section className={`border-b border-line px-3 py-2 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
@@ -658,6 +658,7 @@ function ChatPage() {
                   </span>
                 </button>
               </div>
+            <p className="px-3 pb-2 text-[11px] text-muted lg:hidden">Gulir ke bawah untuk pesan langsung dan kontak.</p>
             </section>
 
             <button type="button" onClick={() => setOnlineOpen(true)} className="hidden min-h-12 w-full min-w-0 items-center justify-between gap-2 border-b border-line px-3 py-2 text-left hover:bg-soft lg:flex">
