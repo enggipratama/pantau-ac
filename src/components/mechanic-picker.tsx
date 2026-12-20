@@ -75,7 +75,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => { setOpen((current) => !current); setQuery(""); }}
-          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-field bg-card px-3 text-left text-base text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
+          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-field bg-card px-2.5 text-left text-[13px] font-medium md:h-9 text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
         >
           <span className={selected.length ? "truncate" : "truncate text-muted"}>
             {selected.length ? selected.length + " mekanik dipilih" : "Pilih nama mekanik"}
@@ -95,7 +95,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
                   placeholder="Cari nama / NRP"
                   aria-label="Cari karyawan"
-                  className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-base text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
+                  className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-2.5 text-[13px] font-medium md:h-9 text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
                 />
               </div>
             </div>

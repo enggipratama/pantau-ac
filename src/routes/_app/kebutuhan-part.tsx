@@ -157,7 +157,7 @@ function ForecastPage() {
       </table>
       </div>
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-auto grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8 border-t border-line">
+      {groups.length>0&&<div className="mt-auto grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
         <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
         <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
       </div>}

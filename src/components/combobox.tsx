@@ -43,7 +43,7 @@ export function Combobox({
         <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-            <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted md:h-9 md:text-[13px]"/>
+            <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-10 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-9 outline-none placeholder:text-muted md:h-9 md:text-[13px]"/>
           </div>
           <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">Tidak ada pilihan yang cocok.</BaseCombobox.Empty>
           <BaseCombobox.List className="max-h-72 overflow-y-auto overscroll-contain p-2">

@@ -122,7 +122,7 @@ function CompareSites() {
           actions={
             <div className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
-              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-auto min-w-0 shrink-0 justify-center gap-1.5 self-start px-3 md:min-h-9`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} w-auto min-w-0 shrink-0 justify-center gap-1.5 self-start`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>

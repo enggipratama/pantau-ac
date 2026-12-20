@@ -433,7 +433,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       </div>
       {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-3">{message}</Alert> : null}
       <CardActions className="-mx-3 -mb-3 mt-2 justify-start sm:-mx-3.5 sm:-mb-3.5 lg:justify-start [&>*]:!w-auto">
-        <label className="inline-flex min-h-10 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
+        <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih {label.toLowerCase()}
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
@@ -1034,10 +1034,10 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0 sm:min-h-9`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
-            <Button type="submit" variant="primary" loading={busy} disabled={!valid} className="min-h-10 w-full min-w-0 sm:min-h-9">
+            <Button type="submit" variant="primary" loading={busy} disabled={!valid} className="min-h-9 w-full min-w-0 md:min-h-8">
               Ubah email
             </Button>
           </DialogFooter>
@@ -1097,10 +1097,10 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0 sm:min-h-9`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
-            <Button type="submit" variant="danger" aria-label="Hapus pengguna permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-10 w-full min-w-0 sm:min-h-9">
+            <Button type="submit" variant="danger" aria-label="Hapus pengguna permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">
               Hapus
             </Button>
           </DialogFooter>
@@ -1379,10 +1379,10 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-10 w-full min-w-0 sm:min-h-9`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
-            <Button type="submit" variant="danger" aria-label="Hapus site permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-10 w-full min-w-0 sm:min-h-9">
+            <Button type="submit" variant="danger" aria-label="Hapus site permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">
               Hapus
             </Button>
           </DialogFooter>

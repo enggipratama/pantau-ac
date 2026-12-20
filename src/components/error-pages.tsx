@@ -43,7 +43,7 @@ function StatusLayout({kind,title,description,children,footer,details}:{kind:"40
 
 function Frame({code,title,text}:{code:"403"|"404";title:string;text:string}) {
   return <StatusLayout kind={code} title={title} description={text}>
-    <Link to="/" className={buttonClass("primary", { className: "min-h-10 min-w-0 w-full justify-center gap-1.5 shadow-none hover:shadow-none sm:min-h-9" })}><ArrowLeft className="h-4 w-4"/>Beranda</Link>
+    <Link to="/" className={buttonClass("primary", { className: "min-h-9 md:min-h-8 min-w-0 w-full justify-center gap-1.5 shadow-none hover:shadow-none sm:min-h-9" })}><ArrowLeft className="h-4 w-4"/>Beranda</Link>
   </StatusLayout>;
 }
 
@@ -70,8 +70,8 @@ export function MaintenancePage({checking,onRetry,note=""}:{checking:boolean;onR
     catch{setError("Gagal keluar. Silakan coba lagi.");pending.current=false;setLeaving(false);}
   }
   return <StatusLayout kind="maintenance" title="Sistem dalam pemeliharaan" description="Kami sedang melakukan pemeliharaan sistem. Akses akan kembali tersedia setelah proses selesai." details={<div className="mt-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/30 p-3"><div><p className="text-xs text-muted">Waktu sekarang</p><p className="truncate text-xl font-semibold tabular-nums">{time} <span className="text-xs font-medium text-muted">WITA</span></p></div><span className="flex min-w-0 items-center gap-1 text-xs text-muted"><CalendarDays className="h-4 w-4 shrink-0"/>{day}</span></div>{note.trim()&&<div className="rounded-xl border border-line p-3"><p className="flex items-center gap-2 text-xs font-semibold"><MessageSquare className="h-4 w-4"/>Catatan super admin</p><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-[13px] text-muted">{note}</p></div>}</div>} footer={<><Clock className="h-4 w-4 shrink-0" aria-hidden="true"/><span role="status">Pemeriksaan status otomatis setiap 10 detik.</span></>}>
-    <Button variant="primary" className="min-h-10 min-w-0 w-full justify-center sm:min-h-9" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa</Button>
-    <Button variant="secondary" className="min-h-10 min-w-0 w-full justify-center sm:min-h-9" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
+    <Button variant="primary" className="min-h-9 min-w-0 w-full justify-center md:min-h-8" loading={checking} loadingText="Memeriksa…" disabled={leaving} onClick={onRetry}><RefreshCw className="h-4 w-4"/>Periksa</Button>
+    <Button variant="secondary" className="min-h-9 min-w-0 w-full justify-center md:min-h-8" loading={leaving} loadingText="Keluar…" disabled={checking} onClick={()=>void logout()}><LogOut className="h-4 w-4"/>Keluar</Button>
     {error&&<p role="alert" className="col-span-full w-full text-xs font-medium text-danger">{error}</p>}
   </StatusLayout>;
 }

@@ -145,7 +145,7 @@ export function Modal({
             <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
           </div>
-          {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose> : null}
+          {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-4 w-4" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
         <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
@@ -184,7 +184,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-[40px] md:[&_button]:!min-h-[32px] [&_input:not([type=checkbox])]:!h-[40px] md:[&_input:not([type=checkbox])]:!h-[32px] [&_select]:!h-[40px] md:[&_select]:!h-[32px]", className)}>
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-9 md:[&_button]:!min-h-8 [&_input:not([type=checkbox])]:!h-10 md:[&_input:not([type=checkbox])]:!h-9 [&_select]:!h-10 md:[&_select]:!h-9", className)}>
       {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
         <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] lg:[&>*]:flex-none lg:[&>*]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
@@ -214,7 +214,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
     <div data-slot="form-actions"
       className={cn(
         "mt-2 flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2",
-        "[&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap md:[&_a]:min-h-[32px] [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[32px]",
+        "[&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-9 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap md:[&_a]:min-h-8 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-8",
         className,
       )}>
       {children}
@@ -229,7 +229,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
     <div data-slot="card-actions"
       className={cn(
         "mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]",
+        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8",
         className,
       )}>
       {children}
@@ -248,7 +248,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[40px] [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[32px]">{actions}</div> : null}
+        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-8">{actions}</div> : null}
       </header>
       <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5">{children}</div>
     </section>
@@ -289,7 +289,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]">
+        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8">
           {actions}
         </div>
       ) : null}

@@ -28,5 +28,5 @@ export function CardContent({ className, ...props }: React.ComponentProps<"div">
 
 /** Card footer: tombol compact selebar label, grup rata kanan, tinggi sama. */
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-[36px] [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-[36px] [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[28px] md:[&_button]:min-h-[28px]", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8", className)} {...props} />;
 }
