@@ -47,21 +47,23 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
         <EmptyState compact message="Belum ada pergantian part tercatat untuk unit ini." />
       ) : (
         <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-          <div className="max-h-[24rem] space-y-1.5 overflow-y-auto overscroll-contain bg-soft/30 p-2 md:hidden" aria-label="Histori SPO unit mobile">
+          <div className="max-h-[24rem] divide-y divide-line/70 overflow-y-auto overscroll-contain md:hidden" aria-label="Histori SPO unit mobile">
             {rows.map((row) => (
-              <div key={row.id} className="min-w-0 rounded-xl border border-line bg-card px-2.5 py-2">
-                <div className="flex min-w-0 items-start justify-between gap-2">
+              <div key={row.id} className="min-w-0 px-2.5 py-1.5">
+                <div className="flex min-w-0 items-center justify-between gap-2">
                   <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</p>
                   <Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>
                 </div>
-                <dl className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] leading-snug">
-                  <div className="min-w-0"><dt className="text-muted">Tanggal ganti</dt><dd className="font-semibold tabular-nums text-ink">{formatDate(row.tanggal)}</dd></div>
-                  <div className="min-w-0"><dt className="text-muted">HM saat ganti</dt><dd className="font-semibold tabular-nums text-ink">{row.hm == null ? "—" : `${formatHm(row.hm)} HM`}</dd></div>
-                  <div className="min-w-0"><dt className="text-muted">Lifetime</dt><dd className="font-semibold tabular-nums text-ink">{row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}</dd></div>
-                  <div className="min-w-0"><dt className="text-muted">SPO master saat ini</dt><dd className="font-semibold tabular-nums text-ink">{row.spo == null ? "—" : `${formatHm(row.spo)} HM`}</dd></div>
-                  <div className="min-w-0"><dt className="text-muted">Pencapaian SPO</dt><dd className={`font-bold tabular-nums ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</dd></div>
-                  <div className="min-w-0"><dt className="text-muted">Mekanik</dt><dd className="break-words font-semibold text-ink" title={mechanic(row)}>{mechanic(row)}</dd></div>
-                </dl>
+                <p className="mt-0.5 break-words text-[11px] leading-snug tabular-nums text-muted">
+                  Tanggal ganti <span className="font-semibold text-ink">{formatDate(row.tanggal)}</span>
+                  {" · "}HM saat ganti <span className="font-semibold text-ink">{row.hm == null ? "—" : `${formatHm(row.hm)} HM`}</span>
+                  {" · "}Lifetime <span className="font-semibold text-ink">{row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}</span>
+                  {" · "}SPO master saat ini <span className="font-semibold text-ink">{row.spo == null ? "—" : `${formatHm(row.spo)} HM`}</span>
+                  {" · "}Pencapaian SPO <span className={`font-bold ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>
+                </p>
+                <p className="break-words text-[11px] leading-snug text-muted" title={mechanic(row)}>
+                  Mekanik <span className="font-semibold text-ink">{mechanic(row)}</span>
+                </p>
               </div>
             ))}
           </div>
