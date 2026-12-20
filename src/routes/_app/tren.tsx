@@ -193,7 +193,7 @@ function TrenPage() {
             <>
             <FitBox>
               {(width) => (
-                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(140, monthBars.length * 18 + axisOf(width).lines * 12 + 20) }}>
+                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti", color: "var(--color-steel)" } }} style={{ height: Math.max(168, monthBars.length * 28 + axisOf(width).lines * 8 + 28) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis
@@ -205,7 +205,7 @@ function TrenPage() {
                         axisLine={false}
                         tickLine={false}
                       />
-                      <Bar dataKey="count" className="cursor-pointer" onClick={(_,index)=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
+                      <Bar dataKey="count" maxBarSize={16} className="cursor-pointer" onClick={(_,index)=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} name="Ganti" fill="var(--color-count)" radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
                         <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                       </Bar>
                     </BarChart>
@@ -357,13 +357,13 @@ function YearChart({
         const narrow = width < 640;
         // Same month axis as the Hari ini charts (lib/chart-axis).
         return (
-          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-44 touch-pan-y" : "h-48 touch-pan-y"}>
+          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-56 touch-pan-y" : "h-52 touch-pan-y"}>
               <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="short" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <ChartLegend content={<LineLegend lineName={lineName} />} verticalAlign="bottom" />
-                <Bar dataKey="count" className="cursor-pointer" onClick={(_,index)=>{if(data[index])onPick(data[index]);}} name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
+                <Bar dataKey="count" maxBarSize={40} className="cursor-pointer" onClick={(_,index)=>{if(data[index])onPick(data[index]);}} name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
                   <LabelList
                     dataKey="count"
                     position="top"
