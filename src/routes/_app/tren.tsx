@@ -142,7 +142,7 @@ function TrenPage() {
               ) : null}
             </>}
             actions={
-              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center px-2.5`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
+              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
             }

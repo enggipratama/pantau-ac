@@ -13,7 +13,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
-import { buttonClass } from "@/lib/button-style";
+import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { ChipRow, Modal, RoleBadge, Toolbar } from "@/components/ui";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { SelectField } from "@/components/select-field";
@@ -415,7 +415,7 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className={`flex min-h-0 min-w-0 flex-col gap-2 lg:h-full lg:overflow-hidden ${mobileRoomOpen ? "h-full overflow-hidden" : ""}`}>
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <PageHeader
         icon={PageIcon}
         eyebrow="Chat"
@@ -423,7 +423,7 @@ function ChatPage() {
         description="Umum, site, dan pribadi."
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
             <HeaderChip className="min-h-9 justify-center whitespace-nowrap">
               <span className="inline-flex items-center gap-1.5" aria-live="polite">
                 <Bell className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" />
@@ -437,7 +437,7 @@ function ChatPage() {
 
       {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
-      <div className="chat-content-grid grid min-h-0 min-w-0 grid-cols-1 items-start gap-2 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+      <div className="chat-content-grid grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] items-stretch gap-2 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
           <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3 py-2">
             <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel hover:bg-soft lg:hidden" aria-label="Kembali ke daftar chat" onClick={() => setMobileRoomOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
@@ -473,7 +473,7 @@ function ChatPage() {
               {messageSearch.trim() ? (
                 <ChipRow className="mt-2" label="Filter pesan aktif">
                   <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-9"><span className="font-bold tabular-nums text-ink">{filteredMessages.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setMessageSearch("")} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-steel/30 bg-soft px-2.5 text-xs font-semibold text-steel hover:bg-card md:min-h-9"aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
             </div>
@@ -614,7 +614,7 @@ function ChatPage() {
           </form>
         </Card>
 
-        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card max-lg:max-h-full lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
+        <aside className={`min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card h-full max-lg:max-h-full lg:col-start-1 lg:row-start-1 lg:flex ${mobileRoomOpen ? "hidden" : "flex"}`} aria-label="Daftar percakapan dan kontak">
           <div className="shrink-0 border-b border-line px-3 py-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -708,7 +708,7 @@ function ChatPage() {
               {contactFilter.trim() ? (
                 <ChipRow className="mt-2" label="Filter kontak aktif">
                   <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-9"><span className="font-bold tabular-nums text-ink">{filteredPeople.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setContactFilter("")} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-steel/30 bg-soft px-2.5 text-xs font-semibold text-steel hover:bg-card md:min-h-9"aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
               <ul className="mt-1.5 space-y-0.5">
@@ -767,7 +767,7 @@ function ChatPage() {
           {onlineFilter.trim() ? (
             <ChipRow label="Filter pengguna aktif">
               <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-9"><span className="font-bold tabular-nums text-ink">{onlineFiltered.length}</span>&nbsp;cocok</span>
-              <button type="button" onClick={() => setOnlineFilter("")} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-steel/30 bg-soft px-2.5 text-xs font-semibold text-steel hover:bg-card md:min-h-9"aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
             </ChipRow>
           ) : null}
           <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/30 px-2.5 py-2 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (dari IP) ke pengguna site.</span></label>

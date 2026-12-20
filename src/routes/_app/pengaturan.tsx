@@ -15,7 +15,7 @@ import { Button, SegmentedControl } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
-import { buttonClass } from "@/lib/button-style";
+import { btnSecondary, buttonClass } from "@/lib/button-style";
 import { DatePicker } from "@/components/date-picker";
 import { ForbiddenPage } from "@/components/error-pages";
 import { BrandLogo } from "@/components/logo-menu";
@@ -115,7 +115,7 @@ function Settings() {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex min-h-10 min-w-0 items-center justify-start gap-2 rounded-xl border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                className={`flex min-h-9 min-w-0 items-center justify-start gap-2 rounded-xl md:min-h-8 border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
@@ -578,7 +578,7 @@ function UsersTab({ data }: { data: Data }) {
           {site ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter site" onClick={() => { setSite(""); resetPage(); }}>Site: {data.sites.find((s) => s.kode === site)?.nama ?? site} ×</button> : null}
           {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
           {status ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter status" onClick={() => { setStatus(""); resetPage(); }}>Status: {status === "aktif" ? "Aktif" : "Nonaktif"} ×</button> : null}
-          <button type="button" className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-steel" onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="h-3.5 w-3.5 shrink-0" /> Atur ulang</button>
+          <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
         </ChipRow>
       ) : null}
       <p className="mb-2 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna ditampilkan</p>
@@ -1150,7 +1150,7 @@ function SitesTab({ data }: { data: Data }) {
       {query ? (
         <ChipRow className="mb-2">
           <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); setPage(1); }}>Cari: {query} ×</button>
-          <button type="button" className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-steel" onClick={() => { setQuery(""); setPage(1); }}><RotateCcw className="h-3.5 w-3.5 shrink-0" /> Atur ulang</button>
+          <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setPage(1); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
         </ChipRow>
       ) : null}
       <p className="mb-2 text-xs tabular-nums text-muted">{sites.length} site ditemukan</p>
@@ -1529,7 +1529,7 @@ function SessionSecurity({data}:{data:Data}){
  <div className="space-y-2">
  <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/30 px-3 py-2 text-sm font-medium"><span className="min-w-0 truncate">Keluar otomatis</span><input type="checkbox" aria-label="Keluar otomatis karena tidak aktif" className="h-5 w-5 shrink-0 accent-steel" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
  <FormGrid className="sm:grid-cols-3">
- {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-10 w-full min-w-0 rounded-lg border border-field bg-card px-2 text-base md:h-9 md:text-[13px]" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
+ {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-10 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 text-[13px] font-medium md:h-9" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
  </FormGrid>
  <p className="text-xs text-muted">Berlaku juga untuk sesi berjalan.</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}

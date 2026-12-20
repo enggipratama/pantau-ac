@@ -87,7 +87,7 @@ function HmPage() {
     <div className="min-w-0 space-y-2 sm:space-y-4">
       <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
         description={<>HM terbaru dan rata-rata per unit.</>}
-        actions={<span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> ada HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum HM</HeaderChip>
         </span>} />
@@ -116,7 +116,7 @@ function HmPage() {
                 { value: "syarat", label: "Data cukup" },
               ]} onChange={(value) => setFilter(value as Filter)} />}
             actions={<>
-              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center px-2.5`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
+              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
               <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
