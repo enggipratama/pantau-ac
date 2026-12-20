@@ -3,21 +3,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const file = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
-test("mobile navigation is visible below 1024px and desktop rail starts at 1024px", () => {
+test("mobile navigation is visible below 768px and icon rail starts at 768px", () => {
   const shell = file("src/components/shell.tsx");
   const styles = file("src/styles.css");
-  assert.match(shell, /app-icon-rail[^\n]*lg:flex/);
-  assert.match(shell, /Menu utama mobile[^\n]*lg:hidden/);
-  assert.match(shell, /app-layout flex min-h-dvh flex-col lg:flex-row/);
-  assert.match(styles, /@media \(max-width: 1023\.98px\)/);
+  assert.match(shell, /app-icon-rail[^\n]*md:flex/);
+  assert.match(shell, /Menu utama mobile[^\n]*md:hidden/);
+  assert.match(shell, /app-layout flex min-h-dvh flex-col md:flex-row/);
+  assert.match(styles, /@media \(max-width: 767\.98px\)/);
   assert.match(styles, /@media \(min-width: 768px\)/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
+  // Pengaturan 5 tab: 2 kolom mobile. Master 4 tab pendek: 4 kolom satu baris
+  // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
+  assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
-    const source = file(name);
-    assert.match(source, /<TabsList[^\n]*grid-cols-2/);
-    assert.doesNotMatch(source, /<TabsList[^\n]*overflow-x-auto/);
+    assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
   }
 });
 
@@ -37,4 +39,14 @@ test("HM progress fill uses the same height as mobile track", () => {
 test("form modal uses mobile drawer below 768px", () => {
   const source = file("src/components/ui.tsx");
   assert.match(source, /useMediaQuery\("\(min-width: 768px\)"\)/);
+});
+
+test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", () => {
+  assert.match(file("src/components/ui/card.tsx"), /flex h-full/);
+  assert.match(file("src/components/ui/bento-grid.tsx"), /items-stretch/);
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="edit"/);
+  assert.doesNotMatch(file("src/routes/_app/input.tsx"), /<RowAction kind="edit" label="Ubah"[^>]*onClick=\{\(\) => setEdit/);
+  assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="view"/);
+  assert.match(file("src/components/ui.tsx"), /onOpen/);
 });

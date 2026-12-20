@@ -162,27 +162,27 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*:only-child]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none lg:auto-cols-[minmax(0,12rem)] lg:justify-end sm:[&>*:only-child]:col-span-1">
-        <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })} aria-label="Unduh yang tampil" onClick={() => void download(parts, events)}>
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
+        <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
-          {all ? "Tampil" : "Unduh"}
+          {all ? "Unduh data yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })} aria-label="Unduh semua laporan" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site aktif" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
-            Semua
+            Unduh semua data
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "min-h-10 w-full min-w-0 justify-center px-2.5 shadow-none hover:shadow-none sm:min-h-9 sm:px-3" })}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
-          Template
+          Template Excel
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="min-h-10 w-full min-w-0 justify-center px-2.5 sm:min-h-9 sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="w-full justify-center px-2 text-center leading-snug sm:w-auto sm:whitespace-nowrap sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               <Upload className="size-4 shrink-0" aria-hidden="true" />
-              Impor
+              Impor Excel
             </Button>
             <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>
@@ -210,7 +210,7 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduhan yang tampil mengikuti filter. Unduh semua mencakup seluruh catatan site aktif."
+            ? "Unduh data yang tampil mengikuti filter. Unduh semua data mencakup seluruh catatan site aktif."
             : isAdmin
               ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
               : "Unduhan berisi riwayat aktivitas."}

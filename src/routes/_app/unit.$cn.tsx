@@ -1,7 +1,6 @@
 import { FitBox } from "@/components/fit-chart";
 import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
 import { PageControls } from "@/components/ui/page-controls";
-import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/lib/button-style";
@@ -10,7 +9,7 @@ import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
@@ -22,6 +21,7 @@ import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { ChartDetailList } from "@/components/excel-charts";
 import { PartCard } from "@/components/part-card";
+import { UnitSpoHistory } from "@/components/unit-spo-history";
 import { Alert } from "@/components/alert";
 import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
@@ -77,7 +77,7 @@ function UnitPage() {
           description="Kode unit belum ada di master site aktif."
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah</Link>
+            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
           </>} />
       </div>
     );
@@ -95,7 +95,7 @@ function UnitPage() {
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2.5">
       <PageHeader icon={Gauge} eyebrow="Detail unit" title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p className="break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
@@ -113,17 +113,17 @@ function UnitPage() {
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
-          <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>{" "}
           Paling lama lewat <strong className="tabular-nums text-danger">{maxLate.toLocaleString("id-ID")} hari</strong>.
         </Alert>
       ) : null}
       {soon.length > 0 ? (
         <Alert tone="caution" live="off" title={`${soon.length} part ganti ≤30 hari`}>
-          <span className="break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>
+          <span className="break-words" title={soon.map((part) => part.komponen).join(", ")}>{soon.map((part) => part.komponen).join(", ")}</span>{" "}
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4 xl:gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Tercatat" />
         <Info icon={CalendarDays} tone="ok" label="Dicatat" value={formatDate(last?.tanggal)} hint="Terbaru" />
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
@@ -218,7 +218,7 @@ function UnitPage() {
       </Panel>
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
-      <section className="min-w-0 space-y-3">
+      <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
@@ -226,12 +226,13 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState message="Belum ada ganti part unit ini." />
         ) : (
-          <div className="grid min-w-0 auto-rows-fr grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
           </div>
         )}
       </section>
-      <section className="min-w-0 space-y-3">
+      <UnitSpoHistory cn={unit.cn} />
+      <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" /> Riwayat unit</h2>
           <span className="text-xs text-muted">{newest.length.toLocaleString("id-ID")} catatan</span>
@@ -253,43 +254,43 @@ function History({ events }: { events: EventRec[] }) {
   const visible = events.slice(start ? start - 1 : 0, end);
   const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti Part";
 
-  if (!events.length) return <EmptyState message="Belum ada catatan." />;
+  if (!events.length) return <EmptyState compact message="Belum ada catatan." />;
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-2 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
+        <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
               meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
               value={formatHm(event.hm)}
               valueLabel="HM"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge>}
-              actions={<RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail riwayat ${formatDate(event.tanggal)}`} />}
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge>}
+              onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
         </div>
-        <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="table-sticky-action min-w-[560px] w-full text-left xl:min-w-[820px] 2xl:min-w-[940px]">
-            <TableHeader className="sticky top-0 z-30 bg-card">
-              <TableRow className="bg-soft">
+        <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-32"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
+            <TableHeader>
+              <TableRow>
                 {["No", "Tanggal", "Jenis", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <TableHead key={label} className={`h-9 whitespace-nowrap border-b border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "text-center" : "text-left"}`}>{label}</TableHead>
+                  <TableHead key={label} scope="col" className={`whitespace-nowrap ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "px-2" : "text-left"}`}>{label === "Aksi" ? <span className="sr-only">Detail</span> : label}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((event, index) => (
-                <TableRow key={event.id} className="even:bg-soft/40 hover:bg-soft">
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
-                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update" : "Ganti"}</span></Badge></TableCell>
-                  <TableCell className="border-b border-line px-2.5 py-1.5"><span className="block max-w-56 line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
-                  <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
-                  <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className="border-b border-line px-2.5 py-1.5 text-center">
-                    <RowAction kind="view" onClick={() => setSelected(event)} aria-label={`Lihat detail ${what(event)}`} />
+                <TableRow key={event.id} className="cursor-pointer" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
+                  <TableCell className="hidden text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
+                  <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
+                  <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
+                  <TableCell className="hidden min-w-0 xl:table-cell"><span className="block line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
+                  <TableCell className="hidden min-w-0 2xl:table-cell"><span className="block line-clamp-2 break-words" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                  <TableCell className="px-2 text-muted">
+                    <ChevronRight className="size-4" aria-hidden="true" />
                   </TableCell>
                 </TableRow>
               ))}
@@ -304,7 +305,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3">
+          <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],

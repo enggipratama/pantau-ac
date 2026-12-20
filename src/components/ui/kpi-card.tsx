@@ -42,7 +42,7 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
         </span>
         <span className="min-w-0 shrink text-right">
           <span className="flex items-baseline justify-end gap-x-1.5">
-            <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-xl sm:text-[22px]")}>{value}</strong>
+            <strong className={cn("break-words font-bold leading-tight tabular-nums text-ink", compact ? "text-base sm:text-lg" : "text-lg sm:text-xl")}>{value}</strong>
             {unit != null && value !== "-" ? <span className="break-words text-xs font-medium leading-tight text-muted">{unit}</span> : null}
           </span>
           {hint != null ? <span className="mt-0.5 block line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs">{hint}</span> : null}
@@ -58,8 +58,8 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
         </span>
         <span className="min-w-0 line-clamp-2 break-words text-xs font-semibold leading-tight text-muted">{label}</span>
       </span>
-      <span className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-xl leading-tight sm:text-[22px]")}>{value}</strong>
+      <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <strong className={cn("font-bold leading-none tabular-nums text-ink", compact ? "break-words text-base leading-tight sm:text-lg" : "whitespace-nowrap text-lg leading-tight sm:text-xl")}>{value}</strong>
         {unit != null && value !== "-" ? <span className="whitespace-nowrap text-xs font-medium leading-tight text-muted">{unit}</span> : null}
         {hint != null ? <span className="min-w-0 line-clamp-2 break-words text-[11px] leading-tight text-muted sm:text-xs"><span aria-hidden="true">· </span>{hint}</span> : null}
       </span>
@@ -71,13 +71,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-0 px-2.5 py-2 sm:min-h-0 sm:px-3", className) })}>
+      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("h-full min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
         <KpiCardContent {...content} />
       </button>
     );
   }
   return (
-    <div className={kpiCardClass({ className: cn("min-h-0 px-2.5 py-2 sm:min-h-0 sm:px-3", className) })}>
+    <div className={kpiCardClass({ className: cn("h-full min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

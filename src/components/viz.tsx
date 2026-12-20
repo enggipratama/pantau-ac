@@ -47,8 +47,8 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className="h-auto min-w-0 self-start rounded-2xl p-3 sm:p-3.5">
-      <CardHeader className={compact ? "mb-2" : undefined}>
+    <Card className="flex h-full min-w-0 flex-col rounded-2xl p-2.5 sm:p-3">
+      <CardHeader className={compact ? "mb-1" : "mb-1.5"}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
             {Icon ? <Icon className="mt-0.5 h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : null}
@@ -58,7 +58,7 @@ export function Panel({
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="flex min-h-0 flex-1 flex-col">{children}</CardContent>
     </Card>
   );
 }
@@ -84,7 +84,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
   return (
     <div className="min-w-0">
       {bar}
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
+      <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="inline-flex items-center gap-1.5">
             <StatusTile status={segment.key} size="sm" />
@@ -98,7 +98,7 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
 
 export function StatusKey() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />
@@ -121,12 +121,12 @@ export function StatusGuide() {
     <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-3.5">
+          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
             </p>
-            <p className="mt-1 text-xs text-pretty text-muted">{item.text}</p>
+            <p className="mt-1 flex-1 text-xs text-pretty text-muted">{item.text}</p>
           </li>
         );
       })}
@@ -136,9 +136,7 @@ export function StatusGuide() {
 
 
 
-/**
- * Dashboard panels follow their own content height by default; equal-height layouts must opt in explicitly.
- */
-export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-3", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-start ${gap} ${cols} ${className}`}>{children}</div>;
+/** Panel sebaris sama tinggi/lebar; ruang sisa diisi ringkasan mt-auto oleh pemakai. */
+export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2.5", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
+  return <div className={`grid min-w-0 items-stretch [&>*]:h-full [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
 }

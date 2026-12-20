@@ -14,6 +14,6 @@ export function RadioGroupItem({ className, ...props }: React.ComponentProps<typ
 }
 export function RadioGroupSegment({ className, ...props }: React.ComponentProps<typeof Radio.Root>) {
   return <Radio.Root data-slot="radio-group-segment" nativeButton render={<button type="button"/>} className={cn(
-    "flex min-h-9 min-w-0 items-center justify-center overflow-hidden rounded-lg px-2 py-1.5 text-center text-[13px] font-medium leading-tight text-ellipsis whitespace-nowrap text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-steel data-[checked]:bg-card data-[checked]:font-semibold data-[checked]:text-steel data-[checked]:ring-1 data-[checked]:ring-inset data-[checked]:ring-line", className,
+    "flex min-h-9 min-w-0 items-center justify-center rounded-lg px-2.5 py-1 text-center text-[13px] font-medium leading-tight whitespace-normal break-words md:min-h-8 text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-steel data-[checked]:bg-card data-[checked]:font-semibold data-[checked]:text-steel data-[checked]:ring-1 data-[checked]:ring-inset data-[checked]:ring-line", className,
   )} {...props}/>;
 }

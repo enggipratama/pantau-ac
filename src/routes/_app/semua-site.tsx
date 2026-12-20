@@ -1,14 +1,13 @@
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { RowAction } from "@/components/row-action";
 import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Building2 as PageIcon, CircleCheck, Clock, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench, X } from "lucide-react";
+import { Activity, ChevronRight, AlertTriangle, Building2 as PageIcon, CircleCheck, Clock, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench, X } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
-import { CardActions, ChipRow, Modal, Picker, Toolbar } from "@/components/ui";
+import { ChipRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { btnSecondary } from "@/lib/button-style";
 import { getCompare, type CompareRow } from "@/lib/session-api";
@@ -82,21 +81,21 @@ function CompareSites() {
   const reset = () => { setQuery(""); setStatus("semua"); setSort("tindakan"); setPage(1); };
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
         description={<>Ringkasan lintas site, hanya lihat.</>}
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-3">
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2">
         <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
         <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
         <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
-        <Stat label="Lewat" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
+        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
-      <section aria-label="Filter semua site" className="sticky top-[6.5rem] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+      <section aria-label="Filter semua site" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
         <Toolbar
           search={
             <label className="block min-w-0">
@@ -123,7 +122,7 @@ function CompareSites() {
           actions={
             <div className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
-              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} min-h-10 w-full min-w-0 shrink-0 justify-center gap-1.5 md:min-h-9`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} w-full min-w-0 justify-center`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             </div>
@@ -139,7 +138,7 @@ function CompareSites() {
             {status !== "semua" ? (
               <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label="Hapus filter status" onClick={() => { setStatus("semua"); setPage(1); }}>
-                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat jadwal"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
             {sort !== "tindakan" ? (
@@ -152,7 +151,7 @@ function CompareSites() {
         ) : null}
       </section>
 
-      <section aria-label="Perbandingan per site" className="min-w-0 space-y-3">
+      <section aria-label="Perbandingan per site" className="min-w-0 space-y-2.5">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
@@ -166,31 +165,28 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid min-w-0 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {visible.map((row) => (
-              <article key={row.kode} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-                <header className="flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">
+              <article key={row.kode} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+                <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
                     <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
-                  <SiteBadge row={row} />
+                  <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
                 </header>
-                <dl className="mx-3 my-2.5 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
+                <div className="h-2 shrink-0" aria-hidden="true" /><dl className="pointer-events-none relative z-[1] mx-2.5 mb-2.5 mt-auto min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part aktif" value={n(row.partAktif)} />
                   </div>
                   <div className="grid grid-cols-4 divide-x divide-line text-xs">
-                    <MetricMini label="Lewat" value={row.overdue} color="text-danger" />
-                    <MetricMini label="Segera" value={row.urgent} color="text-s-urgent" />
+                    <MetricMini label="Lewat jadwal" value={row.overdue} color="text-danger" />
+                    <MetricMini label="Segera siapkan" value={row.urgent} color="text-s-urgent" />
                     <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
-                <CardActions className="mt-auto">
-                  <RowAction kind="view" onClick={() => setSelected(row)} aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} />
-                </CardActions>
               </article>
             ))}
           </div>
@@ -200,7 +196,7 @@ function CompareSites() {
             <p className="text-sm font-medium text-ink">{rows.length ? "Tidak ada site yang cocok" : "Belum ada site aktif"}</p>
             {rows.length ? <>
               <p className="text-xs text-muted">Ubah kata cari atau filter.</p>
-              <button type="button" aria-label="Atur ulang filter" className={`${btnSecondary} mt-1`} onClick={reset}>
+              <button type="button" aria-label="Atur ulang filter" className={`${btnSecondary} mt-1 w-full justify-center sm:w-auto`} onClick={reset}>
                 <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
             </> : null}
@@ -220,15 +216,15 @@ function CompareSites() {
         description={selected ? `${selected.kode} · Lihat saja` : undefined}
         onClose={() => setSelected(null)}>
         {selected ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
               {([
                 ["Unit", selected.units, "text-ink"],
                 ["Part aktif", selected.partAktif, "text-steel"],
                 ["Aman", selected.aman, selected.aman ? "text-ok" : "text-muted"],
                 ["Siapkan", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
-                ["Segera", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
-                ["Lewat", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
+                ["Segera siapkan", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
+                ["Lewat jadwal", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
                 <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 px-3 py-2.5">

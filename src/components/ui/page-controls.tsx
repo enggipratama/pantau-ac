@@ -20,11 +20,11 @@ export function PageControls({
   const id = React.useId();
   const options = [...new Set([...sizes, perPage])].sort((a, b) => a - b);
   return (
-    <div data-slot="page-controls" className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start">
-      <div className="flex items-center gap-1.5">
+    <div data-slot="page-controls" className="flex w-full min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Label htmlFor={id} className="whitespace-nowrap text-[13px] font-normal text-muted">{noun}</Label>
         <Select value={String(perPage)} onValueChange={(value) => onPerPage(Number(value))}>
-          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="!h-9 !min-h-9 !w-16 !min-w-0 !rounded-lg !px-2 !py-1 !text-[13px]">
+          <SelectTrigger id={id} aria-label={`${noun} per halaman`} className="h-10 min-h-10 w-20 min-w-20 shrink-0 rounded-lg px-2.5 py-1 text-[13px] tabular-nums md:h-9 md:min-h-9 [&>span]:overflow-visible [&>span]:text-clip">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
@@ -33,9 +33,9 @@ export function PageControls({
         </Select>
       </div>
       <Pagination aria-label="Halaman data" className="ml-auto w-auto gap-1 sm:ml-0">
-        <PaginationPrevious disabled={page <= 1} onClick={() => onPage(Math.max(1, page - 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40"><span className="sr-only">Sebelumnya</span></PaginationPrevious>
+        <PaginationPrevious disabled={page <= 1} onClick={() => onPage(Math.max(1, page - 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40 md:!h-8 md:!min-h-8 md:!w-8"><span className="sr-only">Sebelumnya</span></PaginationPrevious>
         {showPageCount ? <span className="min-w-10 text-center text-[13px] font-medium tabular-nums text-ink" aria-live="polite">{page} / {pageCount}</span> : null}
-        <PaginationNext disabled={page >= pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40"><span className="sr-only">Berikutnya</span></PaginationNext>
+        <PaginationNext disabled={page >= pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))} className="!h-9 !min-h-9 !w-9 !p-0 disabled:opacity-40 md:!h-8 md:!min-h-8 md:!w-8"><span className="sr-only">Berikutnya</span></PaginationNext>
       </Pagination>
     </div>
   );
