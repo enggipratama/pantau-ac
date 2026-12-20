@@ -269,11 +269,11 @@ function History({ events }: { events: EventRec[] }) {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="table-sticky-action min-w-[560px] w-full text-left xl:min-w-[820px] 2xl:min-w-[940px]">
+          <Table className="table-sticky-action min-w-[560px] w-full table-fixed text-left xl:min-w-[820px] 2xl:min-w-[940px]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-28 xl:table-column"/><col/><col className="hidden w-44 xl:table-column"/><col className="hidden w-44 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
             <TableHeader className="sticky top-0 z-30 bg-card">
               <TableRow className="bg-soft">
                 {["No", "Tanggal", "Jenis", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <TableHead key={label} className={`h-9 whitespace-nowrap border-b border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "text-center" : "text-left"}`}>{label}</TableHead>
+                  <TableHead key={label} className={`h-9 whitespace-nowrap border-b border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "px-2" : "text-left"}`}>{label}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -287,8 +287,8 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 xl:table-cell"><span className="block max-w-52 line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
                   <TableCell className="hidden border-b border-line px-2.5 py-1.5 2xl:table-cell"><span className="block max-w-44 truncate" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
                   <TableCell className="whitespace-nowrap border-b border-line px-2.5 py-1.5 text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className="border-b border-line px-2.5 py-1.5 text-center">
-                    <ChevronRight className="mx-auto h-4 w-4 text-muted" aria-hidden="true" />
+                  <TableCell className="border-b border-line px-2 py-1.5 text-muted">
+                    <ChevronRight className="size-4" aria-hidden="true" />
                   </TableCell>
                 </TableRow>
               ))}

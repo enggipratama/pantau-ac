@@ -264,7 +264,11 @@ function TrenPage() {
           ) : (
             <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata 3 tahun" : "Rata-rata 3 bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
           )}
-          <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian catatan.</span><span className="font-semibold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} catatan HM</span></p>
+          <dl className="mt-2 grid flex-1 grid-cols-2 items-stretch gap-1.5 text-center" aria-label="Ringkasan catatan HM">
+            {[[hmStats.total.toLocaleString("id-ID"),"Total catatan HM"],[formatAvg(hmStats.avg),span === "semua" ? "Rata-rata per tahun" : "Rata-rata per bulan"],[hmStats.peak ? String(hmStats.peak.count) : "-",(span === "semua" ? "Tahun" : "Bulan") + " tersibuk" + (hmStats.peak ? " · " + hmStats.peak.label : "")],[String(hmStats.last3),"3 " + (span === "semua" ? "tahun" : "bulan") + " terakhir"]].map(([value,label])=>(
+              <div key={label} className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] leading-snug text-muted">{label}</dt></div>))}
+          </dl>
+          <p className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian catatan.</span><span className="font-semibold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} catatan HM</span></p>
         </Panel>
       </CardGrid>
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />

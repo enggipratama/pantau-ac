@@ -166,12 +166,12 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="-mx-1 min-w-0 divide-y divide-line">
+        <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col divide-y divide-line">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             return (
-              <li key={row.id} className="min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+              <li key={row.id} className="flex min-w-0 flex-1">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
                     <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
@@ -209,13 +209,13 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
         <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
         <span className="text-xs text-muted">Pilih unit untuk melihat dan memperbaiki catatan.</span>
       </div>
-      <ul className="-mx-1 min-w-0">
+      <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col">
         {rows.map((row) => (
-          <li key={row.id} className="min-w-0 border-b border-line last:border-b-0">
+          <li key={row.id} className="flex min-w-0 flex-1 border-b border-line last:border-b-0">
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}
-              className="flex min-h-11 min-w-0 items-start justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>

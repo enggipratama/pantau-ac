@@ -188,7 +188,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-10 xl:table-column"/><col className="w-40"/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-20"/></colgroup>
+          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-10 xl:table-column"/><col/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>
@@ -200,7 +200,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead className={`${th} text-right`}>HM/hari jadwal</TableHead>
                 <TableHead className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
                 <TableHead className={th}>Status</TableHead>
-                <TableHead className={`${th} w-8 text-center`}><span className="sr-only">Detail</span></TableHead>
+                <TableHead className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -218,7 +218,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : formatAvg(row.avgUsed)}</TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)}</TableCell>
                   <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} title={row.qualifies ? "Data HM cukup" : row.status}><span className="truncate">{row.qualifies ? "Data cukup" : "Belum cukup"}</span></Badge></TableCell>
-                  <TableCell className={`${td} text-center`}><ChevronRight className="mx-auto h-4 w-4 text-muted" aria-hidden="true" /></TableCell>
+                  <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
               {!visible.length ? <TableRow><TableCell colSpan={10} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</TableCell></TableRow> : null}
