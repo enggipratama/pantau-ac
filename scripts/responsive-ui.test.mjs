@@ -31,7 +31,7 @@ test("empty filter shows readable option label not the sentinel", () => {
 
 test("HM progress fill uses the same height as mobile track", () => {
   const source = file("src/components/part-card.tsx");
-  assert.match(source, /denseMobile \? "h-1\.5 lg:h-2" : "h-2"/);
+  assert.match(source, /mt-1 h-2 overflow-hidden rounded-md bg-soft/);
   assert.match(source, /className=\{\x60h-full rounded-md \$\{part\.status/);
   assert.doesNotMatch(source, /className=\{\x60h-2 rounded-md \$\{part\.status/);
 });
