@@ -66,8 +66,8 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
             ))}
           </div>
           <div className="hidden max-h-[24rem] min-w-0 overflow-auto overscroll-contain md:block" role="region" aria-label="Tabel histori SPO unit" tabIndex={0}>
-            <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem]">
-              <colgroup><col /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col className="w-32" /><col className="w-28" /><col className="hidden lg:table-column" /></colgroup>
+            <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] [&_td:last-child]:w-auto [&_th:last-child]:w-auto">
+              <colgroup><col /><col className="w-32" /><col className="w-32" /><col className="w-32" /><col className="w-40" /><col className="w-36" /><col className="hidden lg:table-column" /></colgroup>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
@@ -82,13 +82,13 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="min-w-0"><span className="block truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="block text-[11px] text-muted">Ke-{row.sequence}</span></TableCell>
+                    <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="block text-[11px] text-muted">Ke-{row.sequence}</span></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</TableCell>
                     <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? "—" : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? "—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.spo == null ? "—" : <>{formatHm(row.spo)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className={`whitespace-nowrap text-right font-bold tabular-nums ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</TableCell>
-                    <TableCell className="hidden min-w-0 lg:table-cell"><span className="block truncate" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
+                    <TableCell className="hidden min-w-0 lg:table-cell"><span className="block line-clamp-2 break-words" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
