@@ -499,8 +499,8 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
             </PopoverTrigger>
             
               <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12}
-                className="z-50 max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] sm:w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-                <div className="flex items-start justify-between gap-2 px-2 pb-2 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><button type="button" aria-label="Tutup menu lainnya" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="space-y-1">
+                className="z-50 max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
+                <div className="flex items-start justify-between gap-2 px-2 pb-2 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Menu lainnya</p><p className="mt-0.5 text-xs text-muted">Semua menu selain bar bawah.</p></div><button type="button" aria-label="Tutup menu lainnya" onClick={() => setOpen(false)} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-4 w-4" aria-hidden="true" /></button></div><div className="space-y-1">
                 {rest.map((link) => {
                   const Icon = link.icon;
                   const active = isActive(pathname, link.to);

@@ -168,8 +168,8 @@ function HmList({ rows }: { rows: HmRow[] }) {
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
   const start = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, rows.length);
-  const th = "sticky top-0 z-30 h-9 whitespace-nowrap border-b border-line bg-soft px-2.5 py-1.5 text-left text-[11px] font-semibold text-ink";
-  const td = "border-b border-line px-2.5 py-1.5 align-middle text-[13px]";
+  const th = "whitespace-nowrap";
+  const td = "text-[13px]";
 
   return (
     <>
@@ -188,7 +188,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden max-h-[52vh] min-w-0 overflow-auto lg:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-10 xl:table-column"/><col/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
+          <Table className="table-sticky-action w-full min-w-[640px] table-fixed text-left xl:min-w-[880px] 2xl:min-w-[980px]"><colgroup><col className="hidden w-12 xl:table-column"/><col/><col className="hidden w-32 xl:table-column"/><col className="w-32"/><col className="w-32"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead className={`${th} hidden text-right xl:table-cell`}>No</TableHead>
@@ -205,13 +205,13 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableHeader>
             <TableBody>
               {visible.map((row, index) => (
-                <TableRow key={row.cn} className="cursor-pointer even:bg-soft/40 hover:bg-soft" onClick={() => setSelected(row)} title={`Lihat detail HM ${row.cn}`}>
+                <TableRow key={row.cn} className="cursor-pointer" onClick={() => setSelected(row)} title={`Lihat detail HM ${row.cn}`}>
                   <TableCell className={`${td} hidden text-right tabular-nums text-muted xl:table-cell`}>{start + index}</TableCell>
                   <TableCell className={td}>
                     <Link to="/unit/$cn" params={{ cn: row.cn }} className="whitespace-nowrap font-mono font-bold text-steel hover:underline">{row.cn}</Link>
-                    <p className="mt-0.5 max-w-44 truncate text-[11px] text-muted" title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</p>
+                    <p className="mt-0.5 break-words text-[11px] text-muted" title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</p>
                   </TableCell>
-                  <TableCell className={`${td} hidden xl:table-cell`}><span className="block truncate" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
+                  <TableCell className={`${td} hidden xl:table-cell`}><span className="block break-words" title={row.section || undefined}>{row.section || "-"}</span></TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-bold tabular-nums ${row.hmTerakhir == null ? "text-danger" : "text-ink"}`}>{row.hmTerakhir == null ? "—" : <>{formatHm(row.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings}</TableCell>

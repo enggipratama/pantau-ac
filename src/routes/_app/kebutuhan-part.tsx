@@ -132,25 +132,25 @@ function ForecastPage() {
       </dl></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
     <Panel title="Per jenis part" note="Total = mendatang + lewat · ketuk baris untuk detail." compact>
-      <div className="max-h-[24rem] min-w-0 overflow-auto overscroll-contain rounded-xl border border-line">
+      <div className="max-h-[24rem] min-w-0 overflow-auto overscroll-contain rounded-2xl border border-line bg-card">
       <table className="w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-28 sm:table-column"/><col className="w-24"/><col className="w-24"/></colgroup>
-        <thead><tr className="text-[11px] text-muted">
-          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 font-semibold sm:px-3">Part</th>
-          <th className="sticky top-0 z-30 hidden h-9 bg-soft px-3 text-right font-semibold sm:table-cell">Mendatang (item)</th>
-          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3" title="Lewat jadwal">Lewat jadwal (item)</th>
-          <th className="sticky top-0 z-30 h-9 bg-soft px-2.5 text-right font-semibold sm:px-3">Total (item)</th>
+        <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
+          <th className="h-10 px-3 py-2 font-semibold">Part</th>
+          <th className="hidden h-10 px-3 py-2 text-right font-semibold sm:table-cell">Mendatang (item)</th>
+          <th className="h-10 px-3 py-2 text-right font-semibold" title="Lewat jadwal">Lewat jadwal (item)</th>
+          <th className="h-10 px-3 py-2 text-right font-semibold">Total (item)</th>
         </tr></thead>
         <tbody>
-        {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="cursor-pointer border-t border-line even:bg-soft/30 hover:bg-soft" onClick={()=>openDetail(g.name)}>
-          <td className="px-2.5 py-2 font-semibold sm:max-w-48 sm:px-3"><button type="button" className="flex min-h-9 w-full items-center break-words text-left font-semibold" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
+        {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="cursor-pointer border-t border-line/70 even:bg-soft/30 hover:bg-soft" onClick={()=>openDetail(g.name)}>
+          <td className="px-3 py-2 font-semibold"><button type="button" className="flex min-h-9 w-full items-center break-words text-left font-semibold" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
           <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
-          <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
-          <td className="whitespace-nowrap px-2.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
         </tr>)}
         </tbody>
         {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
-          <td className="truncate px-2.5 py-2.5 sm:px-3" title="Total semua jenis">Total</td>
-          <td className="hidden whitespace-nowrap px-3 py-2.5 text-right tabular-nums sm:table-cell">{num(future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
+          <td className="truncate px-3 py-2" title="Total semua jenis">Total</td>
+          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className={`whitespace-nowrap px-2.5 py-2.5 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} <span className="text-[11px] font-normal text-muted">item</span></td>
           <td className="whitespace-nowrap px-2.5 py-2.5 text-right tabular-nums sm:px-3">{num(total)} <span className="text-[11px] font-normal text-muted">item</span></td>
         </tr></tfoot>}
