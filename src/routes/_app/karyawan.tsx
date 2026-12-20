@@ -166,7 +166,7 @@ function EmployeePage(){
  return <div className="min-w-0 space-y-2">
   <PageHeader icon={Users} eyebrow="Karyawan / Direktori" title="Master Karyawan"
    description="Identitas, status, dan verifikasi mekanik."
-   actions={<div className="flex min-w-0 items-start justify-end gap-2"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 max-w-40 shrink items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs text-muted sm:max-w-44"><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
+   actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs text-muted sm:max-w-44 sm:flex-none md:min-h-8"><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
    <KpiCard label="Total" value={employees.length} hint="Di site ini" icon={Users} tone="steel"/>
@@ -186,7 +186,7 @@ function EmployeePage(){
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama, NRP, jabatan" className="pl-9"/></label>}
     filters={<div className="min-w-0"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
    />
-   <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line">
+   <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line">
     {loading?<div className="p-5 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>
      <ul className="min-w-0 divide-y divide-line/70 md:hidden" aria-label="Daftar karyawan">
       {visibleEmployees.map(e=><li key={e.id} className="min-w-0"><button type="button" aria-haspopup="dialog" aria-label={"Lihat detail karyawan "+e.name} onClick={()=>setDetail(e)} className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
@@ -205,6 +205,10 @@ function EmployeePage(){
      <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4"><p className="text-xs tabular-nums text-muted" aria-live="polite">{filtered.length?(safeEmployeePage-1)*employeePageSize+1:0}–{Math.min(safeEmployeePage*employeePageSize,filtered.length)} dari {filtered.length.toLocaleString("id-ID")} karyawan</p><PageControls page={safeEmployeePage} pageCount={employeePages} perPage={employeePerPage} sizes={[10,20,50]} noun="Karyawan" onPage={setEmployeePage} onPerPage={n=>{setEmployeePerPage(n);setEmployeePage(1);}}/></div>
     </>:<div className="flex flex-1 flex-col items-center justify-center p-5 text-center"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata cari atau filter.</p>{admin?<Button className="mt-3" size="sm" aria-label="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}
    </div>
+   <dl className="mt-2 grid flex-1 grid-cols-2 items-stretch gap-1.5 text-center sm:grid-cols-4" aria-label="Ringkasan karyawan">
+    {[[String(employees.length),"Total karyawan"],[String(activeCount),"Aktif di site"],[String(inactiveCount),"Nonaktif"],[String(pending.length),"Perlu verifikasi"]].map(([value,label])=>(
+     <div key={label} className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] leading-snug text-muted">{label}</dt></div>))}
+   </dl>
    <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 tabular-nums">{filtered.length} dari {employees.length} karyawan · {employeePerPage}/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
   </SectionCard>
 
@@ -214,7 +218,7 @@ function EmployeePage(){
     <div className="space-y-2 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
      {loading?<p className="p-4 text-sm text-muted">Memuat data…</p>:pending.length?pending.slice(0,10).map(row=><div key={row.id} className="rounded-xl border border-line px-3 py-2.5">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
-      {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="h-full min-h-10 shrink-0 justify-center md:min-h-9" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
+      {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="shrink-0 justify-center" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
      </div>):<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Semua nama lama sudah terverifikasi.</p>}
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>

@@ -186,7 +186,7 @@ function MasterPage() {
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{data.units.length.toLocaleString("id-ID")}</span> unit</HeaderChip>
           {isAdmin ? (
-            <button type="button" aria-label={`Tambah ${TAB_META[tab].noun}`} title={`Tambah ${TAB_META[tab].noun}`} className={`${btnPrimary} min-w-0 gap-1.5 px-3`} onClick={() => {
+            <button type="button" aria-label={`Tambah ${TAB_META[tab].noun}`} title={`Tambah ${TAB_META[tab].noun}`} className={`${btnPrimary} min-w-0 flex-1 sm:flex-none`} onClick={() => {
               setNotice(null);
               if (tab === "unit") setUnit("new");
               if (tab === "komponen") setComponent("new");
@@ -201,9 +201,9 @@ function MasterPage() {
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="grid min-w-0 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-2">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
-            <TabsList aria-label="Jenis data master" className="grid h-full grid-cols-4 gap-1 overflow-visible">
+            <TabsList aria-label="Jenis data master" className="grid h-full w-full grid-cols-4 gap-1 overflow-visible">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-                <TabsTrigger key={id} value={id} title={`${TAB_META[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="min-h-9 min-w-0 px-0.5 text-center text-xs sm:px-2 sm:text-[13px] md:min-h-8">{TAB_META[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
+                <TabsTrigger key={id} value={id} title={`${TAB_META[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{TAB_META[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
