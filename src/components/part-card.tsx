@@ -228,7 +228,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div data-slot="dialog-footer" className="flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-[40px] [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_a]:min-h-[32px] md:[&_button]:min-h-[32px]">
+            <div data-slot="dialog-footer" className="flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-9 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_a]:min-h-8 md:[&_button]:min-h-8">
               {part.aktif ? (
                 <Link
                   to="/backlog"

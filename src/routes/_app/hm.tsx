@@ -225,7 +225,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 [&_[data-slot=page-controls]]:justify-end [&_button]:!min-h-8 [&_select]:!h-8">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 [&_[data-slot=page-controls]]:justify-end">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>

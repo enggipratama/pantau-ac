@@ -9,8 +9,9 @@ import { cn } from "@/lib/cn";
  * danger: only the final Hapus inside a confirm dialog.
  * dangerText: quiet delete link inside a list row (red text, no fill).
  * dangerSoft: the delete entry point in a form or dialog (Hapus catatan ini): framed soft red.
- * Controls share one token: 44px touch target on phones, 36px from md (sm: 40/32px
- * for row actions), rounded-lg, 13-14px semibold text. Width follows the label:
+ * Controls share one token, the Unduh Excel button on Kebutuhan Part (Enggi, 20 Des 2026):
+ * min-height spacing*9 on phones, spacing*8 from md, px-3, rounded-lg, 13px semibold text.
+ * Every size (default/sm/icon) is that same height; no button is bigger than another. Width follows the label:
  * never full-column by default and the label is never truncated (audit 19 Des 2026).
  * Never override the text size per button: every button in a group must read the same.
  * Radius scale (DESIGN.md): badges rounded-md, controls rounded-lg, small panels rounded-xl, cards/dialogs rounded-2xl. Flat: no decorative shadow (overlay only).
@@ -33,10 +34,10 @@ export const buttonVariants = cva(
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-[40px] px-2.5 md:min-h-[32px]",
-        sm: "min-h-[36px] px-2 text-[13px] sm:text-[13px] md:min-h-[28px]",
-        icon: "min-h-[40px] min-w-[40px] px-0 md:min-h-[32px] md:min-w-[32px]",
-        iconSm: "min-h-[36px] min-w-[36px] px-0 md:min-h-[28px] md:min-w-[28px]",
+        default: "min-h-9 px-3 md:min-h-8",
+        sm: "min-h-9 px-3 md:min-h-8",
+        icon: "min-h-9 min-w-9 px-0 md:min-h-8 md:min-w-8",
+        iconSm: "min-h-9 min-w-9 px-0 md:min-h-8 md:min-w-8",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -58,11 +59,12 @@ export const btnGhost = buttonClass("ghost");
 export const btnDangerText = buttonClass("dangerText");
 
 /**
- * Field token shared by Input, Select, Combobox and the DatePicker trigger: 40px on phones, 36px from md, from padding + line-height
+ * Field token shared by Input, Select, Combobox and the DatePicker trigger, the Periode laporan
+ * dropdown on Hari ini (Enggi, 20 Des 2026): height spacing*10 on phones, spacing*9 from md,
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-[40px] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-[7px] font-sans text-base leading-6 tabular-nums text-ink md:h-[32px] md:py-[5px] md:text-[13px] md:leading-5 " +
+  "block h-10 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-[7px] font-sans text-[13px] font-medium leading-6 tabular-nums text-ink md:h-9 md:py-[5px] md:leading-5 " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

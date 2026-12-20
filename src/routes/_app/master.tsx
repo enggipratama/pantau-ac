@@ -218,13 +218,13 @@ function MasterPage() {
             filters={<>
             {tab === "unit" ? (
               <button type="button" aria-pressed={search.catatan === "belum"} title="Tampilkan unit aktif yang belum pernah dicatat"
-                className={`${btnSecondary} min-h-10 w-auto min-w-0 shrink-0 justify-center justify-self-start gap-1.5 px-2.5 md:min-h-9 ${search.catatan === "belum" ? "border-steel bg-soft font-semibold" : ""}`}
+                className={`${btnSecondary} w-auto min-w-0 shrink-0 justify-center justify-self-start ${search.catatan === "belum" ? "border-steel bg-soft font-semibold" : ""}`}
                 onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
                 <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat ({belumDicatat.toLocaleString("id-ID")})
               </button>
             ) : null}
             {(q || (tab === "unit" && search.catatan === "belum")) ? (
-              <button type="button" className={`${btnSecondary} min-h-10 min-w-0 justify-center gap-1.5 px-2.5 md:min-h-9`} aria-label="Atur ulang filter" title="Atur ulang filter"
+              <button type="button" className={`${btnSecondary} min-w-0 justify-center`} aria-label="Atur ulang filter" title="Atur ulang filter"
                 onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>

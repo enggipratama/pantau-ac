@@ -452,7 +452,7 @@ function ChatPage() {
               {overview ? <button type="button" onClick={() => setOnlineOpen(true)} aria-label={`Lihat ${overview.onlineUsers.length} pengguna daring`} className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-ok/20 bg-card px-2 text-[11px] font-semibold text-ok hover:bg-ok-bg/70"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok"/>{overview.onlineUsers.length}<span className="hidden sm:inline">daring</span> <ChevronDown className="h-3 w-3"/></button> : null}
               <button type="button" aria-label="Cari pesan" title="Cari pesan" aria-pressed={searchOpen} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-steel hover:bg-card" onClick={() => setSearchOpen((v) => !v)}><Search className="h-4 w-4" /></button>
               {selection.kind === "dm" ? (
-                <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-9 !min-w-9 items-center justify-center gap-1 !px-1.5 hover:bg-card" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
+                <Button type="button" variant="dangerText" onClick={() => setDeleteDialogOpen(true)} className="inline-flex !min-h-9 !min-w-9 md:!min-h-8 md:!min-w-8 items-center justify-center gap-1 !px-1.5 hover:bg-card" aria-label={`Hapus percakapan dengan ${selectedPeerName}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Hapus</span>
                 </Button>

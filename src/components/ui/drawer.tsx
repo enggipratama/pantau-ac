@@ -26,5 +26,5 @@ export function DrawerHeader({ className, ...props }: React.ComponentProps<"div"
   return <div data-slot="drawer-header" className={cn("flex shrink-0 flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-3.5", className)} {...props}/>;
 }
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-footer" className={cn("flex shrink-0 flex-wrap items-stretch gap-1.5 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-[40px] [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-[32px]", className)} {...props}/>;
+  return <div data-slot="drawer-footer" className={cn("flex shrink-0 flex-wrap items-stretch gap-1.5 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-8", className)} {...props}/>;
 }

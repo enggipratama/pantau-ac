@@ -66,7 +66,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-[40px] w-auto min-w-0 max-w-[12rem] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 md:border-line md:bg-soft/60 md:px-3 md:text-[13px]" title={label}>
+      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[12rem] md:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 md:border-line md:bg-soft/60 md:px-3 md:text-[13px]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -96,7 +96,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-[40px] min-h-[40px] w-auto md:h-[36px] md:min-h-[36px] min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-xs text-steel-ink hover:bg-white/15 md:border-field md:bg-card md:px-3 md:text-ink md:hover:bg-soft md:text-[13px] [&_svg]:text-steel-ink md:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[16rem]" : "max-w-[18rem]"}`}
+        className={`h-10 min-h-10 w-auto md:h-9 md:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-[13px] font-medium text-steel-ink hover:bg-white/15 md:border-field md:bg-card md:text-ink md:hover:bg-soft [&_svg]:text-steel-ink md:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[16rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -132,7 +132,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "group relative flex h-11 w-11 items-center justify-center rounded-xl text-white/85 hover:bg-white/15 focus-visible:bg-white/15" : "inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+      <PopoverTrigger className={rail ? "group relative flex h-11 w-11 items-center justify-center rounded-xl text-white/85 hover:bg-white/15 focus-visible:bg-white/15" : "inline-flex min-h-9 min-w-9 md:min-h-8 md:min-w-8 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Profil</span> : null}
       </PopoverTrigger>
       
@@ -205,7 +205,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
       <PopoverTrigger
         aria-label={notices.length ? `Notifikasi operasional, ${notices.length} jenis peringatan` : "Notifikasi operasional, tidak ada peringatan"}
         title="Notifikasi operasional"
-        className="relative flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 md:h-[36px] md:w-[36px] md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel-ink transition-colors hover:bg-white/10 md:h-8 md:w-8 md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {notices.length > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-s-prepare ring-2 ring-steel md:ring-card" aria-hidden="true" /> : null}
@@ -301,7 +301,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit / part"
           autoComplete="off"
-          className="h-[40px] w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-base md:h-[36px] md:py-1.5 md:text-[13px] text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
+          className="h-10 w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-[13px] font-medium md:h-9 md:py-1.5 text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}
