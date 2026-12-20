@@ -49,20 +49,18 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
         <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
           <div className="max-h-[24rem] divide-y divide-line/70 overflow-y-auto overscroll-contain md:hidden" aria-label="Histori SPO unit mobile">
             {rows.map((row) => (
-              <div key={row.id} className="min-w-0 px-2.5 py-1.5">
+              <div key={row.id} className="min-w-0 px-2.5 py-1">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</p>
                   <Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>
                 </div>
-                <p className="mt-0.5 break-words text-[11px] leading-snug tabular-nums text-muted">
+                <p className="break-words text-[11px] leading-tight tabular-nums text-muted">
                   Tanggal ganti <span className="font-semibold text-ink">{formatDate(row.tanggal)}</span>
                   {" · "}HM saat ganti <span className="font-semibold text-ink">{row.hm == null ? "—" : `${formatHm(row.hm)} HM`}</span>
                   {" · "}Lifetime <span className="font-semibold text-ink">{row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}</span>
                   {" · "}SPO master saat ini <span className="font-semibold text-ink">{row.spo == null ? "—" : `${formatHm(row.spo)} HM`}</span>
                   {" · "}Pencapaian SPO <span className={`font-bold ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>
-                </p>
-                <p className="break-words text-[11px] leading-snug text-muted" title={mechanic(row)}>
-                  Mekanik <span className="font-semibold text-ink">{mechanic(row)}</span>
+                  {" · "}Mekanik <span className="font-semibold text-ink" title={mechanic(row)}>{mechanic(row)}</span>
                 </p>
               </div>
             ))}

@@ -69,7 +69,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
     <FitBox>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
-        const height = slots ? Math.max(180, Math.max(rows.length, slots) * 26 + 24) : Math.max(180, rows.length * 18 + lineCount * 13 + 24);
+        const height = Math.max(180, Math.max(rows.length, slots ?? 0) * 28 + lineCount * 8 + 28);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
               <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
@@ -83,7 +83,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
                   tickLine={false}
                   interval={0}
                 />
-                <Bar dataKey="n" className="cursor-pointer" onClick={(_,index)=>{const row=rows[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
+                <Bar dataKey="n" maxBarSize={16} className="cursor-pointer" onClick={(_,index)=>{const row=rows[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                 </Bar>
               </BarChart>
@@ -126,7 +126,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       </ul>
       <ul className="order-1 grid gap-x-8 lg:grid-cols-2">
         {rows.map((row) => (
-          <li key={row.komponen} className="border-b border-line py-2.5">
+          <li key={row.komponen} className="border-b border-line py-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span title={row.komponen} className="line-clamp-2 min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
               <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
@@ -142,7 +142,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
                       {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
                     </span>
                   </div>
-                  <div className="relative mt-1 h-2 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
+                  <div className="relative mt-1 h-2.5 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
                     {pct != null && pct > 0 ? (
                       <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
                     ) : null}

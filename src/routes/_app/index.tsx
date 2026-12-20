@@ -474,6 +474,7 @@ function statusBars(pid: string, totalAt: "top" | "right", onPick: (index:number
       dataKey={key}
       name={SLICE_LABEL[key]}
       stackId="status"
+      maxBarSize={totalAt === "top" ? 40 : 16}
       className="cursor-pointer"
       onClick={(_,index)=>onPick(index)}
       fill={statusSvgFill(key, pid)}
@@ -506,7 +507,7 @@ function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCoun
       {(width) => {
         const narrow = width < 640;
         return (
-          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-44" : "h-48"}>
+          <ChartContainer touchTooltip={false} config={STATUS_CHART} className={narrow ? "h-56" : "h-52"}>
               <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
                 <XAxis dataKey="label" {...monthAxisProps(narrow)} />
                 <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -533,7 +534,7 @@ function NameBars({ rows, empty,onPick }: { rows: NameStatus[]; empty: string; o
       {(width) => {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
         return (
-        <ChartContainer touchTooltip={false} config={STATUS_CHART} style={{ height: Math.max(148, shown.length * 20 + lines * 10 + 44) }}>
+        <ChartContainer touchTooltip={false} config={STATUS_CHART} style={{ height: Math.max(176, shown.length * 28 + lines * 8 + 48) }}>
             <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 28, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis
