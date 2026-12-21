@@ -18,6 +18,7 @@ import { UnitSpoHistory } from "@/components/unit-spo-history";
 
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
+import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
 
 
 export const Route = createFileRoute("/_app/hm")({
@@ -44,6 +45,7 @@ function HmPage() {
   const rows = useMemo(() => hmRows(data.units, data.events, data.categories), [data.units, data.events, data.categories]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("semua");
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "cn", desc: false });
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftSort, setDraftSort] = useState("cn:asc");
@@ -56,6 +58,7 @@ function HmPage() {
   };
   const q = query.trim().toLowerCase();
   const shown = rows
+    .filter((row) => matchesSections(sectionOf(row), selectedSections))
     .filter((row) => (filter === "ada" ? row.hmTerakhir != null : filter === "belum" ? row.hmTerakhir == null : filter === "syarat" ? row.qualifies : true))
     .filter((row) => !q || `${row.cn} ${row.kategori} ${row.section}`.toLowerCase().includes(q))
     .sort((a, b) => {
@@ -77,7 +80,7 @@ function HmPage() {
     { value: "tglTerakhir:asc", label: "Catatan terlama" },
     { value: "readings:desc", label: "Update terbanyak" },
   ];
-  const resetFilters = () => { setQuery(""); setFilter("semua"); setSort({ key: "cn", desc: false }); };
+  const resetFilters = () => { setQuery(""); setFilter("semua"); setSelectedSections([]); setSort({ key: "cn", desc: false }); };
   const applySort = () => {
     const [key, dir] = draftSort.split(":");
     setSort({ key: key as SortKey, desc: dir === "desc" });
@@ -110,12 +113,12 @@ function HmPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<Picker label="Status" value={filter} placeholder="Semua unit" options={[
+            filters={<><SectionMultiPicker value={selectedSections} options={sectionOptions(rows)} onChange={setSelectedSections} /><Picker label="Status" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "Ada HM" },
                 { value: "belum", label: "Belum HM" },
                 { value: "syarat", label: "Data cukup" },
-              ]} onChange={(value) => setFilter(value as Filter)} />}
+              ]} onChange={(value) => setFilter(value as Filter)} /></>}
             actions={<>
               <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
@@ -123,13 +126,21 @@ function HmPage() {
               <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
             </>}
           />
-          {filter !== "semua" || query.trim() ? (
+          {filter !== "semua" || query.trim() || selectedSections.length ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
               {filter !== "semua" ? (
                 <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
                   {filter === "ada" ? "Ada HM" : filter === "belum" ? "Belum HM" : "Data cukup"}
+                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ) : null}
+              {selectedSections.length ? (
+                <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])}
+                  title={sectionFilterLabel(selectedSections)}
+                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
               ) : null}
@@ -154,7 +165,7 @@ function HmPage() {
           </h2>
           <p className="mt-0.5 break-words text-xs text-muted">{shown.length.toLocaleString("id-ID")} hasil · HM terbaru</p>
         </div>
-        <HmList key={`${q}|${filter}|${sort.key}|${sort.desc}`} rows={shown} />
+        <HmList key={`${q}|${filter}|${selectedSections.join(",")}|${sort.key}|${sort.desc}`} rows={shown} />
       </section>
     </div>
   );

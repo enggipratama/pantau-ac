@@ -25,6 +25,7 @@ import { btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel, addMonthsISO } from "@/lib/engine";
+import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
 
 
 export const Route = createFileRoute("/_app/tren")({
@@ -32,7 +33,10 @@ export const Route = createFileRoute("/_app/tren")({
 });
 
 function TrenPage() {
-  const { events, components, today } = useSnapshot();
+  const { events: allEvents, components, today, units } = useSnapshot();
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
+  const unitSection = useMemo(() => new Map(units.map((u) => [u.cn, sectionOf(u)])), [units]);
+  const events = useMemo(() => allEvents.filter((e) => matchesSections(unitSection.get(e.cn) ?? "Tanpa lokasi", selectedSections)), [allEvents, unitSection, selectedSections]);
   const site=useSiteKode();
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const [komponen, setKomponen] = useState("");
@@ -52,6 +56,7 @@ function TrenPage() {
     setYear(todayYear);
     setMonthNum(Number(today.slice(5, 7)) || 1);
     setKomponen("");
+    setSelectedSections([]);
   }
 
   const gantiDates = events
@@ -130,6 +135,7 @@ function TrenPage() {
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
               <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
                 onChange={(value) => setYear(Number(value))} />
+              <SectionMultiPicker value={selectedSections} options={sectionOptions(units)} onChange={setSelectedSections} />
               <div className="min-w-0">
                 <Picker label="Part" value={komponen} placeholder="Semua part"
                   options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]}
@@ -147,10 +153,18 @@ function TrenPage() {
               </button>
             }
           />
-          {komponen || span === "bulan" ? (
+          {komponen || span === "bulan" || selectedSections.length ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
               <span className="inline-flex min-h-9 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
+              {selectedSections.length ? (
+                <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])}
+                  title={sectionFilterLabel(selectedSections)}
+                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+                  <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
+                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ) : null}
               {komponen ? (
                 <button type="button" aria-label={`Hapus filter Part: ${komponen}`} onClick={() => setKomponen("")}
                   title={`Part: ${komponen}`}
@@ -222,7 +236,7 @@ function TrenPage() {
         )}
       </Panel>
 
-      <OperationalReport />
+      <OperationalReport selectedSections={selectedSections} />
       <CardGrid>
         <Panel
           title="Part tersering diganti"
@@ -420,8 +434,12 @@ function Stat({ label, value, hint, unit, icon, tone }: { label: string; value: 
   return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone={tone} />;
 }
 
-function OperationalReport() {
-  const {events,components,units,today,parts}=useSnapshot();
+function OperationalReport({ selectedSections }: { selectedSections: string[] }) {
+  const {events:allEvents,components,units:allUnits,today,parts:allParts}=useSnapshot();
+  const unitSection=new Map(allUnits.map(u=>[u.cn,sectionOf(u)]));
+  const events=allEvents.filter(e=>matchesSections(unitSection.get(e.cn)??"Tanpa lokasi",selectedSections));
+  const units=allUnits.filter(u=>matchesSections(sectionOf(u),selectedSections));
+  const parts=allParts.filter(p=>matchesSections(sectionOf(p),selectedSections));
   const site=useSiteKode();
   const [month,setMonth]=useState(today.slice(0,7));
   const [query,setQuery]=useState("");
@@ -475,8 +493,8 @@ function OperationalReport() {
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
-      const created=backlog.items.filter(b=>backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
+      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const X=await import("xlsx");const book=X.utils.book_new();
       function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
       sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER (unit)","PERGANTIAN (kali)","UNIT DITANGANI (unit)","LIFETIME VALID (interval)","RATA-RATA SPO (%)","MEKANIK UNIK (orang)","KETERLIBATAN MEKANIK (kali)"],[site,month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
@@ -497,8 +515,8 @@ function OperationalReport() {
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
-      const created=backlog.items.filter(b=>backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
+      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
       const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Pergantian aktual (kali)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata SPO (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
