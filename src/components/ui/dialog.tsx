@@ -39,5 +39,5 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
  *  sejajar satu baris, sama lebar dan sama tinggi kontrol, label utuh membungkus,
  *  tidak ada tombol jatuh ke baris bawah. Satu tombol mengisi penuh. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("mt-3 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2.625rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2.625rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.75rem] max-md:[&_button]:min-h-[2.75rem] [&_span]:whitespace-normal", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("mt-3 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal", className)} {...props}/>;
 }

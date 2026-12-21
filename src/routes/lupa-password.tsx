@@ -73,10 +73,10 @@ function ForgotPassword() {
           </Field>
           {message ? <Alert tone="danger" title="Belum terkirim">{message}</Alert> : null}
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
-            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 w-full px-2 text-center`}>
+            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} w-full px-2 text-center`}>
               Kembali
             </Link>
-            <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
+            <Button type="submit" variant="primary" full className="w-full min-w-0 px-2" loading={busy} loadingText="Mengirim…" aria-label="Kirim tautan atur ulang" title="Kirim tautan atur ulang">
               Kirim tautan
             </Button>
           </div>
@@ -84,7 +84,7 @@ function ForgotPassword() {
       )}
       {!brand.emailReset || sent ? (
         <div className="mt-3 flex justify-center border-t border-line pt-2.5">
-          <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 px-4`}>
+          <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} px-4`}>
             Kembali
           </Link>
         </div>

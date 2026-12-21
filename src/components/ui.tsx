@@ -184,7 +184,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-9 md:[&_button]:!min-h-8 [&_input:not([type=checkbox])]:!h-10 md:[&_input:not([type=checkbox])]:!h-9 [&_select]:!h-10 md:[&_select]:!h-9", className)}>
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-[2.25rem] md:[&_button]:!min-h-[2rem] [&_input:not([type=checkbox])]:!h-[2.25rem] md:[&_input:not([type=checkbox])]:!h-[2rem] [&_select]:!h-[2.25rem] md:[&_select]:!h-[2rem]", className)}>
       {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
         <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] [&>*:only-child]:basis-full lg:[&>*]:flex-none lg:[&>*]:basis-auto lg:[&>*:only-child]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
@@ -213,7 +213,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-2 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2.625rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2.625rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.75rem] max-md:[&_button]:min-h-[2.75rem] [&_span]:whitespace-normal",
+        "mt-2 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
         className,
       )}>
       {children}
@@ -228,7 +228,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
     <div data-slot="card-actions"
       className={cn(
         "mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8",
+        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]",
         className,
       )}>
       {children}
@@ -247,7 +247,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-8">{actions}</div> : null}
+        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
       <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5">{children}</div>
     </section>
@@ -288,7 +288,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8">
+        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
           {actions}
         </div>
       ) : null}

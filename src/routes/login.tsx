@@ -196,11 +196,11 @@ function Login() {
         ) : null}
         <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
           {brand.emailReset && !firstAccount ? (
-            <Link to="/lupa-password" className={`${btnGhost} min-h-10 w-full min-w-0 break-words px-2 text-center`}>
+            <Link to="/lupa-password" className={`${btnGhost} w-full min-w-0 break-words px-2 text-center`}>
               Lupa sandi?
             </Link>
           ) : null}
-          <Button type="submit" variant="primary" full className={`min-h-10 w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
+          <Button type="submit" variant="primary" full className={`w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
             {firstAccount ? "Buat akun" : "Masuk"}
           </Button>
         </div>

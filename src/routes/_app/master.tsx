@@ -670,12 +670,12 @@ function UnitModal({
       >
         <FormGrid>
         <Field label="CN unit" error={fieldErrors.cn}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-cn" aria-required="true" value={cn} onChange={(event) => { setCn(event.target.value); setFieldErrors((e) => ({ ...e, cn: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-cn" aria-required="true" value={cn} onChange={(event) => { setCn(event.target.value); setFieldErrors((e) => ({ ...e, cn: undefined })); }} />
         </Field>
         <Field label="Model">
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={model} onChange={(event) => setModel(event.target.value)} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={model} onChange={(event) => setModel(event.target.value)} />
         </Field>
-        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
+        <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
           label="Kategori"
           value={kategori}
           onChange={(next) => {
@@ -693,9 +693,9 @@ function UnitModal({
           setKategoriManual(false);
         }} />
         <Field label="Section">
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={section} onChange={(event) => setSection(event.target.value)} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={section} onChange={(event) => setSection(event.target.value)} />
         </Field>
-        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
+        <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
           label="Status"
           value={status}
           onChange={setStatus}
@@ -705,7 +705,7 @@ function UnitModal({
           ]}
         />
         <Field label="HM/hari khusus (opsional)" error={fieldErrors.avg}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan jika ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan jika ikut kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -763,15 +763,15 @@ function ComponentModal({
       >
         <FormGrid>
         <Field label="Nama" error={fieldErrors.nama}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="Target HM" error={fieldErrors.spo}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
         </Field>
         <Field label="Merek">
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" value={brand} onChange={(event) => setBrand(event.target.value)} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={brand} onChange={(event) => setBrand(event.target.value)} />
         </Field>
-        <SelectField triggerClassName="h-10 min-h-10 md:h-9 md:min-h-9"
+        <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
           label="Status"
           value={status}
           onChange={setStatus}
@@ -829,7 +829,7 @@ function NameModal({
       >
         <FormGrid>
         <Field label="Nama" error={namaError}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
         </FormGrid>
         <DialogFooter>
@@ -880,10 +880,10 @@ function CategoryModal({
       >
         <FormGrid>
         <Field label="Nama kategori" error={fieldErrors.nama}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="Rata-rata HM/hari" error={fieldErrors.avg}>
-          <Input className="h-10 min-h-10 md:h-9 md:min-h-9" id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri.</p>
         </FormGrid>

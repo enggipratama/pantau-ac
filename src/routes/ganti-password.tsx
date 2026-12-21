@@ -62,7 +62,7 @@ function ChangePassword() {
   return (
     <AuthFrame subtitle="Ganti kata sandi">
       <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
-        {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} min-h-10 self-start px-3 md:min-h-9`}>← Kembali</Link> : null}
+        {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} self-start px-3 md:min-h-9`}>← Kembali</Link> : null}
         <div className="space-y-1 border-b border-line pb-2.5 text-center">
           <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Ganti kata sandi</h2>
           <p className="text-[13px] leading-relaxed text-pretty text-muted">Kata sandi baru dipakai untuk masuk berikutnya.</p>
@@ -83,10 +83,10 @@ function ChangePassword() {
         </Field>
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
         <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
-          <button type="button" className={`${btnGhost} min-h-10 w-full px-2`} onClick={() => void signOut("/login").catch(() => undefined)}>
+          <button type="button" className={`${btnGhost} w-full px-2`} onClick={() => void signOut("/login").catch(() => undefined)}>
             Keluar
           </button>
-          <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi baru" title="Simpan kata sandi baru">
+          <Button type="submit" variant="primary" full className="w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi baru" title="Simpan kata sandi baru">
             Simpan
           </Button>
         </div>

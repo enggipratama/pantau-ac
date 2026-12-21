@@ -75,7 +75,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => { setOpen((current) => !current); setQuery(""); }}
-          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-field bg-card px-2.5 text-left text-[13px] font-medium md:h-9 text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
+          className="flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-field bg-card px-2.5 text-left text-[13px] font-medium md:h-8 text-ink outline-none transition-colors hover:bg-soft focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:text-[13px]"
         >
           <span className={selected.length ? "truncate" : "truncate text-muted"}>
             {selected.length ? selected.length + " mekanik dipilih" : "Pilih nama mekanik"}
@@ -95,7 +95,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
                   placeholder="Cari nama / NRP"
                   aria-label="Cari karyawan"
-                  className="h-10 w-full rounded-lg border border-field bg-card pl-9 pr-2.5 text-[13px] font-medium md:h-9 text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:h-9 md:text-[13px]"
+                  className="h-9 w-full rounded-lg border border-field bg-card pl-9 pr-2.5 text-[13px] font-medium md:h-8 text-ink outline-none placeholder:text-muted focus:border-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel md:text-[13px]"
                 />
               </div>
             </div>
@@ -110,7 +110,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   role="option"
                   aria-selected={false}
                   onClick={() => { toggle(employee.name); setQuery(""); }}
-                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
+                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
                     <span className="block whitespace-normal break-words text-[13px] font-medium leading-snug text-ink">{employee.name}</span>
@@ -128,7 +128,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
               <span className="text-xs tabular-nums text-muted">{selected.length} dipilih</span>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-[2.625rem] rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft max-md:min-h-[2.75rem]">Selesai</button>
+              <button type="button" onClick={() => setOpen(false)} className="min-h-9 md:min-h-8 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
             </div>
           </div>
         )}
