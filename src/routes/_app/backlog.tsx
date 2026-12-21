@@ -165,7 +165,7 @@ function BacklogPage() {
             </label>
           }
           filters={<>
-            {scope!=="history" ? <label className={`flex h-10 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-9 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
+            {scope!=="history" ? <label className={`flex h-9 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-8 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="whitespace-nowrap">Lewat target</span>
             </label> : null}
@@ -339,7 +339,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     {editable?<div className="border-t border-line pt-3"><FormGrid>
       {totalReceived > 0 ? <div className="min-w-0 space-y-1.5">
         <span className="block text-[13px] font-medium text-ink">Pengadaan</span>
-        <div className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-line bg-soft/40 px-3 md:min-h-9">
+        <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-soft/40 px-3 md:min-h-8">
           <Badge className="shrink-0" tone={procurementTone(effectiveProcurementStatus)} title={procurementFull[effectiveProcurementStatus]}><span className="truncate">{procurementLabels[effectiveProcurementStatus]}</span></Badge>
           <span className="min-w-0 truncate text-xs font-semibold tabular-nums text-ink">{totalReceived} / {item.qtyNeeded} {item.unitName}</span>
         </div>
@@ -399,10 +399,10 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="text-sm font-semibold">Batalkan penyelesaian?</p>
         <p className="text-xs leading-relaxed text-muted">Backlog aktif lagi, bukti ganti dilepas. PO, penerimaan, dan riwayat tetap tersimpan.</p>
         <FieldLabel label="Alasan"><textarea className={textareaClass} value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah pilih catatan ganti"/></FieldLabel>
-        <DialogFooter className="mt-0 border-t-0 pt-0">
+        <div className="grid grid-cols-2 gap-2 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-8">
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setReopening(false);setReason("");}}>Batal</button>
           <button type="button" className={btnPrimary} aria-label="Ya, batalkan penyelesaian" title="Ya, batalkan penyelesaian" disabled={busy||reason.trim().length<3} onClick={()=>void reopen()}>{busy?"Memproses…":"Ya, batalkan"}</button>
-        </DialogFooter>
+        </div>
       </div>:<button type="button" className={btnSecondary+" justify-center"} onClick={()=>setReopening(true)}>Batalkan penyelesaian</button>}
     </div>:null}
     {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-3">
@@ -412,12 +412,12 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <label className="block space-y-1"><span className="text-xs font-medium">Ketik HAPUS {item.id} untuk konfirmasi</span>
           <Input value={deleteConfirm} onChange={e=>setDeleteConfirm(e.target.value)} autoComplete="off" placeholder={`HAPUS ${item.id}`}/>
         </label>
-        <DialogFooter className="mt-0 border-t-0 pt-0">
+        <div className="grid grid-cols-2 gap-2 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-8">
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setDeleting(false);setDeleteConfirm("");}}>Batal</button>
           <button type="button" className={buttonClass("danger")} aria-label="Ya, hapus permanen" title="Ya, hapus permanen" disabled={busy || deleteConfirm !== `HAPUS ${item.id}`} onClick={()=>void remove()}>
             {busy ? "Menghapus…" : "Ya, hapus"}
           </button>
-        </DialogFooter>
+        </div>
       </div> : <button type="button" className={buttonClass("dangerSoft",{size:"sm"})+" justify-center"} aria-label={`Hapus backlog ${item.id}`} title={`Hapus backlog ${item.id}`} onClick={()=>setDeleting(true)}>
         <Trash2 className="size-4 shrink-0" aria-hidden="true"/> Hapus
       </button>}

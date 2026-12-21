@@ -33,7 +33,7 @@ export function sectionFilterLabel(selected: readonly string[]): string {
 /**
  * Filter Section multi-pilih satu sistem untuk semua halaman (Enggi, 21 Des 2026):
  * checkbox di popup, bisa centang PDL + PPS sekaligus, popup tetap terbuka sampai
- * Selesai/klik luar. Ukuran trigger = standar dropdown Periode laporan (fieldTriggerClass),
+ * Selesai/klik luar. Ukuran trigger = standar tombol (fieldTriggerClass),
  * label lengkap, pilihan terpilih terbaca di trigger.
  */
 export function SectionMultiPicker({
@@ -100,7 +100,7 @@ export function SectionMultiPicker({
                 autoFocus
                 aria-label={`Cari ${label}`}
                 placeholder="Cari section"
-                className="h-10 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-9"
+                className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-8"
               />
             </div>
             <p className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-muted">
@@ -117,7 +117,7 @@ export function SectionMultiPicker({
                     key={option.value}
                     value={option.value}
                     title={option.label}
-                    className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold"
+                    className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold"
                   >
                     <span
                       aria-hidden="true"
@@ -134,7 +134,7 @@ export function SectionMultiPicker({
                 );
               }}
             </BaseCombobox.List>
-            <div className="grid auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line p-2 [&>*]:h-full [&>*]:min-h-[2.625rem] [&>*]:w-full [&>*]:justify-center max-md:[&>*]:min-h-[2.75rem]">
+            <div className="grid grid-cols-2 gap-2 border-t border-line p-2 [&>*]:w-full [&>*]:justify-center [&>*]:whitespace-nowrap">
               <button type="button" className={btnSecondary} disabled={value.length === 0} onClick={() => onChange([])}>
                 Atur ulang
               </button>

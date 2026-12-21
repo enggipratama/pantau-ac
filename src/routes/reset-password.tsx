@@ -71,10 +71,10 @@ function ResetPassword() {
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
-            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} min-h-10 w-full px-2 text-center`}>
+            <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} w-full px-2 text-center`}>
               Kembali
             </Link>
-            <Button type="submit" variant="primary" full className="min-h-10 w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi" title="Simpan kata sandi">
+            <Button type="submit" variant="primary" full className="w-full min-w-0 px-2" loading={busy} aria-label="Simpan kata sandi" title="Simpan kata sandi">
               Simpan
             </Button>
           </div>
