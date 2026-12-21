@@ -19,7 +19,7 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
   // Pengaturan 5 tab: 2 kolom mobile. Master 4 tab pendek: 4 kolom satu baris
   // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
-  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*flex-wrap/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
   assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
@@ -30,6 +30,19 @@ test("empty filter shows readable option label not the sentinel", () => {
   const source = file("src/components/select-field.tsx");
   assert.match(source, /options\.find\(\(option\) => option\.value === value\)\?\.label/);
   assert.doesNotMatch(source, /<SelectValue\s*\/>/);
+});
+
+test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
+  for (const name of ["src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/drawer.tsx", "src/components/ui.tsx"]) {
+    const source = file(name);
+    assert.match(source, /auto-cols-fr grid-flow-col/, name);
+    assert.doesNotMatch(source, /basis-28/, name);
+  }
+  for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
+    assert.doesNotMatch(file(name), /mt-2"><DeleteButton/, name);
+  }
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /data-slot="dialog-footer" className="flex flex-wrap/);
+  assert.match(file("src/components/edit-event.tsx"), /<DialogFooter>/);
 });
 
 test("HM progress fill uses the same height as mobile track", () => {
@@ -65,17 +78,4 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   const index = file("src/routes/_app/index.tsx");
   assert.match(index, /5 teratas · semua riwayat/);
   assert.match(index, /slots=\{5\}/);
-});
-
-test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
-  for (const name of ["src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/drawer.tsx", "src/components/ui.tsx"]) {
-    const source = file(name);
-    assert.match(source, /auto-cols-fr grid-flow-col/, name);
-    assert.doesNotMatch(source, /basis-28/, name);
-  }
-  for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
-    assert.doesNotMatch(file(name), /mt-2"><DeleteButton/, name);
-  }
-  assert.doesNotMatch(file("src/components/part-card.tsx"), /data-slot="dialog-footer" className="flex flex-wrap/);
-  assert.match(file("src/components/edit-event.tsx"), /<DialogFooter>/);
 });
