@@ -661,10 +661,10 @@ function UsersTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
                 onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>
@@ -1034,7 +1034,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="primary" loading={busy} disabled={!valid} className="min-h-9 w-full min-w-0 md:min-h-8">
@@ -1097,7 +1097,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="danger" aria-label="Hapus pengguna permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">
@@ -1217,10 +1217,10 @@ function SitesTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
                 onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>
@@ -1379,7 +1379,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="danger" aria-label="Hapus site permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">

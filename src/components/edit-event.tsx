@@ -2,6 +2,7 @@ import { MechanicPicker } from "@/components/mechanic-picker";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Field, Modal, Picker } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/button";
@@ -113,7 +114,7 @@ export function EditEvent({
             />
           </>
         )}
-        <div data-slot="dialog-footer" className="grid grid-cols-3 items-stretch gap-2 border-t border-line pt-2.5 [&>*]:min-w-0 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1.5 md:[&_button]:min-h-8">
+        <DialogFooter>
           <Button type="button" variant="dangerSoft" onClick={() => setConfirming(true)}>
             <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus catatan
           </Button>
@@ -123,7 +124,7 @@ export function EditEvent({
           <Button type="submit" variant="primary" loading={saving}>
             Simpan
           </Button>
-        </div>
+        </DialogFooter>
       </form>
       <ConfirmDialog
         open={confirming}

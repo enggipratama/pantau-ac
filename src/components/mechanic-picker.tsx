@@ -128,7 +128,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
               <span className="text-xs tabular-nums text-muted">{selected.length} dipilih</span>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-8 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
+              <button type="button" onClick={() => setOpen(false)} className="min-h-[2.625rem] rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft max-md:min-h-[2.75rem]">Selesai</button>
             </div>
           </div>
         )}
