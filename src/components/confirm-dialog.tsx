@@ -35,10 +35,10 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <DialogFooter className="mt-0">
-          <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
+          <AlertDialogCancel className={`${buttonClass("secondary")} min-w-[6.5rem] whitespace-nowrap`} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} >
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="min-w-[6.5rem] whitespace-nowrap">
             {confirmLabel}
           </Button>
         </DialogFooter>
@@ -60,7 +60,7 @@ export function DeleteButton({ label = "Hapus", title, description, onConfirm, d
         disabled={disabled}
         aria-label={label}
         title={label}
-        className={showLabel ? "gap-1 px-3 text-[13px] whitespace-nowrap" + (fullWidth ? " w-full justify-center" : "") : "!size-9 !min-h-9 !p-0 !rounded-lg md:!size-8 md:!min-h-8"}
+        className={showLabel ? "gap-1 px-3 text-[13px] whitespace-nowrap" + (fullWidth ? " w-full justify-center" : "") : "!size-[2.25rem] !min-h-[2.25rem] !p-0 !rounded-lg md:!size-[2rem] md:!min-h-[2rem]"}
         onClick={() => setOpen(true)}
       >
         <Trash2 className="size-4" aria-hidden="true" />

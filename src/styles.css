@@ -144,8 +144,8 @@ input[type="month"] {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: calc(var(--spacing) * 10);
-  min-height: calc(var(--spacing) * 10);
+  height: 2.25rem;
+  min-height: 2.25rem;
   padding-block: calc((2.5rem - 1.5rem - 2px) / 2);
   line-height: 1.5rem;
   font-variant-numeric: tabular-nums;
@@ -169,8 +169,8 @@ input::-webkit-datetime-edit-fields-wrapper {
   input[type="time"],
   input[type="datetime-local"],
   input[type="month"] {
-    height: calc(var(--spacing) * 9);
-    min-height: calc(var(--spacing) * 9);
+    height: 2rem;
+    min-height: 2rem;
     padding-block: calc((2.25rem - 1.25rem - 2px) / 2);
     line-height: 1.25rem;
   }
@@ -533,7 +533,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   --ui-font-label: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.875rem);
   --ui-card-pad: clamp(0.625rem, calc(0.55rem + 0.25vw), 0.875rem);
   --ui-card-gap: clamp(0.375rem, calc(0.32rem + 0.18vw), 0.625rem);
-  --ui-control-height: 2.625rem;
+  --ui-control-height: 2rem;
   font-size: var(--ui-font-body);
 }
 .app-workspace [data-slot="card"] { min-width: 0; padding: var(--ui-card-pad); }
@@ -557,7 +557,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
 @media (max-width: 767.98px) {
-  .app-workspace { --ui-card-pad: 0.625rem; --ui-card-gap: 0.5rem; --ui-control-height: 2.75rem; }
+  .app-workspace { --ui-card-pad: 0.625rem; --ui-card-gap: 0.5rem; --ui-control-height: 2.25rem; }
 }
 @media (max-width: 639px) {
   .app-workspace [data-slot="card"] { border-radius: 0.875rem; }
@@ -585,10 +585,10 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   gap: clamp(0.5rem, calc(0.4rem + 0.25vw), 0.75rem);
 }
 [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button {
-  min-height: calc(var(--spacing) * 8);
+  min-height: 2rem;
 }
 @media (max-width: 767.98px) {
-  [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button { min-height: calc(var(--spacing) * 9); }
+  [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button { min-height: 2.25rem; }
 /* Popup footer sticky: aksi utama selalu terlihat tanpa gulir popup
    (temuan 20 Des 2026). Berlaku semua Modal/Drawer/AlertDialog/Sheet. */
 :is([data-slot="dialog-content"],[data-slot="drawer-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"])
@@ -628,7 +628,8 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 /* Satu tombol hapus pencarian: sembunyikan cancel bawaan input search. */
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
-/* Audit UIUX 21 Des 2026: satu tinggi kontrol untuk tombol, dropdown, form,
+/* Satu tinggi kontrol mengikuti tombol toolbar/popup (Enggi, 21 Des 2026):
+   2.25rem mobile (31,5px), 2rem desktop (30,7px @1440), untuk tombol, dropdown, form,
    pagination, chip, dan tab; target sentuh naik tanpa membesarkan kartu. */
 .app-workspace :is([data-slot="button"],[data-slot="input"],[data-slot="select-trigger"],
   [data-slot="combobox-trigger"],[data-slot="pagination"] button,[data-slot="pagination"] select,
@@ -653,6 +654,14 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
   /* Sticky mobile lebih ringkas agar tidak makan seperempat layar. */
   .app-workspace [data-slot="toolbar"] { padding-block: 0.375rem; }
 }
-/* Auth memakai tinggi kontrol yang sama dengan aplikasi. */
-:is([data-slot="button"],[data-slot="input"]) { min-height: 2.625rem; }
-@media (max-width: 767.98px) { :is([data-slot="button"],[data-slot="input"]) { min-height: 2.75rem; } }
+/* Satu lantai tinggi kontrol di mana pun (workspace, popup portal, auth):
+   tombol mentah btnPrimary/btnSecondary, Picker/Section/tanggal/mekanik,
+   site selector, dan search ikut ukuran tombol, bukan spacing kecil.
+   Textarea multi-baris dan hari kalender dikecualikan. */
+:is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select,
+  [data-slot="tabs-trigger"], [data-slot="select-item"]) { min-height: 2rem; }
+@media (max-width: 767.98px) {
+  :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select,
+    [data-slot="tabs-trigger"], [data-slot="select-item"]) { min-height: 2.25rem; }
+}
+button.app-calendar-day { min-height: calc(var(--spacing) * 9); }

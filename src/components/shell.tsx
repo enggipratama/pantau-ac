@@ -66,7 +66,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
   const label = onCompare ? "Semua site" : (app.active?.nama ?? "Belum ada site");
   if (!many) {
     return (
-      <span className="inline-flex min-h-10 w-auto min-w-0 max-w-[12rem] md:min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 md:border-line md:bg-soft/60 md:px-3 md:text-[13px]" title={label}>
+      <span className="inline-flex min-h-9 w-auto min-w-0 max-w-[12rem] md:min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-current/15 bg-white/10 px-2.5 text-xs font-medium md:max-w-[14rem] md:gap-2 md:border-line md:bg-soft/60 md:px-3 md:text-[13px]" title={label}>
         <Building2 className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden="true" />
         <span className="truncate">{label}</span>
       </span>
@@ -96,7 +96,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
         title={label}
-        className={`h-10 min-h-10 w-auto md:h-9 md:min-h-9 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-[13px] font-medium text-steel-ink hover:bg-white/15 md:border-field md:bg-card md:text-ink md:hover:bg-soft [&_svg]:text-steel-ink md:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[16rem]" : "max-w-[18rem]"}`}
+        className={`h-9 min-h-9 w-auto md:h-8 md:min-h-8 min-w-0 shrink-0 rounded-lg border-white/30 bg-white/10 px-2.5 text-[13px] font-medium text-steel-ink hover:bg-white/15 md:border-field md:bg-card md:text-ink md:hover:bg-soft [&_svg]:text-steel-ink md:[&_svg]:text-muted ${compact ? "max-w-[13rem] md:max-w-[16rem]" : "max-w-[18rem]"}`}
       >
         <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden">
           <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -302,7 +302,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit / part"
           autoComplete="off"
-          className="h-10 w-full rounded-lg border border-field bg-card py-2 pl-9 pr-10 text-[13px] font-medium md:h-9 md:py-1.5 text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
+          className="h-9 w-full rounded-lg border border-field bg-card py-1 pl-9 pr-10 text-[13px] font-medium md:h-8 text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}

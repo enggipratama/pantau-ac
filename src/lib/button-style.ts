@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  * dangerText: quiet delete link inside a list row (red text, no fill).
  * dangerSoft: the delete entry point in a form or dialog (Hapus catatan ini): framed soft red.
  * Controls share one token, the Unduh Excel button on Kebutuhan Part (Enggi, 20 Des 2026):
- * min-height spacing*9 on phones, spacing*8 from md, px-3, rounded-lg, 13px semibold text.
+ * min-height 2.25rem on phones, 2rem from md, px-3, rounded-lg, 13px semibold text.
  * Every size (default/sm/icon) is that same height; no button is bigger than another. Width follows the label:
  * never full-column by default and the label is never truncated (audit 19 Des 2026).
  * Never override the text size per button: every button in a group must read the same.
@@ -34,10 +34,10 @@ export const buttonVariants = cva(
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-9 px-3 md:min-h-8",
-        sm: "min-h-9 px-3 md:min-h-8",
-        icon: "min-h-9 min-w-9 px-0 md:min-h-8 md:min-w-8",
-        iconSm: "min-h-9 min-w-9 px-0 md:min-h-8 md:min-w-8",
+        default: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
+        sm: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
+        icon: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
+        iconSm: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -59,12 +59,13 @@ export const btnGhost = buttonClass("ghost");
 export const btnDangerText = buttonClass("dangerText");
 
 /**
- * Field token shared by Input, Select, Combobox and the DatePicker trigger, the Periode laporan
- * dropdown on Hari ini (Enggi, 20 Des 2026): height spacing*10 on phones, spacing*9 from md,
+ * Field token shared by Input, Select, Combobox and the DatePicker trigger, mengikuti
+ * ukuran tombol toolbar/popup yang lebih kecil (Enggi, 21 Des 2026): height 2.25rem
+ * on phones, 2rem from md,
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-10 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-[7px] font-sans text-[13px] font-medium leading-6 tabular-nums text-ink md:h-9 md:py-[5px] md:leading-5 " +
+  "block h-[2.25rem] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-1 font-sans text-[13px] font-medium leading-5 tabular-nums text-ink md:h-[2rem] " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

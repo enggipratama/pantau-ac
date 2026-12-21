@@ -346,7 +346,7 @@ function WebsiteTab({ data }: { data: Data }) {
               <input
                 type="color"
                 aria-label="Pilih warna aksen"
-                className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-9"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-8"
                 value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
                 onChange={(e) => setAccent(e.target.value)}
               />
@@ -661,10 +661,10 @@ function UsersTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <DialogFooter>
+            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
                 onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
-            </DialogFooter>
+            </div>
           </div>
         ) : null}
       </Modal>
@@ -1034,7 +1034,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="primary" loading={busy} disabled={!valid} className="min-h-9 w-full min-w-0 md:min-h-8">
@@ -1097,7 +1097,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="danger" aria-label="Hapus pengguna permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">
@@ -1217,10 +1217,10 @@ function SitesTab({ data }: { data: Data }) {
                 </div>
               ))}
             </dl>
-            <DialogFooter>
+            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
                 onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
-            </DialogFooter>
+            </div>
           </div>
         ) : null}
       </Modal>
@@ -1379,7 +1379,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
           <DialogFooter className="mt-0">
-            <AlertDialogCancel className={`${buttonClass("secondary")} w-full min-w-0`} disabled={busy}>
+            <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
             <Button type="submit" variant="danger" aria-label="Hapus site permanen" loading={busy} loadingText="Menghapus…" disabled={!match} className="min-h-9 w-full min-w-0 md:min-h-8">
@@ -1529,7 +1529,7 @@ function SessionSecurity({data}:{data:Data}){
  <div className="space-y-2">
  <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/30 px-3 py-2 text-sm font-medium"><span className="min-w-0 truncate">Keluar otomatis</span><input type="checkbox" aria-label="Keluar otomatis karena tidak aktif" className="h-5 w-5 shrink-0 accent-steel" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
  <FormGrid className="sm:grid-cols-3">
- {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-10 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 text-[13px] font-medium md:h-9" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
+ {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-9 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 text-[13px] font-medium md:h-8" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
  </FormGrid>
  <p className="text-xs text-muted">Berlaku juga untuk sesi berjalan.</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
