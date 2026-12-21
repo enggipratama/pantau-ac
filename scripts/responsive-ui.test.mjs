@@ -79,3 +79,12 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   assert.match(index, /5 teratas · semua riwayat/);
   assert.match(index, /slots=\{5\}/);
 });
+
+test("opsi section hanya dari data site aktif, bukan daftar general", () => {
+  const filter = file("src/components/section-filter.tsx");
+  assert.doesNotMatch(filter, /const known=\["HAJU"/);
+  assert.match(filter, /HANYA dari baris data site aktif/);
+  assert.doesNotMatch(filter, /misalnya PDL dan PPS/);
+  // Backlog kosong tetap dapat opsi section site itu dari master unit.
+  assert.match(file("src/routes/_app/backlog.tsx"), /sectionOptions\(\[\.\.\.items, \.\.\.data\.units\]\)/);
+});
