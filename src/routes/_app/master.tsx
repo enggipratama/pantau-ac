@@ -10,6 +10,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { Field, Modal, Toolbar, ChipRow, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { SelectField } from "@/components/select-field";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
@@ -75,6 +76,7 @@ function MasterPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("unit");
   const [query, setQuery] = useState("");
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [unit, setUnit] = useState<UnitRec | "new" | null>(null);
   const [component, setComponent] = useState<ComponentRec | "new" | null>(null);
@@ -160,6 +162,7 @@ function MasterPage() {
   const q = query.trim().toLowerCase();
   const noted = new Set(data.events.map((event) => event.cn));
   const units = data.units.filter((item) => {
+    if (!matchesSections(sectionOf(item), selectedSections)) return false;
     const matches = `${item.cn} ${item.model} ${item.eqType} ${item.kategori} ${item.site} ${item.section}`.toLowerCase().includes(q);
     if (!matches) return false;
     // Match the dashboard: only active units without any input record are "belum dicatat".
@@ -218,15 +221,20 @@ function MasterPage() {
             }
             filters={<>
             {tab === "unit" ? (
+              <div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
+                <SectionMultiPicker value={selectedSections} options={sectionOptions(data.units)} onChange={setSelectedSections} />
+              </div>
+            ) : null}
+            {tab === "unit" ? (
               <button type="button" aria-pressed={search.catatan === "belum"} title="Tampilkan unit aktif yang belum pernah dicatat"
                 className={`${btnSecondary} w-auto min-w-0 shrink-0 justify-center justify-self-start ${search.catatan === "belum" ? "border-steel bg-soft font-semibold" : ""}`}
                 onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
                 <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat ({belumDicatat.toLocaleString("id-ID")})
               </button>
             ) : null}
-            {(q || (tab === "unit" && search.catatan === "belum")) ? (
+            {(q || selectedSections.length > 0 || (tab === "unit" && search.catatan === "belum")) ? (
               <button type="button" className={`${btnSecondary} min-w-0 justify-center`} aria-label="Atur ulang filter" title="Atur ulang filter"
-                onClick={() => { setQuery(""); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
+                onClick={() => { setQuery(""); setSelectedSections([]); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             ) : null}

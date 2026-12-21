@@ -10,6 +10,7 @@ import { Field, Picker, Toolbar, FormActions, SectionCard, FormGrid, ListRow, Mo
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
 
@@ -101,6 +102,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const [editing, setEditing] = useState<EventRec | null>(null);
   const [detail, setDetail] = useState<EventRec | null>(null);
   const [find, setFind] = useState("");
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [draftReady,setDraftReady]=useState(false);
@@ -150,8 +152,10 @@ function InputForm({draftKey}:{draftKey:string}) {
   const filledLines = lines.filter((line) => line.komponen || line.problem).length;
   const components = data.components.filter((item) => item.status === "Aktif");
   const needle = find.trim().toLowerCase();
+  const unitSection = new Map(data.units.map((unit) => [unit.cn, sectionOf(unit)]));
   const filteredEvents = [...data.events]
     .reverse()
+    .filter((event) => matchesSections(unitSection.get(event.cn) ?? "Tanpa lokasi", selectedSections))
     .filter((event) => event.jenis === jenis)
     .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicNameDisplay ?? event.mechanicName ?? ""}`.toLowerCase().includes(needle));
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / perPage));
@@ -401,7 +405,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{needle ? `${filteredEvents.length.toLocaleString("id-ID")} hasil` : `${filteredEvents.length.toLocaleString("id-ID")} catatan`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-3 py-2.5">
-          <Toolbar search={
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0" filters={<SectionMultiPicker value={selectedSections} options={sectionOptions(data.units)} onChange={(value) => { setSelectedSections(value); setPage(1); }} />} search={
             <label className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />

@@ -18,6 +18,7 @@ import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { partDetailRows } from "@/lib/chart-detail";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
+import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
 
 export const Route = createFileRoute("/_app/kebutuhan-part")({ component: ForecastPage });
 const num = (n:number) => n.toLocaleString("id-ID");
@@ -30,7 +31,7 @@ function ForecastPage() {
   const [lastMonth,setLastMonth] = useState(today.slice(0,7));
   const [customStart,setCustomStart] = useState(today);
   const [custom,setCustom] = useState(today);
-  const [section,setSection] = useState("");
+  const [sections,setSections] = useState<string[]>([]);
   const [model,setModel] = useState("");
   const [part,setPart] = useState("");
   const [detail,setDetail] = useState<string|null>(null);
@@ -38,15 +39,15 @@ function ForecastPage() {
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
   const [filtersOpen,setFiltersOpen] = useState(false);
-  const [draft,setDraft] = useState({section:"",model:"",part:""});
-  const filterCount = Number(!!section)+Number(!!model)+Number(!!part);
+  const [draft,setDraft] = useState({sections:[] as string[],model:"",part:""});
+  const filterCount = Number(sections.length>0)+Number(!!model)+Number(!!part);
   const monthOptions = Array.from({length:120},(_,i)=>{const d=new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-1+i,1));const value=d.toISOString().slice(0,7);return {value,label:monthLabel(value)};});
-  const resetFilters = ()=>{setPeriod("monthly");setMonth(today.slice(0,7));setLastMonth(today.slice(0,7));setCustomStart(today);setCustom(today);setSection("");setModel("");setPart("");setPage(1);};
+  const resetFilters = ()=>{setPeriod("monthly");setMonth(today.slice(0,7));setLastMonth(today.slice(0,7));setCustomStart(today);setCustom(today);setSections([]);setModel("");setPart("");setPage(1);};
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const active = parts.filter(p=>p.aktif);
   const options = (values:string[]) => [{value:"",label:"Semua"},...Array.from(new Set(values.filter(Boolean))).sort((a,b)=>a.localeCompare(b,"id")).map(v=>({value:v,label:v}))];
-  const scoped = active.filter(p=>(!section||p.section===section)&&(!model||p.model===model)&&(!part||p.komponen===part));
+  const scoped = active.filter(p=>matchesSections(sectionOf(p),sections)&&(!model||p.model===model)&&(!part||p.komponen===part));
   const monthEnd = (m:string) => {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return "";
     const [y,n]=m.split("-").map(Number);
@@ -99,20 +100,20 @@ function ForecastPage() {
         {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
         {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
         {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tgl awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tgl akhir"  value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
-        <button type="button" className={btnSecondary+" w-full min-w-0 justify-center"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({section,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
+        <button type="button" className={btnSecondary+" w-full min-w-0 justify-center"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({sections,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
         <button type="button" className={btnSecondary+" w-full min-w-0 justify-center"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
       </div>
       <p className="mt-2 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span> · Lewat jadwal sebelum {formatDate(today)} tetap dihitung.</p>
-      {filterCount>0&&<ChipRow className="mt-2">{[section&&"Section: "+section,model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
+      {filterCount>0&&<ChipRow className="mt-2">{[sections.length?sectionFilterLabel(sections):"",model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
     </section>
     <Modal open={filtersOpen} title="Filter" onClose={()=>setFiltersOpen(false)}>
-      <form className="space-y-2.5" onSubmit={e=>{e.preventDefault();setSection(draft.section);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
+      <form className="space-y-2.5" onSubmit={e=>{e.preventDefault();setSections(draft.sections);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
         <FormGrid className="grid-cols-2 gap-2">
-        <Picker label="Section" value={draft.section} options={options(active.map(p=>p.section))} onChange={v=>setDraft(d=>({...d,section:v}))}/>
+        <SectionMultiPicker value={draft.sections} options={sectionOptions(active)} onChange={v=>setDraft(d=>({...d,sections:v}))}/>
         <Picker label="Model" value={draft.model} options={options(active.map(p=>p.model))} onChange={v=>setDraft(d=>({...d,model:v}))}/>
         <div className="col-span-2"><Picker label="Part" value={draft.part} options={options(active.map(p=>p.komponen))} onChange={v=>setDraft(d=>({...d,part:v}))}/></div>
         </FormGrid>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({section:"",model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter" title="Terapkan filter">Terapkan</button></DialogFooter>
+        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({sections:[],model:"",part:""})}>Atur ulang</button><button type="submit" className={btnPrimary} aria-label="Terapkan filter" title="Terapkan filter">Terapkan</button></DialogFooter>
       </form>
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
