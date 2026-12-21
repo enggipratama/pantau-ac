@@ -33,8 +33,9 @@ export function DialogDescription({ className, ...props }: React.ComponentProps<
   return <BaseDialog.Description data-slot="dialog-description" className={cn("mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted", className)} {...props}/>;
 }
 
-/** One shared footer: Batal left, primary right; HP/tablet equal cells filling
- *  the popup width (single full), lg capped 8rem group right, single centred. */
+/** One shared footer: every action (Hapus, Batal, Simpan) sits in one row of
+ *  equal-width, equal-height cells filling the popup width at every screen
+ *  size; a single action fills the row. Long labels wrap whole, never clip. */
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-footer" className={cn("mt-3 flex shrink-0 flex-wrap items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-8", className)} {...props}/>;
+  return <div data-slot="dialog-footer" className={cn("mt-3 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:w-full [&_a]:justify-center [&_button]:h-full [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:px-2 md:[&_button]:min-h-8", className)} {...props}/>;
 }

@@ -66,3 +66,13 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   assert.match(index, /5 teratas · semua riwayat/);
   assert.match(index, /slots=\{5\}/);
 });
+
+test("popup footer actions share one equal row, Hapus inside the footer", () => {
+  // DialogFooter: grid kolom sama lebar, bukan flex-wrap yang menumpuk tombol ketiga.
+  assert.match(file("src/components/ui/dialog.tsx"), /auto-cols-fr grid-flow-col/);
+  for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
+    // Hapus tidak lagi berdiri sendiri di bawah footer.
+    assert.doesNotMatch(file(name), /mt-2"><DeleteButton/);
+    assert.doesNotMatch(file(name), /<\/DialogFooter>\s*\{[^}]*<DeleteButton/);
+  }
+});
