@@ -109,3 +109,18 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2\.25rem\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
   assert.doesNotMatch(file("src/components/shell.tsx"), /h-10 min-h-10|md:h-9 md:min-h-9/);
 });
+
+
+test("teks Panduan membungkus di dalam card, chip grid rata", () => {
+  const panduan = file("src/routes/_app/panduan.tsx");
+  // Chip navigasi: grid minmax(0,1fr) rata, label membungkus, bukan nowrap yang melewati chip.
+  assert.match(panduan, /auto-rows-fr grid-cols-\[repeat\(3,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /lg:grid-cols-\[repeat\(6,minmax\(0,1fr\)\)\]/);
+  assert.doesNotMatch(panduan, /whitespace-nowrap rounded-lg border border-line bg-card/);
+  assert.match(panduan, /min-w-0 break-words text-\[13px\] font-semibold/);
+  // Judul card menu/halaman/peran dan badge status tidak melewati card.
+  assert.match(panduan, /<dt className="min-w-0 break-words text-sm font-semibold leading-snug">\{name\}<\/dt>/);
+  assert.match(panduan, /\[&_\[data-slot=badge\]\]:max-w-full/);
+  // Header tabel Arti angka membungkus, bukan nowrap.
+  assert.match(panduan, /replace\("whitespace-nowrap", "whitespace-normal break-words"\)/);
+});
