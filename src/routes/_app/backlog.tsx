@@ -170,7 +170,7 @@ function BacklogPage() {
               <span className="whitespace-nowrap">Lewat target</span>
             </label> : null}
             <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
-              <SectionMultiPicker value={selectedSections} options={sectionOptions(items)} onChange={(v)=>{setSelectedSections(v);resetPage();}} />
+              <SectionMultiPicker value={selectedSections} options={sectionOptions([...items, ...data.units])} onChange={(v)=>{setSelectedSections(v);resetPage();}} />
             </div>
             <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[

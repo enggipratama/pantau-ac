@@ -11,10 +11,13 @@ export function sectionOf(row: { section?: string | null; site?: string | null }
   return (row.section || row.site || "Tanpa lokasi").trim() || "Tanpa lokasi";
 }
 
-/** Pilihan section unik terurut dari baris data apa pun yang punya section/site. */
+/**
+ * Pilihan section unik terurut HANYA dari baris data site aktif yang diteruskan
+ * pemanggil (unit/part site itu). Bukan daftar general: section site lain
+ * tidak boleh muncul di filter site ini (Enggi, 21 Des 2026).
+ */
 export function sectionOptions(rows: Iterable<{ section?: string | null; site?: string | null }>): string[] {
-  const known=["HAJU","PDL","PPS","SUPPORT","SUPPORT MINING","TUHUP","WHEEL"];
-  return [...new Set([...known,...[...rows].map(sectionOf)])].sort((a, b) => a.localeCompare(b, "id"));
+  return [...new Set([...rows].map(sectionOf))].sort((a, b) => a.localeCompare(b, "id"));
 }
 
 /** Kosong = semua section. Lebih dari satu = gabungan (PDL + PPS tampil dua-duanya). */
@@ -101,7 +104,7 @@ export function SectionMultiPicker({
               />
             </div>
             <p className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-muted">
-              Centang satu atau lebih section, misalnya PDL dan PPS sekaligus.
+              Centang satu atau lebih section di site aktif sekaligus.
             </p>
             <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">
               Tidak ada section yang cocok.
