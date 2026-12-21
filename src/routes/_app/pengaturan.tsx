@@ -110,7 +110,7 @@ function Settings() {
           <RoleBadge role="superadmin" />
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-6 gap-2 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
+        <TabsList aria-label="Bagian pengaturan" className="flex w-full min-w-0 flex-wrap gap-2 overflow-visible border-0 bg-transparent p-0 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[30%] sm:[&>*]:basis-0">
           {tabs.map((item, index) => {
             const Icon = item.icon;
             return (

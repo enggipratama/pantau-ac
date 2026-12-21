@@ -174,10 +174,10 @@ function EmployeePage(){
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-steel/45 bg-soft px-2.5 text-xs font-semibold text-steel sm:max-w-44 sm:flex-none md:min-h-8"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
-   <KpiCard label="Total" value={employees.length} hint="Di site ini" icon={Users} tone="steel"/>
-   <KpiCard label="Aktif" value={activeCount} hint="Siap dipilih" icon={UserCheck} tone="ok"/>
-   <KpiCard label="Nonaktif" value={inactiveCount} hint="Tidak dipilih" icon={UserX} tone="neutral"/>
-   <KpiCard label="Verifikasi" value={pending.length} hint="Nama lama" icon={ShieldCheck} tone="prepare"/>
+   <KpiCard label="Total" value={loading?"…":employees.length} hint="Di site ini" icon={Users} tone="steel"/>
+   <KpiCard label="Aktif" value={loading?"…":activeCount} hint="Siap dipilih" icon={UserCheck} tone="ok"/>
+   <KpiCard label="Nonaktif" value={loading?"…":inactiveCount} hint="Tidak dipilih" icon={UserX} tone="neutral"/>
+   <KpiCard label="Verifikasi" value={loading?"…":pending.length} hint="Nama lama" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>
 
   <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -210,10 +210,6 @@ function EmployeePage(){
      <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4"><p className="text-xs tabular-nums text-muted" aria-live="polite">{filtered.length?(safeEmployeePage-1)*employeePageSize+1:0}–{Math.min(safeEmployeePage*employeePageSize,filtered.length)} dari {filtered.length.toLocaleString("id-ID")} karyawan</p><PageControls page={safeEmployeePage} pageCount={employeePages} perPage={employeePerPage} sizes={[10,20,50]} noun="Karyawan" onPage={setEmployeePage} onPerPage={n=>{setEmployeePerPage(n);setEmployeePage(1);}}/></div>
     </>:<div className="flex flex-1 flex-col items-center justify-center p-5 text-center"><Users className="mx-auto size-8 text-muted"/><p className="mt-2 text-sm font-semibold">Tidak ada karyawan ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata cari atau filter.</p>{admin?<Button className="mt-3" size="sm" aria-label="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}
    </div>
-   <dl className="mt-2 grid grid-cols-2 items-stretch gap-1.5 text-center sm:grid-cols-4" aria-label="Ringkasan karyawan">
-    {[[String(employees.length),"Total karyawan"],[String(activeCount),"Aktif di site"],[String(inactiveCount),"Nonaktif"],[String(pending.length),"Perlu verifikasi"]].map(([value,label])=>(
-     <div key={label} className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/40 px-2 py-2"><dd className="text-base font-bold tabular-nums text-ink">{value}</dd><dt className="text-[11px] leading-snug text-muted">{label}</dt></div>))}
-   </dl>
    <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted"><span className="min-w-0 tabular-nums">{filtered.length} dari {employees.length} karyawan · {employeePerPage}/halaman</span><span className="shrink-0 whitespace-nowrap">Excel: NRP, NAMA, JABATAN, STATUS</span></div>
   </SectionCard>
 

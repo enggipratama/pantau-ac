@@ -355,7 +355,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                     <Picker
                       label="Kerusakan *"
                       value={line.problem}
-                      placeholder="Pilih kerusakan"
+                      placeholder="Kerusakan"
                       options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
                       onChange={(value) => {
                         setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));
