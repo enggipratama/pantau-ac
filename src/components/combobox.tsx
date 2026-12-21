@@ -39,7 +39,7 @@ export function Combobox({
       </BaseCombobox.Trigger>
     </Field>
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(var(--anchor-width),calc(100vw-1rem))] min-w-0 max-w-[calc(100vw-1rem)]">
+      <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(max(var(--anchor-width),18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)]">
         <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
@@ -50,8 +50,8 @@ export function Combobox({
             {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
               title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
               <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.hint ? <span className="max-w-[42%] shrink-0 truncate text-xs text-muted">{option.hint}</span> : null}
+              <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
+              {option.hint ? <span className="max-w-[42%] shrink-0 whitespace-normal break-words text-right text-xs leading-snug text-muted">{option.hint}</span> : null}
             </BaseCombobox.Item>}
           </BaseCombobox.List>
         </BaseCombobox.Popup>
