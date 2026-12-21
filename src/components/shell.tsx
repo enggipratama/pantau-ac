@@ -132,8 +132,8 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={rail ? "relative flex h-11 w-full items-center justify-center overflow-hidden rounded-xl text-white/85 hover:bg-white/15 focus-visible:bg-white/15 group-hover/rail:justify-start group-hover/rail:px-2 group-focus-within/rail:justify-start group-focus-within/rail:px-2" : "inline-flex min-h-9 min-w-9 md:min-h-8 md:min-w-8 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
-        <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold opacity-0 transition-all duration-200 group-hover/rail:ml-2.5 group-hover/rail:max-w-[130px] group-hover/rail:opacity-100 group-focus-within/rail:ml-2.5 group-focus-within/rail:max-w-[130px] group-focus-within/rail:opacity-100 motion-reduce:transition-none">Profil</span> : null}
+      <PopoverTrigger className={rail ? "group relative flex h-11 w-11 items-center justify-center rounded-xl text-white/85 hover:bg-white/15 focus-visible:bg-white/15" : "inline-flex min-h-9 min-w-9 md:min-h-8 md:min-w-8 shrink-0 items-center justify-center rounded-lg text-steel-ink/90 hover:bg-white/10 md:text-ink md:hover:bg-soft"} aria-label={`Buka menu profil ${app.user.email}`}>
+        <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">Profil</span> : null}
       </PopoverTrigger>
       
         <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={8} className="z-50 max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] sm:w-[min(17rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-line bg-card p-2 text-ink shadow-lg">
@@ -396,24 +396,24 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   return (
     <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
-        <aside className="app-icon-rail group/rail sticky top-0 z-40 hidden h-dvh w-[60px] shrink-0 flex-col items-stretch self-start overflow-hidden bg-steel px-2 py-3 text-steel-ink transition-[width] duration-200 hover:w-[192px] focus-within:w-[192px] motion-reduce:transition-none md:flex" aria-label="Navigasi utama">
-          <Link to="/" className="relative mb-2 flex h-11 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 group-hover/rail:justify-start group-hover/rail:px-1.5 group-focus-within/rail:justify-start group-focus-within/rail:px-1.5" aria-label={`${brand.name} — Hari ini`}>
-            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" /><span aria-hidden="true" className="pointer-events-none max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold opacity-0 transition-all duration-200 group-hover/rail:ml-2.5 group-hover/rail:max-w-[130px] group-hover/rail:opacity-100 group-focus-within/rail:ml-2.5 group-focus-within/rail:max-w-[130px] group-focus-within/rail:opacity-100 motion-reduce:transition-none"><span className="text-ink">Hari ini</span></span>
+        <aside className="app-icon-rail sticky top-0 z-40 hidden h-dvh w-[60px] shrink-0 flex-col items-center self-start bg-steel py-3 text-steel-ink md:flex" aria-label="Navigasi utama">
+          <Link to="/" className="group relative mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+            <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" /><span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">Hari ini</span>
           </Link>
-          <nav className="flex w-full flex-1 flex-col items-stretch gap-1" aria-label="Menu utama">
+          <nav className="flex w-full flex-1 flex-col items-center gap-1" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} aria-label={link.label} aria-current={active ? "page" : undefined} className={"relative flex h-[clamp(38px,6dvh,44px)] w-full shrink-0 items-center justify-center overflow-hidden rounded-xl transition-colors group-hover/rail:justify-start group-hover/rail:px-3 group-focus-within/rail:justify-start group-focus-within/rail:px-3 " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
-                  <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span aria-hidden="true" className="pointer-events-none max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold opacity-0 transition-all duration-200 group-hover/rail:ml-2.5 group-hover/rail:max-w-[130px] group-hover/rail:opacity-100 group-focus-within/rail:ml-2.5 group-focus-within/rail:max-w-[130px] group-focus-within/rail:opacity-100 motion-reduce:transition-none">{link.label}</span>
+                <Link key={link.to} to={link.to} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex h-[clamp(38px,6dvh,44px)] w-11 shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
+                  <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
+                  <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread + " pesan belum dibaca"}>{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-2 flex w-full shrink-0 flex-col items-stretch gap-1 border-t border-white/20 pt-2.5">
+          <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-1 border-t border-white/20 pt-2.5">
             <AccountMenu app={app} rail />
           </div>
         </aside>
