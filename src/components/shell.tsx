@@ -463,20 +463,20 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
   const primary = primaryKeys.map((to) => LINKS.find((link) => link.to === to)).filter((link): link is NavLink => Boolean(link));
   const rest = LINKS.filter((link) => (isAdmin || !link.admin) && !primaryKeys.includes(link.to));
   const restActive = rest.some((link) => isActive(pathname, link.to));
-  const item = "relative flex min-h-[52px] min-w-0 w-full flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-none transition-colors";
+  const item = "relative m-0 box-border flex h-[52px] min-h-[52px] min-w-0 w-full flex-1 appearance-none flex-col items-center justify-center gap-[4px] rounded-lg border-0 px-0 py-[4px] text-[11px] font-medium leading-none transition-colors";
   return (
     <nav aria-label="Menu utama mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavigationProgress />
-      <ul className="grid grid-cols-5 items-stretch gap-0 px-1 pt-1">
+      <ul className="grid grid-cols-[repeat(5,minmax(0,1fr))] items-stretch gap-[4px] px-[6px] pb-[6px] pt-[6px]">
         {primary.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.to);
           // Catat is a tab like every other menu (keputusan Enggi 15 Des 2026): no filled primary styling.
           return (
-            <li key={link.to} className="min-w-0">
+            <li key={link.to} className="flex min-w-0">
               <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
                 className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-                <span className="relative flex h-5 items-center justify-center">
+                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                   <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                 </span>
                 <span className="max-w-full whitespace-nowrap text-center">{link.label}</span>
@@ -484,12 +484,12 @@ function PhoneNav({ pathname, isAdmin, chatUnread }: { pathname: string; isAdmin
             </li>
           );
         })}
-        <li className="min-w-0">
+        <li className="flex min-w-0">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger aria-label={chatUnread > 0 ? `Menu lainnya, ${chatUnread} pesan chat belum dibaca` : "Menu lainnya"} aria-expanded={open}
               className={item + " " + (restActive || open ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
-              <span className="relative flex h-5 items-center justify-center">
-                <LayoutGrid className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={restActive || open ? 2.3 : 1.85} aria-hidden="true" />
                 {chatUnread > 0 ? (
                   <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-s-prepare px-1 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
                     {chatUnread > 99 ? "99+" : chatUnread}

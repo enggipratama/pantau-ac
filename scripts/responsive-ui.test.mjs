@@ -114,13 +114,24 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
 test("teks Panduan membungkus di dalam card, chip grid rata", () => {
   const panduan = file("src/routes/_app/panduan.tsx");
   // Chip navigasi: grid minmax(0,1fr) rata, label membungkus, bukan nowrap yang melewati chip.
-  assert.match(panduan, /auto-rows-fr grid-cols-\[repeat\(3,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /auto-rows-fr grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /sm:grid-cols-\[repeat\(3,minmax\(0,1fr\)\)\]/);
   assert.match(panduan, /lg:grid-cols-\[repeat\(6,minmax\(0,1fr\)\)\]/);
   assert.doesNotMatch(panduan, /whitespace-nowrap rounded-lg border border-line bg-card/);
-  assert.match(panduan, /min-w-0 break-words text-\[13px\] font-semibold/);
+  assert.match(panduan, /min-w-0 flex-1 break-words text-\[13px\] font-semibold/);
   // Judul card menu/halaman/peran dan badge status tidak melewati card.
   assert.match(panduan, /<dt className="min-w-0 break-words text-sm font-semibold leading-snug">\{name\}<\/dt>/);
   assert.match(panduan, /\[&_\[data-slot=badge\]\]:max-w-full/);
   // Header tabel Arti angka membungkus, bukan nowrap.
   assert.match(panduan, /replace\("whitespace-nowrap", "whitespace-normal break-words"\)/);
+});
+
+test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {
+  const shell = file("src/components/shell.tsx");
+  // Satu kelas item untuk link dan tombol Lainnya: tinggi tetap 52px, tanpa gaya bawaan tombol.
+  assert.match(shell, /h-\[52px\] min-h-\[52px\] min-w-0 w-full flex-1 appearance-none/);
+  assert.match(shell, /grid-cols-\[repeat\(5,minmax\(0,1fr\)\)\]/);
+  assert.match(shell, /<LayoutGrid className="h-\[18px\] w-\[18px\]" strokeWidth=\{restActive \|\| open \? 2\.3 : 1\.85\}/);
+  // Menu Lainnya floating tidak diubah bentuknya.
+  assert.match(shell, /Menu lainnya/);
 });

@@ -113,7 +113,7 @@ function Panduan() {
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
 />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(3,minmax(0,1fr))] gap-1.5 bg-bg py-1.5 lg:top-14 lg:grid-cols-[repeat(6,minmax(0,1fr))]">
+      <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 bg-bg py-1.5 sm:grid-cols-[repeat(3,minmax(0,1fr))] lg:top-14 lg:grid-cols-[repeat(6,minmax(0,1fr))]">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -124,10 +124,10 @@ function Panduan() {
         ]).map((item) => {
           const Icon = item.icon;
           return (
-            <a key={item.n} href={`#panduan-${item.n}`} className="flex h-full min-h-9 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-line bg-card px-2 py-1.5 text-center transition-colors hover:border-steel/50 hover:bg-soft sm:px-2.5">
+            <a key={item.n} href={`#panduan-${item.n}`} className="flex h-full min-h-[44px] min-w-0 items-center gap-[6px] whitespace-normal rounded-lg border border-line bg-card px-[10px] py-[8px] text-left transition-colors hover:border-steel/50 hover:bg-soft">
               <Icon className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />
               <span className="font-mono text-[11px] text-muted">{item.n}</span>
-              <span className="min-w-0 break-words text-[13px] font-semibold leading-snug text-ink">{item.label}</span>
+              <span className="min-w-0 flex-1 break-words text-[13px] font-semibold leading-snug text-ink">{item.label}</span>
             </a>
           );
         })}
