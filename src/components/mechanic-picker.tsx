@@ -84,7 +84,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
         </button>
 
         {open && (
-          <div className="absolute inset-x-0 top-full z-[80] mt-1 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+          <div className="absolute left-0 top-full z-[80] mt-1 w-[min(max(100%,18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card shadow-lg">
             <div className="border-b border-line p-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -113,8 +113,8 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium text-ink">{employee.name}</span>
-                    <span className="block truncate text-xs text-muted">{employee.nrp}{employee.jobTitle ? " · " + employee.jobTitle : ""}</span>
+                    <span className="block whitespace-normal break-words text-[13px] font-medium leading-snug text-ink">{employee.name}</span>
+                    <span className="block whitespace-normal break-words text-xs leading-snug text-muted">{employee.nrp}{employee.jobTitle ? " · " + employee.jobTitle : ""}</span>
                   </span>
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-line text-transparent">
                     <Check className="size-3.5" />

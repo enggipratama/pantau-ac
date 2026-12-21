@@ -125,7 +125,7 @@ export function SectionMultiPicker({
                     >
                       <Check className="h-3.5 w-3.5" strokeWidth={3} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                    <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
                   </BaseCombobox.Item>
                 );
               }}
