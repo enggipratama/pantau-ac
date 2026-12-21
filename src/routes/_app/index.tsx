@@ -37,6 +37,9 @@ import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
 import { ChartDetailList, CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaHm } from "@/lib/part-display";
+import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
+import { RotateCcw, X } from "lucide-react";
+import { ChipRow } from "@/components/ui";
 
 
 const SLICE_LABEL: Record<StatusName, string> = {
@@ -72,7 +75,19 @@ export const Route = createFileRoute("/_app/")({
 function Dashboard() {
   const app = useAppContext();
   const data = useSnapshot();
-  const { kpis, parts, units, events, problems, categories } = data;
+  const { kpis, parts: allParts, units: allUnits, events: allEvents, problems, categories } = data;
+  const [selectedSections, setSelectedSections] = useState<string[]>([]);
+  const unitSection = useMemo(() => new Map(allUnits.map((u) => [u.cn, sectionOf(u)])), [allUnits]);
+  const parts = useMemo(() => allParts.filter((part) => matchesSections(sectionOf(part), selectedSections)), [allParts, selectedSections]);
+  const units = useMemo(() => allUnits.filter((unit) => matchesSections(sectionOf(unit), selectedSections)), [allUnits, selectedSections]);
+  const events = useMemo(() => allEvents.filter((event) => matchesSections(unitSection.get(event.cn) ?? "Tanpa lokasi", selectedSections)), [allEvents, unitSection, selectedSections]);
+  const scopedKpis = {
+    partAktif: parts.filter((part) => part.aktif).length,
+    bulanDepan: parts.filter((part) => part.aktif && part.tglPlan && part.tglPlan.slice(0, 7) === nextMonthKey(kpis.today)).length,
+    totalGanti: events.filter((event) => event.jenis === "GANTI KOMPONEN").length,
+    unitTerdaftar: units.length,
+    unitDipantau: new Set(events.filter((event) => event.jenis === "GANTI KOMPONEN").map((event) => event.cn)).size,
+  };
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const masterComponents = data.components;
   const displayName = app.user.name.trim() || "Pengguna";
@@ -143,6 +158,25 @@ function Dashboard() {
         description={<>Data {formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang dipantau.</>}
 />
 
+      <section aria-label="Filter section hari ini" className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
+        <div className="grid min-w-0 grid-cols-2 items-end gap-2 [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
+          <SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} />
+          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center"} aria-label="Atur ulang filter section" title="Atur ulang filter section" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
+            <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
+          </button>
+        </div>
+        {selectedSections.length ? (
+          <ChipRow className="mt-2 border-t border-line pt-2">
+            <span className="text-xs font-semibold text-muted">Filter aktif:</span>
+            <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])} title={sectionFilterLabel(selectedSections)}
+              className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
+              <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
+              <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+            </button>
+          </ChipRow>
+        ) : null}
+      </section>
+
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-12 lg:gap-2">
         <div className="min-w-0 lg:col-span-7">
           <section className="flex h-full min-w-0 flex-col rounded-2xl bg-steel p-3 text-steel-ink">
@@ -164,7 +198,7 @@ function Dashboard() {
         <div className={`mt-auto grid min-w-0 items-stretch gap-2 border-t border-white/20 pt-2.5 ${heroStats === 3 ? "grid-cols-3" : heroStats === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"} [&>*]:min-w-0`}>
           <div className="flex h-full flex-col justify-center rounded-xl bg-white/10 px-2.5 py-2">
             <p className="text-[11px] leading-tight text-steel-ink/75">Jadwal {kpis.bulanDepanLabel}</p>
-            <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{kpis.bulanDepan.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part ganti</small></p>
+            <p className="mt-0.5 text-lg font-bold leading-tight tabular-nums">{scopedKpis.bulanDepan.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part ganti</small></p>
           </div>
           {belum > 0 ? (
             <Link to="/master" search={{ catatan: "belum" }} className="flex h-full flex-col justify-center rounded-xl bg-white/10 px-2.5 py-2 hover:bg-white/15">
@@ -209,7 +243,7 @@ function Dashboard() {
           </div>
         )}
         <Link to="/monitoring" search={{ month: nextKey }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal" hint={kpis.bulanDepanLabel} value={kpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
+          <KpiCardContent icon={CalendarClock} tone="steel" label="Jadwal" hint={kpis.bulanDepanLabel} value={scopedKpis.bulanDepan.toLocaleString("id-ID")} unit="komponen" />
         </Link>
         <Link to="/master" search={{ catatan: "belum" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
           <KpiCardContent icon={Layers3} tone="neutral" label="Tanpa catatan" value={belum.toLocaleString("id-ID")} unit="unit" hint="Unit aktif" />
@@ -255,7 +289,7 @@ function Dashboard() {
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
           <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
-          <p className="mt-0.5 text-xs text-muted">{kpis.partAktif.toLocaleString("id-ID")} part aktif. Pilih status untuk melihat daftar.</p>
+          <p className="mt-0.5 text-xs text-muted">{scopedKpis.partAktif.toLocaleString("id-ID")} part aktif. Pilih status untuk melihat daftar.</p>
         </div>
         <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-4">
           {(Object.keys(SLICE_LABEL) as StatusName[]).map((status) => (
@@ -263,7 +297,7 @@ function Dashboard() {
               <Link
                 to="/monitoring"
                 search={{ status }}
-                aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], kpis.partAktif)}`}
+                aria-label={`${SLICE_LABEL[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], scopedKpis.partAktif)}`}
                 className="flex h-full min-w-0 flex-col gap-1 rounded-2xl border border-line bg-card p-2.5 transition-colors hover:border-steel/40 hover:bg-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -272,7 +306,7 @@ function Dashboard() {
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-0.5">
                   <span className={`min-w-0 break-words text-lg font-bold leading-none tabular-nums sm:text-xl ${SLICE_NUM[status]}`}>{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
-                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], kpis.partAktif)}</span>
+                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs">{percent(counts[status], scopedKpis.partAktif)}</span>
                 </span>
               </Link>
             </li>
@@ -287,9 +321,9 @@ function Dashboard() {
             <p className="mt-0.5 text-xs text-muted">Ringkasan data site aktif.</p>
           </div>
           <div role="group" aria-label="Statistik operasional" className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
-        <MiniStat icon={PackageCheck} label="Terpasang" value={kpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} unit`} />
-        <MiniStat icon={ClipboardList} label="Total ganti" value={kpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="Semua riwayat" />
-        <MiniStat icon={Truck} label="Unit" value={kpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${kpis.unitDipantau.toLocaleString("id-ID")} ada riwayat`} />
+        <MiniStat icon={PackageCheck} label="Terpasang" value={scopedKpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`${scopedKpis.unitDipantau.toLocaleString("id-ID")} unit`} />
+        <MiniStat icon={ClipboardList} label="Total ganti" value={scopedKpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="Semua riwayat" />
+        <MiniStat icon={Truck} label="Unit" value={scopedKpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${scopedKpis.unitDipantau.toLocaleString("id-ID")} ada riwayat`} />
         <MiniStat icon={Timer} label="Umur rata-rata" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="Riwayat ganti" />
       </div>
         </div>

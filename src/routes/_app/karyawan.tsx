@@ -19,6 +19,7 @@ import { Button } from "@/components/button";
 import { RowAction } from "@/components/row-action";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { formatDate, formatHm } from "@/lib/format";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 
 export const Route = createFileRoute("/_app/karyawan")({ component: EmployeePage });
 
@@ -33,7 +34,7 @@ type ImportReview={fileName:string;total:number;rows:ImportRow[];added:number;up
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const snapshot=useSnapshot();const superadmin=snapshot.role==="superadmin";const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
- const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [notice,setNotice]=useState("");
+ const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [selectedSections,setSelectedSections]=useState<string[]>([]);const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
  const [draft,setDraft]=useState<Draft|null>(null);const [detail,setDetail]=useState<Employee|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
@@ -48,23 +49,27 @@ function EmployeePage(){
  useEffect(()=>{void refresh();},[site]);
  const activeCount=employees.filter(e=>e.siteActive&&e.status==="Aktif").length;
  const inactiveCount=employees.length-activeCount;
+ const mechanicSections=useMemo(()=>{const unitSection=new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)]));const map=new Map<string,Set<string>>();for(const event of snapshot.events){const section=unitSection.get(event.cn)??"Tanpa lokasi";for(const name of (event.mechanicNameDisplay??event.mechanicName??"").split(",")){const key=name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID");if(!key)continue;const set=map.get(key)??new Set<string>();set.add(section);map.set(key,set);}}return map;},[snapshot.events,snapshot.units]);
+ const inSections=(name:string)=>selectedSections.length===0||[...(mechanicSections.get(name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID"))??[])].some(section=>matchesSections(section,selectedSections));
  const filtered=useMemo(()=>employees.filter(e=>{
   const q=query.trim().toLocaleLowerCase("id-ID");
   const match=!q||(e.nrp+" "+e.name+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(q);
   const active=e.siteActive&&e.status==="Aktif";
-  return match&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
- }),[employees,query,statusFilter]);
+  return match&&inSections(e.name)&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
+ }),[employees,query,statusFilter,selectedSections,mechanicSections]);
  const employeePageSize=employeePerPage;
  const employeePages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
  const safeEmployeePage=Math.min(employeePage,employeePages);
  const visibleEmployees=filtered.slice((safeEmployeePage-1)*employeePageSize,safeEmployeePage*employeePageSize);
  const productivityPageSize=productivityPerPage;
- const productivityPages=Math.max(1,Math.ceil(productivity.length/productivityPageSize));
+ const productivityPages=Math.max(1,Math.ceil(productivity.filter(row=>inSections(row.full_name)).length/productivityPageSize));
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
- const visibleProductivity=productivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
+ const scopedProductivity=productivity.filter(row=>inSections(row.full_name));
+ const visibleProductivity=scopedProductivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
  const selectedMechanicEvents=useMemo(()=>{if(!selectedMechanic)return [];const target=selectedMechanic.full_name.trim().toLocaleLowerCase("id-ID");return snapshot.events.filter(event=>event.jenis==="GANTI KOMPONEN"&&(event.mechanicNameDisplay??event.mechanicName??"").split(",").some(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID")===target)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);},[selectedMechanic,snapshot.events]);
- useEffect(()=>{setEmployeePage(1);},[query,statusFilter]);
- const pending=reviews.filter(r=>r.status!=="verified");
+ useEffect(()=>{setEmployeePage(1);setProductivityPage(1);},[query,statusFilter,selectedSections]);
+ const unitSectionMap=new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)]));
+ const pending=reviews.filter(r=>r.status!=="verified"&&matchesSections(unitSectionMap.get(r.cn_unit)??"Tanpa lokasi",selectedSections));
  function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
  async function lookupEmployee(){
   const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
@@ -184,7 +189,7 @@ function EmployeePage(){
    </div>
    <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
-    filters={<div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>}
+    filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
    />
    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
     {loading?<div className="p-5 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>
@@ -224,9 +229,9 @@ function EmployeePage(){
     </div>
    </SectionCard>
    <SectionCard title="Pekerjaan mekanik" description="Dari riwayat terverifikasi." className="flex flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
-    {!loading&&!productivity.length?<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
+    {!loading&&!scopedProductivity.length?<p className="rounded-xl bg-soft px-3 py-2.5 text-sm text-muted">Belum ada aktivitas terverifikasi.</p>:<>
     <div className="max-h-[18rem] min-w-0 flex-1 overflow-auto rounded-2xl border border-line bg-card lg:max-h-none" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="h-full w-full table-fixed text-left text-[13px]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-32 2xl:table-column"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 px-3 py-2 text-right font-semibold">Ganti</th><th scope="col" className="hidden h-10 px-3 py-2 text-right font-semibold min-[420px]:table-cell">Unit</th><th scope="col" className="hidden h-10 px-3 py-2 font-semibold 2xl:table-cell">Terakhir</th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-8 w-full min-w-0 truncate text-left font-semibold text-ink underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm" onClick={()=>setSelectedMechanic(p)} aria-label={"Lihat pekerjaan "+p.full_name}><span className="flex min-w-0 items-center gap-1"><span className="min-w-0 truncate">{p.full_name}</span><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span></button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${p.job_title?" · "+p.job_title:""}`}>{p.nrp}{p.job_title?" · "+p.job_title:""}</span></td><td className="px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-xs text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td></tr>)}</tbody></table></div>
-    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{productivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,productivity.length)} dari {productivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
+    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{scopedProductivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,scopedProductivity.length)} dari {scopedProductivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Mekanik" onPage={setProductivityPage} onPerPage={n=>{setProductivityPerPage(n);setProductivityPage(1);}}/></div>
     </>}
    </SectionCard>
   </div>

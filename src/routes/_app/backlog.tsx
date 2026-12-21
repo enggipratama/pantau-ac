@@ -19,6 +19,7 @@ import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { PageControls } from "@/components/ui/page-controls";
 import { showToast, showErrorToast } from "@/lib/toast";
 import { formatDate, formatHm } from "@/lib/format";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 
 export const Route = createFileRoute("/_app/backlog")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -85,6 +86,7 @@ function BacklogPage() {
   const [scope,setScope] = useState<"active" | "history" | "all">("active");
   const [lateOnly,setLateOnly] = useState(false);
   const [kind,setKind] = useState("all");
+  const [selectedSections,setSelectedSections] = useState<string[]>([]);
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
   const [creating,setCreating] = useState(Boolean(search.create));
@@ -94,18 +96,20 @@ function BacklogPage() {
   const [draft,setDraft] = useState<DraftCreate>({...blank, cn:search.unit ?? "", component:search.part ?? "", kind:search.part?"preventive":"corrective"});
   const current = items.find((item) => item.id === detail) || null;
   const today = data.today;
-  const active = items.filter((x) => x.workStatus === "open" || x.workStatus === "scheduled");
+  const sectionItems = items.filter((x) => matchesSections(sectionOf(x), selectedSections));
+  const active = sectionItems.filter((x) => x.workStatus === "open" || x.workStatus === "scheduled");
   const overdue = active.filter((x) => x.targetDate && x.targetDate < today);
-  const closed = items.filter(x => x.workStatus === "done" || x.workStatus === "cancelled");
-  const completed = items.filter(x => x.workStatus === "done");
+  const closed = sectionItems.filter(x => x.workStatus === "done" || x.workStatus === "cancelled");
+  const completed = sectionItems.filter(x => x.workStatus === "done");
   const filtered = useMemo(() => items.filter((x) => {
     if (scope === "active" && (x.workStatus === "done" || x.workStatus === "cancelled")) return false;
     if (scope === "history" && x.workStatus !== "done" && x.workStatus !== "cancelled") return false;
     if (lateOnly && !(x.targetDate && x.targetDate < today && x.workStatus !== "done" && x.workStatus !== "cancelled")) return false;
     if (kind !== "all" && x.kind !== kind) return false;
+    if (!matchesSections(sectionOf(x), selectedSections)) return false;
     const q = query.trim().toLowerCase();
     return !q || [x.cn,x.component,x.problem,x.pic,x.model,x.section,x.poNumber,x.requestNumber].join(" ").toLowerCase().includes(q);
-  }),[items,scope,lateOnly,kind,query,today]);
+  }),[items,scope,lateOnly,kind,query,today,selectedSections]);
   const pageCount = Math.max(1,Math.ceil(filtered.length/perPage));
   const currentPage = Math.min(page,pageCount);
   const shown = filtered.slice((currentPage-1)*perPage,currentPage*perPage);
@@ -137,7 +141,7 @@ function BacklogPage() {
         <TabsList className="grid w-full grid-cols-3" aria-label="Kelompok backlog">
           <TabsTrigger value="active">Aktif ({active.length})</TabsTrigger>
           <TabsTrigger value="history">Riwayat ({closed.length})</TabsTrigger>
-          <TabsTrigger value="all">Semua ({items.length})</TabsTrigger>
+          <TabsTrigger value="all">Semua ({sectionItems.length})</TabsTrigger>
         </TabsList>
       </Tabs>
       <dl className="grid min-w-0 flex-1 basis-56 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 rounded-xl border border-line bg-card px-2.5 py-2 text-xs">
@@ -165,6 +169,9 @@ function BacklogPage() {
               <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="whitespace-nowrap">Lewat target</span>
             </label> : null}
+            <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
+              <SectionMultiPicker value={selectedSections} options={sectionOptions(items)} onChange={(v)=>{setSelectedSections(v);resetPage();}} />
+            </div>
             <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
               <DropField label="Jenis" value={kind} onChange={(v)=>{setKind(v);resetPage();}} options={[
                 {value:"all",label:"Semua jenis"},{value:"corrective",label:"Korektif"},{value:"preventive",label:"Preventif"},
