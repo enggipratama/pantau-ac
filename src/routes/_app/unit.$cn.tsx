@@ -271,7 +271,7 @@ function History({ events }: { events: EventRec[] }) {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-32"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 {["No", "Tanggal", "Jenis", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
@@ -287,7 +287,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
                   <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden min-w-0 xl:table-cell"><span className="block line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
-                  <TableCell className="hidden min-w-0 2xl:table-cell"><span className="block line-clamp-2 break-words" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
+                  <TableCell className="hidden min-w-0 2xl:table-cell"><span className="block break-words leading-snug" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
                   <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="px-2 text-muted">
                     <ChevronRight className="size-4" aria-hidden="true" />
