@@ -207,14 +207,13 @@ export function ChipRow({ children, className, label = "Filter aktif" }: { child
   );
 }
 
-/** Form footer: static (never sticky over content, audit 19 Des 2026),
- *  compact natural-width buttons grouped right, equal height in the row. */
+/** Form/popup footer: satu pola dengan DialogFooter, tombol sejajar satu
+ *  baris sama lebar dan sama tinggi kontrol, label utuh membungkus. */
 export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-2 flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2",
-        "[&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-9 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap md:[&_a]:min-h-8 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-8",
+        "mt-2 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2.625rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2.625rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.75rem] max-md:[&_button]:min-h-[2.75rem] [&_span]:whitespace-normal",
         className,
       )}>
       {children}

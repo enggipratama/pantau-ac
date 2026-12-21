@@ -11,12 +11,15 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
   assert.match(shell, /app-layout flex min-h-dvh flex-col md:flex-row/);
   assert.match(styles, /@media \(max-width: 767\.98px\)/);
   assert.match(styles, /@media \(min-width: 768px\)/);
+  // Label sidebar di dalam rail yang melebar, bukan tooltip melayang menimpa konten.
+  assert.match(shell, /group\/rail[^\n]*hover:w-\[192px\] focus-within:w-\[192px\]/);
+  assert.doesNotMatch(shell, /absolute left-full[^\n]*group-hover:opacity-100/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
-  // Pengaturan 5 tab: 2 kolom mobile. Master 4 tab pendek: 4 kolom satu baris
+  // Pengaturan 5 tab: flex-wrap rata (PR #132). Master 4 tab pendek: 4 kolom satu baris
   // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
-  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*flex-wrap/);
   assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
@@ -27,6 +30,19 @@ test("empty filter shows readable option label not the sentinel", () => {
   const source = file("src/components/select-field.tsx");
   assert.match(source, /options\.find\(\(option\) => option\.value === value\)\?\.label/);
   assert.doesNotMatch(source, /<SelectValue\s*\/>/);
+});
+
+test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
+  for (const name of ["src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/drawer.tsx", "src/components/ui.tsx"]) {
+    const source = file(name);
+    assert.match(source, /auto-cols-fr grid-flow-col/, name);
+    assert.doesNotMatch(source, /basis-28/, name);
+  }
+  for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
+    assert.doesNotMatch(file(name), /mt-2"><DeleteButton/, name);
+  }
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /data-slot="dialog-footer" className="flex flex-wrap/);
+  assert.match(file("src/components/edit-event.tsx"), /<DialogFooter>/);
 });
 
 test("HM progress fill uses the same height as mobile track", () => {
@@ -49,4 +65,26 @@ test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", ()
   assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
   assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="view"/);
   assert.match(file("src/components/ui.tsx"), /onOpen/);
+});
+
+test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
+  const charts = file("src/components/excel-charts.tsx");
+  assert.match(charts, /limit = 5/);
+  assert.match(charts, /rows\.slice\(0, limit\)/);
+  assert.match(charts, /lainnya di Rincian grafik/);
+  assert.match(charts, /Tanpa target SPO/);
+  assert.match(charts, /Belum ada data umur/);
+  assert.match(charts, /withData\.slice\(0, 8\)/);
+  const index = file("src/routes/_app/index.tsx");
+  assert.match(index, /5 teratas · semua riwayat/);
+  assert.match(index, /slots=\{5\}/);
+});
+
+test("opsi section hanya dari data site aktif, bukan daftar general", () => {
+  const filter = file("src/components/section-filter.tsx");
+  assert.doesNotMatch(filter, /const known=\["HAJU"/);
+  assert.match(filter, /HANYA dari baris data site aktif/);
+  assert.doesNotMatch(filter, /misalnya PDL dan PPS/);
+  // Backlog kosong tetap dapat opsi section site itu dari master unit.
+  assert.match(file("src/routes/_app/backlog.tsx"), /sectionOptions\(\[\.\.\.items, \.\.\.data\.units\]\)/);
 });

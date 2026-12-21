@@ -434,7 +434,7 @@ function ChatPage() {
                 {totalUnread > 0 ? <span className="font-bold tabular-nums text-steel">{totalUnread > 99 ? "99+" : totalUnread} baru</span> : <span>Terbaca</span>}
               </span>
             </HeaderChip>
-            <HeaderChip className="min-h-9 justify-center whitespace-nowrap"><span className="font-semibold tabular-nums text-ink">{overview?.onlineUsers.length ?? 0}</span> daring · {overview?.site.nama ?? "site aktif"}</HeaderChip>
+            <HeaderChip className="min-h-9 justify-center whitespace-nowrap"><span className="font-semibold tabular-nums text-ink">{overview?.onlineUsers.length ?? "…"}</span> daring · {overview?.site.nama ?? "site aktif"}</HeaderChip>
           </span>
         )}
       />
@@ -744,7 +744,7 @@ function ChatPage() {
             <dl className="mt-2 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
                 [`${totalUnread}`, totalUnread > 0 ? "Pesan baru" : "Semua terbaca"],
-                [`${overview?.onlineUsers.length ?? 0}`, "Pengguna daring"],
+                [`${overview?.onlineUsers.length ?? "…"}`, "Pengguna daring"],
                 ["2", "Ruang chat"],
                 [`${conversations.length}`, "Pesan langsung"],
               ].map(([value, label]) => (

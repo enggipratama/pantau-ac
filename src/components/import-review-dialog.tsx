@@ -95,7 +95,7 @@ export function ImportReviewDialog({
       {!errors.length && !added && !updated && !reviewing ? <p className="mt-3 text-xs text-muted">Tidak ada data baru atau perubahan nama mekanik untuk disimpan.</p> : null}
       </AlertDialogBody>
       <DialogFooter className="mt-0">
-        <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`}>Batal</AlertDialogCancel>
+        <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} w-full min-w-0`}>Batal</AlertDialogCancel>
         <Button variant="primary" className="min-h-9 w-full min-w-0 md:min-h-8" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
           {updated > 0 ? `Impor ${added} · Ubah ${updated}` : `Impor ${added} data`}
         </Button>

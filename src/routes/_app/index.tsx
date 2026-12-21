@@ -449,22 +449,22 @@ function Dashboard() {
         </div>
 </section>
         <CardGrid gap="gap-2 lg:gap-2" cols="md:grid-cols-2 lg:grid-cols-3">
-        <Panel compact icon={Truck} title="Unit tersering ganti" note="10 teratas · semua riwayat.">
-          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={unitTop.length} />
+        <Panel compact icon={Truck} title="Unit tersering ganti" note="5 teratas · semua riwayat. Rincian 10 teratas.">
+          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." mono slots={5} />
         </Panel>
-        <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="10 teratas · semua catatan.">
-          <RankBars rows={problemTop} onPick={row=>openParts("Alasan ganti · "+row.name,parts.filter(p=>p.problem===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." slots={problemTop.length} />
+        <Panel compact icon={Wrench} title="Alasan ganti terbanyak" note="5 teratas · semua catatan. Rincian 10 teratas.">
+          <RankBars rows={problemTop} onPick={row=>openParts("Alasan ganti · "+row.name,parts.filter(p=>p.problem===row.name),"install")} name="Kali diganti" empty="Belum ada catatan ganti." slots={5} />
         </Panel>
         <div className="h-full min-w-0 md:col-span-2 lg:col-span-1">
-          <Panel compact icon={Layers3} title="Part per kategori" note="Terpasang · 10 kategori teratas.">
-            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>p.kategori===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." slots={perKategori.length} />
+          <Panel compact icon={Layers3} title="Part per kategori" note="Terpasang · 5 kategori teratas. Rincian 10 teratas.">
+            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>p.kategori===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." slots={5} />
           </Panel>
         </div>
       </CardGrid>
       </section>
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-2.5">
-        <Panel compact icon={Timer} title="Umur pakai vs target SPO" note="Umur vs target HM. Riwayat = umur aktual.">
+        <Panel compact icon={Timer} title="Umur pakai vs target SPO" note="8 berdata teratas menurut % target. Riwayat = umur aktual.">
         <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur riwayat":"Umur terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null:p.aktif&&p.aktual!=null)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>

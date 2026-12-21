@@ -35,10 +35,10 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <DialogFooter className="mt-0">
-          <AlertDialogCancel className={`${buttonClass("secondary")} min-w-[6.5rem] whitespace-nowrap`} disabled={busy}>
+          <AlertDialogCancel className={buttonClass("secondary")} disabled={busy}>
             Batal
           </AlertDialogCancel>
-          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="min-w-[6.5rem] whitespace-nowrap">
+          <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} >
             {confirmLabel}
           </Button>
         </DialogFooter>
