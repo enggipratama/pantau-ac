@@ -11,6 +11,9 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
   assert.match(shell, /app-layout flex min-h-dvh flex-col md:flex-row/);
   assert.match(styles, /@media \(max-width: 767\.98px\)/);
   assert.match(styles, /@media \(min-width: 768px\)/);
+  // Label sidebar di dalam rail yang melebar, bukan tooltip melayang menimpa konten.
+  assert.match(shell, /group\/rail[^\n]*hover:w-\[192px\] focus-within:w-\[192px\]/);
+  assert.doesNotMatch(shell, /absolute left-full[^\n]*group-hover:opacity-100/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
