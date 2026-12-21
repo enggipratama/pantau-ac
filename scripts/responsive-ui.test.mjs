@@ -17,9 +17,9 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
-  // Pengaturan 5 tab: 2 kolom mobile. Master 4 tab pendek: 4 kolom satu baris
+  // Pengaturan 5 tab: flex-wrap rata (PR #132). Master 4 tab pendek: 4 kolom satu baris
   // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
-  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*flex-wrap/);
   assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
