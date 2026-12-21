@@ -13,7 +13,8 @@ export function sectionOf(row: { section?: string | null; site?: string | null }
 
 /** Pilihan section unik terurut dari baris data apa pun yang punya section/site. */
 export function sectionOptions(rows: Iterable<{ section?: string | null; site?: string | null }>): string[] {
-  return [...new Set([...rows].map(sectionOf))].sort((a, b) => a.localeCompare(b, "id"));
+  const known=["HAJU","PDL","PPS","SUPPORT","SUPPORT MINING","TUHUP","WHEEL"];
+  return [...new Set([...known,...[...rows].map(sectionOf)])].sort((a, b) => a.localeCompare(b, "id"));
 }
 
 /** Kosong = semua section. Lebih dari satu = gabungan (PDL + PPS tampil dua-duanya). */

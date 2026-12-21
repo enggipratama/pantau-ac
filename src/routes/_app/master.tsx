@@ -573,7 +573,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             {([
               ["Kode unit", selected.cn],
               ["Model", selected.model || "-"],
-              ["Tipe alat", selected.eqType || "-"],
+              ...(selected.eqType && selected.eqType!==selected.kategori ? [["Tipe alat", selected.eqType] as [string,string]] : []),
               ["Kategori", selected.kategori || "-"],
               ["Lokasi", selected.site || "-"],
               ["Section", selected.section || "-"],

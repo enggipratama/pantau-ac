@@ -113,7 +113,7 @@ function Panduan() {
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
 />
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] flex min-w-0 max-w-full gap-1.5 overflow-x-auto bg-bg py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 lg:top-14 lg:grid-cols-6">
+      <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full grid-cols-3 gap-1.5 bg-bg py-1.5 lg:top-14 lg:grid-cols-6">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
