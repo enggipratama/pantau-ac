@@ -109,3 +109,14 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2\.25rem\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
   assert.doesNotMatch(file("src/components/shell.tsx"), /h-10 min-h-10|md:h-9 md:min-h-9/);
 });
+
+test("sel kalender persegi eksplisit tidak bertumpuk di mobile", () => {
+  const calendar = file("src/components/ui/calendar.tsx");
+  assert.match(calendar, /weekdays: "grid grid-cols-7"/);
+  assert.match(calendar, /week: "grid grid-cols-7"/);
+  assert.match(calendar, /day: "flex h-\[2\.5rem\] w-\[2\.5rem\]/);
+  assert.match(calendar, /app-calendar-day inline-flex h-\[2\.5rem\] w-\[2\.5rem\] shrink-0/);
+  assert.doesNotMatch(calendar, /h-9 w-9/);
+  assert.match(file("src/styles.css"), /button\.app-calendar-day \{ width: 2\.5rem; height: 2\.5rem; min-height: 2\.5rem; \}/);
+  assert.match(file("src/components/date-picker.tsx"), /max-h-\[calc\(100dvh-1rem\)\]/);
+});

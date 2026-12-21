@@ -45,7 +45,7 @@ export function DatePicker({
           <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </PopoverTrigger>
       </Field>
-      <PopoverContent className="w-auto p-0">
+      <PopoverContent align="start" collisionPadding={8} className="max-h-[calc(100dvh-1rem)] w-auto overflow-y-auto p-0">
         <Calendar
           mode="single"
           required

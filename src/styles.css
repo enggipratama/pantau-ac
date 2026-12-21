@@ -664,4 +664,4 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
   :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select,
     [data-slot="tabs-trigger"], [data-slot="select-item"]) { min-height: 2.25rem; }
 }
-button.app-calendar-day { min-height: calc(var(--spacing) * 9); }
+button.app-calendar-day { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; }
