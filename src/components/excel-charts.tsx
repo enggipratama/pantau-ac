@@ -60,19 +60,24 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   );
 }
 
-/** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts). */
-/** `slots`: reserve height for this many rows so side-by-side charts share one plot height and their axes line up. */
-export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; onPick: (row: Ranked) => void }) {
+/** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts), summarised:
+ * the card shows the top `limit` rows compactly, the full list stays one tap away in
+ * the "Rincian grafik" popup, and a summary line fills the card bottom so side-by-side
+ * cards stay equal height and filled. `slots` reserves one shared plot height. */
+export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; limit?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
+  const shown = rows.slice(0, limit);
+  const total = rows.reduce((sum, row) => sum + row.n, 0);
+  const top = rows[0];
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col">
     <FitBox>
       {(width) => {
-        const { axis, maxChars, lines: lineCount } = wrapAxis(width, rows.map((row) => row.name), mono);
-        const height = Math.max(180, Math.max(rows.length, slots ?? 0) * 28 + lineCount * 8 + 28);
+        const { axis, maxChars, lines: lineCount } = wrapAxis(width, shown.map((row) => row.name), mono);
+        const height = Math.max(132, Math.max(shown.length, slots ?? 0) * 24 + lineCount * 6 + 24);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
-              <BarChart layout="vertical" data={rows} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
+              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 28, left: 4, bottom: 0 }}>
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis
                   type="category"
@@ -83,7 +88,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
                   tickLine={false}
                   interval={0}
                 />
-                <Bar dataKey="n" maxBarSize={16} className="cursor-pointer" onClick={(_,index)=>{const row=rows[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
+                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
                   <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
                 </Bar>
               </BarChart>
@@ -91,8 +96,13 @@ export function RankBars({ rows, name, empty, mono = false, slots, onPick }: { r
         );
       }}
     </FitBox>
+    <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
+      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {name.toLocaleLowerCase("id-ID")}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")}</span>
+      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} lainnya di Rincian grafik.</span> : null}
+    </p>
     <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
-    </>
+    </div>
   );
 }
 
@@ -104,15 +114,80 @@ const LIFE_SERIES = [
 /**
  * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)", shown as % of each component's own SPO target
  * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
+ * Summarised: only components with a target and data get bars (highest % of target first,
+ * top 8 on the card, the rest in a popup); SPO 0 and no-data components are grouped into
+ * named chips instead of long empty bar rows. Counts themselves are unchanged.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
+  const [openAll, setOpenAll] = useState(false);
   if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen di data master.</p>;
-  const shares = rows.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
-  const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(...shares) / 25) * 25));
+  const pctOf = (row: LifetimeRow) => Math.max(percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0);
+  const withData = rows
+    .filter((row) => row.spo > 0 && (row.riwayat != null || row.aktual != null))
+    .sort((a, b) => pctOf(b) - pctOf(a) || a.komponen.localeCompare(b.komponen));
+  const noTarget = rows.filter((row) => row.spo <= 0);
+  const noData = rows.filter((row) => row.spo > 0 && row.riwayat == null && row.aktual == null);
+  const shown = withData.slice(0, 8);
+  const shares = withData.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
+  const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(0, ...shares) / 25) * 25));
   const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
+  const renderRow = (row: LifetimeRow) => (
+    <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span title={row.komponen} className="min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
+      </div>
+      {LIFE_SERIES.map((series) => {
+        const value = row[series.key];
+        const pct = percentOfTarget(value, row.spo);
+        return (
+          <button type="button" key={series.key} disabled={value==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="text-muted">{series.label}</span>
+              <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
+                {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
+              </span>
+            </div>
+            <div className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
+              {pct != null && pct > 0 ? (
+                <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
+              ) : null}
+              <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
+            </div>
+          </button>
+        );
+      })}
+    </li>
+  );
+  const groupChips = (label: string, group: LifetimeRow[]) => group.length === 0 ? null : (
+    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <span className="font-semibold text-ink">{label} ({group.length}):</span>
+      {group.map((row) => (
+        <span key={row.komponen} title={row.komponen} className="min-w-0 break-words rounded-md border border-line bg-soft/60 px-1.5 py-0.5 text-[11px] text-ink">{row.komponen}</span>
+      ))}
+    </p>
+  );
   return (
     <div className="flex flex-col">
-      <ul className="order-2 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> komponen berdata, % target tertinggi dulu.</span>
+        {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> tanpa target SPO.</span> : null}
+        {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> belum ada data umur.</span> : null}
+      </p>
+      {shown.length ? (
+        <ul className="mt-1 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
+      ) : (
+        <p className="mt-2 text-[13px] text-muted">Belum ada komponen dengan target SPO dan data umur.</p>
+      )}
+      {withData.length > shown.length ? (
+        <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-2 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+          Lihat semua {withData.length} komponen berdata
+        </button>
+      ) : null}
+      {groupChips("Tanpa target SPO", noTarget)}
+      {groupChips("Belum ada data umur", noData)}
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex items-center gap-1.5">
             <span className={`inline-block h-3 w-3 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
@@ -124,36 +199,9 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           {scale > 100 ? `100% = target SPO (skala sampai ${scale}%)` : "100% = target SPO"}
         </li>
       </ul>
-      <ul className="order-1 grid gap-x-8 lg:grid-cols-2">
-        {rows.map((row) => (
-          <li key={row.komponen} className="border-b border-line py-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span title={row.komponen} className="line-clamp-2 min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
-              <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
-            </div>
-            {LIFE_SERIES.map((series) => {
-              const value = row[series.key];
-              const pct = percentOfTarget(value, row.spo);
-              return (
-                <button type="button" key={series.key} disabled={value==null} onClick={()=>onPick(row,series.key)} className="mt-1 block min-h-8 w-full rounded-lg px-1 py-1 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="text-muted">{series.label}</span>
-                    <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
-                      {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
-                    </span>
-                  </div>
-                  <div className="relative mt-1 h-2.5 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
-                    {pct != null && pct > 0 ? (
-                      <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
-                    ) : null}
-                    <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
-                  </div>
-                </button>
-              );
-            })}
-          </li>
-        ))}
-      </ul>
+      <Modal open={openAll} title="Umur pakai vs target SPO — semua komponen berdata" onClose={() => setOpenAll(false)} size="lg" scrollList>
+        <ul className="grid gap-x-8 lg:grid-cols-2">{withData.map(renderRow)}</ul>
+      </Modal>
     </div>
   );
 }

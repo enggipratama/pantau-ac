@@ -19,7 +19,7 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
   // Pengaturan 5 tab: 2 kolom mobile. Master 4 tab pendek: 4 kolom satu baris
   // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
-  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*flex-wrap/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
   assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
@@ -52,4 +52,17 @@ test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", ()
   assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
   assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="view"/);
   assert.match(file("src/components/ui.tsx"), /onOpen/);
+});
+
+test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
+  const charts = file("src/components/excel-charts.tsx");
+  assert.match(charts, /limit = 5/);
+  assert.match(charts, /rows\.slice\(0, limit\)/);
+  assert.match(charts, /lainnya di Rincian grafik/);
+  assert.match(charts, /Tanpa target SPO/);
+  assert.match(charts, /Belum ada data umur/);
+  assert.match(charts, /withData\.slice\(0, 8\)/);
+  const index = file("src/routes/_app/index.tsx");
+  assert.match(index, /5 teratas · semua riwayat/);
+  assert.match(index, /slots=\{5\}/);
 });
