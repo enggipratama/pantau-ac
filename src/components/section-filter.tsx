@@ -131,7 +131,7 @@ export function SectionMultiPicker({
                 );
               }}
             </BaseCombobox.List>
-            <div className="grid grid-cols-2 gap-2 border-t border-line p-2 [&>*]:w-full [&>*]:justify-center [&>*]:whitespace-nowrap">
+            <div className="grid auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line p-2 [&>*]:h-full [&>*]:min-h-[2.625rem] [&>*]:w-full [&>*]:justify-center max-md:[&>*]:min-h-[2.75rem]">
               <button type="button" className={btnSecondary} disabled={value.length === 0} onClick={() => onChange([])}>
                 Atur ulang
               </button>

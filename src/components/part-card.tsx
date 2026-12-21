@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronRight, ClipboardPenLine } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { buttonClass } from "@/lib/button-style";
@@ -196,7 +197,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
             ]}
           />
           {isAdmin ? (
-            <div data-slot="dialog-footer" className="flex flex-wrap items-stretch gap-1.5 border-t border-line pt-2.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:min-h-9 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_a]:min-h-8 md:[&_button]:min-h-8">
+            <DialogFooter>
               {part.aktif ? (
                 <Link
                   to="/backlog"
@@ -204,7 +205,7 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                   className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                  <span className="whitespace-nowrap">Backlog</span>
+                  <span>Backlog</span>
                 </Link>
               ) : null}
               <button
@@ -215,9 +216,9 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
                 onClick={onEdit}
               >
                 <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>
-                <span className="whitespace-nowrap">{part.hmGanti == null ? "Isi HM" : "Ubah"}</span>
+                <span>{part.hmGanti == null ? "Isi HM" : "Ubah"}</span>
               </button>
-            </div>
+            </DialogFooter>
           ) : null}
         </div>
   );

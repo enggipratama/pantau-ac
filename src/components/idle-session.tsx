@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {getBearerToken,signOut} from "@/lib/auth/client";
 import {Modal} from "@/components/ui";
+import {DialogFooter} from "@/components/ui/dialog";
 export function IdleSession(){
  const [remaining,setRemaining]=useState<number|null>(null);
  const [warning,setWarning]=useState(120000);
@@ -46,6 +47,6 @@ export function IdleSession(){
  return <Modal open={remaining!==null&&remaining<=warning} title="Sesi hampir berakhir" description="Tidak ada aktivitas atau batas maksimum sesi hampir tercapai." onClose={()=>{}} dismissible={false}>
  <div className="space-y-3 text-center"><p className="text-3xl font-bold tabular-nums text-steel">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</p>
  {error?<p role="alert" className="text-xs text-muted">{error}</p>:null}
- <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy} onClick={()=>void signOut("/login").catch(()=>setError("Gagal keluar. Coba lagi."))} className="min-h-9 md:min-h-8 rounded-lg border border-line p-2 text-[13px] font-semibold">Keluar</button><button type="button" disabled={busy||remaining===0} onClick={async()=>{setBusy(true);await sync(true);setBusy(false);}} className="min-h-9 md:min-h-8 rounded-lg bg-steel p-2 text-[13px] font-semibold text-steel-ink">Lanjutkan sesi</button></div></div>
+ <DialogFooter className="mt-0 border-t-0 pt-0 text-center"><button type="button" disabled={busy} onClick={()=>void signOut("/login").catch(()=>setError("Gagal keluar. Coba lagi."))} className="rounded-lg border border-line p-2 text-[13px] font-semibold">Keluar</button><button type="button" disabled={busy||remaining===0} onClick={async()=>{setBusy(true);await sync(true);setBusy(false);}} className="rounded-lg bg-steel p-2 text-[13px] font-semibold text-steel-ink">Lanjutkan sesi</button></DialogFooter></div>
  </Modal>;
 }

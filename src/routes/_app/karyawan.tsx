@@ -255,9 +255,9 @@ function EmployeePage(){
     <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",detail.jobTitle||"Belum diisi"],["Status",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
     </dl>
-    <div data-slot="dialog-footer" className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${admin?"grid-cols-1":"hidden"}`}>
+    <DialogFooter className={admin?undefined:"hidden"}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
-    </div>
+    </DialogFooter>
    </div>:null}
   </Modal>
   <Modal open={draft!==null} title={draft?.id==null?"Tambah karyawan":"Ubah karyawan"} description="NRP: identitas utama riwayat mekanik." onClose={()=>!busy&&setDraft(null)}>
@@ -272,10 +272,10 @@ function EmployeePage(){
     <p className="rounded-xl border border-line bg-soft/70 p-3 text-xs leading-relaxed text-muted">Identitas bersama semua site. Ganti nama tampil di riwayat terhubung; teks lama tetap tersimpan.</p>
     <div className="mt-1 space-y-2">
      <DialogFooter>
+      {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
       <Button type="submit" variant="primary" loading={busy} className="w-full"><UserCheck className="size-4"/>Simpan karyawan</Button>
      </DialogFooter>
-     {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
     </div>
    </form>:null}
   </Modal>

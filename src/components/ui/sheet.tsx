@@ -34,6 +34,7 @@ export function SheetHeader({ className, children, ...props }: React.ComponentPr
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-3.5", className)} {...props}/>;
 }
+/** Footer popup sama dengan DialogFooter: sejajar, sama lebar/tinggi. */
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-footer" className={cn("flex shrink-0 flex-wrap items-stretch gap-1.5 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-28 [&_a]:w-full [&_a]:justify-center [&_a]:whitespace-nowrap [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap md:[&_button]:min-h-8", className)} {...props}/>;
+  return <div data-slot="sheet-footer" className={cn("grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2.625rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2.625rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.75rem] max-md:[&_button]:min-h-[2.75rem] [&_span]:whitespace-normal px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3", className)} {...props}/>;
 }

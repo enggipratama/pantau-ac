@@ -7,6 +7,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Picker, Toolbar, FormActions, SectionCard, FormGrid, ListRow, Modal } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/date-picker";
@@ -463,10 +464,10 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah catatan ${detail.cn} ${formatDate(detail.tanggal)}`}
                 onClick={() => { const event = detail; setDetail(null); setEditing(event); }} />
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>

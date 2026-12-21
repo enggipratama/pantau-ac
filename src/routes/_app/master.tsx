@@ -378,7 +378,7 @@ function MasterPage() {
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className={`grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
+            <DialogFooter className={isAdmin?undefined:"hidden"}>
               {isAdmin ? (
                 <RowAction kind="edit" aria-haspopup="dialog"
                   aria-label={`Ubah ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? "kerusakan" : "kategori"} ${detail.item.nama}`}
@@ -391,7 +391,7 @@ function MasterPage() {
                     if (current.kind === "kategori") setCategory(current.item);
                   }} />
               ) : null}
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>
@@ -590,12 +590,12 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
         ) : null}
         {selected ? <div className="mt-2.5"><UnitSpoHistory cn={selected.cn} /></div> : null}
         {selected ? (
-          <div data-slot="dialog-footer" className={`mt-2 grid items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center ${isAdmin ? "grid-cols-1" : "hidden"}`}>
+          <DialogFooter className={isAdmin?undefined:"hidden"}>
             {isAdmin ? (
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah unit ${selected.cn}`}
                 onClick={() => { const item = selected; setSelected(null); onEdit(item); }} />
             ) : null}
-          </div>
+          </DialogFooter>
         ) : null}
       </Modal>
     </>
@@ -713,7 +713,7 @@ function UnitModal({
           </p>
         )}
         </FormGrid>
-        <DialogFooter className={source ? "grid-cols-3 lg:flex" : undefined}>
+        <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus unit ${source.cn}?`} description="Hanya bisa jika unit belum punya catatan." onConfirm={() => onDelete(source.cn)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan unit</Button>
@@ -783,10 +783,10 @@ function ComponentModal({
         <p className="text-xs text-pretty text-muted sm:col-span-2">Target HM: perkiraan jam pakai part. Ganti nama ikut mengubah catatan lama.</p>
         </FormGrid>
         <DialogFooter>
+          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan part</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -833,10 +833,10 @@ function NameModal({
         </Field>
         </FormGrid>
         <DialogFooter>
+          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan kerusakan</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );
@@ -888,10 +888,10 @@ function CategoryModal({
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri.</p>
         </FormGrid>
         <DialogFooter>
+          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan kategori</Button>
         </DialogFooter>
-        {source ? <div className="mt-2"><DeleteButton showLabel label="Hapus" title={`Hapus kategori ${source.nama}?`} description="Hanya bisa jika kategori tidak dipakai unit." onConfirm={() => onDelete(source.id)} /></div> : null}
       </form>
     </Modal>
   );

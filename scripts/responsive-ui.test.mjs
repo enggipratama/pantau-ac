@@ -32,6 +32,19 @@ test("empty filter shows readable option label not the sentinel", () => {
   assert.doesNotMatch(source, /<SelectValue\s*\/>/);
 });
 
+test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
+  for (const name of ["src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/drawer.tsx", "src/components/ui.tsx"]) {
+    const source = file(name);
+    assert.match(source, /auto-cols-fr grid-flow-col/, name);
+    assert.doesNotMatch(source, /basis-28/, name);
+  }
+  for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
+    assert.doesNotMatch(file(name), /mt-2"><DeleteButton/, name);
+  }
+  assert.doesNotMatch(file("src/components/part-card.tsx"), /data-slot="dialog-footer" className="flex flex-wrap/);
+  assert.match(file("src/components/edit-event.tsx"), /<DialogFooter>/);
+});
+
 test("HM progress fill uses the same height as mobile track", () => {
   const source = file("src/components/part-card.tsx");
   assert.match(source, /mt-1 h-2 overflow-hidden rounded-md bg-soft/);
