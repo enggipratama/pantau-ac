@@ -11,6 +11,9 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
   assert.match(shell, /app-layout flex min-h-dvh flex-col md:flex-row/);
   assert.match(styles, /@media \(max-width: 767\.98px\)/);
   assert.match(styles, /@media \(min-width: 768px\)/);
+  // Label sidebar di dalam rail yang melebar, bukan tooltip melayang menimpa konten.
+  assert.match(shell, /group\/rail[^\n]*hover:w-\[192px\] focus-within:w-\[192px\]/);
+  assert.doesNotMatch(shell, /absolute left-full[^\n]*group-hover:opacity-100/);
 });
 
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
@@ -49,6 +52,19 @@ test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", ()
   assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
   assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="view"/);
   assert.match(file("src/components/ui.tsx"), /onOpen/);
+});
+
+test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
+  const charts = file("src/components/excel-charts.tsx");
+  assert.match(charts, /limit = 5/);
+  assert.match(charts, /rows\.slice\(0, limit\)/);
+  assert.match(charts, /lainnya di Rincian grafik/);
+  assert.match(charts, /Tanpa target SPO/);
+  assert.match(charts, /Belum ada data umur/);
+  assert.match(charts, /withData\.slice\(0, 8\)/);
+  const index = file("src/routes/_app/index.tsx");
+  assert.match(index, /5 teratas · semua riwayat/);
+  assert.match(index, /slots=\{5\}/);
 });
 
 test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
