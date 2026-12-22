@@ -24,7 +24,7 @@ import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows } from "@/lib/chart-detail";
 
 
-import { avgChecksByUnit, cardNumbers, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
+import { avgChecksByUnit, cardNumbers, displaySisaEstimasiHm, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
 
 import { formatDate, formatHm } from "@/lib/format";
 import { countStatus } from "@/lib/insights";
@@ -373,13 +373,14 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
         <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
             const sisaHm = displaySisaHm(part, today);
+            const sisaEst = displaySisaEstimasiHm(part, today);
             const sisaHari = cardNumbers(part, today).sisaHari;
             return (
             <ListRow key={part.id}
               title={part.komponen}
               meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className="break-all font-mono font-bold text-steel hover:underline">{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="whitespace-nowrap tabular-nums">{formatDate(part.tglPlan)}</span>{sisaHari != null && sisaHari >= 0 ? <> · <span className="whitespace-nowrap tabular-nums">{signedDays(sisaHari)}</span></> : null}</>}
-              value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{signedHm(sisaHm)}</span>}
-              valueLabel="HM sisa"
+              value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{signedHm(sisaHm)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">est. {signedHm(sisaEst)}</span> : null}</span>}
+              valueLabel="HM sisa aktual"
               badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
               onOpen={() => setSelected(part)} openLabel={`Lihat detail ${part.cn} ${part.komponen}`}
             />
@@ -398,7 +399,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                 <TableHead scope="col" className={`${head} ${wide}`}>Section</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={`${head} ${wide} text-right`}>Target HM</TableHead>
-                <TableHead scope="col" className={`${head} text-right`}>Sisa HM</TableHead>
+                <TableHead scope="col" className={`${head} text-right`}>Sisa HM aktual</TableHead>
                 <TableHead scope="col" className={head}>Status</TableHead>
                 <TableHead scope="col" className={`${head} ${desktop}`}>Jadwal ganti</TableHead>
                 <TableHead scope="col" className={`${head} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
@@ -414,7 +415,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} ${wide} break-words text-muted`} title={part.section || part.site || undefined}>{part.section || part.site || "-"}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{part.hmTerakhir == null ? "—" : <>{formatHm(part.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${cell} ${wide} whitespace-nowrap text-right tabular-nums`}>{part.spoHm == null ? "—" : <>{formatHm(part.spoHm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className={`${cell} whitespace-nowrap text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <>{signedHm(displaySisaHm(part, today))} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                  <TableCell className={`${cell} whitespace-nowrap text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <>{signedHm(displaySisaHm(part, today))} <span className="font-normal text-muted">HM</span>{displaySisaEstimasiHm(part, today) != null ? <span className="block text-[11px] font-normal text-muted">est. {signedHm(displaySisaEstimasiHm(part, today))} HM</span> : null}</>}</TableCell>
                   <TableCell className={`${cell} min-w-0`}>{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" className="whitespace-nowrap" title="Sudah diganti">Diganti</Badge>}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap tabular-nums`}><span className="text-xs">{formatDate(part.tglPlan)}</span> <span className={`text-[11px] font-medium ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{signedDays(cardNumbers(part, today).sisaHari)}</span></TableCell>
                   <TableCell className={`${cell} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>

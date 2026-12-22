@@ -36,7 +36,7 @@ import {
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
 import { ChartDetailList, CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
-import { displaySisaHm } from "@/lib/part-display";
+import { displaySisaEstimasiHm, displaySisaHm } from "@/lib/part-display";
 import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
 import { RotateCcw, X } from "lucide-react";
 import { ChipRow } from "@/components/ui";
@@ -683,13 +683,14 @@ function PartList({
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             const sisa = displaySisaHm(row, today);
+            const sisaEst = displaySisaEstimasiHm(row, today);
             return (
               <li key={row.id} className="min-w-0">
                 <ListRow onOpen={() => void navigate({ to: "/unit/$cn", params: { cn: row.cn } })} openLabel={`Lihat unit ${row.cn}`}
                   title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="line-clamp-2 break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · <span className="whitespace-nowrap">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span></>}
-                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{formatHm(sisa)}</span> : undefined}
-                  valueLabel={sisa != null ? "HM sisa" : undefined}
+                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{formatHm(sisa)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">est. {formatHm(sisaEst)}</span> : null}</span> : undefined}
+                  valueLabel={sisa != null ? "HM sisa aktual" : undefined}
                   badge={<StatusBadge status={row.status} />}
                 />
               </li>
