@@ -45,17 +45,17 @@ jobs:
           assert expected in host, 'Target is not the temporary database; aborting'
           assert 'rough-morning' not in host, 'Target looks like the old database; aborting'
           PY
-      - name: Install PostgreSQL 17 client
+      - name: Install PostgreSQL 18 client
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-client-17
-          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
-          /usr/lib/postgresql/17/bin/pg_restore --version
-          /usr/lib/postgresql/17/bin/psql --version
+          sudo apt-get install -y postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_restore --version
+          /usr/lib/postgresql/18/bin/psql --version
       - name: Download encrypted backup artifact
         shell: bash
         run: |
@@ -70,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "backup-artifact/$ARTIFACT_NAME" -out backup.dump -pass env:BACKUP_ENCRYPTION_PASSWORD
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in "backup-artifact/$ARTIFACT_NAME" -out backup.dump -pass env:BACKUP_ENCRYPTION_PASSWORD
           test -s backup.dump
           pg_restore --list backup.dump > restore-list.txt
           grep -c "TABLE DATA" restore-list.txt || true
