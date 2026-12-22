@@ -68,7 +68,7 @@ export async function getSessionUser(
   // This app: skip the 5-minute session cookie cache so a revoked session
   // ("paksa logout", password reset, deactivation) stops working on the next call.
   const session = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
-  if (!session?.user) return null;
+  if (!session?.user?.id || !session.session?.id) return null;
   const { checkIdleSession } = await import("./idle.server");
   if (!(await checkIdleSession(session.session.id, session.user.id)).active) return null;
   return { id: session.user.id, email: session.user.email ?? null };

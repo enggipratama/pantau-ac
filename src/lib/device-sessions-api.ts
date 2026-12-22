@@ -17,7 +17,7 @@ export const saveDeviceLimits=createServerFn({method:"POST"}).middleware([signed
 async function currentSession(userId:string){
  const {auth}=await import("@/lib/auth/server");const {getRequest}=await import("@tanstack/react-start/server");
  const s=await auth.api.getSession({headers:getRequest().headers,query:{disableCookieCache:true}});
- if(!s||s.user.id!==userId)throw new Error("Unauthorized");return s.session.id;
+ if(!s?.user?.id||!s.session?.id||s.user.id!==userId)throw new Error("Unauthorized");return s.session.id;
 }
 export const listOwnDevices=createServerFn({method:"GET"}).middleware([signedIn]).handler(async({context})=>{
  const current=await currentSession(context.userId);const sql=await getSql();

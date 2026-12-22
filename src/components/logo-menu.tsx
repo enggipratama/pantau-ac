@@ -1,5 +1,8 @@
-/** Served by /api/brand/logo: the uploaded logo, or the bundled default. */
-const DEFAULT_LOGO = "/api/brand/logo";
+import { useState } from "react";
+
+/** Bundled default logo (static file): always available even when the
+ *  database-backed /api/brand/logo endpoint is down. */
+const DEFAULT_LOGO = "/logo.jpg";
 
 function logoSrc(logo: string | null | undefined): string {
   return logo || DEFAULT_LOGO;
@@ -27,9 +30,11 @@ export function BrandLogo({
   size?: BrandLogoSize;
   className?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+  const src = failed ? DEFAULT_LOGO : logoSrc(logo);
   return (
     <span className={`${FRAME} ${BRAND_LOGO_SIZE[size]} ${className}`}>
-      <img src={logoSrc(logo)} alt={name ? `Logo ${name}` : ""} className="h-full w-auto max-h-full max-w-full object-contain object-center" />
+      <img src={src} alt={name ? `Logo ${name}` : ""} onError={() => { if (src !== DEFAULT_LOGO) setFailed(true); }} className="h-full w-auto max-h-full max-w-full object-contain object-center" />
     </span>
   );
 }
