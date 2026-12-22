@@ -134,7 +134,7 @@ function ChatPage() {
       });
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshOverview();
-    }, 12000);
+    }, 30000);
     return () => {
       live = false;
       window.clearInterval(timer);
@@ -216,7 +216,7 @@ function ChatPage() {
       } catch {
         await recoverDeletedDm();
       }
-    }, 7000);
+    }, 15000);
     return () => {
       live = false;
       window.clearInterval(timer);

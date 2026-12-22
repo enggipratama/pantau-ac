@@ -186,7 +186,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     setBusy(true);setError("");
     try{const [b,r]=await Promise.all([getGithubBackups(),getGithubRestoreTests().catch(()=>({error:"Riwayat uji pemulihan tidak dapat dimuat.",runs:[]}))]);setData(b);setRestore(r);}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
   }
-  useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},10000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);return()=>window.clearInterval(timer);},[]);
   useEffect(()=>{if(!submitted)return;if(restore?.runs.some(r=>!submitted.previous.includes(r.id)&&r.event==="workflow_dispatch"&&Date.parse(r.created_at)>=submitted.at-60000)){setSubmitted(null);return;}const timer=window.setTimeout(()=>setSubmitted(null),Math.max(0,submitted.at+90000-Date.now()));return()=>window.clearTimeout(timer);},[submitted,restore]);
   const runs=data?.runs??[];
   const success=runs.filter(r=>r.conclusion==="success");

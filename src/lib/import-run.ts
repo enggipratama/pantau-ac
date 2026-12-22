@@ -95,8 +95,11 @@ export async function readMasters(sql: Sql, siteId: number) {
     sql<ProblemRow>`select id, nama from problems where site_id = ${siteId} order by nama`,
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
     sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name,
-      coalesce((select string_agg(emp.full_name, ', ' order by emp.full_name) from event_mechanics em join employees emp on emp.id=em.employee_id where em.event_id=ev.id), ev.mechanic_name) as mechanic_name_display
-      from events ev where ev.site_id = ${siteId} order by ev.id`,
+      coalesce(m.names, ev.mechanic_name) as mechanic_name_display
+      from events ev
+      left join (select em.event_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
+        from event_mechanics em join employees emp on emp.id=em.employee_id group by em.event_id) m on m.event_id=ev.id
+      where ev.site_id = ${siteId} order by ev.id`,
   ]);
   return {
     units: units.map(mapUnit),

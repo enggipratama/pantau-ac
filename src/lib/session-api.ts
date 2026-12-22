@@ -24,14 +24,17 @@ export type Branding = {
 
 export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", subtitle: "Monitoring komponen AC", footer: "" };
 
+let brandingCache: { at: number; value: Branding } | null = null;
 export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
+  // Hemat transfer Neon: branding jarang berubah, cache 60 detik per instance.
+  if (brandingCache && Date.now() - brandingCache.at < 60_000) return brandingCache.value;
   const sql = await getSql();
   const rows = await sql<{ key: string; value: string }>`select key, value from app_settings where key like 'brand.%'`;
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const assets = await sql<{ kind: string; sha256: string }>`select kind, sha256 from app_assets`;
   const v = new Map(assets.map((a) => [a.kind, a.sha256.slice(0, 16)]));
   const { emailConfigured } = await import("@/lib/email.server");
-  return {
+  const value: Branding = {
     name: map.get("brand.name") || DEFAULT_BRAND.name,
     shortName: map.get("brand.short_name") || DEFAULT_BRAND.shortName,
     subtitle: map.get("brand.subtitle") ?? map.get("brand.short_name") ?? DEFAULT_BRAND.shortName,
@@ -41,7 +44,19 @@ export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
     favicon: v.has("favicon") ? `/api/brand/favicon?v=${v.get("favicon")}` : null,
     emailReset: emailConfigured(),
   };
+  brandingCache = { at: Date.now(), value };
+  return value;
 });
+
+/** Polling ringan mode perawatan: satu query kecil, bukan konteks penuh. */
+export const getMaintenanceStatus = createServerFn({ method: "GET" })
+  .middleware([optionalUser])
+  .handler(async ({ context }) => {
+    if (!context.viewerId) return { signedIn: false as const, maintenance: false, maintenanceNote: "" };
+    const sql = await getSql();
+    const rows = await sql<{key:string;value:string}>`select key,value from app_settings where key in ('maintenance.enabled','maintenance.note')`;
+    return { signedIn: true as const, maintenance: rows.find(r=>r.key==="maintenance.enabled")?.value==="true", maintenanceNote: rows.find(r=>r.key==="maintenance.note")?.value??"" };
+  });
 
 /** Public: name, colors, logo URLs (the login page needs them too). */
 export const getBranding = createServerFn({ method: "GET" }).handler(async () => readBranding());

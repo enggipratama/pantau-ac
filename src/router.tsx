@@ -12,5 +12,8 @@ export function getRouter() {
     defaultPendingComponent: RouteSkeleton,
     defaultPendingMs: 180,
     defaultPendingMinMs: 0,
+    // Hemat transfer Neon: loader (snapshot penuh) dipakai ulang 30 detik
+    // antar-navigasi; setiap simpan/hapus sudah router.invalidate().
+    defaultStaleTime: 30_000,
   });
 }
