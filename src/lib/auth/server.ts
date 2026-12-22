@@ -32,7 +32,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
-import { ensureDbReady, getPglite } from "../db";
+import { ensureDbReady, getPglite, makeFailoverPool } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { isAuthConfigured } from "./auth-config";
 import { accountDatabaseHooks } from "./account-gate.server";
@@ -141,7 +141,7 @@ const databaseUrl = env("DATABASE_URL");
 // schema from `migrations/auth/0001_auth.sql`, copied into `migrations/` when
 // the app turns sign-in on.
 const database = databaseUrl
-  ? new Pool({ connectionString: databaseUrl })
+  ? makeFailoverPool(Pool, databaseUrl)
   : { dialect: pgliteDialect(() => getPglite()), type: "postgres" as const };
 
 /** Session token cookie name for this app's Better Auth session. */
