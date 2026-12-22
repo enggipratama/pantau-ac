@@ -28,7 +28,7 @@ export const Route = createRootRoute({
         { name: "application-name", content: brand.name },
       ],
       links: [
-        { rel: "icon", href: brand.favicon ?? "/api/brand/favicon" },
+        { rel: "icon", href: brand.favicon ?? "/favicon.svg" },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
@@ -39,7 +39,7 @@ export const Route = createRootRoute({
         // Dynamic manifest + icons from Pengaturan (the platform PWA middleware's
         // own host-named manifest link is added after this one; browsers use the first).
         { rel: "manifest", href: "/api/brand/manifest" },
-        { rel: "apple-touch-icon", href: brand.logo ?? "/api/brand/logo" },
+        { rel: "apple-touch-icon", href: brand.logo ?? "/logo.jpg" },
       ],
     };
   },

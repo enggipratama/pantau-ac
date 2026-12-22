@@ -18,8 +18,9 @@ export const Route = createFileRoute("/api/brand/$kind")({
       GET: async ({ params }) => {
         const kind = params.kind;
         if (kind === "manifest") {
-          const { readBranding } = await import("@/lib/session-api");
-          const brand = await readBranding();
+          const { readBranding, DEFAULT_BRAND } = await import("@/lib/session-api");
+          // Database down must not 500 the manifest: fall back to defaults.
+          const brand = await readBranding().catch(() => ({ ...DEFAULT_BRAND, accent: null, logo: null, favicon: null, emailReset: false }));
           const icon = brand.logo ?? DEFAULT_FILE.logo;
           const body = {
             name: brand.name,
@@ -40,8 +41,10 @@ export const Route = createFileRoute("/api/brand/$kind")({
           });
         }
         if (!(kind in DEFAULT_FILE)) return new Response("Not found", { status: 404 });
-        const sql = await getSql();
-        const rows = await sql<{ mime: string; bytes: Uint8Array; sha256: string }>`select mime, bytes, sha256 from app_assets where kind = ${kind}`;
+        // Database down must not 500 the logo/favicon: serve the bundled default.
+        const rows = await getSql()
+          .then((sql) => sql<{ mime: string; bytes: Uint8Array; sha256: string }>`select mime, bytes, sha256 from app_assets where kind = ${kind}`)
+          .catch(() => []);
         const row = rows[0];
         if (!row) return new Response(null, { status: 302, headers: { Location: DEFAULT_FILE[kind], "Cache-Control": "no-store" } });
         return new Response(new Uint8Array(row.bytes), {
