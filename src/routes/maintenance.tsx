@@ -29,6 +29,6 @@ function Maintenance() {
     } catch { /* Keep maintenance screen if connection fails. */ }
     finally {pending.current=false;setChecking(false);}
   }
-  useEffect(()=>{const timer=window.setInterval(()=>void check(),10000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{const timer=window.setInterval(()=>void check(),30000);return()=>window.clearInterval(timer);},[]);
   return <MaintenancePage note={note} checking={checking} onRetry={()=>void check()}/>;
 }

@@ -357,7 +357,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       }
     };
     heartbeat();
-    const timer = window.setInterval(heartbeat, 20000);
+    const timer = window.setInterval(heartbeat, 60000);
     document.addEventListener("visibilitychange", heartbeat);
     return () => {
       window.clearInterval(timer);
@@ -375,7 +375,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         .catch(() => undefined);
     };
     refresh();
-    const timer = window.setInterval(refresh, 7000);
+    const timer = window.setInterval(refresh, 30000);
     document.addEventListener("mektek:chat-read", refresh);
     window.addEventListener("focus", refresh);
     return () => {
