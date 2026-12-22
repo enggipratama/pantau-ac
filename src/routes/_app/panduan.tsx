@@ -52,11 +52,11 @@ const ROLES = [
 
 const COLUMNS = [
   ["Target HM (SPO)", "Batas jam pakai part yang ditetapkan di Master", "Contoh target 1.000 HM artinya part sebaiknya diganti sebelum dipakai 1.000 jam."],
-  ["Umur pakai", "HM terakhir unit dikurangi HM saat part dipasang", "Sudah berapa jam part ini dipakai, menurut catatan HM terakhir."],
-  ["Perkiraan umur hari ini", "Umur pakai ditambah perkiraan pemakaian sejak HM terakhir dicatat", "Dipakai kalau HM sudah lama tidak di-update. Ini perkiraan, bukan angka pasti."],
-  ["Sisa HM", "Target HM dikurangi umur pakai", "Masih berapa jam lagi sebelum mencapai target. Contoh sisa 200 HM berarti masih ada 200 jam."],
+  ["Umur aktual", "HM terakhir unit dikurangi HM saat part dipasang", "Angka utama di kartu. Contoh ganti di HM 6.998 dan HM terakhir 7.504, umur aktualnya 506 HM."],
+  ["Estimasi hari ini", "Umur aktual ditambah perkiraan pemakaian sejak HM terakhir dicatat", "Tampil terpisah di bawah angka aktual kalau HM sudah lama tidak di-update. Contoh di atas estimasinya bisa 1.286 HM. Ini perkiraan, bukan angka pasti, dan tidak membuat status OVERDUE."],
+  ["Sisa HM aktual", "Target HM dikurangi umur aktual", "Masih berapa jam lagi sebelum mencapai target. Contoh sisa 200 HM berarti masih ada 200 jam."],
   ["Sisa HM negatif", "Umur pakai sudah lebih besar dari target", "Contoh sisa −200 HM berarti part sudah dipakai 200 jam melewati target. Segera jadwalkan ganti."],
-  ["Persen umur pakai", "Umur pakai dibagi target, lalu dikali 100%", "50% berarti baru separuh target. 100% berarti tepat di target."],
+  ["Persen aktual dan estimasi", "Masing-masing dibagi target, lalu dikali 100%", "Persen besar di kanan adalah aktual. Persen estimasi tampil di baris estimasi. 50% berarti baru separuh target."],
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],

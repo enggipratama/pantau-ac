@@ -6,8 +6,9 @@ import { addMonthsISO, type Kpis, type PartRow, type StatusName } from "@/lib/en
  * (umur aktual and sisa HM never below 0, sisa hari counted from the base
  * date), which read as "0 HM, 0%, sisa 0 hari" on a part that is long overdue
  * or whose unit HM has not been updated since install. The card shows today's
- * view instead: estimated wear when HM is stale, signed remaining HM, and
- * signed days to the planned date (negative = overdue).
+ * view instead: ACTUAL wear from the last reading as the primary figure, the
+ * stale-HM estimate as a separate secondary figure, signed remaining HM for
+ * both, and signed days to the planned date (negative = plan date past).
  */
 export type CardNumbers = {
   used: number | null;
@@ -23,13 +24,14 @@ export function cardNumbers(part: PartRow, today: string): CardNumbers {
     part.hmGanti != null &&
     (part.hmTerakhir > part.hmGanti || (part.tglHm != null && part.tglHm > part.tglGanti));
   const estimated = !hmUpdated && part.estimasi != null && part.estimasi > (part.aktual ?? 0);
-  const used = estimated ? part.estimasi : part.aktual;
+  // Primary figure is always the actual wear; the estimate is shown separately.
+  const used = part.aktual;
   const spo = part.spoHm && part.spoHm > 0 ? part.spoHm : null;
   return {
     used,
     estimated,
     percent: spo != null && used != null ? Math.round((used / spo) * 100) : null,
-    sisaHm: spo != null && used != null ? Math.round(spo - used) : part.sisaHm,
+    sisaHm: spo != null && used != null ? Math.round(spo - used) : part.sisaHm, // actual remaining, signed
     sisaHari: part.tglPlan ? daysFrom(today, part.tglPlan) : null,
   };
 }
@@ -48,7 +50,12 @@ export function signedHm(value: number | null): string {
 /** One display value for Sisa HM across dashboard lists and unit Part cards. */
 export function displaySisaHm(part: PartRow, today: string): number | null {
   const figure = hmFigure(part, today);
-  return figure?.sisaHm ?? cardNumbers(part, today).sisaHm;
+  return figure?.actualSisaHm ?? cardNumbers(part, today).sisaHm;
+}
+
+/** Estimated remaining HM when the reading is stale; null when fresh. */
+export function displaySisaEstimasiHm(part: PartRow, today: string): number | null {
+  return hmFigure(part, today)?.estimatedSisaHm ?? null;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -75,6 +82,13 @@ export type HmFigure = {
   spo: number | null;
   percent: number | null;
   sisaHm: number | null;
+  /** Actual indicator: wear/percent/remaining from the last real reading. */
+  actualPercent: number | null;
+  actualSisaHm: number | null;
+  /** Estimate indicator: only when the reading is stale, else null. */
+  estimatedUsed: number | null;
+  estimatedPercent: number | null;
+  estimatedSisaHm: number | null;
 };
 
 export function hmFigure(part: PartRow, today: string): HmFigure | null {
@@ -96,6 +110,11 @@ export function hmFigure(part: PartRow, today: string): HmFigure | null {
     spo,
     percent: spo == null ? null : Math.round((used / spo) * 100),
     sisaHm: spo == null ? null : Math.round(spo - used),
+    actualPercent: spo == null ? null : Math.round((part.aktual / spo) * 100),
+    actualSisaHm: spo == null ? null : Math.round(spo - part.aktual),
+    estimatedUsed: stale ? used : null,
+    estimatedPercent: stale && spo != null ? Math.round((used / spo) * 100) : null,
+    estimatedSisaHm: stale && spo != null ? Math.round(spo - used) : null,
   };
 }
 

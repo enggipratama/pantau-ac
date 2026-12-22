@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
-import { applyWorstCase, avgCheck, cardNumbers, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
+import { applyWorstCase, avgCheck, cardNumbers, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today = "2026-11-17";
@@ -10,18 +10,31 @@ const report = buildReport({ today, units: v6.units, components: v6.components, 
 const part = (cn: string, komponen: string) => report.parts.find((p) => p.cn === cn && p.komponen === komponen && p.aktif)!;
 
 describe("Daftar card numbers", () => {
-  it("DT030-0159 AIR FILTER: stale HM shows estimated wear and overdue days, not 0", () => {
+  it("DT030-0159 AIR FILTER: actual is primary, estimate separate", () => {
     const p = part("DT030-0159", "AIR FILTER");
     assert.equal(p.aktual, 0); // engine keeps Excel's value
     const n = cardNumbers(p, today);
     assert.equal(n.estimated, true);
-    assert.equal(n.used, p.estimasi);
-    assert.ok((n.percent ?? 0) > 100);
-    assert.ok((n.sisaHm ?? 0) < 0);
-    assert.equal(displaySisaHm(p, today), hmFigure(p, today)?.sisaHm);
+    assert.equal(n.used, p.aktual);
+    assert.equal(n.percent, 0);
+    assert.equal(displaySisaHm(p, today), hmFigure(p, today)?.actualSisaHm);
     assert.equal(displaySisaHm(p, today), n.sisaHm);
+    assert.ok((displaySisaEstimasiHm(p, today) ?? 0) < 0);
     assert.equal(n.sisaHari, -10);
     assert.equal(signedDays(n.sisaHari), "−10 hari");
+  });
+  it("contoh Enggi: ganti 6.998, HM terakhir 7.504, aktual 506 vs estimasi 1.286", () => {
+    const base = part("DT030-0159", "AIR FILTER");
+    const p = { ...base, aktual: 506, spoHm: 1000, avg: 15, tglDasar: "2026-10-31", tglHm: "2026-10-31", hmTerakhir: 7504, hmGanti: 6998, tglGanti: "2026-09-26" };
+    const f = hmFigure(p, "2026-12-22")!;
+    assert.equal(f.actualUsed, 506);
+    assert.equal(f.actualPercent, 51);
+    assert.equal(f.actualSisaHm, 494);
+    assert.equal(f.estimatedUsed, 1286);
+    assert.equal(f.estimatedPercent, 129);
+    assert.equal(f.estimatedSisaHm, -286);
+    assert.equal(displaySisaHm(p, "2026-12-22"), 494);
+    assert.equal(displaySisaEstimasiHm(p, "2026-12-22"), -286);
   });
   it("measured HM keeps the actual wear", () => {
     const p = report.parts.find((x) => x.aktif && x.hmTerakhir != null && x.hmGanti != null && x.hmTerakhir > x.hmGanti && x.spoHm)!;

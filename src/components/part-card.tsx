@@ -43,8 +43,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const nums = cardNumbers(part, today);
   const fig = hmFigure(part, today);
   const remainingHm = displaySisaHm(part, today);
-  const percent = fig ? fig.percent : nums.percent;
+  const percent = fig ? fig.actualPercent : nums.percent;
   const overTarget = percent != null && percent > 100;
+  const estPercent = fig?.estimatedPercent ?? null;
+  const estWidth = estPercent == null ? 0 : Math.min(100, Math.max(0, estPercent));
   const hmMundur = part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti;
   const percentText = hmMundur ? "perlu dicek" : percent == null ? null : `${percent.toLocaleString("id-ID")}%`;
   const late = nums.sisaHari != null && nums.sisaHari < 0;
@@ -76,24 +78,37 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
       <div className="pointer-events-none relative z-[1] min-w-0 px-2.5 pt-1.5 sm:px-3">
         <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
-          <span className="min-w-0 truncate" title={fig ? (fig.kind === "estimasi" ? `Estimasi · dicatat ${formatHm(fig.actualUsed)} HM (${formatDate(fig.actualDate)}), data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : `Aktual per ${formatDate(fig.actualDate)}`) : undefined}>
+          <span className="min-w-0 truncate" title={fig ? `Aktual per ${formatDate(fig.actualDate)}${fig.unitHmActual != null ? `, HM unit ${formatHm(fig.unitHmActual)}` : ""}` : undefined}>
             {fig ? (
-              <>Umur pakai <span className="font-bold tabular-nums text-ink">{formatHm(fig.used)} / {fig.spo == null ? "-" : formatHm(fig.spo)} HM</span>
-              <span> · {fig.kind === "estimasi" ? `Estimasi, data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : "Aktual"}</span></>
+              <>Aktual <span className="font-bold tabular-nums text-ink">{formatHm(fig.actualUsed)} / {fig.spo == null ? "-" : formatHm(fig.spo)} HM</span>
+              <span> · HM {formatDate(fig.actualDate)}</span></>
             ) : "Umur pakai belum dihitung"}
           </span>
           <span className={`shrink-0 font-bold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`}>{percentText ?? "Belum ada target"}{overTarget ? " lewat target" : ""}</span>
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-md bg-soft" aria-hidden="true">
-          <div className={`h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
+        <div className="relative mt-1 h-2 overflow-hidden rounded-md bg-soft" aria-hidden="true">
+          {estWidth > width ? (
+            <div className="absolute inset-y-0 left-0 rounded-md opacity-45" style={{ width: `${estWidth}%`, backgroundImage: "repeating-linear-gradient(45deg, currentColor 0 4px, transparent 4px 8px)" }} />
+          ) : null}
+          <div className={`relative h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
+        {fig?.estimatedUsed != null ? (
+          <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
+            <span className="min-w-0 truncate" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
+              Estimasi hari ini <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
+              <span> · data HM {fig.days.toLocaleString("id-ID")} hari lalu</span>
+            </span>
+            <span className={`shrink-0 font-semibold tabular-nums ${estPercent != null && estPercent > 100 ? "text-danger" : "text-muted"}`}>{estPercent == null ? "" : `${estPercent.toLocaleString("id-ID")}%${estPercent > 100 ? " perkiraan lewat" : ""}`}</span>
+          </div>
+        ) : null}
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
       </div>
 
-      <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 truncate text-xs text-muted sm:mx-3" title={`Sisa ${signedHm(remainingHm)} HM · Sisa hari ${signedDays(nums.sisaHari)} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
-        Sisa <span className={`text-sm font-bold tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(remainingHm)} HM</span>
+      <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 truncate text-xs text-muted sm:mx-3" title={`Sisa aktual ${signedHm(remainingHm)} HM${fig?.estimatedSisaHm != null ? `, estimasi sisa ${signedHm(fig.estimatedSisaHm)} HM` : ""} · Sisa hari ${signedDays(nums.sisaHari)} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
+        Sisa aktual <span className={`text-sm font-bold tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(remainingHm)} HM</span>
+        {fig?.estimatedSisaHm != null ? <>{" · Estimasi sisa "}<span className={`font-semibold tabular-nums ${fig.estimatedSisaHm < 0 ? "text-danger" : "text-ink"}`}>{signedHm(fig.estimatedSisaHm)} HM</span></> : null}
         {" · "}<span className={`font-semibold tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</span>
-        {" · Jadwal "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
+        {" · Jadwal perkiraan "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
       </p>
 
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
@@ -156,7 +171,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   );
 }
 
-export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +197,10 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ["HM saat pasang", part.hmGanti == null ? "-" : `${formatHm(part.hmGanti)} HM`],
               ["HM terakhir", part.hmTerakhir == null ? "-" : `${formatHm(part.hmTerakhir)} HM`],
               ["Tanggal HM", formatDate(part.tglHm)],
-              ["Perkiraan umur", part.estimasi == null ? "-" : `${formatHm(part.estimasi)} HM`],
+              ["Umur aktual", part.aktual == null ? "-" : `${formatHm(part.aktual)} HM`],
+              ["Sisa aktual", displaySisaHm(part, today) == null ? "-" : `${signedHm(displaySisaHm(part, today))} HM`],
+              ["Estimasi umur hari ini", hmFigure(part, today)?.estimatedUsed == null ? "HM masih baru" : `${formatHm(hmFigure(part, today)?.estimatedUsed)} HM`],
+              ["Estimasi sisa", hmFigure(part, today)?.estimatedSisaHm == null ? "-" : `${signedHm(hmFigure(part, today)?.estimatedSisaHm ?? null)} HM`],
               ["HM saat ganti", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
               ["HM per hari", part.avg == null ? "-" : `${formatAvg(part.avg)} HM/hari`],
               ["Angka dari", formatAvgSource(part.avgSumber)],
