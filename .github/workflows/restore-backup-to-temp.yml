@@ -27,7 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SOURCE_RUN_ID: "50942977689"
       ARTIFACT_NAME: mektek-production-20261222T011620Z.dump.enc
-      EXPECTED_HOST_FRAGMENT: ep-super-voice-bioawfhc
+      EXPECTED_HOST_FRAGMENT: ep-restless-mode-bi6h53ie
     steps:
       - name: Validate confirmation and secrets
         shell: bash
