@@ -15,7 +15,7 @@ import { changeOwnPassword } from "@/lib/session-api";
 import { showToast } from "@/lib/toast";
 
 export function UserAvatar({ image, name, size = "md" }: { image?: string | null; name: string; size?: "sm" | "md" | "lg" }) {
-  const dims = size === "lg" ? "h-20 w-20 text-xl" : size === "sm" ? "h-8 w-8 text-[11px]" : "h-10 w-10 text-sm";
+  const dims = size === "lg" ? "h-14 w-14 text-base" : size === "sm" ? "h-8 w-8 text-[11px]" : "h-10 w-10 text-sm";
   return <span className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-soft font-semibold text-steel ${dims}`}>
     {image ? <img src={image} alt={`Foto profil ${name}`} className="h-full w-full object-cover"/> : name.trim().split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()).join("") || "?"}
   </span>;
@@ -81,11 +81,11 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
   }
 
   return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Ubah profil" : mode==="devices"?"Sesi & perangkat":"Ganti kata sandi"}>
-    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-4 py-5"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
-      <form className="space-y-3" onSubmit={(event) => void saveProfile(event)}>
-        <div className="flex items-center gap-3 rounded-xl border border-line bg-soft/30 p-3">
+    {loading ? <div role="status" aria-label="Memuat profil" className="space-y-2.5 py-2"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
+      <form className="space-y-2.5" onSubmit={(event) => void saveProfile(event)}>
+        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-soft/30 p-2.5">
           <UserAvatar image={image} name={name} size="lg"/>
-          <div className="grid min-w-0 flex-1 gap-2">
+          <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-2">
             <label className={buttonClass("secondary", { className: "w-full justify-center cursor-pointer shadow-none hover:shadow-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
               <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto
               <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
@@ -96,15 +96,15 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>
         <Field label="Username chat"><Input required minLength={3} maxLength={30} pattern="[a-z][a-z0-9_]{2,29}" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} placeholder="username"/></Field>
         <Field label="Email akun" helper="Hanya super admin yang dapat mengganti."><Input disabled value={email}/></Field>
-        <p className="text-xs leading-relaxed text-muted">Peran, akses site, status akun, dan pengaturan ulang kata sandi pengguna lain tetap dikelola super admin.</p>
+        <p className="text-xs leading-snug text-muted">Peran, akses site, dan status akun dikelola super admin.</p>
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
-        <Button type="button" variant="secondary" onClick={()=>setMode("devices")}>Sesi & perangkat</Button>
+        <div className="grid grid-cols-2 gap-1.5 [&>*]:min-w-0"><Button type="button" variant="secondary" onClick={()=>setMode("devices")}>Sesi & perangkat</Button><Button type="button" variant="secondary" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button></div>
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
       </form>
-    ) : mode==="devices"?<div className="space-y-3"><DeviceSessions/><Button variant="secondary" onClick={()=>setMode("profile")}>Kembali</Button></div>: <form onSubmit={(event) => void savePassword(event)} className="space-y-3">
+    ) : mode==="devices"?<div className="space-y-2.5"><DeviceSessions/><Button variant="secondary" onClick={()=>setMode("profile")}>Kembali</Button></div>: <form onSubmit={(event) => void savePassword(event)} className="space-y-2.5">
       <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="inline-flex min-h-8 items-center text-[13px] font-medium text-steel">← Kembali</button>
       <Field label="Kata sandi lama"><Input required type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}/></Field>
       <Field label="Kata sandi baru" helper="Minimal 8 karakter."><Input required type="password" minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}/></Field>

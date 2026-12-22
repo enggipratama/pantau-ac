@@ -61,10 +61,10 @@ function ChangePassword() {
 
   return (
     <AuthFrame subtitle="Ganti kata sandi">
-      <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+      <form className="min-w-0 space-y-2.5" onSubmit={(event) => void submit(event)}>
         {!forced ? <Link to="/" aria-label="Kembali ke aplikasi" className={`${btnGhost} self-start px-3 md:min-h-9`}>← Kembali</Link> : null}
-        <div className="space-y-1 border-b border-line pb-2.5 text-center">
-          <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Ganti kata sandi</h2>
+        <div className="space-y-0.5 border-b border-line pb-2 text-center">
+          <h2 className="text-xl font-bold leading-tight text-ink">Ganti kata sandi</h2>
           <p className="text-[13px] leading-relaxed text-pretty text-muted">Kata sandi baru dipakai untuk masuk berikutnya.</p>
         </div>
         {forced ? (
@@ -82,7 +82,7 @@ function ChangePassword() {
           <Input id="ganti-again" type="password" required minLength={8} autoComplete="new-password" value={again} onChange={(event) => { setAgain(event.target.value); setFieldError(null); }} />
         </Field>
         {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 [&>*]:min-w-0">
+        <div className="grid grid-cols-2 gap-1.5 border-t border-line pt-2 [&>*]:min-w-0">
           <button type="button" className={`${btnGhost} w-full px-2`} onClick={() => void signOut("/login").catch(() => undefined)}>
             Keluar
           </button>

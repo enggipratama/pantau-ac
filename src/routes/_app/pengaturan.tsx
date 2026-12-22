@@ -110,14 +110,14 @@ function Settings() {
           <RoleBadge role="superadmin" />
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="flex w-full min-w-0 flex-wrap gap-2 overflow-visible border-0 bg-transparent p-0 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[30%] sm:[&>*]:basis-0">
+        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-3 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
           {tabs.map((item, index) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex min-h-9 min-w-0 items-center justify-start gap-2 rounded-xl md:min-h-8 border border-line bg-card p-2 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index < 3 ? "col-span-2 sm:col-span-1" : "col-span-3 sm:col-span-1"}`}>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="mt-0.5 block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
+                className={`flex h-full min-h-9 min-w-0 items-center justify-start gap-1.5 rounded-xl border border-line bg-card px-2 py-1.5 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index >= 3 ? "max-sm:col-span-1" : ""}`}>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
             );
           })}
@@ -393,7 +393,7 @@ function WebsiteTab({ data }: { data: Data }) {
           </FormActions>
         </div>
       </Section>
-      <div className="flex h-full min-w-0 flex-col gap-2.5 [&>*]:flex-1">
+      <div className="flex h-full min-w-0 flex-col gap-2 [&>*]:flex-1">
         <AssetEditor kind="logo" current={b.logo} />
         <AssetEditor kind="favicon" current={b.favicon} />
         <EmailPreview />
@@ -604,7 +604,7 @@ function UsersTab({ data }: { data: Data }) {
                 <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail pengguna ${u.name}`} onClick={() => setDetail(u)}
                   className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
-                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-3 pr-7 pt-2.5">
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2">
                   <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={u.name}>
@@ -615,7 +615,7 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                   {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <dl className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-2 gap-1.5">
+                <dl className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-2 gap-1.5">
                   <div className="col-span-2 min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
                     <dt className="text-[11px] text-muted">Akses</dt>
                     <dd className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5" title={roleSummary(u, data.sites)}>
@@ -637,18 +637,18 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                 </dl>
                 {(u.mustChangePassword || u.badgeIds.length > 0) ? (
-                  <div className="pointer-events-none relative z-[1] mt-2 flex min-w-0 flex-wrap items-center gap-1.5 px-3">
+                  <div className="pointer-events-none relative z-[1] mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 px-2.5">
                     {u.mustChangePassword ? <Badge tone="warning" className="whitespace-nowrap" title="Wajib ganti kata sandi">Ganti sandi</Badge> : null}
                     {u.badgeIds.map((id) => { const badge = data.customBadges.find((b) => b.id === id); return badge ? <ChatCustomBadgeChip key={id} badge={badge} /> : null; })}
                   </div>
                 ) : null}
-                <div className="mt-auto h-3 shrink-0" aria-hidden="true" />
+                <div className="mt-auto h-2 shrink-0" aria-hidden="true" />
               </Card>
             </li>
           ))}
         </ul>
-      ) : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">Tidak ada pengguna yang cocok.</div>}
-      <div className="mt-3 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      ) : <div className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-muted">Tidak ada pengguna yang cocok.</div>}
+      <div className="mt-2 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{users.length ? start + 1 : 0}–{Math.min(start + perPage, users.length)} dari {users.length} pengguna</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
@@ -1176,7 +1176,7 @@ function SitesTab({ data }: { data: Data }) {
                 <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail site ${s.nama}`} onClick={() => setDetail(s)}
                   className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
-                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-3 pr-7 pt-2.5">
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={s.nama}>{s.nama}</p>
                     <p className="truncate text-xs text-muted" title={[s.kode, s.lokasi].filter(Boolean).join(" · ")}>
@@ -1199,13 +1199,13 @@ function SitesTab({ data }: { data: Data }) {
                     <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")} catatan</p>
                   </div>
                 </div>
-                <div className="mt-auto h-3 shrink-0" aria-hidden="true" />
+                <div className="mt-auto h-2 shrink-0" aria-hidden="true" />
               </Card>
             </li>
           ))}
         </ul>
-      ) : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">Tidak ada site yang cocok.</div>}
-      <div className="mt-3 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      ) : <div className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-muted">Tidak ada site yang cocok.</div>}
+      <div className="mt-2 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{sites.length ? start + 1 : 0}–{Math.min(start + perPage, sites.length)} dari {sites.length} site</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
