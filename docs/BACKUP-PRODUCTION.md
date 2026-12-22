@@ -9,7 +9,7 @@
 - Penyimpanan: **GitHub Actions artifacts di repository private**, bukan dalam Neon. Retensi **30 hari**; jangan mengandalkan artifacts ini untuk arsip bulanan atau jangka panjang.
 - Tidak ada operasi tulis atau restore ke Production saat proses backup.
 - Setelah artifact terenkripsi tersimpan, dump yang sama di-restore ke database cadangan **Prisma Postgres** (sinkron harian Neon → Prisma, bukan realtime). Target wajib host `*.db.prisma.io`; workflow menolak target lain dan menolak target yang sama dengan sumber. Tanpa secret sinkron, langkah ini dilewati dengan peringatan dan backup tetap berhasil.
-- Halaman Pengaturan → Backup menampilkan indikator status database utama dan cadangan (Online/Offline/Belum terhubung) beserta sinkron terakhir dari backup berhasil.
+- Halaman Pengaturan → Backup menampilkan indikator status database utama dan cadangan (Online/Offline/Belum terhubung), database yang sedang dipakai, beserta sinkron terakhir. Di production, kegagalan koneksi/quota Neon membuat aplikasi (data + auth) otomatis pindah ke Prisma; hanya query baca yang diulang, tulisan gagal tidak diulang. Setelah ada tulisan di Prisma, aplikasi tetap di Prisma dan sinkron harian dilewati sampai rekonsiliasi manual ke Neon dan baris `_failover_state` di Prisma dihapus administrator.
 - Jika secrets tidak tersedia, jadwal backup sekarang **gagal secara jelas**, bukan berstatus sukses tanpa menghasilkan cadangan.
 - Pemeriksaan dekripsi dan daftar arsip belum menggantikan *restore drill* ke database terpisah. Eksekusi otomatis harian perlu diperiksa setelah jadwal berikutnya.
 - Snapshot native sebelum rilis `pre-main-release-2026-11-19` tetap di Neon dan **tidak dihapus**.
