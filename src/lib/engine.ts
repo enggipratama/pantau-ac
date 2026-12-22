@@ -1,4 +1,4 @@
-export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "OVERDUE";
+export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "CEK HM" | "OVERDUE";
 
 export type UnitRec = {
   cn: string;
@@ -79,6 +79,7 @@ export type Kpis = {
   aman: number;
   prepare: number;
   urgent: number;
+  cekHm: number;
   overdue: number;
   bulanDepan: number;
   bulanDepanLabel: string;
@@ -141,9 +142,14 @@ function cekBaris(event: EventRec, unit: UnitRec | undefined, knownPart: boolean
 export type PlanThresholds = { prepareMonths: number; urgentMonths: number };
 export const DEFAULT_PLAN_THRESHOLDS: PlanThresholds = { prepareMonths: 2, urgentMonths: 1 };
 
-function statusOf(planMs: number, today: string, thresholds: PlanThresholds): StatusName {
+/** HM reading older than this (days) is stale: plan past = CEK HM, not OVERDUE. */
+export const STALE_HM_STATUS_DAYS = 7;
+
+function statusOf(planMs: number, today: string, thresholds: PlanThresholds, hmAgeDays: number): StatusName {
   const todayMs = utcMidnight(today);
-  if (planMs < todayMs) return "OVERDUE";
+  // OVERDUE is decided by actual HM reaching SPO (handled by caller), never
+  // by the forecast date alone: a unit idle with stale HM reads CEK HM.
+  if (planMs < todayMs) return hmAgeDays > STALE_HM_STATUS_DAYS ? "CEK HM" : "URGENT PREPARE";
   if (planMs <= utcMidnight(addMonthsISO(today, thresholds.urgentMonths))) return "URGENT PREPARE";
   if (planMs <= utcMidnight(addMonthsISO(today, thresholds.prepareMonths))) return "PREPARE PART";
   return "AMAN";
@@ -228,19 +234,18 @@ export function buildReport(input: {
     let sisaHari: number | null = null;
     let tglPlan: string | null = null;
     let status: StatusName | null = null;
-    // Parity with Excel v6 MONITORING!O (HM_SISA = MAX(0, SPO - LIFETIME_AKTUAL))
-    // and S/T (plan = TGL_DASAR + HM_SISA / AVG; status from plan vs today).
-    // Known behaviour, kept on purpose: once a part is past its SPO the clamp
-    // makes sisaHm 0, so the plan date equals TGL_DASAR. If that HM reading is
-    // dated today the status reads URGENT PREPARE instead of OVERDUE until the
-    // next day. Change this only together with the Excel workbook.
+    // Sisa HM/plan keep Excel v6 arithmetic. Status split (owner decision
+    // 2026-12-22, development first): OVERDUE only when actual wear reaches
+    // SPO, same day; PREPARE/URGENT from the plan forecast; plan past with
+    // actual below SPO and stale HM = CEK HM (unit may be idle).
     if (!missingHm && spoHm != null && aktual != null) sisaHm = Math.max(0, spoHm - aktual);
     if (sisaHm != null && avg != null && avg > 0) {
       sisaHari = sisaHm / avg;
       const planMs = utcMidnight(tglDasar) + sisaHari * 86400000;
       tglPlan = isoFromMs(planMs);
-      status = statusOf(planMs, today, thresholds);
+      status = statusOf(planMs, today, thresholds, elapsed);
     }
+    if (!missingHm && spoHm != null && aktual != null && aktual >= spoHm) status = "OVERDUE";
     const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
     return {
       id: e.id,
@@ -298,6 +303,7 @@ export function buildReport(input: {
       aman: count("AMAN"),
       prepare: count("PREPARE PART"),
       urgent: count("URGENT PREPARE"),
+      cekHm: count("CEK HM"),
       overdue: count("OVERDUE"),
       bulanDepan: aktifParts.filter((p) => p.tglPlan && monthKey(p.tglPlan) === nextMonth).length,
       bulanDepanLabel: monthLabel(nextMonth),

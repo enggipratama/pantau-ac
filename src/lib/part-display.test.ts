@@ -42,7 +42,7 @@ describe("Primary HM figure (display only)", () => {
     assert.equal(STATUS_USES_WORST_CASE, false);
     const same = applyWorstCase(report, new Map(), today);
     assert.equal(same, report);
-    assert.deepEqual([report.kpis.aman, report.kpis.prepare, report.kpis.urgent, report.kpis.overdue], [214, 49, 47, 8]);
+    assert.deepEqual([report.kpis.aman, report.kpis.prepare, report.kpis.urgent, report.kpis.cekHm, report.kpis.overdue], [214, 49, 47, 5, 3]);
   });
   it("stale reading (> 7 days) shows the estimate; recent reading shows the actual", () => {
     const stale = { ...part("DT030-0159", "AIR FILTER") };

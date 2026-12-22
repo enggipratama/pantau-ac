@@ -18,6 +18,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
   AMAN: "ok",
   "PREPARE PART": "prepare",
   "URGENT PREPARE": "urgent",
+  "CEK HM": "urgent",
   OVERDUE: "overdue",
 };
 
@@ -27,6 +28,7 @@ const STATUS_SHORT: Record<StatusName, string> = {
   AMAN: "Aman",
   "PREPARE PART": "Siapkan part",
   "URGENT PREPARE": "Segera siapkan",
+  "CEK HM": "Cek HM",
   OVERDUE: "Lewat jadwal",
 };
 

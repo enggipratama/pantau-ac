@@ -188,6 +188,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
 /** Tone per notice: lewat jadwal and segera use the status ladder (with the same icons as the badges); data checks use amber/neutral. */
 const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; className: string }> = {
   overdue: { icon: STATUS_ICON.OVERDUE, className: "bg-s-overdue text-white" },
+  "cek-hm": { icon: STATUS_ICON["CEK HM"], className: "bg-s-cekhm text-white" },
   urgent: { icon: STATUS_ICON["URGENT PREPARE"], className: "bg-s-urgent text-white" },
   check: { icon: ClipboardCheck, className: "bg-amber-bg text-amber" },
   "missing-hm": { icon: Gauge, className: "bg-soft text-steel" },
