@@ -15,7 +15,7 @@ const DEFAULT_FILE: Record<string, string> = { logo: "/logo.jpg", favicon: "/fav
 export const Route = createFileRoute("/api/brand/$kind")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const kind = params.kind;
         if (kind === "manifest") {
           const { readBranding, DEFAULT_BRAND } = await import("@/lib/session-api");
@@ -37,14 +37,22 @@ export const Route = createFileRoute("/api/brand/$kind")({
             ],
           };
           return new Response(JSON.stringify(body), {
-            headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-cache" },
+            headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=300" },
           });
         }
         if (!(kind in DEFAULT_FILE)) return new Response("Not found", { status: 404 });
         // Database down must not 500 the logo/favicon: serve the bundled default.
-        const rows = await getSql()
-          .then((sql) => sql<{ mime: string; bytes: Uint8Array; sha256: string }>`select mime, bytes, sha256 from app_assets where kind = ${kind}`)
+        // ETag dulu (sha saja): cocok = 304 tanpa menarik bytes dari Neon.
+        const meta = await getSql()
+          .then((sql) => sql<{ sha256: string }>`select sha256 from app_assets where kind = ${kind}`)
           .catch(() => []);
+        const etag = meta[0] ? `"${meta[0].sha256.slice(0, 32)}"` : null;
+        if (etag && request.headers.get("if-none-match") === etag) {
+          return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "public, max-age=31536000, immutable" } });
+        }
+        const rows = meta[0] ? await getSql()
+          .then((sql) => sql<{ mime: string; bytes: Uint8Array; sha256: string }>`select mime, bytes, sha256 from app_assets where kind = ${kind}`)
+          .catch(() => []) : [];
         const row = rows[0];
         if (!row) return new Response(null, { status: 302, headers: { Location: DEFAULT_FILE[kind], "Cache-Control": "no-store" } });
         return new Response(new Uint8Array(row.bytes), {
