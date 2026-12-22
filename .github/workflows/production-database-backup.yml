@@ -129,6 +129,10 @@ jobs:
               raise SystemExit("Sync rejected: target equals source.")
           print("Verified Prisma standby target.")
           PY
+          if docker run --rm --env PRISMA_SYNC_DATABASE_URL postgres:18 sh -ec 'psql "$PRISMA_SYNC_DATABASE_URL" -tAc "select 1 from _failover_state where id=1"' 2>/dev/null | grep -q 1; then
+            echo "::warning::Sinkron Prisma dilewati: Prisma berisi tulisan failover yang belum direkonsiliasi ke Neon."
+            exit 0
+          fi
           docker run --rm --user "$(id -u):$(id -g)" --env PRISMA_SYNC_DATABASE_URL \
             --volume "$RUNNER_TEMP/mektek-backup:/backup:ro" \
             postgres:18 \
@@ -142,4 +146,4 @@ jobs:
 
       - name: Report backup result
         if: steps.prerequisites.outputs.configured == 'true'
-        run: echo "Backup artifact saved for 30 days; Prisma standby synced when PRISMA_SYNC_DATABASE_URL is set."
+        run: echo "Backup artifact saved for 30 days; Prisma standby synced when PRISMA_SYNC_DATABASE_URL is set.
