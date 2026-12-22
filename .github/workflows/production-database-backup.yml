@@ -21,6 +21,7 @@ jobs:
     env:
       BACKUP_DATABASE_URL: ${{ secrets.NEON_BACKUP_DATABASE_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
+      PRISMA_SYNC_DATABASE_URL: ${{ secrets.PRISMA_SYNC_DATABASE_URL || secrets.TEMP_RESTORE_DATABASE_URL }}
     steps:
       - name: Check required backup secrets
         id: prerequisites
@@ -96,8 +97,7 @@ jobs:
           cmp "$RUNNER_TEMP/mektek-backup/database.dump" "$RUNNER_TEMP/mektek-backup/verify.dump"
           echo "Decrypted archive matches original dump byte for byte."
           shred --remove "$RUNNER_TEMP/mektek-backup/verify.dump"
-          shred --remove "$RUNNER_TEMP/mektek-backup/database.dump"
-          echo "Encrypted backup is ready; unencrypted dump removed."
+          echo "Encrypted backup is ready; dump kept for Prisma sync, removed in cleanup."
 
       - name: Save encrypted backup outside Neon
         if: steps.prerequisites.outputs.configured == 'true'
@@ -109,6 +109,37 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+      - name: Sync standby Prisma Postgres from backup
+        if: steps.prerequisites.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$PRISMA_SYNC_DATABASE_URL" ]]; then
+            echo "::warning::Sinkron Prisma dilewati: tambah secret PRISMA_SYNC_DATABASE_URL."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          u=urlsplit(os.environ["PRISMA_SYNC_DATABASE_URL"])
+          host=u.hostname or ""
+          if u.scheme not in ("postgres","postgresql") or not (host=="db.prisma.io" or host.endswith(".db.prisma.io")):
+              raise SystemExit("Sync rejected: target is not Prisma Postgres.")
+          if os.environ["PRISMA_SYNC_DATABASE_URL"]==os.environ["BACKUP_DATABASE_URL"]:
+              raise SystemExit("Sync rejected: target equals source.")
+          print("Verified Prisma standby target.")
+          PY
+          docker run --rm --user "$(id -u):$(id -g)" --env PRISMA_SYNC_DATABASE_URL \
+            --volume "$RUNNER_TEMP/mektek-backup:/backup:ro" \
+            postgres:18 \
+            sh -ec 'pg_restore --dbname="$PRISMA_SYNC_DATABASE_URL" --clean --if-exists --no-owner --no-acl --schema=public /backup/database.dump && psql "$PRISMA_SYNC_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "select count(*) from information_schema.tables where table_schema='\''public'\''"'
+          echo "Prisma standby synced from Neon backup."
+
+      - name: Remove unencrypted dump
+        if: always()
+        shell: bash
+        run: shred --remove "$RUNNER_TEMP/mektek-backup/database.dump" 2>/dev/null || true
+
       - name: Report backup result
         if: steps.prerequisites.outputs.configured == 'true'
-        run: echo "Production database encrypted backup artifact saved for 30 days."
+        run: echo "Backup artifact saved for 30 days; Prisma standby synced when PRISMA_SYNC_DATABASE_URL is set."

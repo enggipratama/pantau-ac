@@ -1,5 +1,5 @@
 import { DeviceLimits } from "@/components/device-sessions";
-import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest } from "@/lib/github-backup-api";
+import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest, getDatabaseStatus } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
@@ -132,7 +132,7 @@ function Settings() {
   );
 }
 
-function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"|"queued"|"running"|"success"|"failure"|"cancelled"|"skipped"|"expired"|"available";restore?:boolean}) {
+function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"|"queued"|"running"|"success"|"failure"|"cancelled"|"skipped"|"expired"|"available"|"online"|"offline"|"unconfigured";restore?:boolean}) {
   const styles = {
     normal: {tone:"ok",label:"Normal",Icon:CheckCircle2},
     maintenance: {tone:"warning",label:"Aktif",Icon:Wrench},
@@ -144,6 +144,9 @@ function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"
     skipped: {tone:"neutral",label:"Dilewati",Icon:MinusCircle},
     expired: {tone:"warning",label:"Kedaluwarsa",Icon:Clock},
     available: {tone:"ok",label:"Tersedia",Icon:ShieldCheck},
+    online: {tone:"ok",label:"Online",Icon:CheckCircle2},
+    offline: {tone:"danger",label:"Offline",Icon:CircleX},
+    unconfigured: {tone:"neutral",label:"Belum terhubung",Icon:MinusCircle},
   } as const;
   const {tone,label,Icon}=styles[status];
   return <Badge tone={tone} className="shrink-0 whitespace-nowrap"><Icon aria-hidden="true" strokeWidth={2.25} className={`h-3.5 w-3.5 shrink-0 ${status==="running"?"motion-safe:animate-spin":""}`}/>{label}</Badge>;
@@ -162,6 +165,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
   const [restore,setRestore]=useState<Awaited<ReturnType<typeof getGithubRestoreTests>>|null>(null);
+  const [dbStatus,setDbStatus]=useState<Awaited<ReturnType<typeof getDatabaseStatus>>|null>(null);
   const [busy,setBusy]=useState(false);
   const [sending,setSending]=useState(false);
   const [testing,setTesting]=useState(false);
@@ -184,7 +188,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const [perPage,setPerPage]=useState(10);
   async function load(){
     setBusy(true);setError("");
-    try{const [b,r]=await Promise.all([getGithubBackups(),getGithubRestoreTests().catch(()=>({error:"Riwayat uji pemulihan tidak dapat dimuat.",runs:[]}))]);setData(b);setRestore(r);}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
+    try{const [b,r,d]=await Promise.all([getGithubBackups(),getGithubRestoreTests().catch(()=>({error:"Riwayat uji pemulihan tidak dapat dimuat.",runs:[]})),getDatabaseStatus().catch(()=>null)]);setData(b);setRestore(r);setDbStatus(d);}catch{setError("Riwayat tidak dapat dimuat.");}finally{setBusy(false);}
   }
   useEffect(()=>{void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);return()=>window.clearInterval(timer);},[]);
   useEffect(()=>{if(!submitted)return;if(restore?.runs.some(r=>!submitted.previous.includes(r.id)&&r.event==="workflow_dispatch"&&Date.parse(r.created_at)>=submitted.at-60000)){setSubmitted(null);return;}const timer=window.setTimeout(()=>setSubmitted(null),Math.max(0,submitted.at+90000-Date.now()));return()=>window.clearTimeout(timer);},[submitted,restore]);
@@ -207,6 +211,16 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   return <Section title="Cadangan" note="Production terenkripsi · 30 hari">
     <div className="mb-2 flex flex-col gap-2 rounded-xl border border-line bg-soft/30 p-2.5 md:justify-between"><div className="flex min-w-0 items-start gap-2"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi. Super admin tetap bisa masuk.</p></div></div><Button className="w-full sm:w-auto min-w-0 shrink-0 self-start px-3 md:self-center" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"}</Button></div>
     <div className="mb-2 space-y-2 rounded-xl border border-line p-2.5"><Label htmlFor="maintenance-note">Catatan</Label><textarea id="maintenance-note" className="min-h-16 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan</Button>}</div></div>
+
+    <div className="mb-2 rounded-xl border border-line p-2.5">
+      <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status database</h3>
+      <p className="mt-1 text-xs text-muted">Neon utama · Prisma cadangan sinkron harian setelah backup 03.00 WITA.</p>
+      {dbStatus?<div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className="flex min-w-0 flex-col gap-1 rounded-lg border border-line bg-card px-3 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.name} <span className="font-semibold text-muted">· {db.role}</span></p><BackupStatusBadge status={db.state}/></div>
+        <p className="text-xs text-muted">{db.role==="Utama"?"Dipakai aplikasi sekarang.":"Disalin dari backup Neon setiap hari."}{db.latencyMs!==null?` Respons ${db.latencyMs} ms.`:""}</p>
+        {db.role==="Cadangan"?<p className="text-xs text-muted">Sinkron terakhir: {success[0]?date(success[0].updated_at):"belum ada backup berhasil"}</p>:null}
+      </div>)}</div>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status database…":"Status database belum dapat dimuat."}</p>}
+    </div>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
       {[["Berhasil",data&&!data.error?String(success.length):"—","text-ok"],["Gagal",data&&!data.error?String(failed.length):"—",failed.length?"text-danger":"text-muted"],["Terakhir",success[0]?date(success[0].updated_at):"—","text-ink"],["Jadwal","03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[15px] font-bold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>

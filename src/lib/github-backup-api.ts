@@ -73,3 +73,25 @@ export const dispatchGithubRestoreTest=createServerFn({method:"POST"}).middlewar
  return {ok:response.ok,message:response.ok?"Permintaan uji restore terisolasi dikirim.":"GitHub API HTTP "+response.status};
  }catch(e){return {ok:false,message:e instanceof Error?e.message:"Permintaan gagal."};}
 });
+
+type DbState="online"|"offline"|"unconfigured";
+function providerOf(url:string|undefined){try{const h=new URL(url??"").hostname;if(h.endsWith(".neon.tech"))return"Neon";if(h.endsWith("db.prisma.io"))return"Prisma Postgres";if(h.includes("supabase"))return"Supabase";return"PostgreSQL";}catch{return"PostgreSQL";}}
+async function ping(url:string|undefined){
+ if(!url)return{state:"unconfigured" as DbState,latencyMs:null as number|null};
+ const started=Date.now();
+ try{const {Client}=await import("pg");const client=new Client({connectionString:url,connectionTimeoutMillis:5000,query_timeout:5000,statement_timeout:5000});await client.connect();try{await client.query("select 1");}finally{await client.end().catch(()=>{});}return{state:"online" as DbState,latencyMs:Date.now()-started};}
+ catch{return{state:"offline" as DbState,latencyMs:null as number|null};}
+}
+let dbCache:{at:number;value:unknown}|null=null;
+export const getDatabaseStatus=createServerFn({method:"GET"}).middleware([signedIn]).handler(async({context})=>{
+ const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
+ if(dbCache&&Date.now()-dbCache.at<60000)return dbCache.value as {checkedAt:string;databases:{name:string;role:string;provider:string;state:DbState;latencyMs:number|null}[]};
+ const primary=process.env.DATABASE_URL;
+ const standby=process.env.TEMPDB2_DATABASE_URL||process.env.PRISMA_SYNC_DATABASE_URL;
+ const [a,b]=await Promise.all([ping(primary),ping(standby)]);
+ const value={checkedAt:new Date().toISOString(),databases:[
+  {name:providerOf(primary),role:"Utama",provider:providerOf(primary),...a},
+  {name:"Prisma Postgres",role:"Cadangan",provider:providerOf(standby),...b},
+ ]};
+ dbCache={at:Date.now(),value};return value;
+});
