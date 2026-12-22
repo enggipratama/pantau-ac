@@ -8,6 +8,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
   { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat jadwal" },
+  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Cek HM" },
   { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan" },
   { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part" },
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman" },
@@ -110,7 +111,8 @@ export function StatusKey() {
 }
 
 const GUIDE = [
-  { key: "OVERDUE", title: "Lewat jadwal", text: "Tanggal ganti sudah lewat." },
+  { key: "OVERDUE", title: "Lewat jadwal", text: "Umur pakai sudah mencapai target HM." },
+  { key: "CEK HM", title: "Cek HM", text: "HM lama belum diperbarui dan perkiraan jadwal sudah lewat. Perbarui HM unit." },
   { key: "URGENT PREPARE", title: "Segera siapkan", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
   { key: "PREPARE PART", title: "Siapkan part", text: "Siapkan part-nya, jadwal ganti sudah mendekat." },
   { key: "AMAN", title: "Aman", text: "Jadwal ganti masih jauh, belum perlu disiapkan." },
@@ -118,7 +120,7 @@ const GUIDE = [
 
 export function StatusGuide() {
   return (
-    <ul className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {GUIDE.map((item) => {
         return (
           <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">

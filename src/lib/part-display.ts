@@ -210,6 +210,6 @@ export function applyWorstCase<R extends { kpis: Kpis; parts: PartRow[] }>(repor
   return {
     ...report,
     parts,
-    kpis: { ...report.kpis, aman: count("AMAN"), prepare: count("PREPARE PART"), urgent: count("URGENT PREPARE"), overdue: count("OVERDUE") },
+    kpis: { ...report.kpis, aman: count("AMAN"), prepare: count("PREPARE PART"), urgent: count("URGENT PREPARE"), cekHm: count("CEK HM"), overdue: count("OVERDUE") },
   };
 }

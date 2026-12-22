@@ -33,9 +33,10 @@ import { monthKey, monthLabel, type EventRec, type PartRow, type StatusName } fr
 
 const STATUS_RANK: Record<StatusName, number> = {
   OVERDUE: 0,
-  "URGENT PREPARE": 1,
-  "PREPARE PART": 2,
-  AMAN: 3,
+  "CEK HM": 1,
+  "URGENT PREPARE": 2,
+  "PREPARE PART": 3,
+  AMAN: 4,
 };
 
 type MonitoringSearch = {
@@ -49,7 +50,7 @@ type MonitoringSearch = {
 function validateSearch(search: Record<string, unknown>): MonitoringSearch {
   const out: MonitoringSearch = {};
   const status = search.status;
-  if (status === "aksi" || status === "perawatan" || status === "hm" || status === "belum" || status === "AMAN" || status === "PREPARE PART" || status === "URGENT PREPARE" || status === "OVERDUE") {
+  if (status === "aksi" || status === "perawatan" || status === "hm" || status === "belum" || status === "AMAN" || status === "PREPARE PART" || status === "URGENT PREPARE" || status === "CEK HM" || status === "OVERDUE") {
     out.status = status;
   }
   if (typeof search.section === "string" && search.section.trim() && search.section.length < 300) out.section = search.section;
@@ -150,7 +151,7 @@ function MonitoringParts() {
   const ordered = [...rows].sort((a, b) => {
     if (sort === "unit") return a.cn.localeCompare(b.cn, "id") || a.komponen.localeCompare(b.komponen, "id");
     if (sort === "sisa") return (a.sisaHm ?? Number.POSITIVE_INFINITY) - (b.sisaHm ?? Number.POSITIVE_INFINITY) || a.cn.localeCompare(b.cn, "id");
-    const rank = (part: PartRow) => (part.status ? STATUS_RANK[part.status] : 4);
+    const rank = (part: PartRow) => (part.status ? STATUS_RANK[part.status] : 5);
     return rank(a) - rank(b) || (a.tglPlan ?? "9999").localeCompare(b.tglPlan ?? "9999") || a.cn.localeCompare(b.cn, "id");
   });
   const shownUnits = new Set(ordered.map((part) => part.cn));
@@ -161,6 +162,7 @@ function MonitoringParts() {
       hm: "HM belum diisi",
       belum: "Belum ada jadwal",
       OVERDUE: "Lewat jadwal",
+      "CEK HM": "Cek HM",
       "URGENT PREPARE": "Segera siapkan",
       "PREPARE PART": "Siapkan part",
       AMAN: "Aman",
@@ -189,7 +191,7 @@ function MonitoringParts() {
           <Picker label="Mulai siapkan" value={prepareMonths} options={[1,2,3,4,5,6,9,12].map(n => ({value:String(n),label:`${n} bulan`}))} onChange={v=>{setPrepareMonths(v); if(Number(urgentMonths)>Number(v))setUrgentMonths(v);}} />
           <Picker label="Segera siapkan" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
           </FormGrid>
-          <p className="text-xs leading-relaxed text-muted">Lewat dihitung saat estimasi ganti terlewati. Status semua part site ini berubah.</p>
+          <p className="text-xs leading-relaxed text-muted">Lewat jadwal dihitung dari HM actual mencapai target. Perkiraan lewat dengan HM basi tampil Cek HM. Status semua part site ini berubah.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
           <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan plan"}</button></DialogFooter>
         </form>
@@ -221,7 +223,7 @@ function MonitoringParts() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / part" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />}
+            filters={<Picker label="Status" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"perawatan",label:"Perawatan"},{value:"OVERDUE",label:"Lewat jadwal"},{value:"CEK HM",label:"Cek HM"},{value:"PREPARE PART",label:"Siapkan part"},{value:"URGENT PREPARE",label:"Segera siapkan"},{value:"aksi",label:"Perlu tindakan"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />}
             actions={<>
               <button type="button" className={`${btnSecondary} min-w-0`} aria-label="Atur ulang filter monitoring" title="Atur ulang semua filter"
                 onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>

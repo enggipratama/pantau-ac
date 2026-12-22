@@ -238,7 +238,7 @@ function Panduan() {
       </Section>
 
       <Section n={4} title="Status dan cara memakai Daftar" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
-        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:text-sm md:grid-cols-[repeat(4,minmax(0,1fr))]">
+        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-[repeat(3,minmax(0,1fr))] sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Masih lama sampai waktunya ganti. Belum perlu disiapkan.</span>
@@ -252,8 +252,12 @@ function Panduan() {
             <span className="min-w-0 break-words leading-relaxed">Sudah sangat dekat. Part harus sudah siap dan jadwal ganti dibuat.</span>
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+            <StatusBadge status="CEK HM" />
+            <span className="min-w-0 break-words leading-relaxed">Perkiraan jadwal sudah lewat, tetapi HM unit lama belum diperbarui. Perbarui HM dulu.</span>
+          </li>
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="OVERDUE" />
-            <span className="min-w-0 break-words leading-relaxed">Sudah melewati rencana ganti. Segera ganti, atau periksa apakah HM belum di-update.</span>
+            <span className="min-w-0 break-words leading-relaxed">Umur pakai sudah mencapai target HM. Segera ganti.</span>
           </li>
         </ul>
         <div className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs leading-relaxed sm:text-sm lg:grid-cols-[repeat(4,minmax(0,1fr))]">

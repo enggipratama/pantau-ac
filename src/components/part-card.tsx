@@ -20,13 +20,15 @@ const MEANING: Record<StatusName, string> = {
   AMAN: "Jadwal ganti masih jauh, belum perlu disiapkan.",
   "PREPARE PART": "Siapkan part-nya, jadwal ganti sudah mendekat.",
   "URGENT PREPARE": "Segera: jadwal sudah dekat, siapkan part-nya.",
-  OVERDUE: "Jadwal ganti sudah lewat.",
+  "CEK HM": "HM lama belum diperbarui, perkiraan jadwal sudah lewat. Perbarui HM unit.",
+  OVERDUE: "Umur pakai sudah mencapai target HM.",
 };
 
 const STATUS_RAIL: Record<StatusName, string> = {
   AMAN: "border-l-s-aman",
   "PREPARE PART": "border-l-s-prepare",
   "URGENT PREPARE": "border-l-s-urgent",
+  "CEK HM": "border-l-s-cekhm",
   OVERDUE: "border-l-s-overdue",
 };
 

@@ -28,7 +28,13 @@ describe("engine parity with Excel v6 MONITORING", () => {
     report.parts.forEach((p, i) => {
       const m = v6.mon[i];
       const at = `${p.cn} ${p.komponen} (row ${i})`;
-      assert.equal(p.status, m.status, at);
+      // Status split 2026-12-22: Excel OVERDUE from plan date alone becomes
+      // CEK HM/URGENT when actual wear is still below SPO.
+      if (m.status === "OVERDUE" && p.aktual != null && p.spoHm != null && p.aktual < p.spoHm) {
+        assert.ok(p.status === "CEK HM" || p.status === "URGENT PREPARE", at);
+      } else {
+        assert.equal(p.status, m.status, at);
+      }
       assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
       assert.equal(p.aktual, m.aktual, at);
       assert.equal(p.sisaHm, m.sisa, at);
@@ -50,7 +56,11 @@ describe("engine parity with Excel v6 MONITORING", () => {
   it("matches the dashboard KPIs", () => {
     const k = report.kpis;
     const e = v6.expected.kpis;
-    for (const key of Object.keys(e)) assert.equal((k as Record<string, unknown>)[key], e[key], key);
+    for (const key of Object.keys(e)) {
+      if (key === "overdue" || key === "urgent") continue; // status split moves plan-only OVERDUE to CEK HM
+      assert.equal((k as Record<string, unknown>)[key], e[key], key);
+    }
+    assert.equal(k.overdue + k.cekHm + k.urgent, e.overdue + e.urgent);
   });
 });
 
@@ -129,5 +139,35 @@ describe("per-site plan thresholds", () => {
     for (let i = 0; i < short.parts.length; i++) {
       if (report.parts[i].status === "OVERDUE") assert.equal(short.parts[i].status, "OVERDUE");
     }
+  });
+});
+
+describe("status split actual vs plan", () => {
+  const base = {
+    units: [{ cn: "A", model: "M", eqType: "DUMP TRUCK", kategori: "DUMP TRUCK", site: "S", section: "PDL", status: "Aktif", avgOverride: 20 }],
+    components: [{ id: 1, nama: "Filter", spoHm: 600, brand: "", status: "Aktif" }],
+    categories: [{ id: 1, nama: "DUMP TRUCK", avgHmHari: 20, sort: 1 }],
+  };
+  const ganti: EventRec = { id: 1, jenis: "GANTI KOMPONEN", cn: "A", tanggal: "2026-12-01", hm: 1000, komponen: "Filter", problem: "P" };
+  const upd = (tanggal: string, hm: number): EventRec => ({ id: 2, jenis: "UPDATE HM", cn: "A", tanggal, hm, komponen: null, problem: null });
+
+  it("idle unit, stale HM, plan past but actual below SPO = CEK HM", () => {
+    const r = buildReport({ ...base, today: "2027-01-15", events: [ganti, upd("2026-12-11", 1300)] });
+    assert.equal(r.parts[0].aktual, 300);
+    assert.equal(r.parts[0].status, "CEK HM");
+    assert.equal(r.kpis.cekHm, 1);
+    assert.equal(r.kpis.overdue, 0);
+  });
+
+  it("HM updated while idle shifts plan, not overdue", () => {
+    const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1300)] });
+    assert.equal(r.parts[0].tglPlan, "2027-01-15");
+    assert.notEqual(r.parts[0].status, "OVERDUE");
+    assert.notEqual(r.parts[0].status, "CEK HM");
+  });
+
+  it("actual reaching SPO today = OVERDUE same day", () => {
+    const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
+    assert.equal(r.parts[0].status, "OVERDUE");
   });
 });

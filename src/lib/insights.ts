@@ -1,6 +1,6 @@
 import { addMonthsISO, monthKey, monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 
-export const STATUS_ORDER: StatusName[] = ["OVERDUE", "URGENT PREPARE", "PREPARE PART", "AMAN"];
+export const STATUS_ORDER: StatusName[] = ["OVERDUE", "CEK HM", "URGENT PREPARE", "PREPARE PART", "AMAN"];
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -9,7 +9,7 @@ export const MONTH_SHORT = SHORT;
 export type StatusCounts = Record<StatusName, number>;
 
 export function emptyCounts(): StatusCounts {
-  return { AMAN: 0, "PREPARE PART": 0, "URGENT PREPARE": 0, OVERDUE: 0 };
+  return { AMAN: 0, "PREPARE PART": 0, "URGENT PREPARE": 0, "CEK HM": 0, OVERDUE: 0 };
 }
 
 export function countStatus(parts: PartRow[]): StatusCounts {
@@ -206,13 +206,13 @@ export function rankGroups(parts: PartRow[], keyOf: (part: PartRow) => string): 
   }
   return [...map.entries()]
     .map(([name, counts]) => {
-      const attention = counts.OVERDUE + counts["URGENT PREPARE"] + counts["PREPARE PART"];
+      const attention = counts.OVERDUE + counts["CEK HM"] + counts["URGENT PREPARE"] + counts["PREPARE PART"];
       return {
         name,
         counts,
         total: sumCounts(counts),
         attention,
-        risk: counts.OVERDUE * 3 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
+        risk: counts.OVERDUE * 3 + counts["CEK HM"] * 2 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
       };
     })
     .sort((a, b) => b.risk - a.risk || b.attention - a.attention || b.total - a.total || a.name.localeCompare(b.name, "id"));

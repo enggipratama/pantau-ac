@@ -46,6 +46,7 @@ const SLICE_LABEL: Record<StatusName, string> = {
   AMAN: "Aman",
   "PREPARE PART": "Siapkan part",
   "URGENT PREPARE": "Segera siapkan",
+  "CEK HM": "Cek HM",
   OVERDUE: "Lewat jadwal",
 };
 
@@ -54,6 +55,7 @@ const SLICE_NUM: Record<StatusName, string> = {
   AMAN: "text-ok",
   "PREPARE PART": "text-s-prepare-ink",
   "URGENT PREPARE": "text-s-urgent",
+  "CEK HM": "text-s-cekhm",
   OVERDUE: "text-danger",
 };
 
@@ -389,7 +391,7 @@ function Dashboard() {
               </Link>
             </div>
           ) : (
-            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? plannedYears : planned).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE,0).toLocaleString("id-ID")} jadwal</span></p>
+            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? plannedYears : planned).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE+r["CEK HM"],0).toLocaleString("id-ID")} jadwal</span></p>
           )}
         </Panel>
         <Panel compact icon={PackageCheck}
@@ -417,7 +419,7 @@ function Dashboard() {
               </Link>
             </div>
           ) : (
-            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? installedYears : installed).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE,0).toLocaleString("id-ID")} pemasangan</span></p>
+            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? installedYears : installed).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE+r["CEK HM"],0).toLocaleString("id-ID")} pemasangan</span></p>
           )}
         </Panel>
       </div>
@@ -487,13 +489,13 @@ function usePatternId() {
 
 /** Adds the stack total so small months/names still show a readable number next to a thin bar. */
 function withTotals<T extends StatusCounts>(rows: T[]): (T & { total: number })[] {
-  return rows.map((row) => ({ ...row, total: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE }));
+  return rows.map((row) => ({ ...row, total: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE+row["CEK HM"] }));
 }
 
 /** Button text for the keyboard path under a stacked status chart: period/category, total, then the status split. */
 function statusDetailLabel(label: string, row: StatusCounts): string {
-  const total = row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE;
-  const split = (["OVERDUE", "URGENT PREPARE", "PREPARE PART", "AMAN"] as StatusName[])
+  const total = row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE+row["CEK HM"];
+  const split = (["OVERDUE", "CEK HM", "URGENT PREPARE", "PREPARE PART", "AMAN"] as StatusName[])
     .map((key) => `${SLICE_LABEL[key]} ${row[key].toLocaleString("id-ID")}`)
     .join(", ");
   return `${label} — ${total.toLocaleString("id-ID")} part (${split})`;
@@ -532,7 +534,7 @@ function statusBars(pid: string, totalAt: "top" | "right", onPick: (index:number
 
 function StatusBars({ months,onPick }: { months: ({ label: string } & StatusCounts)[]; onPick:(index:number)=>void }) {
   const pid = usePatternId();
-  if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE > 0)) {
+  if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE+row["CEK HM"] > 0)) {
     return <EmptyState compact className="px-3 py-2" message="Belum ada part pada periode ini." />;
   }
   return (
