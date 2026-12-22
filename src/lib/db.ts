@@ -9,6 +9,10 @@ const rawDatabaseUrl =
   typeof process !== "undefined" ? process.env.DATABASE_URL : undefined;
 const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
+const rawStandbyUrl = typeof process !== "undefined" ? process.env.TEMPDB2_DATABASE_URL || process.env.PRISMA_SYNC_DATABASE_URL : undefined;
+const standbyUrl = rawStandbyUrl?.trim() && rawStandbyUrl.trim() !== databaseUrl ? rawStandbyUrl.trim() : undefined;
+// Failover hanya produksi: env standby juga ada di Preview, development tidak boleh menyentuh data produksi Prisma.
+export const dbFailoverEnabled = Boolean(databaseUrl && standbyUrl && process.env.VERCEL_ENV === "production");
 
 /**
  * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
@@ -49,6 +53,8 @@ const globalRef = globalThis as typeof globalThis & {
   __pgliteInstance__?: Promise<import("@electric-sql/pglite").PGlite>;
   __pgliteMigrateChain__?: Promise<void>;
   __pgPool__?: import("pg").Pool;
+  __pgStandbyPool__?: import("pg").Pool;
+  __dbFailover__?: { active: "primary" | "standby"; downUntil: number; stickyStandby: boolean; markerChecked: boolean };
 };
 
 /**
@@ -86,20 +92,65 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
+
+export type DbFailoverState = { enabled: boolean; active: "primary" | "standby" | "pglite"; stickyStandby: boolean };
+function failoverState() { globalRef.__dbFailover__ ??= { active: "primary", downUntil: 0, stickyStandby: false, markerChecked: false }; return globalRef.__dbFailover__; }
+export function getDbFailoverState(): DbFailoverState { if (!databaseUrl) return { enabled: false, active: "pglite", stickyStandby: false }; const st = failoverState(); return { enabled: dbFailoverEnabled, active: dbFailoverEnabled ? st.active : "primary", stickyStandby: st.stickyStandby }; }
+export function isDbConnectionError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string };
+  if (["ECONNRESET","ECONNREFUSED","ETIMEDOUT","EPIPE","ENOTFOUND","EAI_AGAIN","08001","08006","08004","57P03","53300"].includes(e?.code ?? "")) return true;
+  return /network transfer|quota|endpoint.*disabled|connection terminated|connection timeout|timeout expired|compute.*suspend|too many connections/i.test(e?.message ?? "");
+}
+export function isReadOnlySql(text: string): boolean { return /^\s*(--[^\n]*\n\s*)*select\b/i.test(text); }
+async function makePool(url: string) { const { Pool, types } = await import("pg"); types.setTypeParser(OID_INT8, Number); types.setTypeParser(OID_DATE, identity); types.setTypeParser(OID_INTERVAL, identity); return new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000, query_timeout: 15_000 }); }
+async function primaryPool() { globalRef.__pgPool__ ??= await makePool(databaseUrl!); return globalRef.__pgPool__; }
+async function standbyPool() { if (!standbyUrl) throw new Error("Database cadangan belum dikonfigurasi"); globalRef.__pgStandbyPool__ ??= await makePool(standbyUrl); return globalRef.__pgStandbyPool__; }
+async function markStandbyWrite() {
+  const st = failoverState(); if (st.stickyStandby) return; st.stickyStandby = true;
+  try { const pool = await standbyPool(); await pool.query("create table if not exists _failover_state (id int primary key, first_write_at timestamptz not null default now(), last_write_at timestamptz not null default now())"); await pool.query("insert into _failover_state(id) values(1) on conflict(id) do update set last_write_at=now()"); } catch { /* marker gagal tidak boleh menggagalkan tulisan pengguna; sticky di proses ini tetap aktif */ }
+}
+async function standbyHasWrites(): Promise<boolean> {
+  const st = failoverState(); if (st.stickyStandby) return true; if (st.markerChecked) return false; st.markerChecked = true;
+  try { const pool = await standbyPool(); const r = await pool.query("select 1 from _failover_state where id=1"); if (r.rowCount) { st.stickyStandby = true; return true; } } catch { /* tabel belum ada = belum ada tulisan failover */ }
+  return false;
+}
+/** Pool aktif untuk auth + aplikasi. Neon gagal -> Prisma; setelah ada tulisan di Prisma, tetap di Prisma sampai rekonsiliasi manual agar sinkron harian tidak menimpa data. */
+export async function getActivePool(): Promise<import("pg").Pool> {
+  if (!dbFailoverEnabled) return primaryPool();
+  const st = failoverState();
+  if (st.active === "standby") {
+    if (!st.stickyStandby && Date.now() >= st.downUntil) {
+      if (await standbyHasWrites()) return standbyPool();
+      try { const pool = await primaryPool(); await pool.query("select 1"); st.active = "primary"; return pool; }
+      catch { st.downUntil = Date.now() + 60_000; }
+    }
+    return standbyPool();
+  }
+  return primaryPool();
+}
+export async function notePrimaryFailure() { if (!dbFailoverEnabled) return; const st = failoverState(); st.active = "standby"; st.downUntil = Date.now() + 60_000; }
+export async function runWithFailover<T>(text: string, run: (pool: import("pg").Pool) => Promise<T>): Promise<T> {
+  const pool = await getActivePool(); const st = failoverState();
+  try { const out = await run(pool); if (dbFailoverEnabled && st.active === "standby" && !isReadOnlySql(text)) await markStandbyWrite(); return out; }
+  catch (err) {
+    if (dbFailoverEnabled && st.active === "primary" && isDbConnectionError(err)) {
+      await notePrimaryFailure();
+      // Hanya baca yang diulang. Tulisan yang gagal tidak diulang karena bisa saja sudah commit di Neon; percobaan berikutnya otomatis ke Prisma.
+      if (isReadOnlySql(text)) return run(await standbyPool());
+    }
+    throw err;
+  }
+}
+
 function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
     // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
     // pooled endpoint. One pool per process; warm serverless instances reuse it.
-    const { Pool, types } = await import("pg");
-    types.setTypeParser(OID_INT8, Number);
-    types.setTypeParser(OID_DATE, identity);
-    types.setTypeParser(OID_INTERVAL, identity);
-    const pool = new Pool({ connectionString: databaseUrl, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
-    globalRef.__pgPool__ = pool;
-    return toSql(async <T>(text: string, params: unknown[]) => {
+    await primaryPool();
+    return toSql(async <T>(text: string, params: unknown[]) => runWithFailover(text, async (pool) => {
       const res = await pool.query(text, params);
       return res.rows as T[];
-    });
+    }));
   })().catch((err) => {
     globalRef.__pgSqlPromise__ = undefined;
     throw err;
@@ -253,9 +304,14 @@ if (typeof window === "undefined" && dbSource === "pglite") {
 export async function withTransaction<T>(fn: (tx: Sql) => Promise<T>): Promise<T> {
   await getSql();
   if (dbSource === "neon") {
-    const pool = globalRef.__pgPool__;
-    if (!pool) throw new Error("Postgres pool is not ready");
-    const client = await pool.connect();
+    let pool = await getActivePool();
+    let client;
+    try { client = await pool.connect(); }
+    catch (err) {
+      // Belum ada tulisan di transaksi ini, aman pindah pool.
+      if (dbFailoverEnabled && failoverState().active === "primary" && isDbConnectionError(err)) { await notePrimaryFailure(); pool = await standbyPool(); client = await pool.connect(); }
+      else throw err;
+    }
     try {
       await client.query("begin");
       const tx = toSql(async <R>(text: string, params: unknown[]) => {
@@ -264,6 +320,7 @@ export async function withTransaction<T>(fn: (tx: Sql) => Promise<T>): Promise<T
       });
       const out = await fn(tx);
       await client.query("commit");
+      if (dbFailoverEnabled && failoverState().active === "standby") await markStandbyWrite();
       return out;
     } catch (err) {
       await client.query("rollback").catch(() => undefined);
@@ -281,4 +338,23 @@ export async function withTransaction<T>(fn: (tx: Sql) => Promise<T>): Promise<T
       }),
     ),
   );
+}
+
+/** Pool untuk Better Auth dengan failover yang sama seperti data aplikasi. */
+export function makeFailoverPool(PoolClass: typeof import("pg").Pool, primaryUrl: string) {
+  class FailoverPool extends PoolClass {
+    override async query(...args: never[]) {
+      const text = typeof args[0] === "string" ? args[0] : (args[0] as { text?: string })?.text ?? "";
+      return runWithFailover(text, (pool) => (pool.query as (...a: never[]) => Promise<never>)(...args));
+    }
+    override async connect(...args: never[]) {
+      const pool = await getActivePool();
+      try { return await (pool.connect as (...a: never[]) => Promise<never>)(...args); }
+      catch (err) {
+        if (dbFailoverEnabled && failoverState().active === "primary" && isDbConnectionError(err)) { await notePrimaryFailure(); const standby = await standbyPool(); return (standby.connect as (...a: never[]) => Promise<never>)(...args); }
+        throw err;
+      }
+    }
+  }
+  return new FailoverPool({ connectionString: primaryUrl, max: 1 });
 }

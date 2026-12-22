@@ -85,13 +85,14 @@ async function ping(url:string|undefined){
 let dbCache:{at:number;value:unknown}|null=null;
 export const getDatabaseStatus=createServerFn({method:"GET"}).middleware([signedIn]).handler(async({context})=>{
  const {requireSuperAdmin}=await import("@/lib/access.server");await requireSuperAdmin(context.userId);
- if(dbCache&&Date.now()-dbCache.at<60000)return dbCache.value as {checkedAt:string;databases:{name:string;role:string;provider:string;state:DbState;latencyMs:number|null}[]};
+ if(dbCache&&Date.now()-dbCache.at<30000)return dbCache.value as {checkedAt:string;failoverEnabled:boolean;active:string;stickyStandby:boolean;databases:{name:string;role:string;provider:string;state:DbState;latencyMs:number|null;active:boolean}[]};
  const primary=process.env.DATABASE_URL;
  const standby=process.env.TEMPDB2_DATABASE_URL||process.env.PRISMA_SYNC_DATABASE_URL;
  const [a,b]=await Promise.all([ping(primary),ping(standby)]);
- const value={checkedAt:new Date().toISOString(),databases:[
-  {name:providerOf(primary),role:"Utama",provider:providerOf(primary),...a},
-  {name:"Prisma Postgres",role:"Cadangan",provider:providerOf(standby),...b},
+ const {getDbFailoverState}=await import("@/lib/db");const fo=getDbFailoverState();
+ const value={checkedAt:new Date().toISOString(),failoverEnabled:fo.enabled,active:fo.active,stickyStandby:fo.stickyStandby,databases:[
+  {name:providerOf(primary),role:"Utama",provider:providerOf(primary),active:fo.active==="primary",...a},
+  {name:"Prisma Postgres",role:"Cadangan",provider:providerOf(standby),active:fo.active==="standby",...b},
  ]};
  dbCache={at:Date.now(),value};return value;
 });
