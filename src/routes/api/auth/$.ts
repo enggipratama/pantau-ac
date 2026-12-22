@@ -92,8 +92,14 @@ export const Route = createFileRoute("/api/auth/$")({
       GET: async ({ request }) => {
         const blocked=blockSocialAuth(request);if(blocked)return blocked;
         if(new URL(request.url).pathname.endsWith("/get-session")){
-          const session=await auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
-          if(session){const {checkIdleSession}=await import("@/lib/auth/idle.server");if(!(await checkIdleSession(session.session.id,session.user.id)).active)return Response.json(null,{headers:{"cache-control":"no-store"}});}
+          try{
+            const session=await auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+            if(session?.user?.id&&session.session?.id){const {checkIdleSession}=await import("@/lib/auth/idle.server");if(!(await checkIdleSession(session.session.id,session.user.id)).active)return Response.json(null,{headers:{"cache-control":"no-store"}});}
+          }catch{
+            // Database/session store down: answer "signed out" instead of a 500
+            // body the client misreads as a session (crash reading user.id).
+            return Response.json(null,{headers:{"cache-control":"no-store"}});
+          }
         }
         return auth.handler(request);
       },
