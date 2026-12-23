@@ -136,8 +136,8 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">Profil</span> : null}
       </PopoverTrigger>
       
-        <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={12} className="z-50 flex max-h-[min(calc(100dvh-1.5rem),var(--available-height,calc(100dvh-1.5rem)))] w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-lg sm:w-[min(17rem,calc(100vw-1rem))]">
-          <div className="mb-2 flex shrink-0 items-start justify-between gap-2"><p className="px-1 pt-2 text-[15px] font-semibold">Profil</p><button type="button" aria-label="Tutup menu profil" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="mb-2 shrink-0 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+        <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={12} className="z-50 flex max-h-[min(calc(100dvh-1.5rem),var(--available-height,calc(100dvh-1.5rem)))] w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-lg sm:w-[min(17rem,calc(100vw-1rem))]">
+          <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2"><p className="px-1 text-[15px] font-semibold">Profil</p><button type="button" aria-label="Tutup menu profil" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="mb-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
             <p className="truncate font-mono text-xs text-muted">{app.user.email}</p>
@@ -165,7 +165,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
             <span className="min-w-0 flex-1 truncate">Ganti kata sandi</span><ChevronRight className="h-4 w-4 shrink-0 text-muted/60" aria-hidden="true" />
           </button>
           </div>
-          <div className="mt-2 shrink-0 border-t border-line pt-2">
+          <div className="mt-1.5 shrink-0 border-t border-line pt-1.5">
           <button
             type="button"
             className={item}
@@ -212,26 +212,26 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-steel-ink transition-colors hover:bg-white/10 md:h-8 md:min-w-8 md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {actionCount > 0 ? <span className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-bold tabular-nums text-ink" aria-hidden="true">{actionCount.toLocaleString("id-ID")}</span> : null}
+        {actionCount > 0 ? <span className="flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel md:ring-card" aria-hidden="true">{actionCount.toLocaleString("id-ID")}</span> : null}
       </PopoverTrigger>
       
-        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
-          <div className="flex items-start justify-between gap-2 px-3 pb-2 pt-1">
+        <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
+          <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <div className="min-w-0"><h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
-            <p className="mt-1 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} hal perlu ditindaklanjuti di site ini. ` : ""}Dari data site ini, bukan pesan chat.</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
+            <p className="mt-0.5 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan di site ini.` : "Data site ini, bukan chat."}</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
           </div>
           {notices.length ? (
             <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
               {notices.map((notice) => (
                 <li key={notice.id}>
                   {notice.hash ? (
-                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
+                    <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </a>
                   ) : (
-                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-3 py-2.5 hover:bg-soft">
+                    <Link to="/monitoring" search={notice.search} onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
                       <span className="min-w-0"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{notice.title}</span><span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{notice.detail}</span></span>
                       <ChevronRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
@@ -241,11 +241,11 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
               ))}
             </ul></ScrollArea>
           ) : (
-            <p role="status" className="rounded-xl border border-line bg-soft/40 px-3 py-3 text-[13px] text-muted">
-              {snapshot ? "Tidak ada yang perlu ditindaklanjuti di site ini." : "Pilih site untuk melihat yang perlu ditindaklanjuti."}
+            <p role="status" className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-[13px] text-muted">
+              {snapshot ? "0 perlu tindakan di site ini." : "Pilih site dulu."}
             </p>
           )}
-          <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">
+          <div className="mt-1.5 border-t border-line px-1 pt-1.5 text-xs text-muted">
             {snapshot ? `Data per ${formatDate(snapshot.today)}` : "Belum ada data site"}
           </div>
         </PopoverContent>
@@ -314,23 +314,23 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
         ) : null}
       </label>
       {(mobile || focused) && term.length >= 2 ? (
-        <div className={mobile ? "mt-2 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
-          <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1 text-[11px] font-semibold text-muted"><span>Hasil dari site yang dipilih</span><span>{results.length} hasil</span></div>
-          <div className="mb-2 flex flex-wrap gap-1 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-8 items-center rounded-lg border px-2 text-[11px] font-medium "+(category===type?"border-steel bg-soft font-semibold text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
+        <div className={mobile ? "mt-1.5 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
+          <div className="flex items-center justify-between gap-2 px-1 pb-1.5 text-[11px] font-semibold text-muted"><span>Site ini</span><span>{results.length} hasil</span></div>
+          <div className="mb-1.5 flex flex-wrap gap-1.5 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-8 items-center whitespace-nowrap rounded-md border px-1.5 text-[11px] font-semibold "+(category===type?"border-steel bg-soft text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
           <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
           {filtered.length ? filtered.slice(0,limit).map((item) => (
             <button key={item.key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => openUnit(item.cn)}
-              title={`${item.title} · ${item.detail || item.type}`} className="mb-1.5 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-left last:mb-0 hover:bg-soft focus-visible:bg-soft">
+              title={`${item.title} · ${item.detail || item.type}`} className="mb-1.5 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left last:mb-0 hover:bg-soft focus-visible:bg-soft">
               <span className="min-w-0">
                 <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
               <Badge tone="info" className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
             </button>
-          )) : <p className="px-3 py-3 text-[13px] text-muted">Tidak ada unit, part atau mekanik yang cocok.</p>}
-          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-lg border border-steel/45 bg-card px-3 py-1.5 text-xs font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
+          )) : <p className="px-2.5 py-2 text-[13px] text-muted">0 hasil sesuai cari.</p>}
+          {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-md border border-steel/45 bg-card px-1.5 py-1.5 text-[11px] font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
           </div>
-          {filtered.length ? <p className="border-t border-line px-2 pt-2 text-[11px] text-muted">Menampilkan {Math.min(limit,filtered.length)} dari {filtered.length} hasil · Pilih untuk membuka unit.</p> : null}
+          {filtered.length ? <p className="border-t border-line px-1 pt-1.5 text-[11px] tabular-nums text-muted">{Math.min(limit,filtered.length)} dari {filtered.length} hasil</p> : null}
         </div>
       ) : null}
     </div>
@@ -406,7 +406,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   }, [siteCode, pathname]);
 
 
-  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan mati — website berjalan normal"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Website normal, mode pemeliharaan mati"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode pemeliharaan":"Website normal, bukan mode pemeliharaan"}</Badge> : null;
+  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan mati — website berjalan normal"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Website normal, mode pemeliharaan mati"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode pemeliharaan":"Website normal"}</Badge> : null;
   const visibleLinks = LINKS.filter((link) => canWrite || !link.admin);
   // The Catat workspace uses the viewport on desktop: each panel owns its scrolling.
   // Other pages and narrow screens keep the normal document scrolling behaviour.
@@ -427,7 +427,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
                 <Link key={link.to} to={link.to} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-bold tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
                 </Link>
               );
             })}
@@ -451,7 +451,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             {app?.active ? <div className="hidden min-w-0 flex-1 md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             {app ? <div className="hidden shrink-0 md:block">{modeBadge}</div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-2 flex items-start justify-between gap-2 px-1 pt-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, dan mekanik pada site yang dipilih.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">Cari minimal 2 karakter pada site yang dipilih.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-1.5 flex items-center justify-between gap-2 px-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, mekanik site ini.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-1.5 border-t border-line px-1 pt-1.5 text-[11px] text-muted">Minimal 2 karakter.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
@@ -521,7 +521,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
               <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                 <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={restActive || open ? 2.3 : 1.85} aria-hidden="true" />
                 {chatUnread > 0 ? (
-                  <span className="absolute -right-3 -top-2 inline-flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-bold tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
+                  <span className="absolute -right-3 -top-2 inline-flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
                     {chatUnread.toLocaleString("id-ID")}
                   </span>
                 ) : null}
@@ -542,7 +542,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
-                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-bold tabular-nums text-ink" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>
+                        <span className="inline-flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-card" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>
                           {chatUnread.toLocaleString("id-ID")}
                         </span>
                       ) : null}
@@ -571,7 +571,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
                 </div>
                 {showScrollHint ? (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-card via-card/90 to-transparent pb-1 pt-6">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-muted shadow-sm"><ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> Gulir untuk menu lain</span>
+                    <span className="inline-flex h-[20px] items-center gap-1 whitespace-nowrap rounded-full border border-line bg-card px-1.5 py-0 text-[11px] font-semibold leading-none text-muted shadow-sm"><ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> Gulir untuk menu lain</span>
                   </div>
                 ) : null}
                 </div>

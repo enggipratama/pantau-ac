@@ -132,38 +132,41 @@ function ForecastPage() {
         <div className="min-w-0"><dt className="break-words text-muted">Total part perlu disiapkan</dt><dd className="text-sm font-bold tabular-nums text-ink">{num(total)} part</dd></div>
         <div className="min-w-0"><dt className="break-words text-muted">Jadwal sudah lewat</dt><dd className="text-sm font-bold tabular-nums text-danger">{num(overdue.length)} part{total>0?<span className="block text-[11px] font-normal text-muted">{(overdue.length/total*100).toLocaleString("id-ID",{maximumFractionDigits:1})}% dari total kebutuhan</span>:null}</dd></div>
         <div className="min-w-0"><dt className="break-words text-muted">Kelompok terbesar</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{biggest ? (biggest.label==="Jadwal sudah lewat" ? `sudah lewat jadwal (${num(biggest.total)} part)` : `${biggest.label} (${num(biggest.total)} part)`) : "-"}</dd></div>
-      </dl></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
+      </dl></>:<EmptyState compact message="0 part sesuai periode."/>}
     </Panel>
-    <Panel title="Kebutuhan part per jenis" note="Ketuk baris = rincian." compact>
-      <div className="min-w-0 overflow-x-auto rounded-2xl border border-line bg-card lg:max-h-[24rem] lg:overflow-auto">
-      <table className="w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-28 sm:table-column"/><col className="w-24"/><col className="w-24"/></colgroup>
+    <Panel title="Kebutuhan part per jenis" note="Angka dalam part · ketuk baris = rincian." compact>
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
+      {groups.length ? <>
+      <div className="min-w-0 overflow-x-auto lg:max-h-[24rem] lg:overflow-auto" role="region" aria-label="Tabel kebutuhan part per jenis" tabIndex={0}>
+      <table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-24"/><col className="w-20"/></colgroup>
         <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
-          <th className="h-10 px-3 py-2 font-semibold">Part</th>
-          <th className="hidden h-10 px-3 py-2 text-right font-semibold sm:table-cell">Mendatang (part)</th>
-          <th className="h-10 px-3 py-2 text-right font-semibold" title="Jadwal ganti sudah lewat">Jadwal lewat (part)</th>
-          <th className="h-10 px-3 py-2 text-right font-semibold">Total (part)</th>
+          <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Part</th>
+          <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold sm:table-cell" title="Jadwal ganti mendatang (part)">Mendatang</th>
+          <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Jadwal ganti sudah lewat (part)">Jadwal lewat</th>
+          <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total part perlu disiapkan (part)">Total</th>
         </tr></thead>
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft" onClick={()=>openDetail(g.name)}>
-          <td className="px-3 py-2 font-semibold"><button type="button" className="flex min-h-9 w-full items-center break-words text-left font-semibold" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} <span className="text-[11px] font-normal text-muted">part</span></td>
-          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} <span className="text-[11px] font-normal text-muted">part</span></td>
-          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} <span className="text-[11px] font-normal text-muted">part</span></td>
+          <td className="min-w-0 px-3 py-2 font-semibold"><button type="button" className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
+          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)}</td>
+          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)}</td>
+          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</td>
         </tr>)}
         </tbody>
-        {groups.length>0&&<tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
-          <td className="truncate px-3 py-2" title="Total semua jenis">Semua jenis part</td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)} <span className="text-[11px] font-normal text-muted">part</span></td>
-          <td className={`whitespace-nowrap px-2.5 py-2.5 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} <span className="text-[11px] font-normal text-muted">part</span></td>
-          <td className="whitespace-nowrap px-2.5 py-2.5 text-right tabular-nums sm:px-3">{num(total)} <span className="text-[11px] font-normal text-muted">part</span></td>
-        </tr></tfoot>}
+        <tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
+          <td className="truncate px-3 py-2" title="Total semua jenis part">Total</td>
+          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)}</td>
+          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)}</td>
+          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{num(total)}</td>
+        </tr></tfoot>
       </table>
       </div>
-      {!groups.length&&<EmptyState compact message="0 part perlu disiapkan."/>}
-      {groups.length>0&&<div className="mt-auto grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
-        <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
+        <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
         <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Baris"/>
-      </div>}
+      </div>
+      </> : <EmptyState compact message="0 part sesuai filter." />}
+      </div>
     </Panel>
     </div>
     <dl className="grid min-w-0 grid-cols-2 items-stretch gap-2 rounded-xl border border-line bg-soft px-3 py-2.5 text-xs sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">

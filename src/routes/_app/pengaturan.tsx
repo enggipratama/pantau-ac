@@ -100,7 +100,7 @@ function Settings() {
     { id: "user" as const, title: "Pengguna", desc: `${data.users.length} akun`, icon: UsersRound },
     { id: "site" as const, title: "Site", desc: `${data.sites.length} lokasi`, icon: Building2 },
     { id: "log" as const, title: "Log", desc: "Aktivitas", icon: ScrollText },
-    { id: "backup" as const, title: "Cadangan", desc: "Salinan data & uji pemulihan", icon: DatabaseBackup },
+    { id: "backup" as const, title: "Cadangan", desc: "Cadangan & pemulihan", icon: DatabaseBackup },
   ];
   return (
     <div className="min-w-0 space-y-2">
@@ -115,7 +115,7 @@ function Settings() {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex h-full min-h-9 min-w-0 items-center justify-start gap-1.5 rounded-2xl border border-line bg-card px-2 py-1.5 text-left data-[active]:border-steel data-[active]:bg-soft/50 data-[active]:ring-1 data-[active]:ring-steel/30`}>
+                className={`flex h-full min-h-9 min-w-0 items-center justify-start gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-1.5 text-left data-[active]:border-steel data-[active]:bg-soft/50 data-[active]:ring-1 data-[active]:ring-steel/30`}>
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>
@@ -208,38 +208,38 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     setTesting(true);setMessage("");
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji pemulihan gagal.");showErrorToast("Permintaan uji pemulihan gagal.");}finally{setTesting(false);}
   }
-  return <Section title="Cadangan" note="Salinan data utama, tersimpan 30 hari">
-    <div className="mb-2 flex flex-col gap-2 rounded-xl border border-line bg-soft/50 p-2.5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-2"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-1 text-xs text-muted">Semua site dibatasi. Super admin tetap bisa masuk.</p></div></div><Button className="w-full sm:w-48 min-w-0 shrink-0 justify-center px-3" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"}</Button></div>
-    <div className="mb-2 space-y-2 rounded-xl border border-line p-2.5"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><textarea id="maintenance-note" className="min-h-12 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div>
+  return <Section title="Cadangan" note="Salinan data, 30 hari">
+    <div className="mb-1.5 flex flex-col gap-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-2"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-0.5 text-xs text-muted">Semua site dibatasi; super admin tetap masuk.</p></div></div><Button className="w-full sm:w-48 min-w-0 shrink-0 justify-center px-3" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"}</Button></div>
+    <div className="mb-1.5 space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><textarea id="maintenance-note" className="min-h-12 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div>
 
-    <div className="mb-2 rounded-xl border border-line p-2.5">
+    <div className="mb-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Tempat data: utama &amp; cadangan</h3>
-      <p className="mt-1 text-xs leading-relaxed text-muted">Kartu bertanda “Sedang dipakai” adalah data yang dipakai website sekarang. Salinan cadangan diperbarui tiap hari pukul 03.00 WITA dan otomatis dipakai bila data utama bermasalah.</p>
-      {dbStatus?<><div className="mt-2 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-full min-w-0 flex-col gap-1 rounded-lg border bg-card px-3 py-2.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">“Sedang dipakai” = data aktif; cadangan diperbarui 03.00 WITA, otomatis dipakai bila utama bermasalah.</p>
+      {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-stretch gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-full min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Data utama":"Salinan cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak dipakai</Badge>}<BackupStatusBadge status={db.state}/></span></div>
-        <p className="text-xs text-muted">{db.active?"Website membaca dan menulis data di sini sekarang.":db.role==="Utama"?"Data utama sedang tidak dipakai website.":"Siaga: otomatis dipakai bila data utama bermasalah."}</p>
+        <p className="text-xs text-muted">{db.active?"Data aktif website.":db.role==="Utama"?"Tidak dipakai website.":"Siaga bila utama bermasalah."}</p>
         {db.role==="Cadangan"?<p className="text-xs text-muted">Terakhir diperbarui: {success[0]?date(success[0].updated_at):"belum ada cadangan berhasil"}</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
-      </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-2 rounded-lg border border-line bg-soft/50 px-3 py-2 text-xs font-semibold">Mode cadangan aktif: website sedang memakai salinan cadangan. Isinya per pembaruan terakhir{dbStatus.stickyStandby?"; catatan baru tersimpan di salinan cadangan dan perlu digabungkan kembali ke data utama oleh pengelola.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status tempat data…":"Status tempat data belum dapat dimuat."}</p>}
+      </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs font-semibold">Mode cadangan aktif{dbStatus.stickyStandby?"; catatan baru perlu digabung ke utama.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status tempat data…":"Status tempat data belum dapat dimuat."}</p>}
     </div>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
-      {[["Cadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Cadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Cadangan berhasil terakhir",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[15px] font-bold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
+      {[["Cadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Cadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Terakhir berhasil",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-2.5 py-1.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>
-    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full [&>*]:justify-center">
+    <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full [&>*]:justify-center">
       <Button className="min-w-0 justify-center px-3" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
       <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")+" min-w-0 justify-center gap-1.5 px-3"}><ExternalLink className="h-4 w-4 shrink-0"/>Lihat riwayat pencadangan</a>
       <Button className="min-w-0 justify-center px-3" aria-label="Cadangkan sekarang" title="Cadangkan sekarang" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Cadangkan sekarang</Button>
     </div>
-    {running?<p role="status" className="mt-2 text-xs text-muted">Pencadangan sedang menunggu atau berjalan. Tombol aktif kembali setelah selesai.</p>:null}
-    {isPreview?<p className="mt-2 text-xs text-muted">Ini lingkungan uji. Pencadangan tetap mengambil data utama, dan uji pemulihan memakai tempat data sementara.</p>:null}
+    {running?<p role="status" className="mt-1.5 text-xs text-muted">Pencadangan berjalan.</p>:null}
+    {isPreview?<p className="mt-1.5 text-xs text-muted">Lingkungan uji; data utama tetap dicadangkan.</p>:null}
     {message?<p role="status" className="mt-2 text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="mt-2 text-xs text-danger">{error||data?.error}</p>:null}
-    <div className="mt-2 rounded-xl border border-line p-2.5">
+    <div className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4 text-steel"/>Uji pemulihan</h3>
       <p className="mt-1 text-xs text-muted">Senin 05.00 WITA · Database sementara.</p>
-      {submitted?<div role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line p-2"><BackupStatusBadge status="queued"/><p className="text-xs text-muted">Permintaan diterima. Menunggu riwayat diperbarui.</p></div>:null}
+      {submitted?<div role="status" className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5"><BackupStatusBadge status="queued"/><p className="text-xs text-muted">Permintaan diterima.</p></div>:null}
       {restore?.error?<p role="alert" className="mt-2 text-xs text-danger">{restore.error}</p>:null}
-      {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji pemulihan terakhir tidak berhasil. Periksa detailnya.</p>:null}
-      {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Pencadangan terakhir tidak berhasil. Periksa detailnya.</p>:null}
+      {restore?.runs[0]?.status==="completed"&&restore.runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Uji pemulihan terakhir gagal.</p>:null}
+      {runs[0]?.status==="completed"&&runs[0].conclusion!=="success"?<p role="alert" className="mt-2 text-xs font-semibold text-danger">Pencadangan terakhir gagal.</p>:null}
       <div className="mt-2 divide-y divide-line">
       {restore?.runs.slice(0,5).map(r=><div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <span title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</span>
@@ -250,20 +250,20 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {!restore?.runs.length&&!restore?.error?<p className="py-2 text-xs text-muted">{busy?"Memuat…":"Belum ada hasil uji pemulihan."}</p>:null}
       </div>
     </div>
-    <h3 className="mt-2 text-sm font-bold">Riwayat cadangan</h3>
-    <p className="mb-2 text-xs text-muted">100 pencadangan terakhir. Ketuk satu baris untuk detailnya.</p>
+    <h3 className="mt-1.5 text-[13px] font-semibold">Riwayat cadangan</h3>
+    <p className="mb-1.5 text-xs text-muted">100 terakhir · ketuk = detail.</p>
     <div className="divide-y divide-line rounded-xl border border-line">
-      {runs.slice((current-1)*perPage,current*perPage).map(r=><button type="button" key={r.id} aria-haspopup="dialog" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} className="grid min-h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
+      {runs.slice((current-1)*perPage,current*perPage).map(r=><button type="button" key={r.id} aria-haspopup="dialog" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} className="grid min-h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-2.5 py-1.5 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
         <span title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</span>
         <span className="flex items-center gap-1"><BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>
         <span className="text-xs text-muted">{r.event==="schedule"?"Otomatis":r.event==="workflow_dispatch"?"Manual":r.event}{r.status==="completed"?" · "+Math.max(0,Math.round((Date.parse(r.updated_at)-Date.parse(r.run_started_at||r.created_at))/1000))+" detik":""}</span>
       </button>)}
       {!runs.length?<p className="p-2.5 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat cadangan."}</p>:null}
     </div>
-    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{!data&&busy?"Memuat riwayat cadangan…":`${runs.length.toLocaleString("id-ID")} riwayat cadangan dimuat`}</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
-    <div className="mt-2 rounded-xl border border-line p-2.5">
+    <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3"><p className="text-xs tabular-nums text-muted" aria-live="polite">{!data&&busy?"Memuat riwayat cadangan…":`${runs.length.toLocaleString("id-ID")} riwayat cadangan dimuat`}</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <div className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><AlertTriangle className="h-4 w-4 text-steel"/>Pemulihan bencana</h3>
-      <p className="my-2 text-xs text-muted">Pemulihan data utama dilakukan lewat prosedur darurat terpisah oleh pengelola.</p>
+      <p className="my-1.5 text-xs text-muted">Lewat prosedur darurat pengelola.</p>
       <Button aria-label="Panduan pemulihan data" variant="secondary" className="w-full justify-center px-3 sm:w-auto" onClick={()=>setRecoveryOpen(true)}>Panduan pemulihan data</Button>
     </div>
     <Modal open={recoveryOpen} title="Prosedur pemulihan data" onClose={()=>setRecoveryOpen(false)}>
@@ -275,29 +275,29 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
           ["Pulihkan data","Pulihkan ke tempat data baru melalui pengelola."],
           ["Validasi & alihkan","Verifikasi ulang, autentikasi, setujui pengalihan koneksi dan simpan branch lama untuk pengembalian."],
           ["Catat hasil","Dokumentasikan tindakan dan hasil pada audit operasional."]
-        ].map(([title,desc],i)=><div key={title} className="flex items-start gap-2 rounded-xl border border-line p-2.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
+        ].map(([title,desc],i)=><div key={title} className="flex items-start gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
         <Alert tone="warning" title="Panduan saja">Tidak mengubah data atau sambungan website.</Alert>
       </div>
     </Modal>
     <Modal open={detailId!==null} title="Detail cadangan" onClose={()=>setDetailId(null)}>
       {detailError?<p role="alert" className="text-xs text-danger">{detailError}</p>:!detail?<div role="status" className="space-y-2 py-2"><div className="h-4 w-32 animate-pulse rounded bg-soft"/><div className="h-14 animate-pulse rounded-lg bg-soft"/><p className="text-xs text-muted">Memuat detail cadangan…</p></div>:<div className="space-y-2">
         <h3 className="text-sm font-semibold">Arsip terenkripsi</h3>
-        {detail.artifacts===null?<p className="text-xs text-muted">Informasi arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">Tidak ada arsip tersedia.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-lg border border-line p-2"><p className="text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{a.name}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB</p><BackupStatusBadge status={a.expired?"expired":"available"}/></div></div>)}
+        {detail.artifacts===null?<p className="text-xs text-muted">Arsip tidak tersedia.</p>:detail.artifacts.length===0?<p className="text-xs text-muted">0 arsip.</p>:detail.artifacts.map(a=><div key={a.id} className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><p className="text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{a.name}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">{(a.size/1048576).toFixed(2)} MiB</p><BackupStatusBadge status={a.expired?"expired":"available"}/></div></div>)}
         <h3 className="text-sm font-semibold">Langkah gagal</h3>
-        {detail.failures===null?<p className="text-xs text-muted">Informasi langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">Tidak ada langkah gagal yang tercatat.</p>}
+        {detail.failures===null?<p className="text-xs text-muted">Langkah tidak tersedia.</p>:detail.failures.length?detail.failures.map((v,i)=><p key={i} className="text-xs text-danger">{v}</p>):<p className="text-xs text-muted">0 langkah gagal.</p>}
       </div>}
-      <FormActions >
+      <FormActions className="mt-1.5">
       <a aria-label="Lihat detail dan unduh arsip cadangan" title="Lihat detail dan unduh arsip cadangan" className={buttonClass("secondary")+" min-w-0 justify-center gap-2"} href={`https://github.com/enggipratama/pantau-ac/actions/runs/${detailId}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0"/>Log dan unduh arsip</a>
       {canTest&&detailId!==null?<Button className="min-w-0" aria-label="Uji pemulihan arsip ini" title="Uji pemulihan arsip ini" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji pemulihan arsip</Button>:null}
       </FormActions>
     </Modal>
     <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
       title={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan pemeliharaan?":"Akhiri pemeliharaan?"):confirm?.kind==="restore"?"Uji pemulihan arsip?":"Jalankan pencadangan?"}
-      description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses dan input seluruh site dihentikan untuk pengguna selain super admin.":"Akses seluruh pengguna akan dibuka kembali."):confirm?.kind==="restore"?"Arsip dipulihkan ke tempat data sementara. Data utama tidak berubah.":"Data utama akan dicadangkan dan arsipnya dikunci dengan enkripsi. Data operasional tidak diubah."}
+      description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses semua site dihentikan, kecuali super admin.":"Akses semua pengguna dibuka lagi."):confirm?.kind==="restore"?"Ke data sementara; utama tidak berubah.":"Dicadangkan + terenkripsi; data tidak diubah."}
       confirmLabel={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan pemeliharaan":"Akhiri pemeliharaan"):confirm?.kind==="restore"?"Uji pemulihan":"Cadangkan sekarang"}
       tone={confirm?.kind==="maintenance"&&confirm.enabled?"danger":"primary"} busy={maintenanceBusy||sending||testing} loadingText="Memproses…"
       onConfirm={()=>{if(!confirm)return;const action=confirm;void (async()=>{try{if(action.kind==="maintenance")await toggleMaintenance(action.enabled);else if(action.kind==="backup")await dispatch();else await testRestore(action.id);}finally{setConfirm(null);}})();}}/>
-    <p className="mt-2 text-xs text-muted">Jadwal otomatis bisa terlambat beberapa menit.</p>
+    <p className="mt-1.5 text-xs text-muted">Jadwal bisa terlambat beberapa menit.</p>
   </Section>;
 }
 
@@ -340,7 +340,7 @@ function WebsiteTab({ data }: { data: Data }) {
 
   return (
     <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-2 md:grid-cols-2 [&>*]:h-full">
-      <Section title="Nama & warna" note="Langsung berlaku, tanpa deploy.">
+      <Section title="Nama & warna" note="Langsung berlaku.">
         <div className="space-y-2">
           <FormGrid>
           <Field label="Nama web">
@@ -348,11 +348,11 @@ function WebsiteTab({ data }: { data: Data }) {
           </Field>
           <Field label="Nama ikon HP">
             <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Maks. 12 karakter, untuk layar utama.</p>
+            <p className="mt-1 text-xs text-muted">Maks. 12 karakter.</p>
           </Field>
           <div className="min-w-0 sm:col-span-2"><Field label="Subjudul">
             <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Di bawah nama web, maks. 100 karakter.</p>
+            <p className="mt-1 text-xs text-muted">Maks. 100 karakter.</p>
           </Field></div>
           <div className="min-w-0 sm:col-span-2">
             <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
@@ -376,7 +376,7 @@ function WebsiteTab({ data }: { data: Data }) {
                 Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, PAGE_BG).toFixed(2)}:1 (minimal 4.5:1).
               </p>
             ) : null}
-            <div className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white sm:col-span-2" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
+            <div className="mt-1.5 flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white sm:col-span-2" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
               <BrandLogo logo={b.logo} name={name || "Nama web"} size="sm" />
               <span className="min-w-0 leading-tight [overflow-wrap:anywhere]"><span className="block">{name || "Nama web"}</span><span className="mt-0.5 block text-xs font-normal text-white/80">{subtitle || "Subjudul web"}</span></span>
             </div>
@@ -435,7 +435,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
   }
 
   return (
-    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB. Rasio asli dipertahankan." : "PNG persegi, maks. 64 KB."}>
+    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB." : "PNG persegi, maks. 64 KB."}>
       <div className="flex flex-wrap items-center gap-2">
         {kind === "logo" ? (
           <BrandLogo logo={shown} name={label} size="lg" />
@@ -446,7 +446,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
         )}
       </div>
       {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-2">{message}</Alert> : null}
-      <CardActions className="-mx-3 -mb-3 mt-2 justify-start sm:-mx-3.5 sm:-mb-3.5 lg:justify-start [&>*]:!w-auto">
+      <CardActions className="-mx-2.5 -mb-2 mt-1.5 justify-start sm:-mx-3 sm:-mb-2.5 lg:justify-start [&>*]:!w-auto">
         <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih {label.toLowerCase()}
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
@@ -477,11 +477,11 @@ function EmailPreview() {
     };
   }, []);
   return (
-    <Section title="Email reset" note="Pratinjau persis seperti terkirim.">
+    <Section title="Email reset" note="Persis seperti terkirim.">
       {mail ? (
         <details className="group">
           <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat pratinjau</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup pratinjau</span></summary>
-          <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="mt-2 h-64 w-full rounded-lg border border-line bg-white" />
+          <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="mt-1.5 h-64 w-full rounded-xl border border-line bg-white" />
         </details>
       ) : (
         <p className="text-sm text-muted">Memuat…</p>
@@ -539,10 +539,10 @@ function UsersTab({ data }: { data: Data }) {
   return (
     <Section
       title="Pengguna"
-      note="Peran dan izin per site. Label chat: peran tertinggi."
+      note="Peran per site."
     >
       <Toolbar
-        className="mb-3 rounded-2xl border border-line bg-soft/50 p-2.5"
+        className="mb-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3"
         search={
           <label className="relative block min-w-0">
             <span className="sr-only">Cari pengguna</span>
@@ -587,15 +587,15 @@ function UsersTab({ data }: { data: Data }) {
         }
       />
       {query || site || role || status ? (
-        <ChipRow className="mb-2">
-          {query ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); resetPage(); }}>Cari: {query} ×</button> : null}
-          {site ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter site" onClick={() => { setSite(""); resetPage(); }}>Site: {data.sites.find((s) => s.kode === site)?.nama ?? site} ×</button> : null}
-          {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "Super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
-          {status ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter status" onClick={() => { setStatus(""); resetPage(); }}>Status akun: {status === "aktif" ? "Aktif" : "Nonaktif"} ×</button> : null}
+        <ChipRow className="mb-1.5">
+          {query ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); resetPage(); }}>Cari: {query} ×</button> : null}
+          {site ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter site" onClick={() => { setSite(""); resetPage(); }}>Site: {data.sites.find((s) => s.kode === site)?.nama ?? site} ×</button> : null}
+          {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "Super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
+          {status ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter status" onClick={() => { setStatus(""); resetPage(); }}>Status akun: {status === "aktif" ? "Aktif" : "Nonaktif"} ×</button> : null}
           <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
         </ChipRow>
       ) : null}
-      <p className="mb-2 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna ditampilkan</p>
+      <p className="mb-1.5 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna</p>
       {users.length ? (
         <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleUsers.map((u) => (
@@ -604,7 +604,7 @@ function UsersTab({ data }: { data: Data }) {
                 <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail pengguna ${u.name}`} onClick={() => setDetail(u)}
                   className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
-                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2">
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2.5 sm:px-3 sm:pt-3">
                   <UserAvatar name={u.username ?? u.name} image={u.image} size="sm"/>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={u.name}>
@@ -615,9 +615,9 @@ function UsersTab({ data }: { data: Data }) {
                   </div>
                   {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <dl className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-2 gap-1.5">
-                  <div className="col-span-2 min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <dt className="text-[11px] text-muted">Akses</dt>
+                <dl className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-2 gap-1.5 sm:mx-3">
+                  <div className="fact-tile col-span-2">
+                    <dt>Akses</dt>
                     <dd className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5" title={roleSummary(u, data.sites)}>
                       {u.globalRole ? <RoleBadge role={u.globalRole} /> : u.grants.length ? u.grants.map((g) => (
                         <span key={g.site} className="inline-flex min-w-0 items-center gap-1.5">
@@ -627,13 +627,9 @@ function UsersTab({ data }: { data: Data }) {
                       )) : <Badge tone="warning" className="whitespace-nowrap">Belum ada akses</Badge>}
                     </dd>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <dt className="truncate text-[11px] text-muted">Sesi aktif</dt>
-                    <dd className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{u.sessions} sesi</dd>
+                  <div className="fact-tile"><dt className="truncate">Sesi aktif</dt><dd>{u.sessions} sesi</dd>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <dt className="truncate text-[11px] text-muted">Label chat</dt>
-                    <dd className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{u.badgeIds.length} label</dd>
+                  <div className="fact-tile"><dt className="truncate">Label chat</dt><dd>{u.badgeIds.length} label</dd>
                   </div>
                 </dl>
                 {(u.mustChangePassword || u.badgeIds.length > 0) ? (
@@ -647,8 +643,8 @@ function UsersTab({ data }: { data: Data }) {
             </li>
           ))}
         </ul>
-      ) : <div className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-muted">Tidak ada pengguna yang cocok.</div>}
-      <div className="mt-2 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+      ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 pengguna sesuai filter.</div>}
+      <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{users.length ? start + 1 : 0}–{Math.min(start + perPage, users.length)} dari {users.length} pengguna</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
@@ -669,16 +665,16 @@ function UsersTab({ data }: { data: Data }) {
                 ["Label chat", `${detail.badgeIds.length} label`],
                 ["Kata sandi", detail.mustChangePassword ? "Wajib ganti" : "Normal"],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-3 py-2">
-                  <dt className="truncate text-[11px] text-muted">{label}</dt>
-                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                <div key={label} className="fact-tile">
+                  <dt className="truncate">{label}</dt>
+                  <dd title={value}>{value}</dd>
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah pengguna ${detail.name}`}
                 onClick={() => { const user = detail; setDetail(null); setEditing(user); }} />
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>
@@ -813,7 +809,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           <Alert tone="warning" title="Ditampilkan sekali saja">
             Berikan ke {email || user?.email} lewat jalur aman. Setelah ditutup, kata sandi ini tidak bisa dilihat lagi. User wajib menggantinya saat masuk.
           </Alert>
-          <code className="block min-w-0 rounded-lg border border-field bg-soft px-3 py-2.5 font-mono text-base break-all" data-testid="temp-password">
+          <code className="block min-w-0 rounded-xl border border-field bg-soft/50 px-2.5 py-1.5 font-mono text-base break-all" data-testid="temp-password">
             {secret}
           </code>
           <FormActions>
@@ -857,13 +853,13 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <Field label="Nama Chat">
                 <Input required autoComplete="off" pattern="[a-z][a-z0-9_]{2,29}" minLength={3} maxLength={30} value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="contoh: fadil_amm"/>
-                <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter, tampil sebagai @nama.</p>
+                <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter (@nama).</p>
               </Field>
             </div>
           </FormGrid>
         </SectionCard>
         {user ? (
-          <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-3 py-3">
+          <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <div className="min-w-0">
               <Label htmlFor="user-active-status" className="font-semibold">Status akun</Label>
               <p className="mt-0.5 text-xs text-muted">{aktif === "ya" ? "Aktif, sesuai izin." : "Nonaktif setelah disimpan."}</p>
@@ -871,12 +867,12 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
             <Switch id="user-active-status" aria-label="Aktifkan akun" checked={aktif === "ya"} onCheckedChange={(checked) => setAktif(checked ? "ya" : "tidak")} />
           </div>
         ) : null}
-        <SectionCard title="Akses" description="Jenis dan izin per site.">
+        <SectionCard title="Akses" description="Izin per site.">
           <SegmentedControl label="Jenis akses" value={access} onChange={setAccess} options={ACCESS_OPTIONS} />
         {access === "site" ? (
-          <ul className="mt-2 divide-y divide-line rounded-xl border border-line" aria-label="Akses per site">
+          <ul className="mt-1.5 divide-y divide-line rounded-xl border border-line" aria-label="Akses per site">
             {data.sites.map((s) => (
-              <li key={s.kode} className="grid items-center gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+              <li key={s.kode} className="grid items-center gap-1.5 px-2.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_14rem]">
                 <span className="min-w-0 truncate text-sm" title={s.nama}>
                   {s.nama} {s.aktif ? null : <span className="text-xs text-muted">(nonaktif)</span>}
                 </span>
@@ -902,11 +898,11 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           </p>
         )}
         </SectionCard>
-        <SectionCard title="Label chat" description="Pilih maks. 2. Akses tetap terpisah.">
+        <SectionCard title="Label chat" description="Maks. 2 label.">
           <div className="space-y-2">
           {badgeCatalog.length ? <div className="flex max-h-40 flex-wrap content-start gap-1.5 overflow-y-auto">{badgeCatalog.map((badge) => {
             const selected = badgeIds.includes(badge.id);
-            return <div key={badge.id} className={`inline-flex items-center gap-1 rounded-lg border px-1 py-1 ${selected ? "border-steel bg-steel/10" : "border-line bg-card"}`}>
+            return <div key={badge.id} className={`inline-flex items-center gap-1 rounded-xl border px-1.5 py-1 ${selected ? "border-steel bg-steel/10" : "border-line bg-card"}`}>
               <button type="button" disabled={!selected && badgeIds.length >= 2} aria-pressed={selected}
                 onClick={() => setBadgeIds((prev) => prev.includes(badge.id) ? prev.filter((id) => id !== badge.id) : [...prev, badge.id])}
                 className="inline-flex min-h-9 items-center gap-1 rounded-md px-1.5 disabled:opacity-40">
@@ -915,8 +911,8 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <button type="button" disabled={badgeBusy} aria-label={`Hapus label chat ${badge.label} dari sistem`}
                 onClick={() => setPendingBadgeDelete(badge)} className="flex h-9 w-9 items-center justify-center rounded-md text-danger hover:bg-danger-bg"><Trash2 className="h-3.5 w-3.5"/></button>
             </div>;
-          })}</div> : <p className="text-xs text-muted">Belum ada label chat kustom. Buat label pertama di bawah.</p>}
-          <div className="grid min-w-0 gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end [&>*]:min-w-0">
+          })}</div> : <p className="text-xs text-muted">Belum ada label — buat di bawah.</p>}
+          <div className="grid min-w-0 gap-1.5 border-t border-line pt-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end [&>*]:min-w-0">
             <Field label="Nama label chat baru"><Input value={newBadgeLabel} maxLength={20} onChange={(e) => setNewBadgeLabel(e.target.value)} placeholder="Contoh: Mekanik AC"/></Field>
             <SelectField label="Warna label chat" value={newBadgeTone} onChange={(v) => setNewBadgeTone(v as ChatCustomBadge["tone"])} options={CHAT_BADGE_TONES}/>
             <Button type="button" variant="secondary" className="w-full sm:w-auto" aria-label="Buat label chat kustom" disabled={badgeBusy || !newBadgeLabel.trim()} onClick={() => void createBadgeInline()}><Plus className="h-4 w-4 shrink-0"/>Buat</Button>
@@ -924,7 +920,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           <p className="text-[11px] tabular-nums text-muted">{badgeIds.length}/2 dipilih</p>
           </div>
         </SectionCard>
-        {!user ? <p className="text-sm text-muted">Kata sandi sementara akan ditampilkan sekali setelah pengguna dibuat.</p> : null}
+        {!user ? <p className="text-sm text-muted">Kata sandi sementara tampil sekali.</p> : null}
 
         {user ? (
           <SectionCard title="Keamanan" description={`${user.hasPassword ? "Punya kata sandi." : "Belum punya kata sandi."} ${user.sessions} sesi aktif.`}>
@@ -947,7 +943,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           </SectionCard>
         ) : null}
         {user ? (
-          <SectionCard title="Hapus" description={deleteBlock ?? "Akun, sesi, dan akses dihapus. Log tetap tersimpan."}>
+          <SectionCard title="Hapus" description={deleteBlock ?? "Akun/sesi/akses dihapus; Log tetap."}>
             <Button variant="dangerSoft" className="w-auto px-3" aria-label="Hapus pengguna" disabled={busy || deleteBlock !== null} onClick={() => setDialog("delete")}>
               Hapus pengguna
             </Button>
@@ -968,7 +964,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       <ConfirmDialog
         open={pendingBadgeDelete !== null}
         title={`Hapus label chat "${pendingBadgeDelete?.label}"?`}
-        description="Label chat kustom akan dihapus dari semua pengguna. Peran dan izin akses tidak berubah."
+        description="Dihapus dari semua pengguna; akses tetap."
         confirmLabel="Hapus label chat" busy={badgeBusy}
         onOpenChange={(open) => { if (!open) setPendingBadgeDelete(null); }}
         onConfirm={() => { void deleteBadgeInline(); }}
@@ -1033,11 +1029,11 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
         <AlertDialogHeader>
           <AlertDialogTitle>Ubah email {user.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-          Email sekarang: <strong className="font-mono">{user.email}</strong>. Email baru menjadi kunci login email/kata sandi. Semua sesi user ini keluar, tautan identitas eksternal dilepas, dan kata sandi tetap.
+          Sekarang: <strong className="font-mono">{user.email}</strong>. Semua sesi keluar; kata sandi tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <form
-          className="space-y-2 pt-3"
+          className="space-y-2 px-2.5 pt-2 sm:px-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1047,7 +1043,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
             <Input type="email" value={email} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
-          <DialogFooter className="mt-0">
+          <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
@@ -1096,11 +1092,11 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus user {user.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-          Akun <strong className="font-mono">{user.email}</strong> dihapus permanen: {user.sessions} sesi aktif, akun login, dan akses {user.grants.length} site. Data yang pernah dicatat dan riwayat di Log tetap tersimpan.
+          <strong className="font-mono">{user.email}</strong> dihapus permanen ({user.sessions} sesi, {user.grants.length} site); Log tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <form
-          className="space-y-2 pt-3"
+          className="space-y-2 px-2.5 pt-2 sm:px-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1110,7 +1106,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
-          <DialogFooter className="mt-0">
+          <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
@@ -1143,10 +1139,10 @@ function SitesTab({ data }: { data: Data }) {
   return (
     <Section
       title="Site"
-      note="Kode unik, boleh diubah. Data ikut site."
+      note="Kode unik; data ikut site."
     >
       <Toolbar
-        className="mb-3 rounded-2xl border border-line bg-soft/50 p-2.5"
+        className="mb-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3"
         search={
           <label className="relative block min-w-0">
             <span className="sr-only">Cari site</span>
@@ -1162,12 +1158,12 @@ function SitesTab({ data }: { data: Data }) {
         }
       />
       {query ? (
-        <ChipRow className="mb-2">
-          <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); setPage(1); }}>Cari: {query} ×</button>
+        <ChipRow className="mb-1.5">
+          <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); setPage(1); }}>Cari: {query} ×</button>
           <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setPage(1); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
         </ChipRow>
       ) : null}
-      <p className="mb-2 text-xs tabular-nums text-muted">{sites.length} site ditemukan</p>
+      <p className="mb-1.5 text-xs tabular-nums text-muted">{sites.length} site</p>
       {sites.length ? (
         <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {visibleSites.map((s) => (
@@ -1176,7 +1172,7 @@ function SitesTab({ data }: { data: Data }) {
                 <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail site ${s.nama}`} onClick={() => setDetail(s)}
                   className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
-                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2">
+                <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2.5 sm:px-3 sm:pt-3">
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-[15px] font-semibold leading-snug text-ink" title={s.nama}>{s.nama}</p>
                     <p className="truncate text-xs text-muted" title={[s.kode, s.lokasi].filter(Boolean).join(" · ")}>
@@ -1185,17 +1181,17 @@ function SitesTab({ data }: { data: Data }) {
                   </div>
                   {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <div className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-3 items-stretch gap-1.5">
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
-                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")}</p>
+                <div className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-3 items-stretch gap-1.5 sm:mx-3">
+                  <div className="fact-tile">
+                    <p className="whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")}</p>
                     <p className="text-[11px] leading-tight text-muted">unit</p>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
-                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.users.toLocaleString("id-ID")}</p>
+                  <div className="fact-tile">
+                    <p className="whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums text-ink">{s.users.toLocaleString("id-ID")}</p>
                     <p className="text-[11px] leading-tight text-muted">pengguna</p>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
-                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")}</p>
+                  <div className="fact-tile">
+                    <p className="whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")}</p>
                     <p className="text-[11px] leading-tight text-muted">catatan riwayat</p>
                   </div>
                 </div>
@@ -1204,8 +1200,8 @@ function SitesTab({ data }: { data: Data }) {
             </li>
           ))}
         </ul>
-      ) : <div className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-muted">Tidak ada site yang cocok.</div>}
-      <div className="mt-2 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+      ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 site sesuai filter.</div>}
+      <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{sites.length ? start + 1 : 0}–{Math.min(start + perPage, sites.length)} dari {sites.length} site</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
@@ -1225,16 +1221,16 @@ function SitesTab({ data }: { data: Data }) {
                 ["Pengguna", `${detail.users} pengguna`],
                 ["Riwayat", `${detail.events.toLocaleString("id-ID")} catatan`],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-3 py-2">
-                  <dt className="truncate text-[11px] text-muted">{label}</dt>
-                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                <div key={label} className="fact-tile">
+                  <dt className="truncate">{label}</dt>
+                  <dd title={value}>{value}</dd>
                 </div>
               ))}
             </dl>
-            <div data-slot="dialog-footer" className="grid grid-cols-1 items-stretch gap-2 border-t border-line pt-2.5 [&_button]:w-full [&_button]:justify-center">
+            <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah site ${detail.nama}`}
                 onClick={() => { const site = detail; setDetail(null); setEditing(site); }} />
-            </div>
+            </DialogFooter>
           </div>
         ) : null}
       </Modal>
@@ -1280,7 +1276,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
           else void save();
         }}
       >
-        <SectionCard title="Data site" description="Kode, nama, lokasi.">
+        <SectionCard title="Data site" description="Kode/nama/lokasi.">
           <FormGrid>
             <Field label="Kode site">
               <Input required value={kode} pattern="[a-z0-9][a-z0-9\-]{1,19}" maxLength={20} onChange={(e) => setKode(e.target.value.toLowerCase())} className="font-mono" />
@@ -1309,7 +1305,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
           />
         )}
         {site ? (
-          <SectionCard title="Hapus" description={data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus." : "Site dan semua datanya dihapus permanen."}>
+          <SectionCard title="Hapus" description={data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus." : "Site + data dihapus permanen."}>
             <Button variant="dangerSoft" className="w-auto px-3" aria-label="Hapus site" disabled={data.sites.length <= 1} onClick={() => setDeleting(true)}>
               Hapus site
             </Button>
@@ -1329,7 +1325,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
       <ConfirmDialog
         open={confirm}
         title="Nonaktifkan site?"
-        description="Site hilang dari pemilih dan aksesnya ditolak (kecuali super admin). Data tetap tersimpan."
+        description="Hilang dari pemilih; data tetap tersimpan."
         confirmLabel="Nonaktifkan"
         loadingText="Menyimpan…"
         busy={busy}
@@ -1377,12 +1373,12 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus site {site.nama}?</AlertDialogTitle>
           <AlertDialogDescription>
-          Semua data site ini ikut terhapus permanen: <strong className="tabular-nums">{site.units.toLocaleString("id-ID")} unit</strong> dan{" "}
-          <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> (ganti part &amp; pembacaan HM), beserta master part, kerusakan, kategori, dan akses {site.users} user. Log aktivitas tetap disimpan.
+          Data terhapus permanen: <strong className="tabular-nums">{site.units.toLocaleString("id-ID")} unit</strong> dan{" "}
+          <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> , master, dan akses {site.users} user; Log tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <form
-          className="space-y-2 pt-3"
+          className="space-y-2 px-2.5 pt-2 sm:px-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1392,7 +1388,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
           {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
-          <DialogFooter className="mt-0">
+          <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
             </AlertDialogCancel>
@@ -1478,8 +1474,8 @@ function AuditTab({ data }: { data: Data }) {
     }catch{setError("Unduh log gagal.");}finally{setExporting(false);}
   }
   return (
-    <Section title="Log" note="Aktivitas WITA, disimpan 365 hari.">
-      <div className="mb-3 space-y-2 rounded-2xl border border-line bg-soft/50 p-2.5">
+    <Section title="Log" note="WITA · 365 hari.">
+      <div className="mb-1.5 space-y-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3">
         <Toolbar className="lg:"
           search={<div className="relative min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input className="pl-9" aria-label="Cari log" value={query} placeholder="Cari aktivitas" onChange={e=>setQuery(e.target.value)}/></div>}
           actions={<>
@@ -1495,7 +1491,7 @@ function AuditTab({ data }: { data: Data }) {
           entity?["Entitas: "+entity,()=>setEntity("")]:null,
           from?["Dari: "+from,()=>setFrom("")]:null,
           to?["Sampai: "+to,()=>setTo("")]:null
-        ].filter((v):v is [string,()=>void]=>v!==null).map(([label,clear])=><button type="button" key={label} onClick={clear} aria-label={"Hapus filter "+label} title={label} className="inline-flex min-h-9 max-w-full items-center truncate whitespace-nowrap rounded-lg border border-steel bg-soft px-2.5 text-left text-xs font-semibold text-steel">{label} ×</button>)}</ChipRow>:null}
+        ].filter((v):v is [string,()=>void]=>v!==null).map(([label,clear])=><button type="button" key={label} onClick={clear} aria-label={"Hapus filter "+label} title={label} className="inline-flex min-h-9 max-w-full items-center truncate whitespace-nowrap rounded-md border border-steel bg-soft px-1.5 text-left text-[11px] font-semibold text-steel">{label} ×</button>)}</ChipRow>:null}
       </div>
       <Modal open={filterOpen} title="Filter log" description="Pilih, lalu terapkan." onClose={()=>setFilterOpen(false)}>
         <div className="min-w-0 space-y-2">
@@ -1507,13 +1503,13 @@ function AuditTab({ data }: { data: Data }) {
             <DatePicker label="Dari tanggal" value={draft.from} onChange={v=>setDraft(d=>({...d,from:v}))}/>
             <DatePicker label="Sampai tanggal" value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/>
           </FormGrid>
-          {invalidDates?<p role="alert" className="text-xs text-danger">Tanggal akhir tidak boleh sebelum tanggal awal.</p>:null}
+          {invalidDates?<p role="alert" className="text-xs text-danger">Tanggal akhir sebelum awal.</p>:null}
           <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Atur ulang</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
         </div>
       </Modal>
       <p className="mb-2 text-xs tabular-nums text-muted" aria-live="polite">{!loaded&&busy?"Memuat log…":`${visible.length.toLocaleString("id-ID")} dari ${rows.length.toLocaleString("id-ID")} log dimuat`}</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/50 p-2" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
+      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
         {visible.map((r) => (
           <li key={r.id} className="min-w-0 [&>article]:h-full">
             <ListRow className="h-full"
@@ -1525,15 +1521,15 @@ function AuditTab({ data }: { data: Data }) {
           </li>
         ))}
         {!loaded && busy ? Array.from({length:5},(_,i)=><li key={i} role="status" aria-label="Memuat log" className="space-y-2 rounded-2xl border border-line bg-card p-2.5"><div className="h-4 w-2/3 max-w-full animate-pulse rounded bg-line/70 motion-reduce:animate-none"/><div className="h-3 w-1/2 max-w-full animate-pulse rounded bg-line/70 motion-reduce:animate-none"/></li>) : null}
-        {loaded && !visible.length && !busy ? <li className="rounded-2xl border border-line bg-card p-2.5"><EmptyState compact message="Tidak ada log yang cocok. Ubah kata cari atau filter." /></li> : null}
+        {loaded && !visible.length && !busy ? <li className="rounded-2xl border border-line bg-card p-2.5"><EmptyState compact message="0 log sesuai filter." /></li> : null}
       </ul>
       <Modal open={selected!==null} size="lg" title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
         <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"semua site"} · {selected?.entitas} #{selected?.entitas_id}</p>
-        {changes.map(k=><div key={k} className="rounded-2xl border border-line bg-card p-2.5"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-soft p-2 text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
-        {!changes.length?<p className="text-xs text-muted">Tidak ada perubahan nilai yang tercatat.</p>:null}</div>
+        {changes.map(k=><div key={k} className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
+        {!changes.length?<p className="text-xs text-muted">0 perubahan tercatat.</p>:null}</div>
       </Modal>
       {more ? (
-        <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
           <p className="text-xs tabular-nums text-muted">{visible.length.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} log dimuat</p>
           <Button variant="secondary" className="w-auto px-3" aria-label="Muat log lebih lama" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>
             Muat log lebih lama
@@ -1552,11 +1548,11 @@ function SessionSecurity({data}:{data:Data}){
  useEffect(()=>setPolicy(data.sessionSecurity),[data.sessionSecurity]);
  return <Section title="Keamanan sesi" note="Semua site, maks. 24 jam.">
  <div className="space-y-2">
- <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-3 py-2 text-sm font-medium"><span className="min-w-0 break-words">Keluar otomatis setelah tidak aktif</span><input type="checkbox" aria-label="Keluar otomatis setelah tidak aktif" className="h-5 w-5 shrink-0 accent-steel" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
+ <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-sm font-medium"><span className="min-w-0 break-words">Keluar otomatis setelah tidak aktif</span><input type="checkbox" aria-label="Keluar otomatis setelah tidak aktif" className="h-5 w-5 shrink-0 accent-steel" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
  <FormGrid className="sm:grid-cols-3">
  {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-9 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 text-[13px] font-medium md:h-8" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
  </FormGrid>
- <p className="text-xs leading-relaxed text-muted">Pengguna yang tidak aktif selama batas di atas akan dikeluarkan otomatis dan tercatat di Log sebagai “Keluar otomatis setelah tidak aktif”. Berlaku juga untuk sesi yang sedang berjalan.</p>
+ <p className="text-xs leading-relaxed text-muted">Tidak aktif melewati batas = keluar otomatis (tercatat di Log).</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
  <FormActions><button type="button" disabled={busy} aria-label="Simpan pengaturan sesi" className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan sesi"}</button></FormActions>
  </div></Section>;

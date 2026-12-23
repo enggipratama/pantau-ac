@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
+import { ListRow } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatHm } from "@/lib/format";
 import { useSnapshot } from "@/lib/role";
@@ -47,48 +48,41 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
         <EmptyState compact message="0 ganti part unit ini." />
       ) : (
         <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-          <div className="max-h-[24rem] divide-y divide-line/70 overflow-y-auto overscroll-contain md:hidden" aria-label="Histori SPO unit mobile">
+          <div className="max-h-[24rem] space-y-1.5 overflow-y-auto overscroll-contain bg-soft/50 p-2 md:hidden" aria-label="Histori SPO unit mobile">
             {rows.map((row) => (
-              <div key={row.id} className="min-w-0 px-2.5 py-1">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</p>
-                  <Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>
-                </div>
-                <p className="break-words text-[11px] leading-tight tabular-nums text-muted">
-                  Tanggal ganti <span className="font-semibold text-ink">{formatDate(row.tanggal)}</span>
-                  {" · "}HM saat ganti <span className="font-semibold text-ink">{row.hm == null ? "—" : `${formatHm(row.hm)} HM`}</span>
-                  {" · "}Lifetime <span className="font-semibold text-ink">{row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}</span>
-                  {" · "}SPO master saat ini <span className="font-semibold text-ink">{row.spo == null ? "—" : `${formatHm(row.spo)} HM`}</span>
-                  {" · "}Pencapaian SPO <span className={`font-bold ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>
-                  {" · "}Mekanik <span className="font-semibold text-ink" title={mechanic(row)}>{mechanic(row)}</span>
-                </p>
-              </div>
+              <ListRow key={row.id}
+                title={<span className="block truncate" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
+                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "—" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>SPO {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
+                value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
+                valueLabel="Capaian SPO"
+                badge={<Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
+              />
             ))}
           </div>
           <div className="hidden max-h-[24rem] min-w-0 overflow-auto overscroll-contain md:block" role="region" aria-label="Tabel histori SPO unit" tabIndex={0}>
-            <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] [&_td:last-child]:w-auto [&_th:last-child]:w-auto">
-              <colgroup><col /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col className="w-32" /><col className="w-32" /><col className="hidden lg:table-column" /></colgroup>
+            <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]">
+              <colgroup><col /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col className="w-24" /><col className="w-28" /><col className="hidden lg:table-column" /></colgroup>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap">Tanggal ganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">HM saat ganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">Umur saat diganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">SPO master kini</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">Pencapaian SPO</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="HM saat ganti">HM ganti</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti">Umur</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="SPO master kini">SPO</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Pencapaian SPO">Capaian</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="block text-[11px] text-muted">Ke-{row.sequence}</span></TableCell>
+                    <TableCell className="min-w-0"><span className="flex min-w-0 items-baseline gap-1.5"><span className="min-w-0 truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="shrink-0 whitespace-nowrap text-[11px] text-muted">Ke-{row.sequence}</span></span></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</TableCell>
                     <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? "—" : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? "—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.spo == null ? "—" : <>{formatHm(row.spo)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className={`whitespace-nowrap text-right font-bold tabular-nums ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</TableCell>
-                    <TableCell className="hidden min-w-0 lg:table-cell"><span className="block break-words leading-snug" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
+                    <TableCell className="hidden min-w-0 truncate lg:table-cell" title={mechanic(row)}>{mechanic(row)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

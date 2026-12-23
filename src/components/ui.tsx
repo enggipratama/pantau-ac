@@ -1,4 +1,4 @@
-import { STATUS_LABEL } from "@/lib/status-label";
+import { STATUS_LABEL, STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
@@ -23,21 +23,17 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 };
 
 
-/** Badge text sama dengan label global, termasuk batas bulannya. */
-const STATUS_SHORT: Record<StatusName, string> = {
-  AMAN: "Aman",
-  "PREPARE PART": "Siapkan part (jadwal 1–2 bulan)",
-  "URGENT PREPARE": "Segera siapkan part (jadwal ≤1 bulan)",
-  "CEK HM": "Perbarui HM",
-  OVERDUE: "Lewat target HM",
-};
-
+/**
+ * Badge status: label singkat satu baris (Aman / Siapkan part / Segera siapkan /
+ * Perbarui HM / Lewat target HM). Band jadwal tampil di title/aria-label
+ * (label penuh) dan legenda/KPI hint, bukan di badge.
+ */
 export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span>Belum dihitung</span></Badge>;
+  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">Belum dihitung</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]} className="max-w-full whitespace-normal text-left">
-      <StatusIcon status={status} />
-      <span className="min-w-0 hyphens-none text-left leading-tight [overflow-wrap:normal] [word-break:normal]">{STATUS_SHORT[status]}</span>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
+      <StatusIcon status={status} className="h-3 w-3" />
+      <span className="min-w-0 truncate">{STATUS_SHORT_LABEL[status]}</span>
     </Badge>
   );
 }

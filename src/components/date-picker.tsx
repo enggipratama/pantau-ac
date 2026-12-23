@@ -45,8 +45,8 @@ export function DatePicker({
           <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </PopoverTrigger>
       </Field>
-      <PopoverContent className="w-auto p-0">
-        <Calendar
+      <PopoverContent className="w-auto p-2">
+        <Calendar className="p-0"
           mode="single"
           required
           selected={selected ?? undefined}

@@ -17,11 +17,11 @@ import type { PartRow, StatusName } from "@/lib/engine";
 
 // Label status global memakai batas bulan; arti status mengulang batas itu.
 const MEANING: Record<StatusName, string> = {
-  AMAN: "Jadwal ganti masih jauh, belum perlu disiapkan.",
-  "PREPARE PART": "Jadwal ganti sudah mendekat, mulai siapkan atau pesan part-nya.",
-  "URGENT PREPARE": "Jadwal sudah dekat, part harus sudah siap.",
-  "CEK HM": "HM lama belum diperbarui. Perbarui HM unit.",
-  OVERDUE: "Umur pakai sudah mencapai target HM.",
+  AMAN: "Jadwal ganti masih jauh.",
+  "PREPARE PART": "Mulai siapkan/pesan part.",
+  "URGENT PREPARE": "Part harus sudah siap.",
+  "CEK HM": "Perbarui HM unit.",
+  OVERDUE: "Umur pakai capai target HM.",
 };
 
 const STATUS_RAIL: Record<StatusName, string> = {
@@ -79,7 +79,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className={`group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+    <article className={`group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
       <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
@@ -147,9 +147,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       </p>
 
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
-        <p className="mx-3 mt-2 lg:hidden">
+        <p className="mx-2.5 mt-1.5 sm:mx-3 lg:hidden">
           <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
-            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Tanggal jadwal ganti belum ada" : `Ganti dalam ${fmtNum(Math.max(0, days))} hari`}
+            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Jadwal ganti kosong" : `Ganti ±${fmtNum(Math.max(0, days))} hari lagi`}
           </Badge>
         </p>
       ) : null}
@@ -163,17 +163,17 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
             title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
           >
-            <span>Rata-rata HM/hari perlu dicek</span>
+            <span>Cek rata-rata HM/hari</span>
           </Badge>
         </p>
       ) : null}
       {part.hmGanti == null ? (
-        <Alert tone="warning" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="HM saat pasang belum diisi">
-          Jadwal ganti belum bisa dihitung.
+        <Alert tone="warning" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="HM saat pasang belum diisi">
+          Jadwal belum terhitung.
         </Alert>
       ) : null}
       {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Data catatan bermasalah">
+        <Alert tone="danger" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="Data catatan bermasalah">
           {part.cek}
         </Alert>
       ) : null}
@@ -287,9 +287,9 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
-            <dt className="break-words text-[11px] text-muted" title={label}>{label}</dt>
-            <dd title={value} className="break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
+          <div key={label} className="fact-tile [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+            <dt title={label}>{label}</dt>
+            <dd title={value}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -312,7 +312,7 @@ export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { pa
   if (part.status === "URGENT PREPARE") {
     return (
       <p className={className}>
-        <Badge tone="warning" title={`Segera siapkan part (jadwal ≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
+        <Badge tone="warning" title={`Segera siapkan part (jadwal ≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Ganti hari ini" : `Ganti ±${days.toLocaleString("id-ID")} hari lagi`}</Badge>
         <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
       </p>
     );

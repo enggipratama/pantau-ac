@@ -324,9 +324,9 @@ function MasterPage() {
                   <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{displayPartName(item.nama)}</p>
                   {item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}
                 </div>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div]:border-line [&>div:first-child]:border-r">
-                  <div><dt className="truncate text-[11px] font-medium text-muted">Target umur part</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
-                  <div><dt className="truncate text-[11px] font-medium text-muted">Merek</dt><dd className="mt-0.5 truncate" title={item.brand || undefined}>{item.brand || "-"}</dd></div>
+                <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Target umur part">Target umur</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Merek</dt><dd className="mt-0.5 truncate" title={item.brand || undefined}>{item.brand || "-"}</dd></div>
                 </dl>
               </div>
             </>
@@ -342,8 +342,8 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
-                  <div><dt className="truncate text-[11px] font-medium text-muted">Jumlah catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit pernah tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
+                <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan">Catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -359,8 +359,8 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
-                  <div><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit pakai kategori ini</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
+                <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pakai kategori ini">Unit pakai</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -375,12 +375,12 @@ function MasterPage() {
           <div className="space-y-2">
             <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
               {(detail.kind === "komponen"
-                ? [["Nama part", detail.item.nama], ["Target umur part", `${formatHm(detail.item.spoHm)} HM`], ["Merek", detail.item.brand || "-"], ["Status", detail.item.status]]
+                ? [["Nama part", detail.item.nama], ["Target umur", `${formatHm(detail.item.spoHm)} HM`], ["Merek", detail.item.brand || "-"], ["Status", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Jumlah catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
-                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai kategori ini", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
+                  ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl bg-soft/50 px-3 py-2">
+                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
                   <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
                 </div>
@@ -475,8 +475,7 @@ function MasterEmpty({
     return <EmptyState compact title={`Belum ada ${noun} di site ini`}
       message={isAdmin ? `Tambah ${noun} pertama lewat tombol Tambah ${noun} di atas, atau impor Excel master.` : `Admin site belum menambahkan ${noun}.`} />;
   }
-  return <EmptyState compact title={`Tidak ada ${noun} yang cocok`}
-    message="Ubah kata cari atau filter."
+  return <EmptyState compact message={`0 ${noun} sesuai filter.`}
     action={{ label: "Atur ulang filter", onClick: onReset }} />;
 }
 
@@ -551,14 +550,14 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
             <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted">
               <tr>
-                <th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th>
-                <th scope="col" className="h-10 px-3 py-2 font-semibold">Kode unit</th>
-                <th scope="col" className="h-10 px-3 py-2 font-semibold">Model</th>
-                <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Kategori</th>
-                <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Bagian</th>
-                <th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>
-                <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Catatan unit</th>
-                <th scope="col" className="h-10 px-2 py-2 font-semibold"><span className="sr-only">Detail</span></th>
+                <th scope="col" className="hidden h-10 w-12 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell">No</th>
+                <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Kode unit</th>
+                <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Model</th>
+                <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell">Kategori</th>
+                <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold xl:table-cell">Bagian</th>
+                <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Status</th>
+                <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell" title="Catatan unit">Catatan</th>
+                <th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2 font-semibold"><span className="sr-only">Detail</span></th>
               </tr>
             </thead>
             <tbody>

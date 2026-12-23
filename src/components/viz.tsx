@@ -4,17 +4,20 @@ import type { StatusCounts } from "@/lib/insights";
 import type { StatusName } from "@/lib/engine";
 import { StatusTile } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
+import { STATUS_LABEL, STATUS_ORDER } from "@/lib/status-label";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-/** One status wording and order everywhere: Aman, Siapkan, Segera, Perbarui HM, Lewat.
- * The month figures are the default plan thresholds (prepare 1–2, urgent ≤1). */
-const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
-  { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman (>2 bulan)" },
-  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part (1–2 bulan)" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan part (jadwal ≤1 bulan)" },
-  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
-  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
-];
+/**
+ * Satu urutan dan label status di mana pun (status-label.ts): legenda memakai
+ * label penuh berband jadwal ("Aman · >2 bulan", "Siapkan part · 1–2 bulan",
+ * "Segera siapkan · ≤1 bulan", Perbarui HM, Lewat target HM); badge memakai
+ * label singkatnya. Band adalah ambang jadwal bawaan (siapkan 1–2, segera ≤1).
+ */
+const SEGMENTS: { key: StatusName; className: string; label: string }[] = STATUS_ORDER.map((key) => ({
+  key,
+  className: STATUS_FILL_CLASS[key],
+  label: STATUS_LABEL[key],
+}));
 
 /**
  * Pure bar-scale helpers, shared by every hand-drawn bar so lengths stay
@@ -190,13 +193,13 @@ export function StatusKey() {
   );
 }
 
-const GUIDE = [
-  { key: "AMAN", title: "Aman (jadwal >2 bulan)", text: "Jadwal ganti masih >2 bulan lagi — belum perlu disiapkan." },
-  { key: "PREPARE PART", title: "Siapkan part (jadwal 1–2 bulan)", text: "Jadwal ganti 1–2 bulan lagi — mulai siapkan part-nya." },
-  { key: "URGENT PREPARE", title: "Segera siapkan part (jadwal ≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
-  { key: "CEK HM", title: "Perbarui HM", text: "Data HM sudah lama dan perkiraan jadwal terlewat — perbarui HM unit dulu, baru nilai statusnya." },
-  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai atau melewati target HM — ganti sekarang." },
-] as const;
+const GUIDE: { key: StatusName; text: string }[] = [
+  { key: "AMAN", text: "Jadwal ganti >2 bulan lagi." },
+  { key: "PREPARE PART", text: "Jadwal ganti 1–2 bulan lagi. Mulai siapkan part." },
+  { key: "URGENT PREPARE", text: "Jadwal ganti ≤1 bulan lagi. Siapkan part sekarang." },
+  { key: "CEK HM", text: "HM lama, jadwal terlewat. Perbarui HM unit dulu." },
+  { key: "OVERDUE", text: "Umur pakai mencapai/melewati target HM. Ganti sekarang." },
+];
 
 export function StatusGuide() {
   return (
@@ -206,7 +209,7 @@ export function StatusGuide() {
           <li key={item.key} className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
-              {item.title}
+              {STATUS_LABEL[item.key]}
             </p>
             <p className="mt-1 flex-1 text-xs text-pretty text-muted">{item.text}</p>
           </li>

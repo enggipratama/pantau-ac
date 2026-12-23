@@ -28,23 +28,23 @@ export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" |
   const fmt = (n: number) => n.toLocaleString("id-ID");
   const result: OperationalNotice[] = [];
   if (overdue) result.push({
-    id: "overdue", title: "Komponen lewat jadwal", detail: `${fmt(overdue)} komponen terpasang melewati jadwal ganti.`,
+    id: "overdue", title: "Lewat jadwal ganti", detail: `${fmt(overdue)} part lewat jadwal.`,
     count: overdue, destination: "/monitoring", search: { status: "OVERDUE" },
   });
   if (cekHm) result.push({
-    id: "cek-hm", title: "HM perlu diperbarui", detail: `${fmt(cekHm)} komponen perkiraan jadwalnya lewat tetapi HM unit belum diperbarui.`,
+    id: "cek-hm", title: "Perbarui HM", detail: `${fmt(cekHm)} part, HM belum diperbarui.`,
     count: cekHm, destination: "/monitoring", search: { status: "CEK HM" },
   });
   if (urgent) result.push({
-    id: "urgent", title: "Segera siapkan komponen", detail: `${fmt(urgent)} komponen masuk periode penggantian satu bulan.`,
+    id: "urgent", title: "Segera siapkan part", detail: `${fmt(urgent)} part, jadwal ≤1 bulan.`,
     count: urgent, destination: "/monitoring", search: { status: "URGENT PREPARE" },
   });
   if (invalid) result.push({
-    id: "check", title: "Catatan perlu diperiksa", detail: `${fmt(invalid)} catatan HM atau komponen perlu diperiksa.`,
+    id: "check", title: "Catatan perlu dicek", detail: `${fmt(invalid)} catatan perlu dicek.`,
     count: invalid, destination: "/", hash: "catatan-dicek",
   });
   if (missingHm) result.push({
-    id: "missing-hm", title: "HM belum diisi", detail: `${fmt(missingHm)} komponen terpasang belum memiliki HM saat ganti.`,
+    id: "missing-hm", title: "HM saat pasang kosong", detail: `${fmt(missingHm)} part belum ada HM pasang.`,
     count: missingHm, destination: "/monitoring", search: { status: "hm" },
   });
   return result;

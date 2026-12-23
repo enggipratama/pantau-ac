@@ -34,14 +34,14 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <DialogFooter className="mt-0">
+        <div className="px-2.5 sm:px-3"><DialogFooter>
           <AlertDialogCancel className={`${buttonClass("secondary")} whitespace-normal`} disabled={busy}>
             Batal
           </AlertDialogCancel>
           <Button variant={tone} loading={busy} loadingText={loadingText} onClick={onConfirm} className="whitespace-normal">
             {confirmLabel}
           </Button>
-        </DialogFooter>
+        </DialogFooter></div>
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -124,10 +124,10 @@ function UnitPage() {
         </Alert>
       ) : null}
       <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
-        <Info icon={Gauge} tone="steel" label="HM tercatat terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
-        <Info icon={CalendarDays} tone="ok" label="Tanggal HM terakhir" value={formatDate(last?.tanggal)} hint="Terbaru" />
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari untuk jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari dari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
+        <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
+        <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
       </BentoGrid>
       {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
@@ -224,7 +224,7 @@ function UnitPage() {
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
         </div>
         {aktif.length === 0 ? (
-          <EmptyState message="Belum ada ganti part unit ini." />
+          <EmptyState compact message="0 part terpasang." />
         ) : (
           <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
@@ -254,11 +254,11 @@ function History({ events }: { events: EventRec[] }) {
   const visible = events.slice(start ? start - 1 : 0, end);
   const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen || "Ganti Part";
 
-  if (!events.length) return <EmptyState compact message="Belum ada catatan." />;
+  if (!events.length) return <EmptyState compact message="0 catatan unit ini." />;
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-1.5 bg-soft/50 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
+        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
@@ -270,24 +270,24 @@ function History({ events }: { events: EventRec[] }) {
             />
           ))}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto lg:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
+        <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
           <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 {["No", "Tanggal", "Jenis", "Part", "Kerusakan", "Mekanik", "HM", "Aksi"].map((label) => (
-                  <TableHead key={label} scope="col" className={`whitespace-nowrap ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" || label === "No" ? "text-right" : label === "Aksi" ? "px-2" : "text-left"}`}>{label === "Aksi" ? <span className="sr-only">Detail</span> : label}</TableHead>
+                  <TableHead key={label} scope="col" className={`whitespace-nowrap ${label === "No" || label === "Jenis" || label === "Kerusakan" ? "hidden xl:table-cell" : label === "Mekanik" ? "hidden 2xl:table-cell" : ""} ${label === "HM" ? "text-right" : label === "Aksi" ? "w-10 px-2" : "text-left"}`}>{label === "Aksi" ? <span className="sr-only">Detail</span> : label}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((event, index) => (
                 <TableRow key={event.id} className="cursor-pointer" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
-                  <TableCell className="hidden text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
+                  <TableCell className="hidden tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
                   <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
-                  <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
-                  <TableCell className="hidden min-w-0 xl:table-cell"><span className="block line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
-                  <TableCell className="hidden min-w-0 2xl:table-cell"><span className="block break-words leading-snug" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
+                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span></TableCell>
+                  <TableCell className="hidden min-w-0 truncate text-muted xl:table-cell" title={event.problem || undefined}>{event.problem || "-"}</TableCell>
+                  <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
                   <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="px-2 text-muted">
                     <ChevronRight className="size-4" aria-hidden="true" />
@@ -297,9 +297,9 @@ function History({ events }: { events: EventRec[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between [&_[data-slot=page-controls]]:justify-between sm:[&_[data-slot=page-controls]]:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {events.length.toLocaleString("id-ID")} catatan</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </div>
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
@@ -314,7 +314,7 @@ function History({ events }: { events: EventRec[] }) {
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5">
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="break-words text-muted">{label}</dt>
                 <dd className="mt-0.5 break-words font-semibold tabular-nums text-ink" title={value}>{value}</dd>
               </div>

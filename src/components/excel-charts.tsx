@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
@@ -42,36 +44,30 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   if (items.length === 0) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-2 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         Rincian grafik
       </button>
       <Modal
         open={open}
         title="Rincian grafik"
-        description="Pilih periode/kategori untuk melihat total, rincian tiap segmen/status (angka + persen dari total), dan daftar part/unit-nya."
+        description="Pilih periode/kategori untuk rinciannya."
         onClose={() => setOpen(false)}
         size="lg"
         scrollList
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+        <ul className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.key} className="min-w-0">
-              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
+              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
                 {item.label}
               </button>
             </li>
           ))}
         </ul>
-        <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
-          <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
-            {items.length.toLocaleString("id-ID")} periode/kategori pada grafik ini
-          </p>
-          <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpen(false)}>
-            Tutup
-          </button>
-        </div>
+        <p className="shrink-0 break-words text-xs tabular-nums text-muted">{items.length.toLocaleString("id-ID")} periode/kategori</p>
+        <DialogFooter><button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpen(false)}>Tutup</button></DialogFooter>
         </div>
       </Modal>
     </>
@@ -128,8 +124,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
     <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
       <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
       <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
-      <span className="w-full">Skala batang 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
-      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} lainnya di Rincian grafik.</span> : null}
+      <span className="w-full">Skala 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
+      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} di Rincian grafik.</span> : null}
     </p>
     <ChartDetailList
       items={rows.map((row) => ({
@@ -159,7 +155,7 @@ const LIFE_SERIES = [
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
-  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen di data master.</p>;
+  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen master.</p>;
   const pctOf = (row: LifetimeRow) => Math.max(percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0);
   const withData = rows
     .filter((row) => row.spo > 0 && (row.riwayat != null || row.aktual != null))
@@ -227,14 +223,14 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <span className="font-semibold text-ink">{label} ({group.length}):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="min-w-0 break-words rounded-md border border-line bg-soft/50 px-1.5 py-0.5 text-[11px] text-ink">{row.komponen}</span>
+        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 py-0 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
       ))}
     </p>
   );
   return (
     <div className="flex flex-col">
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> komponen berdata, % target tertinggi dulu.</span>
+        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> komponen berdata · % target tertinggi dulu.</span>
         {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> tanpa target SPO.</span> : null}
         {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> belum ada data umur.</span> : null}
       </p>
@@ -248,10 +244,10 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           <ul className="mt-0.5 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
         </>
       ) : (
-        <p className="mt-2 text-[13px] text-muted">Belum ada komponen dengan target SPO dan data umur.</p>
+        <p className="mt-1.5 text-[13px] text-muted">0 komponen ber-SPO + data umur.</p>
       )}
       {withData.length > shown.length ? (
-        <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-2 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+        <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
           <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
           Lihat semua {withData.length} komponen berdata
         </button>
@@ -269,32 +265,26 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         ))}
         <li className="flex min-w-0 items-center gap-1.5">
           <span className="inline-block h-3 w-0.5 shrink-0 bg-danger" aria-hidden="true" />
-          <span className="break-words">Garis merah = target SPO komponen itu{capped ? "; › di tepi kanan = target di luar skala zoom" : ""}</span>
+          <span className="break-words">Garis merah = target SPO{capped ? "; › = di luar skala" : ""}</span>
         </li>
       </ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">
-        Batang = umur HM pada skala zoom 0–{formatHm(scaleMax)} HM{capped ? "; tanda › = nilai melewati skala, angka aslinya tetap tertulis" : ""}. Persen = umur ÷ target SPO komponen itu.
+        Batang = umur HM, skala 0–{formatHm(scaleMax)} HM{capped ? " (› = lewat skala)" : ""}; % = umur ÷ SPO.
       </p>
       <Modal
         open={openAll}
-        title="Umur pakai part vs target ganti — semua komponen berdata"
-        description={`Batang = umur HM, skala zoom 0–${formatHm(scaleMax)} HM${capped ? " (› = di luar skala, nilai asli tertulis)" : ""}. Persen = umur ÷ SPO komponen itu.`}
+        title="Umur pakai vs target — semua komponen"
+        description={`Batang = umur HM, skala 0–${formatHm(scaleMax)} HM; % = umur ÷ SPO.`}
         onClose={() => setOpenAll(false)}
         size="lg"
         scrollList
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
           <ul className="grid min-h-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
             {withData.map(renderRow)}
           </ul>
-          <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
-            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
-              {withData.length.toLocaleString("id-ID")} komponen berdata · skala 0–{formatHm(scaleMax)} HM
-            </p>
-            <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>
-              Tutup
-            </button>
-          </div>
+          <p className="shrink-0 break-words text-xs tabular-nums text-muted">{withData.length.toLocaleString("id-ID")} komponen berdata · skala 0–{formatHm(scaleMax)} HM</p>
+          <DialogFooter><button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>Tutup</button></DialogFooter>
         </div>
       </Modal>
     </div>
@@ -305,7 +295,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel compact icon={History} title="5 catatan terakhir" note="Catatan HM dan ganti part, urut dari yang paling baru dicatat.">
+    <Panel compact icon={History} title="5 catatan terakhir" note="Terbaru dulu.">
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
@@ -327,10 +317,10 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                   <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
                   <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
                   <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
-                  <span className={`inline-flex shrink-0 items-center gap-1 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
-                    {cek === "OK" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? undefined : cek}>
+                    {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
                     {cek === "OK" ? "OK" : "Cek"}
-                  </span>
+                  </Badge>
                 </Link>
               </li>
             );
@@ -350,7 +340,7 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
         <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan HM/ganti part perlu dicek</h3>
-        <span className="text-xs text-muted">Isi catatan ini tidak lolos pemeriksaan. Pilih unit untuk melihat dan memperbaikinya.</span>
+        <span className="text-xs text-muted">Pilih unit untuk memperbaikinya.</span>
       </div>
       <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col">
         {rows.map((row) => (
@@ -365,7 +355,7 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>
-              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-bg px-2 py-1 text-xs font-semibold text-danger"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />Cek</span>
+              <Badge tone="danger" className="mt-0.5"><TriangleAlert aria-hidden="true" />Cek</Badge>
             </Link>
           </li>
         ))}

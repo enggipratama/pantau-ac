@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** Card sama tinggi sebaris: h-full flex-col, konten flex-1, footer mt-auto menempel bawah. */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 text-ink sm:px-3 sm:py-2.5", className)} {...props} />;
+  return <section data-slot="card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 text-ink sm:p-3", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {

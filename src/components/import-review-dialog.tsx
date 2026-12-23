@@ -2,6 +2,7 @@ import { AlertDialog, AlertDialogBody, AlertDialogCancel, AlertDialogContent, Al
 import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
+import { EmptyState } from "@/components/empty-state";
 
 type ReviewGroup = { label: string; total: number; added: number; updated?: number; duplicate: number };
 type ChangePreview = { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string };
@@ -56,17 +57,24 @@ export function ImportReviewDialog({
           <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
         </div>)}
       </div>
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-card">
-        <table className="w-full min-w-[340px] text-left text-[13px]">
+      <div className="mt-2 min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
+        {groups.length ? <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel tinjau impor" tabIndex={0}>
+        <table className="w-full min-w-[24rem] table-fixed text-left text-[13px]">
+          <colgroup><col /><col className="w-20" /><col className="w-20" />{onToggleMechanics ? <col className="w-20" /> : null}<col className="w-20" /></colgroup>
           <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
-            <th className="h-10 px-3 py-2 text-left text-[11px] font-semibold">Jenis data</th><th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Total baris</th>
-            <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris baru</th>{onToggleMechanics ? <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris diubah</th> : null}<th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris duplikat</th>
+            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-left font-semibold">Jenis</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total baris">Total</th>
+            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris baru">Baru</th>{onToggleMechanics ? <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris diubah">Diubah</th> : null}<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris duplikat">Duplikat</th>
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line/70 even:bg-soft/50 hover:bg-soft">
-            <td className="break-words px-3 py-2 font-medium">{g.label}</td><td className="px-3 py-2 text-right tabular-nums">{g.total}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{g.added}</td>{onToggleMechanics ? <td className="px-3 py-2 text-right tabular-nums">{g.updated ?? 0}</td> : null}<td className="px-3 py-2 text-right tabular-nums">{g.duplicate}</td>
+            <td className="truncate px-3 py-2 font-medium" title={g.label}>{g.label}</td><td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.total.toLocaleString("id-ID")}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.added.toLocaleString("id-ID")}</td>{onToggleMechanics ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{(g.updated ?? 0).toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.duplicate.toLocaleString("id-ID")}</td>
           </tr>)}</tbody>
+          <tfoot><tr className="border-t border-line bg-soft/50 font-bold">
+            <td className="truncate px-3 py-2" title="Total semua jenis">Total</td><td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{total.toLocaleString("id-ID")}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{added.toLocaleString("id-ID")}</td>{onToggleMechanics ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{updated.toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{duplicate.toLocaleString("id-ID")}</td>
+          </tr></tfoot>
         </table>
+        </div> : <EmptyState compact message="0 data terbaca." />}
       </div>
       {reviewing ? <p className="mt-2 text-xs font-medium text-muted" role="status">Memeriksa seluruh baris dan perubahan nama mekanik dengan data server…</p> : null}
       {updates.length ? <div className="mt-2 rounded-xl border border-line p-2.5">

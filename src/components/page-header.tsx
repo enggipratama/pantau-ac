@@ -44,5 +44,5 @@ function textLength(node: ReactNode): number {
 
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
   const long = textLength(children) > 28;
-  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 min-w-0 max-w-full flex-1 basis-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted sm:min-h-8 sm:flex-none sm:basis-auto", "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
+  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 min-w-0 max-w-full flex-1 basis-0 items-center justify-center rounded-md border border-line bg-card px-1.5 py-1 text-[11px] font-semibold text-muted sm:min-h-8 sm:flex-none sm:basis-auto", "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }
