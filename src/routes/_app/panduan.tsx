@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_app/panduan")({
 });
 
 const STEPS = [
-  { title: "Cek data dasar", text: "Unit, part, kerusakan, dan kategori harus sudah ada di Master (Data Master). Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
+  { title: "Cek data dasar", text: "Unit, part, jenis pekerjaan / kerusakan, dan kategori harus sudah ada di Master (Data Master). Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
   { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti part kalau part diganti. Pilih Catat HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
   { title: "Lihat yang penting", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
   { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari, Status part, atau Filter lainnya supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
@@ -34,11 +34,11 @@ const MENUS = [
 
 const PAGES = [
   ["Kebutuhan Part", "Perkiraan part yang perlu disiapkan per bulan. Pilih periode dan bulan, lalu tekan Unduh Excel kalau perlu file Excel."],
-  ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai."],
+  ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
   ["Tren", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
-  ["Master", "Data Master: unit, part beserta target umur part (HM), kerusakan, dan kategori. Ubah di sini kalau ada unit atau part baru."],
-  ["Karyawan", "Daftar karyawan dan mekanik. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
-  ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. Label chat di nama bukan hak akses."],
+  ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan / kerusakan (di banyak site isinya PS, servis berkala), dan kategori. Ubah di sini kalau ada unit atau part baru."],
+  ["Karyawan", "Daftar karyawan dan mekanik. Kolom Part diganti dan Unit ditangani menunjukkan pekerjaan tiap mekanik. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
+  ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
   ["Pengaturan", "Atur nama web, pengguna, hak akses site, label chat, dan Cadangan. Hanya untuk yang berhak."],
   ["Semua site", "Bandingkan beberapa site dalam satu tampilan, kalau akunmu memang diberi hak itu."],
 ] as const;
@@ -55,12 +55,12 @@ const COLUMNS = [
   ["Umur aktual", "HM terakhir unit dikurangi HM saat part dipasang", "Angka utama di kartu. Contoh ganti di HM 6.998 dan HM terakhir 7.504, umur aktualnya 506 HM."],
   ["Estimasi hari ini", "Umur aktual ditambah perkiraan pemakaian sejak HM terakhir dicatat", "Tampil terpisah di bawah angka aktual kalau HM sudah lama tidak diperbarui. Contoh di atas estimasinya bisa 1.286 HM. Ini perkiraan, bukan angka pasti, dan tidak membuat status Lewat target HM."],
   ["Sisa HM aktual", "Target umur part dikurangi umur aktual", "Masih berapa jam lagi sebelum mencapai target. Contoh sisa 200 HM berarti masih ada 200 jam."],
-  ["Sisa HM negatif", "Umur pakai sudah lebih besar dari target", "Contoh sisa −200 HM berarti part sudah dipakai 200 jam melewati target. Segera jadwalkan ganti."],
+  ["Lewat target (sisa negatif)", "Umur pakai sudah lebih besar dari target", "Di kartu dibaca “Lewat 200 HM dari target”, bukan sisa −200 HM. Artinya part sudah dipakai 200 jam melewati target. Segera jadwalkan ganti."],
   ["Persen umur part", "Umur dibagi target umur part, lalu dikali 100%", "Persen besar di kanan adalah aktual. Persen estimasi tampil di baris estimasi. 50% berarti baru separuh target. Persen status di Hari ini dibagi jumlah part terpasang."],
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part + Segera siapkan part), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part (≤2 bulan) + Segera siapkan (≤1 bulan)), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
@@ -73,7 +73,7 @@ const DO = [
 ] as const;
 
 const DONT = [
-  "Mengisi part atau kerusakan pada Catat HM.",
+  "Mengisi part atau jenis pekerjaan / kerusakan pada Catat HM.",
   "Mencatat unit atau part yang belum ada di Master.",
   "Membiarkan catatan yang perlu dicek, angkanya jadi tidak tepat.",
   "Mengimpor file tanpa memeriksa popup Tinjau Impor dulu.",
@@ -88,7 +88,7 @@ const CHECKS: [string, string][] = [
   ["Angka HM mundur", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
   ["HM tanggal ini sudah dicatat", "Sudah ada Catat HM untuk unit dan tanggal yang sama. Hapus salah satu."],
   ["HM beda dengan HM ganti part", "Catat HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
-  ["Kerusakan belum dipilih", "Ganti part wajib diisi alasan atau kerusakannya."],
+  ["Jenis pekerjaan / kerusakan belum dipilih", "Ganti part wajib diisi jenis pekerjaan atau alasan gantinya, misalnya PS atau AC tidak dingin."],
 ];
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
@@ -111,7 +111,10 @@ function Panduan() {
     <div className="min-w-0 space-y-2.5">
       <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
-/>
+      />
+      <p className="rounded-2xl border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-muted">
+        <strong className="text-ink">HM (hour meter) = jam kerja mesin.</strong> CN = nomor unit. Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
+      </p>
 
       <nav aria-label="Navigasi panduan" className="sticky top-[5.95rem] z-30 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 bg-bg py-1.5 sm:grid-cols-[repeat(3,minmax(0,1fr))] lg:top-14 lg:grid-cols-[repeat(6,minmax(0,1fr))]">
         {([
@@ -174,8 +177,8 @@ function Panduan() {
               <dd className="min-w-0 break-words">HM unit saat penggantian</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
               <dd className="min-w-0 break-words">yang diganti, satu baris per komponen</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Kerusakan</dt>
-              <dd className="min-w-0 break-words">alasan ganti (wajib)</dd>
+              <dt className="min-w-0 break-words font-medium text-muted">Jenis pekerjaan / kerusakan</dt>
+              <dd className="min-w-0 break-words">misalnya PS (servis berkala) atau alasan ganti (wajib)</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-xs text-pretty text-muted">
               Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
@@ -233,7 +236,7 @@ function Panduan() {
           </Table>
         </div>
         <p className="mt-2 max-w-3xl text-xs text-pretty text-muted">
-          Ingat: sisa HM negatif dan persen di atas 100% artinya sama, part sudah dipakai melewati target. Contoh target 1.000 HM, umur 1.200 HM, sisanya −200 HM dan persennya 120%.
+          Ingat: “Lewat 200 HM dari target” dan persen di atas 100% artinya sama, part sudah dipakai melewati target. Contoh target 1.000 HM, terpakai 1.200 HM, lewat 200 HM dan persennya 120% dari target.
         </p>
       </Section>
 
@@ -245,11 +248,11 @@ function Panduan() {
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="PREPARE PART" />
-            <span className="min-w-0 break-words leading-relaxed">Waktunya sudah dekat. Mulai siapkan atau pesan part-nya.</span>
+            <span className="min-w-0 break-words leading-relaxed">Jadwal ganti ≤2 bulan lagi. Mulai siapkan atau pesan part-nya.</span>
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="URGENT PREPARE" />
-            <span className="min-w-0 break-words leading-relaxed">Sudah sangat dekat. Part harus sudah siap dan jadwal ganti dibuat.</span>
+            <span className="min-w-0 break-words leading-relaxed">Jadwal ganti ≤1 bulan lagi. Part harus sudah siap dan jadwal ganti dibuat.</span>
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/30 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="CEK HM" />
@@ -264,10 +267,10 @@ function Panduan() {
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Lewat target HM atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Atur plan jadwal</strong> untuk mengatur batas Siapkan part dan Segera siapkan part, dalam hitungan bulan sebelum rencana ganti.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Atur jadwal ganti</strong> untuk mengatur batas Siapkan part (≤2 bulan) dan Segera siapkan (≤1 bulan), dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-3xl text-xs text-pretty text-muted">
-          Batas waktu Siapkan part dan Segera siapkan part diatur lewat tombol Atur plan jadwal di Daftar, misalnya Siapkan part mulai 2 bulan sebelum rencana dan Segera siapkan part mulai 1 bulan sebelum rencana. Tiap site bisa berbeda.
+          Label statusnya sama di semua halaman: Siapkan part (≤2 bulan) dan Segera siapkan (≤1 bulan). Batasnya diatur lewat tombol Atur jadwal ganti di Daftar.
         </p>
       </Section>
 
