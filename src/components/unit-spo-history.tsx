@@ -96,7 +96,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
           </div>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-muted">Lifetime dihitung dari HM ganti sebelumnya untuk part yang sama di unit ini. SPO memakai SPO master saat ini, bukan SPO saat pergantian terjadi.</p>
+      <p className="text-[11px] leading-snug text-muted">Umur pakai dihitung dari HM ganti sebelumnya untuk part yang sama di unit ini. SPO memakai SPO master saat ini, bukan SPO saat pergantian terjadi.</p>
     </section>
   );
 }

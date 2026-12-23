@@ -25,7 +25,7 @@ const num = (n:number) => n.toLocaleString("id-ID");
 const valid = (p:PartRow) => !!p.tglPlan && isRealIsoDate(p.tglPlan);
 function ForecastPage() {
   const { parts, today } = useSnapshot();
-  const site = useSiteKode();
+  const site = useSiteKode().toLocaleUpperCase("id-ID");
   const [period,setPeriod] = useState("monthly");
   const [month,setMonth] = useState(today.slice(0,7));
   const [lastMonth,setLastMonth] = useState(today.slice(0,7));
@@ -70,11 +70,12 @@ function ForecastPage() {
     ...(overdue.length?[chartRow("Jadwal sudah lewat",overdue,"__overdue")]:[]),
     ...Array.from(new Set(future.map(p=>monthKey(p.tglPlan!)))).sort().map(key=>chartRow(monthLabel(key),future.filter(p=>monthKey(p.tglPlan!)===key),"__month:"+key)),
   ];
+  const biggest = months.length ? [...months].sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,"id"))[0] : null;
+  const seriesTotal = (name:string) => [...future,...overdue].filter(p=>p.komponen===name).length;
   const selectedMonth = detail?.startsWith("__month:") ? detail.slice(8) : null;
   const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
   const detailTitle = detail==="__unknown" ? "Belum ada estimasi" : detail==="__overdue" ? "Jadwal ganti sudah lewat" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
-  const groupedDetail = !!selectedMonth||detail==="__overdue"||detail==="__unknown";
-  const modalDescription = groupedDetail ? detailTitle+" · "+site : site+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"");
+  const modalDescription = "Kebutuhan part · Site "+site+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"periode belum benar")+" · dihitung dari estimasi ganti berikutnya tiap part terpasang.";
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
   async function download(){
@@ -124,12 +125,13 @@ function ForecastPage() {
       <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada perkiraan jadwal" value={num(unknown.length)} unit="part" hint="Periksa HM / target umur part" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-stretch gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:h-full">
-    <Panel title="Per bulan" note="Ketuk batang untuk detail. Jadwal lewat = perkiraan sebelum hari ini." compact>
-      {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-60 touch-pan-y sm:h-56"><BarChart data={months} margin={{top:20,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const [first,second]=String(payload.value).split(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={10} fill="var(--color-muted)"><tspan x={x}>{first+" "}</tspan><tspan x={x} dy={12}>{second}</tspan></text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={36}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={44} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span></li>)}</ul>
+    <Panel title="Per bulan" note="Tinggi batang = jumlah part (skala absolut mulai 0, sumbu dalam part). Ketuk batang untuk total, rincian jenis part, dan daftar unitnya." compact>
+      {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-60 touch-pan-y sm:h-56"><BarChart data={months} margin={{top:20,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const words=String(payload.value).split(" ");const first=words[0]??"";const second=words.slice(1).join(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={10} fill="var(--color-muted)"><title>{String(payload.value)}</title><tspan x={x}>{first}</tspan>{second?<tspan x={x} dy={12}>{second}</tspan>:null}</text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={40} domain={[0,"dataMax"]} tickFormatter={(value:number)=>value.toLocaleString("id-ID")} label={{value:"part",angle:-90,position:"insideLeft",fontSize:10,fill:"var(--color-muted)"}}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} maxBarSize={44} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11} formatter={(value:number)=>num(value)+" part"}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span><span className="shrink-0 font-semibold tabular-nums text-ink">{num(seriesTotal(item.name))} part · {total>0?(seriesTotal(item.name)/total*100).toLocaleString("id-ID",{maximumFractionDigits:1}):"0"}%</span></li>)}</ul>
+      <p className="mt-1 text-[11px] leading-snug text-muted">Warna = jenis part; persen legenda = bagian dari total kebutuhan {num(total)} part. Kelompok “Jadwal sudah lewat” bukan bulan — isinya part yang perkiraan gantinya sebelum {formatDate(today)}.</p>
       <dl className="mt-auto grid grid-cols-3 items-stretch gap-2 border-t border-line pt-2 text-[11px]">
         <div className="min-w-0"><dt className="break-words text-muted">Total kebutuhan</dt><dd className="text-sm font-bold tabular-nums text-ink">{num(total)} part</dd></div>
-        <div className="min-w-0"><dt className="break-words text-muted">Jadwal sudah lewat</dt><dd className="text-sm font-bold tabular-nums text-danger">{num(overdue.length)} part</dd></div>
-        <div className="min-w-0"><dt className="break-words text-muted">Bulan kebutuhan terbanyak</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{months.length ? `${[...months].sort((a,b)=>b.total-a.total)[0].label} (${num([...months].sort((a,b)=>b.total-a.total)[0].total)})` : "-"}</dd></div>
+        <div className="min-w-0"><dt className="break-words text-muted">Jadwal sudah lewat</dt><dd className="text-sm font-bold tabular-nums text-danger">{num(overdue.length)} part{total>0?<span className="block text-[11px] font-normal text-muted">{(overdue.length/total*100).toLocaleString("id-ID",{maximumFractionDigits:1})}% dari total kebutuhan</span>:null}</dd></div>
+        <div className="min-w-0"><dt className="break-words text-muted">Kelompok terbesar</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{biggest ? (biggest.label==="Jadwal sudah lewat" ? `sudah lewat jadwal (${num(biggest.total)} part)` : `${biggest.label} (${num(biggest.total)} part)`) : "-"}</dd></div>
       </dl></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
     <Panel title="Per jenis part" note="Total kebutuhan = jadwal mendatang + jadwal sudah lewat." compact>
@@ -169,6 +171,6 @@ function ForecastPage() {
       <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Bukan</dt><dd className="mt-0.5 font-semibold text-ink">Pengadaan bersih</dd></div>
       <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Tanpa estimasi</dt><dd className="mt-0.5 font-semibold text-ink">Bukan kebutuhan nol</dd></div>
     </dl>
-    <ChartDetailPopup detail={detail===null?null:{title:groupedDetail?"Ringkasan kebutuhan Part":"Detail "+detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),grouped:true}} onClose={()=>setDetail(null)}/>
+    <ChartDetailPopup detail={detail===null?null:{title:detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),unit:"part",groupLabel:"Jenis Part",grouped:true}} onClose={()=>setDetail(null)}/>
   </div>;
 }

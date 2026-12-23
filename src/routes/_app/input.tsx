@@ -165,6 +165,16 @@ function InputForm({draftKey}:{draftKey:string}) {
   const end = Math.min(currentPage * perPage, filteredEvents.length);
   const recent = filteredEvents.slice(start ? start - 1 : 0, end);
 
+  const missing: string[] = [];
+  if (!cn) missing.push("pilih unit (CN)");
+  if (jenis === "UPDATE HM" && hm === "") missing.push("isi HM");
+  if (jenis === "GANTI KOMPONEN") {
+    if (!mechanicName.trim()) missing.push("pilih mekanik");
+    if (lines.some((line) => !line.komponen)) missing.push("pilih part");
+    if (lines.some((line) => !line.problem)) missing.push("pilih jenis pekerjaan / kerusakan");
+  }
+  const incomplete = missing.length > 0;
+
   function validate(): { errors: FieldErrors; firstField: string | null } {
     const next: FieldErrors = {};
     let firstField: string | null = null;
@@ -181,8 +191,8 @@ function InputForm({draftKey}:{draftKey:string}) {
         else if (!components.some((item) => item.nama === line.komponen)) { lineErrors.komponen = "Part ini tidak ada di daftar part status aktif. Pilih part lain."; mark(`input-line-${index}-komponen`); }
         else if (seen.has(line.komponen)) { lineErrors.komponen = `Part ini sudah dipilih di baris ${(seen.get(line.komponen) ?? 0) + 1}. Pilih part lain.`; mark(`input-line-${index}-komponen`); }
         else seen.set(line.komponen, index);
-        if (!line.problem) { lineErrors.problem = "Pilih kerusakan."; mark(`input-line-${index}-problem`); }
-        else if (!data.problems.some((item) => item.nama === line.problem)) { lineErrors.problem = "Kerusakan ini tidak ada di daftar. Pilih kerusakan lain."; mark(`input-line-${index}-problem`); }
+        if (!line.problem) { lineErrors.problem = "Pilih jenis pekerjaan / kerusakan."; mark(`input-line-${index}-problem`); }
+        else if (!data.problems.some((item) => item.nama === line.problem)) { lineErrors.problem = "Jenis pekerjaan / kerusakan ini tidak ada di daftar. Pilih yang lain."; mark(`input-line-${index}-problem`); }
         return lineErrors;
       });
       if (next.lines.every((line) => !line.komponen && !line.problem)) delete next.lines;
@@ -235,6 +245,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
         </div>
         <div className="min-w-0 space-y-2 pt-2 [scroll-padding-bottom:3rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pb-1 lg:pr-2">
+        <p className="rounded-xl border border-line bg-soft/50 px-3 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">HM = jam kerja mesin (hour meter), CN = nomor unit.</strong> Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam.</p>
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
@@ -354,9 +365,9 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </div>
                   <div id={`input-line-${index}-problem`} className="min-w-0">
                     <Picker
-                      label="Kerusakan *"
+                      label="Jenis pekerjaan / kerusakan *"
                       value={line.problem}
-                      placeholder="Kerusakan"
+                      placeholder="Pilih jenis pekerjaan / kerusakan"
                       options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
                       onChange={(value) => {
                         setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));
@@ -391,11 +402,12 @@ function InputForm({draftKey}:{draftKey:string}) {
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
+        {incomplete ? <p role="status" className="mt-2 shrink-0 rounded-xl border border-line bg-soft/50 px-3 py-2 text-xs leading-relaxed text-muted">Lengkapi dulu: {missing.join(", ")}. Tombol Simpan catatan aktif setelah lengkap.</p> : null}
         <FormActions className="mt-2 grid shrink-0 grid-cols-2 items-stretch gap-2 [&_button]:w-full [&_button]:justify-center lg:border-t lg:border-line lg:pt-2">
           <Button variant="secondary" disabled={busy} onClick={discardDraft}>
             Hapus isian tersimpan
           </Button>
-          <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
+          <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-disabled={incomplete || undefined} className={incomplete ? "opacity-50 saturate-50" : undefined} aria-label={incomplete ? `Simpan catatan, lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} title={incomplete ? `Lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} onClick={() => void submit()}>
             Simpan catatan
           </Button>
         </FormActions>
@@ -409,7 +421,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0" filters={<SectionMultiPicker value={selectedSections} options={sectionOptions(data.units)} onChange={(value) => { setSelectedSections(value); setPage(1); }} />} search={
             <label className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit / part" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
+              <Input className="pl-9" type="search" aria-label="Cari catatan" placeholder="Cari unit, part, atau mekanik…" value={find} onChange={(event) => { setFind(event.target.value); setPage(1); }} />
             </label>
           } />
         </div>
@@ -453,7 +465,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Tanggal", formatDate(detail.tanggal)],
                 ["Jenis", detail.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
                 ["Part", detail.jenis === "UPDATE HM" ? "-" : (detail.komponen || "-")],
-                ["Kerusakan", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : (detail.problem || "Belum dicatat")],
+                ["Jenis pekerjaan / kerusakan", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : (detail.problem || "Belum dicatat")],
                 ["HM unit", detail.hm == null ? "Belum diisi" : `${formatHm(detail.hm)} HM`],
                 ["Mekanik", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
                 ["Site", data.site.nama],

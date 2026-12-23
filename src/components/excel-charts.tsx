@@ -7,6 +7,7 @@ import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
 import { Panel } from "@/components/viz";
+import { btnPrimary } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
@@ -45,8 +46,16 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         Rincian grafik
       </button>
-      <Modal open={open} title="Rincian grafik" onClose={() => setOpen(false)} size="lg" scrollList>
-        <ul className="grid gap-2 sm:grid-cols-2">
+      <Modal
+        open={open}
+        title="Rincian grafik"
+        description="Pilih periode/kategori untuk melihat total, rincian tiap segmen/status (angka + persen dari total), dan daftar part/unit-nya."
+        onClose={() => setOpen(false)}
+        size="lg"
+        scrollList
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.key} className="min-w-0">
               <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
@@ -55,6 +64,15 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
             </li>
           ))}
         </ul>
+        <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
+          <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">
+            {items.length.toLocaleString("id-ID")} periode/kategori pada grafik ini
+          </p>
+          <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpen(false)}>
+            Tutup
+          </button>
+        </div>
+        </div>
       </Modal>
     </>
   );
@@ -68,6 +86,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.n, 0);
+  const scaleMax = Math.max(1, ...shown.map((row) => row.n));
+  const unit = name.toLocaleLowerCase("id-ID");
   const top = rows[0];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -78,7 +98,15 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
               <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 28, left: 4, bottom: 0 }}>
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, scaleMax]}
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                  tickFormatter={(value: number) => value.toLocaleString("id-ID")}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
                   type="category"
                   dataKey="name"
@@ -97,11 +125,18 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
       }}
     </FitBox>
     <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
-      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {name.toLocaleLowerCase("id-ID")}</span>
-      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")}</span>
+      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
+      <span className="w-full">Skala absolut mulai 0 (sumbu dalam {unit}): panjang batang sebanding jumlah, bukan persen. Angka di ujung batang = jumlah {unit} kategori itu.</span>
       {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} lainnya di Rincian grafik.</span> : null}
     </p>
-    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    <ChartDetailList
+      items={rows.map((row) => ({
+        key: row.name,
+        label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${unit} (${total > 0 ? ((row.n / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "0"}% dari total ${total.toLocaleString("id-ID")} ${unit})`,
+        onPick: () => onPick(row),
+      }))}
+    />
     </div>
   );
 }
@@ -112,11 +147,13 @@ const LIFE_SERIES = [
 ] as const;
 
 /**
- * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)", shown as % of each component's own SPO target
- * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
- * Summarised: only components with a target and data get bars (highest % of target first,
- * top 8 on the card, the rest in a popup); SPO 0 and no-data components are grouped into
- * named chips instead of long empty bar rows. Counts themselves are unchanged.
+ * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)". Bar length is ABSOLUTE age in HM on
+ * one shared 0–scaleMax HM scale for every component (no per-component normalisation, so
+ * equal lengths always mean equal HM); each component's own SPO target is the red marker,
+ * whose position therefore differs per row. The % printed at the right is age ÷ that
+ * component's SPO. Same numbers as the Excel chart. Summarised: only components with a
+ * target and data get bars (highest % of target first, top 8 on the card, the rest in a
+ * popup); SPO 0 and no-data components are grouped into named chips.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
@@ -128,9 +165,10 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   const noTarget = rows.filter((row) => row.spo <= 0);
   const noData = rows.filter((row) => row.spo > 0 && row.riwayat == null && row.aktual == null);
   const shown = withData.slice(0, 8);
-  const shares = withData.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
-  const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(0, ...shares) / 25) * 25));
-  const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
+  // One absolute HM scale for all rows: the largest age or SPO target, rounded up to 1.000 HM.
+  const maxHm = Math.max(0, ...withData.flatMap((row) => [row.spo, row.riwayat ?? 0, row.aktual ?? 0]));
+  const scaleMax = Math.max(1000, Math.ceil(maxHm / 1000) * 1000);
+  const atHm = (hm: number) => `${(Math.min(hm, scaleMax) / scaleMax) * 100}%`;
   const renderRow = (row: LifetimeRow) => (
     <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -148,11 +186,19 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
                 {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
               </span>
             </div>
-            <div className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
-              {pct != null && pct > 0 ? (
-                <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
+            <div
+              className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset"
+              role="img"
+              aria-label={
+                value == null || pct == null
+                  ? `${series.label}: belum ada data. Target SPO ${formatHm(row.spo)} HM.`
+                  : `${series.label}: ${formatHm(value)} HM, ${pct}% dari target SPO ${formatHm(row.spo)} HM. Skala batang 0–${formatHm(scaleMax)} HM, sama untuk semua komponen.`
+              }
+            >
+              {value != null && value > 0 ? (
+                <div className={`h-full rounded-md ${series.fill}`} style={{ width: atHm(value), minWidth: 3 }} />
               ) : null}
-              <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
+              <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: atHm(row.spo) }} aria-hidden="true" />
             </div>
           </button>
         );
@@ -175,7 +221,14 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> belum ada data umur.</span> : null}
       </p>
       {shown.length ? (
-        <ul className="mt-1 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
+        <>
+          <p className="mt-1.5 flex justify-between gap-2 text-[11px] tabular-nums text-muted" aria-hidden="true">
+            <span>0 HM</span>
+            <span>{formatHm(scaleMax / 2)} HM</span>
+            <span>{formatHm(scaleMax)} HM</span>
+          </p>
+          <ul className="mt-0.5 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
+        </>
       ) : (
         <p className="mt-2 text-[13px] text-muted">Belum ada komponen dengan target SPO dan data umur.</p>
       )}
@@ -187,20 +240,46 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       ) : null}
       {groupChips("Tanpa target SPO", noTarget)}
       {groupChips("Belum ada data umur", noData)}
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan grafik umur pakai">
         {LIFE_SERIES.map((series) => (
-          <li key={series.key} className="flex items-center gap-1.5">
-            <span className={`inline-block h-3 w-3 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
-            {series.label}
+          <li key={series.key} className="flex min-w-0 items-center gap-1.5">
+            <span className={`inline-block h-3 w-3 shrink-0 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
+            <span className="break-words">
+              {series.label} <span className="text-muted">({series.hint})</span>
+            </span>
           </li>
         ))}
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-0.5 bg-danger" aria-hidden="true" />
-          {scale > 100 ? `100% = target SPO (skala sampai ${scale}%)` : "100% = target SPO"}
+        <li className="flex min-w-0 items-center gap-1.5">
+          <span className="inline-block h-3 w-0.5 shrink-0 bg-danger" aria-hidden="true" />
+          <span className="break-words">Garis merah = target SPO komponen itu (posisinya beda tiap komponen)</span>
         </li>
       </ul>
-      <Modal open={openAll} title="Umur pakai vs target SPO — semua komponen berdata" onClose={() => setOpenAll(false)} size="lg" scrollList>
-        <ul className="grid gap-x-8 lg:grid-cols-2">{withData.map(renderRow)}</ul>
+      <p className="mt-1 text-[11px] leading-snug text-muted">
+        Cara baca: panjang batang = umur absolut dalam HM, skala sama untuk semua komponen (0–{formatHm(scaleMax)} HM),
+        jadi batang sama panjang berarti umur sama. Persen di kanan = umur ÷ target SPO komponen itu; di atas 100%
+        berarti umur melewati target.
+      </p>
+      <Modal
+        open={openAll}
+        title="Umur pakai vs target SPO — semua komponen berdata"
+        description={`Panjang batang = umur absolut HM, skala sama 0–${formatHm(scaleMax)} HM. Persen = umur ÷ SPO komponen itu; garis merah = target SPO. Ketuk batang untuk daftar part-nya.`}
+        onClose={() => setOpenAll(false)}
+        size="lg"
+        scrollList
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          <ul className="grid min-h-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
+            {withData.map(renderRow)}
+          </ul>
+          <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
+            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">
+              {withData.length.toLocaleString("id-ID")} komponen berdata · skala 0–{formatHm(scaleMax)} HM
+            </p>
+            <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>
+              Tutup
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

@@ -23,11 +23,11 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 };
 
 
-/** Short badge text (RESPONSIVE-BRIEF): full status stays in title/aria-label. */
+/** Badge text sama dengan label global, termasuk batas bulannya. */
 const STATUS_SHORT: Record<StatusName, string> = {
   AMAN: "Aman",
-  "PREPARE PART": "Siapkan part",
-  "URGENT PREPARE": "Segera siapkan part",
+  "PREPARE PART": "Siapkan part (≤2 bulan)",
+  "URGENT PREPARE": "Segera siapkan (≤1 bulan)",
   "CEK HM": "Perbarui HM",
   OVERDUE: "Lewat target HM",
 };
@@ -35,9 +35,9 @@ const STATUS_SHORT: Record<StatusName, string> = {
 export function StatusBadge({ status }: { status: StatusName | null }) {
   if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span>Belum dihitung</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]} className="max-w-full whitespace-normal">
       <StatusIcon status={status} />
-      <span>{STATUS_SHORT[status]}</span>
+      <span className="min-w-0 break-words leading-tight">{STATUS_SHORT[status]}</span>
     </Badge>
   );
 }
@@ -129,12 +129,12 @@ export function Modal({
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
+        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
           <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
-            <DialogTitle className="line-clamp-2 text-[15px] font-semibold leading-snug">{title}</DialogTitle>
-            {description ? <DialogDescription className="mt-0.5 line-clamp-3 text-xs">{description}</DialogDescription> : null}
+            <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
+            {description ? <DialogDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={`px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
+          <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
       </Dialog>
     );
@@ -144,8 +144,8 @@ export function Modal({
       <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
         <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
-            <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
-            {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
+            <DrawerTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
+            {description ? <DrawerDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed text-muted">{description}</DrawerDescription> : null}
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>

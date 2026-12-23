@@ -59,6 +59,8 @@ const TAB_META: Record<Tab, { label: string; noun: string }> = {
   problem: { label: "Kerusakan", noun: "kerusakan" },
   kategori: { label: "Kategori", noun: "kategori" },
 };
+/** Isi tab ini di banyak site adalah PS (servis berkala), bukan kerusakan. */
+const isPsWork = (nama: string) => /(^|\b)PS\s?\d|periodic|servis berkala|perawatan berkala/i.test(nama);
 
 
 export const Route = createFileRoute("/_app/master")({
@@ -180,24 +182,28 @@ function MasterPage() {
     categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
   };
   const counts: Record<Tab, number> = { unit: data.units.length, komponen: data.components.length, problem: data.problems.length, kategori: data.categories.length };
+  const problemIsPs = data.problems.length > 0 && data.problems.filter((item) => isPsWork(item.nama)).length >= Math.ceil(data.problems.length / 2);
+  const tabMeta: Record<Tab, { label: string; noun: string }> = problemIsPs
+    ? { ...TAB_META, problem: { label: "Jenis pekerjaan", noun: "jenis pekerjaan" } }
+    : TAB_META;
   const belumDicatat = data.units.filter((item) => item.status === "Aktif" && !noted.has(item.cn)).length;
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
 
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} eyebrow="Data induk" title="Data Master"
-        description={<>Unit, part, kerusakan, dan kategori.</>}
+        description={<>Unit, part, {tabMeta.problem.noun}, dan kategori.</>}
         actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {TAB_META[tab].noun}</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {tabMeta[tab].noun}</HeaderChip>
           {isAdmin ? (
-            <button type="button" aria-label={`Tambah ${TAB_META[tab].noun}`} title={`Tambah ${TAB_META[tab].noun}`} className={`${btnPrimary} min-w-0 flex-1 sm:flex-none`} onClick={() => {
+            <button type="button" aria-label={`Tambah ${tabMeta[tab].noun}`} title={`Tambah ${tabMeta[tab].noun}`} className={`${btnPrimary} min-w-0 flex-1 sm:flex-none`} onClick={() => {
               setNotice(null);
               if (tab === "unit") setUnit("new");
               if (tab === "komponen") setComponent("new");
               if (tab === "problem") setProblem("new");
               if (tab === "kategori") setCategory("new");
             }}>
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {TAB_META[tab].noun}
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {tabMeta[tab].noun}
             </button>
           ) : null}
         </>} />
@@ -207,16 +213,16 @@ function MasterPage() {
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
             <TabsList aria-label="Jenis data master" className="grid h-full w-full grid-cols-4 gap-1 overflow-visible">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-                <TabsTrigger key={id} value={id} title={`${TAB_META[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{TAB_META[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
+                <TabsTrigger key={id} value={id} title={`${tabMeta[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{tabMeta[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
           <Toolbar
             search={
               <label className="relative block min-w-0">
-                <span className="sr-only">Cari {TAB_META[tab].noun}</span>
+                <span className="sr-only">Cari {tabMeta[tab].noun}</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit / model" : `Cari ${TAB_META[tab].noun}`} value={query} onChange={(event) => setQuery(event.target.value)} />
+                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit / model" : `Cari ${tabMeta[tab].noun}`} value={query} onChange={(event) => setQuery(event.target.value)} />
               </label>
             }
             filters={<>
@@ -246,10 +252,11 @@ function MasterPage() {
         <summary className="flex min-h-9 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold text-ink">Excel master</span>
-            <span className="ml-2 hidden text-xs text-muted sm:inline">Unit, part, kerusakan, kategori.</span>
+            <span className="ml-2 hidden text-xs text-muted sm:inline">Unit, part, {tabMeta.problem.noun}, kategori.</span>
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
+        <p role="note" className="border-t border-line bg-soft/40 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
         <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
           <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
@@ -277,7 +284,7 @@ function MasterPage() {
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
           ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${formatHm(v.spoHm)} HM`),
-          ...pendingMaster.data.problems.slice(0, 2).map((v) => `Kerusakan: ${v.nama}`),
+          ...pendingMaster.data.problems.slice(0, 2).map((v) => `${problemIsPs ? "Jenis pekerjaan" : "Kerusakan"}: ${v.nama}`),
           ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${formatAvg(v.avgHmHari)} HM/hari`),
         ] : []}
         errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
@@ -287,7 +294,7 @@ function MasterPage() {
         onConfirm={() => void submitMaster()}
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 text-[15px] font-semibold text-ink sm:text-base">Daftar {TAB_META[tab].noun}</h2>
+        <h2 className="min-w-0 text-[15px] font-semibold text-ink sm:text-base">Daftar {tabMeta[tab].noun}</h2>
         <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
       </div>
 
@@ -328,9 +335,9 @@ function MasterPage() {
 
       {tab === "problem" ? (
         problems.length === 0 ? (
-          <MasterEmpty tab="problem" filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
+          <MasterEmpty tab="problem" noun={tabMeta.problem.noun} filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
         ) : (
-          <PagedMasterList key="problem" items={problems} noun="kerusakan" onOpen={(item) => setDetail({ kind: "problem", item })} openLabel={(item) => `Lihat detail kerusakan ${item.nama}`} render={(item) => (
+          <PagedMasterList key="problem" items={problems} noun={tabMeta.problem.noun} onOpen={(item) => setDetail({ kind: "problem", item })} openLabel={(item) => `Lihat detail ${tabMeta.problem.noun} ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
@@ -361,7 +368,7 @@ function MasterPage() {
       ) : null}
 
       <Modal open={detail !== null}
-        title={detail ? `Detail ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? "kerusakan" : "kategori"} · ${detail.item.nama}` : "Detail data master"}
+        title={detail ? `Detail ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? tabMeta.problem.noun : "kategori"} · ${detail.item.nama}` : "Detail data master"}
         onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
@@ -369,7 +376,7 @@ function MasterPage() {
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur part", `${formatHm(detail.item.spoHm)} HM`], ["Merek", detail.item.brand || "-"], ["Status", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [["Nama kerusakan", detail.item.nama], ["Jumlah catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Jumlah catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
                   : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai kategori ini", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2">
@@ -381,7 +388,7 @@ function MasterPage() {
             <DialogFooter className={isAdmin?undefined:"hidden"}>
               {isAdmin ? (
                 <RowAction kind="edit" aria-haspopup="dialog"
-                  aria-label={`Ubah ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? "kerusakan" : "kategori"} ${detail.item.nama}`}
+                  aria-label={`Ubah ${detail.kind === "komponen" ? "part" : detail.kind === "problem" ? tabMeta.problem.noun : "kategori"} ${detail.item.nama}`}
                   onClick={() => {
                     const current = detail;
                     setDetail(null);
@@ -422,7 +429,7 @@ function MasterPage() {
       {problem && (
         <NameModal
           key={problem === "new" ? "new-problem" : problem.id}
-          title="Kerusakan"
+          title={problemIsPs ? "Jenis pekerjaan" : "Kerusakan"}
           draft={problem}
           error={notice}
           busy={busy}
@@ -449,18 +456,20 @@ function MasterPage() {
 
 function MasterEmpty({
   tab,
+  noun: nounProp,
   filtered,
   rawEmpty,
   isAdmin,
   onAdd,
 }: {
   tab: Tab;
+  noun?: string;
   filtered: boolean;
   rawEmpty: boolean;
   isAdmin: boolean;
   onAdd: () => void;
 }) {
-  const { noun } = TAB_META[tab];
+  const noun = nounProp ?? TAB_META[tab].noun;
   const message = rawEmpty && !filtered ? `Belum ada ${noun} di site ini` : `Tidak ada ${noun} yang cocok.`;
   const showAdd = isAdmin && rawEmpty && !filtered;
   return <EmptyState compact message={message} action={showAdd ? { label: `Tambah ${noun}`, onClick: onAdd } : undefined} />;
@@ -534,7 +543,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
+          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-16"/></colgroup>
             <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted">
               <tr>
                 <th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th>
@@ -544,7 +553,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Section</th>
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Catatan unit</th>
-                <th scope="col" className="h-10 px-2 py-2"><span className="sr-only">Detail</span></th>
+                <th scope="col" className="h-10 px-2 py-2 font-semibold">Detail</th>
               </tr>
             </thead>
             <tbody>
@@ -833,7 +842,7 @@ function NameModal({
         </Field>
         </FormGrid>
         <DialogFooter>
-          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus kerusakan ${source.nama}?`} description="Hanya bisa jika kerusakan ini tidak dipakai catatan." onConfirm={() => onDelete(source.id)} /> : null}
+          {source ? <DeleteButton showLabel label="Hapus" title={`Hapus ${title.toLowerCase()} ${source.nama}?`} description={`Hanya bisa jika ${title.toLowerCase()} ini tidak dipakai catatan.`} onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan kerusakan</Button>
         </DialogFooter>

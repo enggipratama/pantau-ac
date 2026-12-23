@@ -6,13 +6,17 @@ import { StatusTile } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+/** One status wording everywhere; the month figures are the default plan thresholds (urgent ≤1, prepare ≤2). */
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
   { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
   { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan part" },
-  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part" },
-  { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan (≤1 bulan)" },
+  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part (≤2 bulan)" },
+  { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman (>2 bulan)" },
 ];
+
+const pctOf = (part: number, total: number) =>
+  total > 0 ? `${((part / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "0%";
 
 /** Call as a function inside a recharts chart (recharts drops unknown child components, but keeps a raw <defs>). */
 export function StatusPatternDefs({ prefix }: { prefix: string }) {
@@ -64,21 +68,51 @@ export function Panel({
   );
 }
 
-export function StackMeter({ counts, legend = false }: { counts: StatusCounts; legend?: boolean }) {
+/**
+ * Stacked status bar. With `max` (the largest total among the sibling rows) the bar
+ * length is absolute: a row with half the parts is half as long, on a 0–max scale.
+ * Without `max` it can only show proportion, so the legend says so in words and every
+ * segment carries its count and % of this row's total — never a bare same-length bar.
+ * The legend always sits below the bar.
+ */
+export function StackMeter({
+  counts,
+  legend = false,
+  max,
+  unit = "part",
+}: {
+  counts: StatusCounts;
+  legend?: boolean;
+  max?: number;
+  unit?: string;
+}) {
   const total = SEGMENTS.reduce((sum, segment) => sum + counts[segment.key], 0);
-  const bar = !total ? <div className="h-2.5 rounded-md bg-soft" /> : (
-    <div
-      className="flex h-2.5 gap-px overflow-hidden rounded-md bg-soft"
-      role="img"
-      aria-label={SEGMENTS.filter((segment) => counts[segment.key] > 0)
-        .map((segment) => `${segment.label} ${counts[segment.key]}`)
-        .join(", ")}
-    >
-      {SEGMENTS.map((segment) =>
-        counts[segment.key] > 0 ? (
-          <div key={segment.key} className={segment.className} style={{ width: `${(counts[segment.key] / total) * 100}%` }} />
-        ) : null,
-      )}
+  const scale = max != null && max > total ? max : total;
+  const absolute = scale > total;
+  const bar = !total ? (
+    <div className="h-2.5 rounded-md bg-soft" role="img" aria-label={`Tidak ada ${unit}`} />
+  ) : (
+    <div className="h-2.5 overflow-hidden rounded-md bg-soft">
+      <div
+        className="flex h-full gap-px"
+        role="img"
+        aria-label={
+          `Total ${total.toLocaleString("id-ID")} ${unit}: ` +
+          SEGMENTS.filter((segment) => counts[segment.key] > 0)
+            .map((segment) => `${segment.label} ${counts[segment.key].toLocaleString("id-ID")} ${unit} (${pctOf(counts[segment.key], total)} dari total)`)
+            .join(", ") +
+          (absolute
+            ? `. Panjang batang sebanding jumlah, skala 0–${scale.toLocaleString("id-ID")} ${unit}.`
+            : `. Lebar segmen adalah proporsi dari total baris ini, bukan skala jumlah antarbaris.`)
+        }
+        style={{ width: `${(total / scale) * 100}%` }}
+      >
+        {SEGMENTS.map((segment) =>
+          counts[segment.key] > 0 ? (
+            <div key={segment.key} className={segment.className} style={{ width: `${(counts[segment.key] / total) * 100}%` }} />
+          ) : null,
+        )}
+      </div>
     </div>
   );
   if (!legend) return bar;
@@ -87,23 +121,31 @@ export function StackMeter({ counts, legend = false }: { counts: StatusCounts; l
       {bar}
       <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan status">
         {SEGMENTS.map((segment) => (
-          <li key={segment.key} className="inline-flex items-center gap-1.5">
+          <li key={segment.key} className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <StatusTile status={segment.key} size="sm" />
-            {segment.label} <span className="font-semibold tabular-nums text-ink">{counts[segment.key].toLocaleString("id-ID")}</span>
+            <span className="break-words">{segment.label}</span>
+            <span className="font-semibold tabular-nums text-ink">
+              {counts[segment.key].toLocaleString("id-ID")} {unit} · {pctOf(counts[segment.key], total)}
+            </span>
           </li>
         ))}
       </ul>
+      <p className="mt-1 text-[11px] leading-snug text-muted">
+        {absolute
+          ? `Panjang batang sebanding jumlah ${unit} (skala absolut 0–${scale.toLocaleString("id-ID")} ${unit}); persen = bagian dari total ${total.toLocaleString("id-ID")} ${unit} baris ini.`
+          : `Batang penuh = 100% = total ${total.toLocaleString("id-ID")} ${unit} baris ini; lebar segmen adalah proporsi status, bukan perbandingan jumlah antarbaris.`}
+      </p>
     </div>
   );
 }
 
 export function StatusKey() {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna status">
       {SEGMENTS.map((segment) => (
-        <li key={segment.key} className="inline-flex items-center gap-1.5">
+        <li key={segment.key} className="inline-flex min-w-0 items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />
-          {segment.label}
+          <span className="break-words">{segment.label}</span>
         </li>
       ))}
     </ul>
@@ -111,11 +153,11 @@ export function StatusKey() {
 }
 
 const GUIDE = [
-  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai target HM." },
-  { key: "CEK HM", title: "Perbarui HM", text: "HM lama belum diperbarui dan perkiraan jadwal sudah lewat. Perbarui HM unit." },
-  { key: "URGENT PREPARE", title: "Segera siapkan part", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
-  { key: "PREPARE PART", title: "Siapkan part", text: "Siapkan part-nya, jadwal ganti sudah mendekat." },
-  { key: "AMAN", title: "Aman", text: "Jadwal ganti masih jauh, belum perlu disiapkan." },
+  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai atau melewati target HM — ganti sekarang." },
+  { key: "CEK HM", title: "Perbarui HM", text: "Data HM sudah lama dan perkiraan jadwal terlewat — perbarui HM unit dulu, baru nilai statusnya." },
+  { key: "URGENT PREPARE", title: "Segera siapkan (≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
+  { key: "PREPARE PART", title: "Siapkan part (≤2 bulan)", text: "Jadwal ganti ≤2 bulan lagi — mulai siapkan part-nya." },
+  { key: "AMAN", title: "Aman (>2 bulan)", text: "Jadwal ganti masih >2 bulan lagi — belum perlu disiapkan." },
 ] as const;
 
 export function StatusGuide() {
