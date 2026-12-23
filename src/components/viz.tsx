@@ -11,7 +11,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman (>2 bulan)" },
   { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part (1–2 bulan)" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan (≤1 bulan)" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan part (jadwal ≤1 bulan)" },
   { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
   { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
 ];
@@ -170,8 +170,8 @@ export function StackMeter({
       </ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {absolute
-          ? `Skala batang 0–${scale.toLocaleString("id-ID")} ${unit}; persen dari total ${total.toLocaleString("id-ID")} ${unit} baris ini.`
-          : `Batang penuh = total ${total.toLocaleString("id-ID")} ${unit} baris ini; lebar segmen = proporsi status, bukan perbandingan antarbaris.`}
+          ? `Persen dari total ${total.toLocaleString("id-ID")} ${unit} di baris ini.`
+          : `Persen dari total ${total.toLocaleString("id-ID")} ${unit} di baris ini.`}
       </p>
     </div>
   );
@@ -191,9 +191,9 @@ export function StatusKey() {
 }
 
 const GUIDE = [
-  { key: "AMAN", title: "Aman (>2 bulan)", text: "Jadwal ganti masih >2 bulan lagi — belum perlu disiapkan." },
-  { key: "PREPARE PART", title: "Siapkan part (1–2 bulan)", text: "Jadwal ganti 1–2 bulan lagi — mulai siapkan part-nya." },
-  { key: "URGENT PREPARE", title: "Segera siapkan (≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
+  { key: "AMAN", title: "Aman (jadwal >2 bulan)", text: "Jadwal ganti masih >2 bulan lagi — belum perlu disiapkan." },
+  { key: "PREPARE PART", title: "Siapkan part (jadwal 1–2 bulan)", text: "Jadwal ganti 1–2 bulan lagi — mulai siapkan part-nya." },
+  { key: "URGENT PREPARE", title: "Segera siapkan part (jadwal ≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
   { key: "CEK HM", title: "Perbarui HM", text: "Data HM sudah lama dan perkiraan jadwal terlewat — perbarui HM unit dulu, baru nilai statusnya." },
   { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai atau melewati target HM — ganti sekarang." },
 ] as const;

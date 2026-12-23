@@ -71,7 +71,7 @@ function HmPage() {
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
     { id: "semua", label: "Semua unit", hint: "Di site yang dipilih", icon: Layers3, tone: "steel" },
     { id: "ada", label: "Punya HM tercatat", hint: "Termasuk yang cukup untuk perkiraan", icon: CheckCircle2, tone: "ok" },
-    { id: "belum", label: "Belum punya HM", hint: "Belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
+    { id: "belum", label: "Belum punya HM", hint: "Unit belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
     { id: "syarat", label: "Cukup untuk perkiraan", hint: "Bagian dari yang punya HM", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [

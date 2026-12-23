@@ -277,7 +277,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       </p>
       <Modal
         open={openAll}
-        title="Umur pakai vs target SPO — semua komponen berdata"
+        title="Umur pakai part vs target ganti — semua komponen berdata"
         description={`Batang = umur HM, skala zoom 0–${formatHm(scaleMax)} HM${capped ? " (› = di luar skala, nilai asli tertulis)" : ""}. Persen = umur ÷ SPO komponen itu.`}
         onClose={() => setOpenAll(false)}
         size="lg"

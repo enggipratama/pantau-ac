@@ -37,7 +37,7 @@ function worstStatus(row: CompareRow) {
   if (row.overdue > 0) return { label: `${n(row.overdue)} lewat`, title: `${n(row.overdue)} part lewat target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
   if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, title: `${n(row.urgent)} part segera disiapkan (jadwal ≤1 bulan)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
   if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, title: `${n(row.prepare)} part perlu disiapkan (jadwal 1–2 bulan)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama, isi HM terbaru)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  if (row.cekHm > 0) return { label: `${n(row.cekHm)} perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama, perbarui HM-nya)`, className: "bg-s-cekhm text-white", Icon: Gauge };
   return { label: `${n(row.aman)} aman`, title: `${n(row.aman)} part aman`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
@@ -93,11 +93,11 @@ function CompareSites() {
         </>} />
 
       <div className="min-w-0 space-y-1.5">
-        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-3 lg:grid-cols-5 md:max-lg:[&>*:last-child]:col-span-2">
+        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-6 lg:grid-cols-5 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1">
           <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
           <Stat label="Siapkan part (jadwal 1–2 bulan)" value={n(total.prepare)} unit="part" hint="Mulai siapkan part" icon={Clock} tone="prepare" />
-          <Stat label="Segera siapkan (jadwal ≤1 bulan)" value={n(total.urgent)} unit="part" hint="Part harus sudah siap" icon={TriangleAlert} tone="prepare" />
-          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama, isi HM terbaru" icon={Gauge} tone="neutral" />
+          <Stat label="Segera siapkan part (jadwal ≤1 bulan)" value={n(total.urgent)} unit="part" hint="Part harus sudah siap" icon={TriangleAlert} tone="prepare" />
+          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama, perbarui HM-nya" icon={Gauge} tone="neutral" />
           <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
         <p className="text-xs tabular-nums text-ink/75">Jumlah kelima status = {n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)} part = part terpasang di semua site.</p>
@@ -193,8 +193,8 @@ function CompareSites() {
                   ) : (
                   <div className="grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
-                    <MetricMini label="Siapkan (1–2 bln)" value={row.prepare} color="text-prepare" />
-                    <MetricMini label="Segera (≤1 bln)" value={row.urgent} color="text-s-urgent" />
+                    <MetricMini label="Siapkan part (1–2 bln)" value={row.prepare} color="text-prepare" />
+                    <MetricMini label="Segera siapkan part (≤1 bln)" value={row.urgent} color="text-s-urgent" />
                     <MetricMini label="Perbarui HM" value={row.cekHm} color="text-s-cekhm" />
                     <MetricMini label="Lewat target HM" value={row.overdue} color="text-danger" />
                   </div>
@@ -236,7 +236,7 @@ function CompareSites() {
                 ["Part terpasang", selected.partAktif, "text-steel"],
                 ["Aman", selected.aman, selected.aman ? "text-ok" : "text-muted"],
                 ["Siapkan part (jadwal 1–2 bulan)", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
-                ["Segera siapkan (jadwal ≤1 bulan)", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
+                ["Segera siapkan part (jadwal ≤1 bulan)", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
                 ["Perbarui HM", selected.cekHm, selected.cekHm ? "text-s-cekhm" : "text-muted"],
                 ["Lewat target HM", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Jadwal ganti bulan depan", selected.bulanDepan, "text-ink"],

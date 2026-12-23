@@ -26,8 +26,8 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 /** Badge text sama dengan label global, termasuk batas bulannya. */
 const STATUS_SHORT: Record<StatusName, string> = {
   AMAN: "Aman",
-  "PREPARE PART": "Siapkan part (≤2 bulan)",
-  "URGENT PREPARE": "Segera siapkan (≤1 bulan)",
+  "PREPARE PART": "Siapkan part (jadwal 1–2 bulan)",
+  "URGENT PREPARE": "Segera siapkan part (jadwal ≤1 bulan)",
   "CEK HM": "Perbarui HM",
   OVERDUE: "Lewat target HM",
 };

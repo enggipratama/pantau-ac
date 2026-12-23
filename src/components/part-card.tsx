@@ -148,7 +148,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
         <p className="mx-3 mt-2 lg:hidden">
           <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
-            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Segera siapkan (≤1 bulan)" : `Ganti dalam ${fmtNum(Math.max(0, days))} hari`}
+            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Segera siapkan part (jadwal ≤1 bulan)" : `Ganti dalam ${fmtNum(Math.max(0, days))} hari`}
           </Badge>
         </p>
       ) : null}
@@ -311,7 +311,7 @@ export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { pa
   if (part.status === "URGENT PREPARE") {
     return (
       <p className={className}>
-        <Badge tone="warning" title={`Segera siapkan (≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
+        <Badge tone="warning" title={`Segera siapkan part (jadwal ≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
         <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
       </p>
     );
