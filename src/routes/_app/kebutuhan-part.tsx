@@ -85,7 +85,7 @@ function ForecastPage() {
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
       append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal ganti mendatang (part)","Jadwal sudah lewat (part)","Total part perlu disiapkan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
-      const header=["Kode unit (unit)","Model","Section","Part","Sisa HM (HM)","Estimasi ganti","Status"];
+      const header=["Kode unit (unit)","Model","Bagian","Part","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
       append("Jadwal sudah lewat",[header,...overdue.map(row)]);

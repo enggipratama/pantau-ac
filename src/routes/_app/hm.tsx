@@ -12,7 +12,7 @@ import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
-import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { btnPrimary, btnSecondary, inlineTouchLinkClass } from "@/lib/button-style";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { UnitSpoHistory } from "@/components/unit-spo-history";
@@ -110,7 +110,7 @@ function HmPage() {
       <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2.5 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"            search={<label className="relative block min-w-0">
-              <span className="sr-only">Cari unit, kategori, atau section</span>
+              <span className="sr-only">Cari unit, kategori, atau bagian</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit / kategori" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
@@ -190,7 +190,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
         <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn}
-              title={<Link to="/unit/$cn" params={{ cn: row.cn }} className="break-all font-mono text-steel hover:underline">{row.cn}</Link>}
+              title={<Link to="/unit/$cn" params={{ cn: row.cn }} className={`${inlineTouchLinkClass} break-all font-mono text-steel hover:underline`}>{row.cn}</Link>}
               meta={<>{row.kategori || "Tanpa kategori"} · {row.section || "-"}<span className="block">Catatan {formatDate(row.tglTerakhir)} · {row.readings.toLocaleString("id-ID")}× update</span></>}
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{formatHm(row.hmTerakhir)}</span>}
               valueLabel="HM"
@@ -207,7 +207,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead scope="col" className={`${th} hidden lg:table-cell`}>No</TableHead>
                 <TableHead scope="col" className={th}>Kode unit</TableHead>
                 <TableHead scope="col" className={th}>Kategori</TableHead>
-                <TableHead scope="col" className={`${th} hidden xl:table-cell`}>Section</TableHead>
+                <TableHead scope="col" className={`${th} hidden xl:table-cell`}>Bagian</TableHead>
                 <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={th}>Tanggal</TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>

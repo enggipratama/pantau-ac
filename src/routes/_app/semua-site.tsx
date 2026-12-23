@@ -34,11 +34,11 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
  * Site tanpa part berstatus tampil "Belum ada data" netral, bukan Aman hijau. */
 function worstStatus(row: CompareRow) {
   if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: "Belum ada data", title: "Site ini belum ada part terpasang yang berstatus", className: "bg-soft text-muted", Icon: CircleDashed };
-  if (row.overdue > 0) return { label: `${n(row.overdue)} lewat`, title: `${n(row.overdue)} part lewat target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
-  if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, title: `${n(row.urgent)} part segera disiapkan (jadwal ≤1 bulan)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
-  if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, title: `${n(row.prepare)} part perlu disiapkan (jadwal 1–2 bulan)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama, perbarui HM-nya)`, className: "bg-s-cekhm text-white", Icon: Gauge };
-  return { label: `${n(row.aman)} aman`, title: `${n(row.aman)} part aman`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
+  if (row.overdue > 0) return { label: `${n(row.overdue)} part lewat target`, title: `${n(row.overdue)} part lewat target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.urgent > 0) return { label: `${n(row.urgent)} part segera disiapkan`, title: `${n(row.urgent)} part segera disiapkan (jadwal ≤1 bulan)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (jadwal 1–2 bulan)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama, perbarui HM-nya)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  return { label: `${n(row.aman)} part aman`, title: `${n(row.aman)} part aman`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
 function CompareSites() {
@@ -122,8 +122,8 @@ function CompareSites() {
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
             <div className="min-w-0">
-              <Picker label="Urutkan" value={sort} placeholder="Segera+lewat terbanyak"
-                options={[{ value: "tindakan", label: "Segera+lewat terbanyak" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
+              <Picker label="Urutkan" value={sort} placeholder="Part segera dan lewat terbanyak"
+                options={[{ value: "tindakan", label: "Part segera siapkan dan lewat target terbanyak" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
                 onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
             </div>
           </>}
@@ -178,7 +178,7 @@ function CompareSites() {
               <article key={row.kode} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5">
                   <div className="min-w-0 flex-1">
-                    <h3 title={row.nama} className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{row.nama}</h3>
+                    <h3 title={row.nama} className="line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]">{row.nama}</h3>
                     <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
@@ -193,8 +193,8 @@ function CompareSites() {
                   ) : (
                   <div className="grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
-                    <MetricMini label="Siapkan part (1–2 bln)" value={row.prepare} color="text-prepare" />
-                    <MetricMini label="Segera siapkan part (≤1 bln)" value={row.urgent} color="text-s-urgent" />
+                    <MetricMini label="Siapkan part (jadwal 1–2 bulan)" value={row.prepare} color="text-prepare" />
+                    <MetricMini label="Segera siapkan part (jadwal ≤1 bulan)" value={row.urgent} color="text-s-urgent" />
                     <MetricMini label="Perbarui HM" value={row.cekHm} color="text-s-cekhm" />
                     <MetricMini label="Lewat target HM" value={row.overdue} color="text-danger" />
                   </div>
@@ -258,7 +258,7 @@ function CompareSites() {
 function SiteBadge({ row }: { row: CompareRow }) {
   const { label, title, className, Icon } = worstStatus(row);
   return (
-    <span title={title} aria-label={title} className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums ${className}`}>
+    <span title={title} aria-label={title} className={`inline-flex min-w-0 max-w-full items-center gap-1 whitespace-normal rounded-md px-2 py-1 text-left text-[11px] font-semibold leading-tight tabular-nums ${className}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {label}
     </span>
   );
@@ -270,5 +270,5 @@ function Metric({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 px-2.5 py-1.5"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-sm font-bold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-8 items-start justify-center break-words text-[11px] leading-tight text-muted" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto whitespace-nowrap text-sm font-bold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
+  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-11 items-start justify-center hyphens-none text-[11px] leading-tight text-muted [overflow-wrap:normal] [word-break:normal]" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto whitespace-nowrap text-sm font-bold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
 }

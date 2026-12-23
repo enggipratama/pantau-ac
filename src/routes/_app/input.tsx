@@ -336,7 +336,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 <FieldError id="input-mechanic-error" message={errors.mechanic} />
               </div>
               {lines.map((line, index) => (
-                <div key={index} className="min-w-0 rounded-xl bg-soft/50 p-2.5"><FormGrid className="grid-cols-2 gap-2">
+                <div key={index} className="min-w-0 rounded-xl bg-soft/50 p-2.5"><FormGrid className="grid-cols-2 items-start gap-2 [&_[data-slot=field-label]]:flex [&_[data-slot=field-label]]:min-h-[2.3rem] [&_[data-slot=field-label]]:items-end">
                   <div id={`input-line-${index}-komponen`} className="min-w-0">
                     <Picker
                       label={`Part ${index + 1} *`}
@@ -354,7 +354,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                     <Picker
                       label="Jenis pekerjaan / kerusakan *"
                       value={line.problem}
-                      placeholder="Pilih jenis pekerjaan / kerusakan"
+                      placeholder="Pilih jenis"
                       options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
                       onChange={(value) => {
                         setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));

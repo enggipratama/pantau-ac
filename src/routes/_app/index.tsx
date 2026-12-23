@@ -19,7 +19,7 @@ import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { CardGrid, Panel, StackMeter, StatusKey, StatusPatternDefs } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { ListRow, RoleBadge, SectionCard, StatusBadge, StatusTile } from "@/components/ui";
-import { btnSecondary, buttonClass } from "@/lib/button-style";
+import { btnSecondary, buttonClass, inlineTouchLinkClass } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
@@ -180,11 +180,12 @@ function Dashboard() {
 />
 
       <section aria-label="Filter section hari ini" className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
-        <div className="grid min-w-0 grid-cols-2 items-end gap-2 [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
+        <div className="grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(0,24rem)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,28rem)_auto_minmax(0,1fr)] [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
           <SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} />
-          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center"} aria-label="Atur ulang filter section" title="Atur ulang filter section" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
+          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center md:w-auto"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
             <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
           </button>
+          <p className="hidden min-w-0 self-center justify-self-end text-right text-xs leading-snug text-muted md:block">Filter bagian berlaku untuk ringkasan di bawah.</p>
         </div>
         {selectedSections.length ? (
           <ChipRow className="mt-2 border-t border-line pt-2">
@@ -199,7 +200,7 @@ function Dashboard() {
       </section>
 
       <section aria-label="Ringkasan operasional hari ini" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-12 lg:gap-2">
-        <div className="min-w-0 lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7 lg:h-full">
           <section className="flex h-full min-w-0 flex-col rounded-2xl bg-steel p-3 text-steel-ink">
         <p className="flex items-center gap-2 text-xs font-semibold text-steel-ink/80"><Activity className="h-4 w-4" aria-hidden="true" /> Prioritas ganti part</p>
         <p className="mt-1 text-balance text-[15px] font-bold leading-snug sm:text-lg lg:text-xl">
@@ -210,7 +211,7 @@ function Dashboard() {
         {worst?.tglPlan ? (
           <p className="mt-1 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
             {daysFrom(kpis.today, worst.tglPlan) < 0 ? "Jadwal ganti paling lama lewat:" : "Jadwal ganti terdekat:"}{" "}
-            <Link to="/unit/$cn" params={{ cn: worst.cn }} className="break-all font-mono underline decoration-steel/40">
+            <Link to="/unit/$cn" params={{ cn: worst.cn }} className={`${inlineTouchLinkClass} break-all font-mono underline decoration-steel/40`}>
               {worst.cn}
             </Link>{" "}
             {worst.komponen}, <span className="whitespace-nowrap">{relativeDay(daysFrom(kpis.today, worst.tglPlan))}</span>.
@@ -243,7 +244,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex h-full min-w-0 flex-col gap-2 lg:col-span-5">
-          <SectionCard title="Selamat datang" actions={<RoleBadge role={roleName} />}>
+          <SectionCard title="Selamat datang" className="h-auto shrink-0" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
@@ -253,10 +254,10 @@ function Dashboard() {
               <WelcomeClock />
             </div>
           </SectionCard>
-          <section className="grid min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
+          <section className="grid min-h-0 min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isinya perlu dicek" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Catatan HM/ganti part, isi perlu dicek" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
@@ -452,11 +453,11 @@ function Dashboard() {
         <section className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 lg:gap-2">
   <div className="h-full min-w-0">
         <RankCard
-          title="Section dengan part perlu ditindaklanjuti"
+          title="Bagian dengan part perlu ditindaklanjuti"
           note="Part terpasang belum aman terbanyak dulu."
           rows={sectionRows}
           empty="Belum ada part terpasang."
-          onPick={name=>openParts("Section · "+name,aktif.filter(p=>p.status&&((p.section||p.site||"Tanpa lokasi").trim()||"Tanpa lokasi")===name))}
+          onPick={name=>openParts("Bagian · "+name,aktif.filter(p=>p.status&&((p.section||p.site||"Tanpa lokasi").trim()||"Tanpa lokasi")===name))}
         />
   </div>
   <div className="h-full min-w-0">
@@ -722,7 +723,7 @@ function PartList({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
         <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold"><ListChecks className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="break-words" title={title}>{title}</span></h2>
         {more > 0 ? (
-          <Link to={href} search={search} aria-label={`Lihat ${more} part lainnya: ${title}`} className="-my-1 inline-flex min-h-9 shrink-0 items-center whitespace-nowrap px-1 text-[13px] font-semibold text-steel">
+          <Link to={href} search={search} aria-label={`Lihat ${more} part lainnya: ${title}`} className="-my-2.5 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-1 text-[13px] font-semibold text-steel">
             +{more} lagi
           </Link>
         ) : null}
@@ -740,7 +741,7 @@ function PartList({
                 <ListRow onOpen={() => void navigate({ to: "/unit/$cn", params: { cn: row.cn } })} openLabel={`Lihat unit ${row.cn}`}
                   title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="line-clamp-2 break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · <span className="whitespace-nowrap">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span></>}
-                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisa < 0 ? `Lewat ${formatHm(-sisa)} HM` : formatHm(sisa)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `est. lewat ${formatHm(-sisaEst)} HM` : `est. ${formatHm(sisaEst)}`}</span> : null}</span> : undefined}
+                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisa < 0 ? `Lewat ${formatHm(-sisa)} HM` : formatHm(sisa)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `Perkiraan lewat ${formatHm(-sisaEst)} HM` : `Perkiraan sisa ${formatHm(sisaEst)} HM`}</span> : null}</span> : undefined}
                   valueLabel={sisa != null ? (sisa < 0 ? "dari target HM" : "Sisa HM aktual") : undefined}
                   badge={<StatusBadge status={row.status} />}
                 />
@@ -761,10 +762,10 @@ function WelcomeClock(){
    const timer=window.setInterval(tick,1000);
    return ()=>window.clearInterval(timer);
  },[]);
- const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(now):"—";
- const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):"--:--:--";
- return <div className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/60 pl-2.5 text-right text-[11px] text-muted">
-   <span className="inline-flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/><span className="text-sm font-bold tabular-nums text-ink">{time}</span><span>WITA</span></span>
-   <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/><span className="whitespace-nowrap" title={date}>{date}</span></span>
+ const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(now):null;
+ const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):null;
+ return <div className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/60 pl-2.5 text-right text-[11px] text-muted" role={now?undefined:"status"} aria-label={now?undefined:"Memuat jam"} aria-busy={!now}>
+   <span className="inline-flex min-h-5 items-center gap-1.5"><Timer className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{time?<><span className="text-sm font-bold tabular-nums text-ink">{time}</span><span>WITA</span></>:<span className="h-4 w-[5.5rem] animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
+   <span className="inline-flex min-h-4 min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{date?<span className="whitespace-nowrap" title={date}>{date}</span>:<span className="h-3 w-24 animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
  </div>;
 }

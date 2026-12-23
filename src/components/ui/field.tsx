@@ -15,7 +15,7 @@ export function Field({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="field" className={cn("min-w-0 space-y-1.5", className)} {...props} />;
 }
 export function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
-  return <Label data-slot="field-label" className={cn("block text-[13px] font-medium leading-snug text-ink", className)} {...props} />;
+  return <Label data-slot="field-label" className={cn("block min-w-0 max-w-full break-words text-[13px] font-medium leading-snug text-ink", className)} {...props} />;
 }
 export function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return <p data-slot="field-description" className={cn("text-xs leading-relaxed text-muted", className)} {...props} />;

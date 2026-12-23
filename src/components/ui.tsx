@@ -35,9 +35,9 @@ const STATUS_SHORT: Record<StatusName, string> = {
 export function StatusBadge({ status }: { status: StatusName | null }) {
   if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span>Belum dihitung</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]} className="max-w-full whitespace-normal">
+    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]} className="max-w-full whitespace-normal text-left">
       <StatusIcon status={status} />
-      <span className="min-w-0 break-words leading-tight">{STATUS_SHORT[status]}</span>
+      <span className="min-w-0 hyphens-none text-left leading-tight [overflow-wrap:normal] [word-break:normal]">{STATUS_SHORT[status]}</span>
     </Badge>
   );
 }
@@ -93,8 +93,8 @@ export function Field({ label, children, error, helper, group = false }: { label
   return (
     <div className="block min-w-0" role={labelable ? undefined : "group"} aria-labelledby={labelable ? undefined : id + "-label"}>
       {labelable
-        ? <label htmlFor={controlId} className="mb-1 block text-[13px] font-medium leading-snug text-ink">{label}</label>
-        : <span id={id + "-label"} className="mb-1 block text-[13px] font-medium leading-snug text-ink">{label}</span>}
+        ? <label htmlFor={controlId} className="mb-1 block min-w-0 max-w-full break-words text-[13px] font-medium leading-snug text-ink">{label}</label>
+        : <span id={id + "-label"} className="mb-1 block min-w-0 max-w-full break-words text-[13px] font-medium leading-snug text-ink">{label}</span>}
       {content}
       {helper ? <p id={helperId} className="mt-1 text-xs leading-relaxed text-muted">{helper}</p> : null}
       {error ? <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">{error}</p> : null}
@@ -274,14 +274,15 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
       <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 flex-1 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
         <div className="min-w-0 flex-1">
-          <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
+          <div className="hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
+          {meta ? <div className="mt-0.5 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:normal] [word-break:normal]">{meta}</div> : null}
         </div>
         {value != null || badge ? (
-          <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+          <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end gap-1 text-right">
             {value != null ? (
-              <span className="max-w-full break-words text-lg font-bold leading-none tabular-nums text-ink">{value}
-                {valueLabel ? <span className="ml-1 text-[11px] font-medium text-muted">{valueLabel}</span> : null}
+              <span className="flex max-w-full flex-col items-end">
+                {valueLabel ? <span className="hyphens-none text-[11px] font-medium leading-tight text-muted [overflow-wrap:normal] [word-break:normal]">{valueLabel}</span> : null}
+                <span className="max-w-full hyphens-none text-lg font-bold leading-tight tabular-nums text-ink [overflow-wrap:normal] [word-break:normal]">{value}</span>
               </span>
             ) : null}
             {badge}

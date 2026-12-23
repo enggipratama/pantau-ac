@@ -555,7 +555,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Kode unit</th>
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Model</th>
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Kategori</th>
-                <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Section</th>
+                <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Bagian</th>
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Catatan unit</th>
                 <th scope="col" className="h-10 px-2 py-2 font-semibold"><span className="sr-only">Detail</span></th>
@@ -590,7 +590,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ...(selected.eqType && selected.eqType!==selected.kategori ? [["Tipe alat", selected.eqType] as [string,string]] : []),
               ["Kategori", selected.kategori || "-"],
               ["Lokasi", selected.site || "-"],
-              ["Section", selected.section || "-"],
+              ["Bagian", selected.section || "-"],
               ["HM/hari khusus", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)],
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
@@ -706,7 +706,7 @@ function UnitModal({
           setKategori(nama);
           setKategoriManual(false);
         }} />
-        <Field label="Section">
+        <Field label="Bagian">
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={section} onChange={(event) => setSection(event.target.value)} />
         </Field>
         <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
