@@ -12,7 +12,7 @@ export function sectionOf(row: { section?: string | null; site?: string | null }
 }
 
 /**
- * Pilihan section unik terurut HANYA dari baris data site aktif yang diteruskan
+ * Pilihan section unik terurut HANYA dari baris data site yang dipilih yang diteruskan
  * pemanggil (unit/part site itu). Bukan daftar general: section site lain
  * tidak boleh muncul di filter site ini (Enggi, 21 Des 2026).
  */
@@ -104,7 +104,7 @@ export function SectionMultiPicker({
               />
             </div>
             <p className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-muted">
-              Centang satu atau lebih section di site aktif sekaligus.
+              Centang satu atau lebih section di site yang dipilih sekaligus.
             </p>
             <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">
               Tidak ada section yang cocok.

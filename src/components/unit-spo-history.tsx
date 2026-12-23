@@ -73,7 +73,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap">Tanggal ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right">HM saat ganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">Lifetime</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right">Umur part saat diganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right">SPO master saat ini</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right">Pencapaian SPO</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>

@@ -68,11 +68,11 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {part.komponen}
           </h3>
           <div className="flex shrink-0 justify-end">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 truncate text-xs leading-snug text-muted" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Lokasi belum diisi"}>
-          {[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
+        <p className="mt-0.5 truncate text-xs leading-snug text-muted" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+          {[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
       </div>
 
@@ -133,12 +133,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </p>
       ) : null}
       {part.hmGanti == null ? (
-        <Alert tone="warning" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Angka HM belum diisi">
+        <Alert tone="warning" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="HM saat pasang belum diisi">
           Jadwal ganti belum bisa dihitung.
         </Alert>
       ) : null}
       {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Catatan perlu dicek">
+        <Alert tone="danger" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Data catatan bermasalah">
           {part.cek}
         </Alert>
       ) : null}
@@ -175,7 +175,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
             {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
           </div>
           <FactGroup
@@ -192,7 +192,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
           <FactGroup
             title="Angka HM"
             rows={[
-              ["Target", part.spoHm == null ? "-" : `${formatHm(part.spoHm)} HM`],
+              ["Target umur part", part.spoHm == null ? "-" : `${formatHm(part.spoHm)} HM`],
               ["Tanggal pasang", formatDate(part.tglGanti)],
               ["HM saat pasang", part.hmGanti == null ? "-" : `${formatHm(part.hmGanti)} HM`],
               ["HM terakhir", part.hmTerakhir == null ? "-" : `${formatHm(part.hmTerakhir)} HM`],
@@ -275,7 +275,7 @@ export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { pa
   if (part.status === "URGENT PREPARE") {
     return (
       <p className={className}>
-        <Badge tone="warning" title={`Siapkan part sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jatuh tempo hari ini" : `Ganti dalam ${days.toLocaleString("id-ID")} hari`}</Badge>
+        <Badge tone="warning" title={`Siapkan part sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
         <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
       </p>
     );

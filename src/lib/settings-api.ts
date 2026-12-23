@@ -395,12 +395,12 @@ const grantsSchema = z
   .max(200);
 const globalRoleSchema = z.enum(["superadmin", "viewer_all"]).nullable();
 const usernameSchema = z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9_]{2,29}$/, "Username 3–30 karakter, mulai huruf; hanya huruf kecil, angka, dan underscore.");
-const badgeIdsSchema = z.array(z.number().int().positive()).max(2).refine((ids) => new Set(ids).size === ids.length, "Badge tidak boleh duplikat.");
+const badgeIdsSchema = z.array(z.number().int().positive()).max(2).refine((ids) => new Set(ids).size === ids.length, "Label chat tidak boleh duplikat.");
 const badgeToneSchema = z.enum(["steel", "blue", "green", "amber", "purple"]);
 
 async function writeUserBadges(tx: Sql, userId: string, badgeIds: number[]) {
   const valid = await tx<{ id: number }>`select id from chat_custom_badges`;
-  if (badgeIds.some((id) => !valid.some((badge) => Number(badge.id) === id))) throw new Reject("Ada badge yang tidak tersedia.");
+  if (badgeIds.some((id) => !valid.some((badge) => Number(badge.id) === id))) throw new Reject("Ada label chat yang tidak tersedia.");
   await tx`delete from chat_user_badges where user_id = ${userId}`;
   for (const id of badgeIds) await tx`insert into chat_user_badges(user_id, badge_id) values (${userId}, ${id})`;
 }
@@ -414,9 +414,9 @@ export const createChatBadge = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         const duplicate = await tx`select id from chat_custom_badges where lower(label) = lower(${data.label}) limit 1`;
-        if (duplicate.length) throw new Reject("Nama badge sudah digunakan.");
+        if (duplicate.length) throw new Reject("Nama label chat sudah digunakan.");
         const badge = await tx<{ id: number }>`insert into chat_custom_badges(label, tone) values (${data.label}, ${data.tone}) returning id`;
-        await auditLog(tx, me, "tambah", "chat_badge", Number(badge[0].id), `Buat badge chat ${data.label}`, null, undefined, data);
+        await auditLog(tx, me, "tambah", "chat_badge", Number(badge[0].id), `Buat label chat ${data.label}`, null, undefined, data);
       });
       return { ok: true as const };
     } catch (error) { if (error instanceof Reject) return fail(error.message); throw error; }
@@ -429,9 +429,9 @@ export const deleteChatBadge = createServerFn({ method: "POST" })
     const me = await superAdmin(context.userId);
     return withTransaction(async (tx) => {
       const badges = await tx<{ label: string }>`select label from chat_custom_badges where id = ${data.id}`;
-      if (!badges.length) return fail("Badge sudah tidak tersedia.");
+      if (!badges.length) return fail("Label chat sudah tidak tersedia.");
       await tx`delete from chat_custom_badges where id = ${data.id}`;
-      await auditLog(tx, me, "hapus", "chat_badge", data.id, `Hapus badge chat ${badges[0].label}`, null, { label: badges[0].label });
+      await auditLog(tx, me, "hapus", "chat_badge", data.id, `Hapus label chat ${badges[0].label}`, null, { label: badges[0].label });
       return { ok: true as const };
     });
   });
@@ -875,7 +875,7 @@ export const saveMaintenance = createServerFn({method:"POST"}).middleware([signe
   const before=(await tx<{value:string}>`select value from app_settings where key='maintenance.enabled'`)[0]?.value==="true";
   await tx`insert into app_settings(key,value) values ('maintenance.enabled',${String(data.enabled)}) on conflict(key) do update set value=excluded.value`;
   await tx`insert into app_settings(key,value) values ('maintenance.note',${data.enabled?data.note:""}) on conflict(key) do update set value=excluded.value`;
-  await auditLog(tx,me,data.enabled?"aktifkan":"nonaktifkan","maintenance",null,data.enabled?"Aktifkan maintenance mode":"Nonaktifkan maintenance mode",null,{enabled:before},{enabled:data.enabled,note:data.enabled?data.note:""});
+  await auditLog(tx,me,data.enabled?"aktifkan":"nonaktifkan","maintenance",null,data.enabled?"Aktifkan mode pemeliharaan":"Nonaktifkan mode pemeliharaan",null,{enabled:before},{enabled:data.enabled,note:data.enabled?data.note:""});
  });
  return {ok:true as const};
 });

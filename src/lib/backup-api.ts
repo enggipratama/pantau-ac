@@ -28,7 +28,7 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
   if (!cfg.ready) throw new Error("Atur NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel terlebih dahulu.");
   const sql = await getSql();
   if (process.env.VERCEL_ENV === "production" && process.env.NEON_SNAPSHOT_PAID_PLAN !== "true") {
-    const message = "Neon project MEKTEK masih paket Free: maksimal 1 snapshot manual dan snapshot harian berjadwal tidak tersedia. Snapshot sebelum rilis tetap disimpan. Gunakan Neon Launch atau backup eksternal pg_dump.";
+    const message = "Neon project MEKTEK masih paket Free: maksimal 1 snapshot manual dan snapshot harian berjadwal tidak tersedia. Snapshot sebelum rilis tetap disimpan. Gunakan Neon Launch atau cadangan eksternal pg_dump.";
     return { ok: false as const, message };
   }
   const { randomBytes } = await import("node:crypto");
@@ -76,7 +76,7 @@ export async function snapshotDatabase(kind: "manual" | "automatic") {
     }
     return { ok: true as const, branch: result.snapshot.name || name, id: result.snapshot.id };
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0,350) : "Backup gagal.";
+    const message = error instanceof Error ? error.message.slice(0,350) : "Pencadangan gagal.";
     await sql`insert into database_backup_runs(kind, status, error_message) values (${kind}, 'failed', ${message})`;
     return { ok: false as const, message };
   }
@@ -98,9 +98,9 @@ export const saveBackupSchedule = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await superadmin(context.userId);
     if (data.schedule !== "off" && !configuration().ready)
-      return { ok: false as const, message: "Hubungkan API Neon dan branch sumber dulu sebelum mengaktifkan backup otomatis." };
+      return { ok: false as const, message: "Hubungkan API Neon dan branch sumber dulu sebelum mengaktifkan pencadangan otomatis." };
     if (data.schedule !== "off" && !configuration().automaticReady)
-      return { ok: false as const, message: process.env.NEON_SNAPSHOT_PAID_PLAN !== "true" ? "Neon Free tidak mendukung snapshot harian otomatis. Upgrade ke Neon Launch atau gunakan backup eksternal." : "Backup terjadwal hanya berjalan di Production dengan CRON_SECRET." };
+      return { ok: false as const, message: process.env.NEON_SNAPSHOT_PAID_PLAN !== "true" ? "Neon Free tidak mendukung snapshot harian otomatis. Upgrade ke Neon Launch atau gunakan cadangan eksternal." : "Pencadangan terjadwal hanya berjalan di Production dengan CRON_SECRET." };
     const sql = await getSql();
     await sql`insert into app_settings(key, value) values ('backup.schedule', ${data.schedule})
       on conflict (key) do update set value = excluded.value`;

@@ -468,7 +468,7 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const partNew = plan.pending.length - hmNew;
     return {
       groups: [
-        { label: "Update HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
+        { label: "Catat HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
         { label: "Ganti Part", total: partTotal, added: partNew, updated: plan.updates.length, duplicate: plan.skippedByKind.part },
       ],
       updates: plan.updates.slice(0, 20).map((c) => ({ id: c.id, cn: c.cn, tanggal: c.tanggal, hm: c.hm,

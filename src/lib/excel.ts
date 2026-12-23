@@ -102,7 +102,7 @@ export async function downloadActivityTemplate() {
     ["PANDUAN TEMPLATE IMPORT AKTIVITAS MEKTEK"],
     ["1. Isi hanya sheet INPUT. Jangan mengubah nama kolom."],
     ["2. JENIS harus UPDATE HM atau GANTI KOMPONEN."],
-    ["3. CN_UNIT harus sudah terdaftar pada site aktif."],
+    ["3. CN_UNIT harus sudah terdaftar pada site yang dipilih."],
     ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa angka tanpa pemisah ribuan."],
     ["Nama mekanik diisi untuk GANTI KOMPONEN; kosongkan untuk UPDATE HM."],
     ["5. Baris contoh di bawah hanya panduan dan TIDAK akan diimpor."],

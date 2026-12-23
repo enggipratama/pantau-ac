@@ -3,7 +3,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, ChevronRight, AlertTriangle, Building2 as PageIcon, CircleCheck, Clock, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench, X } from "lucide-react";
+import { Activity, ChevronRight, AlertTriangle, Building2 as PageIcon, CircleCheck, Clock, Gauge, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench, X } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
@@ -35,6 +35,7 @@ function worstStatus(row: CompareRow) {
   if (row.overdue > 0) return { label: `${n(row.overdue)} lewat`, title: `${n(row.overdue)} part lewat jadwal`, className: "bg-danger-bg text-danger", Icon: OctagonX };
   if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, title: `${n(row.urgent)} part segera disiapkan`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
   if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, title: `${n(row.prepare)} part perlu disiapkan`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  if (row.cekHm > 0) return { label: `${n(row.cekHm)} perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM`, className: "bg-s-cekhm text-white", Icon: Gauge };
   return { label: row.aman > 0 ? `${n(row.aman)} aman` : "Aman", title: row.aman > 0 ? `${n(row.aman)} part aman` : "Aman", className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
@@ -55,9 +56,10 @@ function CompareSites() {
       prepare: acc.prepare + row.prepare,
       urgent: acc.urgent + row.urgent,
       overdue: acc.overdue + row.overdue,
+      cekHm: acc.cekHm + row.cekHm,
       bulanDepan: acc.bulanDepan + row.bulanDepan,
     }),
-    { units: 0, partAktif: 0, aman: 0, prepare: 0, urgent: 0, overdue: 0, bulanDepan: 0 },
+    { units: 0, partAktif: 0, aman: 0, prepare: 0, urgent: 0, overdue: 0, cekHm: 0, bulanDepan: 0 },
   ), [rows]);
 
   const filtered = useMemo(() => rows.filter((row) => {
@@ -88,11 +90,12 @@ function CompareSites() {
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
         </>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2">
-        <Stat label="Unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
-        <Stat label="Part aktif" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
-        <Stat label="Perlu tindakan" value={n(total.urgent + total.overdue)} hint="Segera + lewat" icon={Activity} tone="prepare" />
-        <Stat label="Lewat jadwal" value={n(total.overdue)} hint="Seluruh site" icon={AlertTriangle} tone="danger" />
+      <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-5">
+        <Stat label="Total unit" value={n(total.units)} hint="Semua site" icon={Layers3} tone="steel" />
+        <Stat label="Part terpasang" value={n(total.partAktif)} hint="Masih terpasang" icon={Wrench} tone="ok" />
+        <Stat label="Segera + lewat target" value={n(total.urgent + total.overdue)} hint="Part di semua site" icon={Activity} tone="prepare" />
+        <Stat label="Perbarui HM" value={n(total.cekHm)} hint="Part di semua site" icon={Gauge} tone="neutral" />
+        <Stat label="Lewat target HM" value={n(total.overdue)} hint="Part di semua site" icon={AlertTriangle} tone="danger" />
       </BentoGrid>
 
       <section aria-label="Filter semua site" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2 lg:static">
@@ -109,8 +112,8 @@ function CompareSites() {
           }
           filters={<>
             <div className="min-w-0">
-              <Picker label="Status" value={status} placeholder="Semua status"
-                options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Perlu tindakan" }, { value: "overdue", label: "Lewat jadwal" }]}
+              <Picker label="Kondisi site" value={status} placeholder="Semua status"
+                options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Perlu tindakan" }, { value: "overdue", label: "Lewat target HM" }]}
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
             <div className="min-w-0">
@@ -138,7 +141,7 @@ function CompareSites() {
             {status !== "semua" ? (
               <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel"
                 aria-label="Hapus filter status" onClick={() => { setStatus("semua"); setPage(1); }}>
-                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat jadwal"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Status: {status === "tindakan" ? "Perlu tindakan" : "Lewat target HM"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             ) : null}
             {sort !== "tindakan" ? (
@@ -178,12 +181,13 @@ function CompareSites() {
                 <dl className="pointer-events-none relative z-[1] mx-2 mb-2 mt-auto min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
-                    <Metric label="Part aktif" value={n(row.partAktif)} />
+                    <Metric label="Part terpasang" value={n(row.partAktif)} />
                   </div>
-                  <div className="grid grid-cols-4 divide-x divide-line text-xs">
-                    <MetricMini label="Lewat jadwal" value={row.overdue} color="text-danger" />
+                  <div className="grid grid-cols-5 divide-x divide-line text-xs">
+                    <MetricMini label="Lewat target HM" value={row.overdue} color="text-danger" />
                     <MetricMini label="Segera siapkan" value={row.urgent} color="text-s-urgent" />
-                    <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
+                    <MetricMini label="Siapkan part" value={row.prepare} color="text-prepare" />
+                    <MetricMini label="Perbarui HM" value={row.cekHm} color="text-s-cekhm" />
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                   </div>
                 </dl>
@@ -193,7 +197,7 @@ function CompareSites() {
         ) : (
           <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-line bg-card px-3 py-4 text-center">
             <Search className="h-5 w-5 text-muted" aria-hidden="true" />
-            <p className="text-sm font-medium text-ink">{rows.length ? "Tidak ada site yang cocok" : "Belum ada site aktif"}</p>
+            <p className="text-sm font-medium text-ink">{rows.length ? "Tidak ada site yang cocok" : "Belum ada site status aktif"}</p>
             {rows.length ? <>
               <p className="text-xs text-muted">Ubah kata cari atau filter.</p>
               <button type="button" aria-label="Atur ulang filter" className={`${btnSecondary} mt-1 w-full justify-center sm:w-auto`} onClick={reset}>
@@ -220,12 +224,13 @@ function CompareSites() {
             <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
               {([
                 ["Unit", selected.units, "text-ink"],
-                ["Part aktif", selected.partAktif, "text-steel"],
+                ["Part terpasang", selected.partAktif, "text-steel"],
                 ["Aman", selected.aman, selected.aman ? "text-ok" : "text-muted"],
-                ["Siapkan", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
-                ["Segera siapkan", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
-                ["Lewat jadwal", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
-                ["Bulan depan", selected.bulanDepan, "text-ink"],
+                ["Siapkan part", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
+                ["Segera siapkan part", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
+                ["Lewat target HM", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
+                ["Perbarui HM", selected.cekHm, selected.cekHm ? "text-s-cekhm" : "text-muted"],
+                ["Jadwal ganti bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
                 <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 px-2.5 py-2">
                   <dt className="text-[11px] leading-tight text-muted">{label}</dt>
@@ -233,7 +238,7 @@ function CompareSites() {
                 </div>
               ))}
             </dl>
-            <p className="text-xs leading-relaxed text-muted">Untuk ubah data, pilih site di header.</p>
+            <p className="text-xs leading-relaxed text-muted">Aman + Siapkan part + Segera siapkan part + Lewat target HM + Perbarui HM = Part terpasang. Jadwal ganti bulan depan terpisah. Untuk ubah data, pilih site di header.</p>
           </div>
         ) : null}
       </Modal>

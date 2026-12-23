@@ -122,7 +122,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                 </button>
               )) : (
                 <p className="p-3 text-xs text-muted">
-                  {employees.length ? "Tidak ada karyawan yang cocok." : "Belum ada master karyawan aktif untuk site ini."}
+                  {employees.length ? "Tidak ada karyawan yang cocok." : "Belum ada master karyawan status aktif untuk site ini."}
                 </p>
               )}
             </div>
@@ -133,7 +133,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
           </div>
         )}
       </div>
-      <p className="text-xs text-muted">Hanya karyawan aktif yang terdaftar pada site ini.</p>
+      <p className="text-xs text-muted">Hanya karyawan status aktif yang terdaftar pada site ini.</p>
     </div>
   );
 }

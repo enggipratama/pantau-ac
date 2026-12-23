@@ -27,9 +27,9 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 const STATUS_SHORT: Record<StatusName, string> = {
   AMAN: "Aman",
   "PREPARE PART": "Siapkan part",
-  "URGENT PREPARE": "Segera siapkan",
-  "CEK HM": "Cek HM",
-  OVERDUE: "Lewat jadwal",
+  "URGENT PREPARE": "Segera siapkan part",
+  "CEK HM": "Perbarui HM",
+  OVERDUE: "Lewat target HM",
 };
 
 export function StatusBadge({ status }: { status: StatusName | null }) {

@@ -76,7 +76,7 @@ function GuestInput() {
       <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
         description="Akun ini hanya bisa melihat site yang sedang aktif." />
       <div className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-muted">
-        Catat dan impor Excel hanya untuk admin site aktif. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
+        Catat dan impor Excel hanya untuk admin site yang dipilih. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
       </div>
     </div>
   );
@@ -169,8 +169,8 @@ function InputForm({draftKey}:{draftKey:string}) {
     const next: FieldErrors = {};
     let firstField: string | null = null;
     const mark = (fieldId: string) => { if (!firstField) firstField = fieldId; };
-    if (!cn) { next.cn = "Pilih CN unit dulu."; mark("input-cn"); }
-    else if (!units.some((unit) => unit.cn === cn)) { next.cn = "Unit ini tidak ada di daftar unit aktif. Pilih unit lain."; mark("input-cn"); }
+    if (!cn) { next.cn = "Pilih Kode unit (CN) dulu."; mark("input-cn"); }
+    else if (!units.some((unit) => unit.cn === cn)) { next.cn = "Unit ini tidak ada di daftar unit status aktif. Pilih unit lain."; mark("input-cn"); }
     if (jenis === "UPDATE HM" && hm === "") { next.hm = "Isi angka HM dari meter sekarang."; mark("input-hm"); }
     if (jenis === "GANTI KOMPONEN") {
       if (!mechanicName.trim()) { next.mechanic = "Pilih minimal satu nama mekanik."; mark("input-mechanic"); }
@@ -178,7 +178,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       next.lines = lines.map((line, index) => {
         const lineErrors: LineErrors = {};
         if (!line.komponen) { lineErrors.komponen = "Pilih part."; mark(`input-line-${index}-komponen`); }
-        else if (!components.some((item) => item.nama === line.komponen)) { lineErrors.komponen = "Part ini tidak ada di daftar part aktif. Pilih part lain."; mark(`input-line-${index}-komponen`); }
+        else if (!components.some((item) => item.nama === line.komponen)) { lineErrors.komponen = "Part ini tidak ada di daftar part status aktif. Pilih part lain."; mark(`input-line-${index}-komponen`); }
         else if (seen.has(line.komponen)) { lineErrors.komponen = `Part ini sudah dipilih di baris ${(seen.get(line.komponen) ?? 0) + 1}. Pilih part lain.`; mark(`input-line-${index}-komponen`); }
         else seen.set(line.komponen, index);
         if (!line.problem) { lineErrors.problem = "Pilih kerusakan."; mark(`input-line-${index}-problem`); }
@@ -235,7 +235,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
         </div>
         <div className="min-w-0 space-y-2 pt-2 [scroll-padding-bottom:3rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pb-1 lg:pr-2">
-        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Draft dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus draft</button></div> : null}
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-3">
             {failure.text}
@@ -255,7 +255,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
           <div id="input-cn" className="min-w-0">
             <Picker
-              label="CN unit *"
+              label="Kode unit (CN) *"
               value={cn}
               placeholder="Pilih unit"
               options={units.map((unit) => ({
@@ -393,7 +393,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         </div>
         <FormActions className="mt-2 grid shrink-0 grid-cols-2 items-stretch gap-2 [&_button]:w-full [&_button]:justify-center lg:border-t lg:border-line lg:pt-2">
           <Button variant="secondary" disabled={busy} onClick={discardDraft}>
-            Hapus draft
+            Hapus isian tersimpan
           </Button>
           <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-label="Simpan catatan" title="Simpan catatan" onClick={() => void submit()}>
             Simpan catatan

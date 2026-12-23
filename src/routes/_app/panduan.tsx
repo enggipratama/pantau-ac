@@ -17,29 +17,29 @@ export const Route = createFileRoute("/_app/panduan")({
 });
 
 const STEPS = [
-  { title: "Cek data dasar", text: "Unit, part, kerusakan, dan kategori harus sudah ada di Master. Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
-  { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti Part kalau part diganti. Pilih Update HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
+  { title: "Cek data dasar", text: "Unit, part, kerusakan, dan kategori harus sudah ada di Master (Data Master). Kalau belum ada, tambahkan dulu di sana.", to: "/master", link: "Master" },
+  { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti part kalau part diganti. Pilih Catat HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
   { title: "Lihat yang penting", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
-  { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari atau Filter supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
+  { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari, Status part, atau Filter lainnya supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
   { title: "Siapkan kebutuhan", text: "Buka Kebutuhan Part untuk melihat perkiraan part yang akan diganti pada bulan yang dipilih.", to: "/kebutuhan-part", link: "Kebutuhan Part" },
 ] as const;
 
 const MENUS = [
   ["Hari ini", "Ringkasan hari ini. Lihat dulu yang lewat dan yang harus segera disiapkan."],
-  ["Catat", "Tempat mengisi ganti part dan update HM. Menu ini hanya untuk admin."],
-  ["Daftar", "Daftar Part dan Riwayat. Semua part yang terpasang ada di sini."],
+  ["Catat", "Tempat mengisi Ganti part dan Catat HM. Menu ini hanya untuk admin."],
+  ["Daftar", "Daftar Part terpasang dan riwayatnya. Semua part yang terpasang ada di sini."],
   ["HM", "Angka HM terakhir tiap unit dan rata-rata pemakaian HM per hari."],
   ["Lainnya", "Menu lain di HP: Backlog, Kebutuhan Part, Tren, Master, Karyawan, Chat, dan Panduan."],
 ] as const;
 
 const PAGES = [
-  ["Kebutuhan Part", "Perkiraan part yang perlu disiapkan per bulan. Pilih periode dan bulan, lalu tekan Unduh kalau perlu file Excel."],
+  ["Kebutuhan Part", "Perkiraan part yang perlu disiapkan per bulan. Pilih periode dan bulan, lalu tekan Unduh Excel kalau perlu file Excel."],
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai."],
   ["Tren", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
-  ["Master", "Data dasar: unit, part beserta target HM, kerusakan, dan kategori. Ubah di sini kalau ada unit atau part baru."],
+  ["Master", "Data Master: unit, part beserta target umur part (HM), kerusakan, dan kategori. Ubah di sini kalau ada unit atau part baru."],
   ["Karyawan", "Daftar karyawan dan mekanik. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
-  ["Chat", "Kirim pesan ke pengguna lain. Angka merah di menu berarti ada pesan belum dibaca."],
-  ["Pengaturan", "Atur nama web, pengguna, hak akses site, dan cadangan data. Hanya untuk yang berhak."],
+  ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. Label chat di nama bukan hak akses."],
+  ["Pengaturan", "Atur nama web, pengguna, hak akses site, label chat, dan Cadangan. Hanya untuk yang berhak."],
   ["Semua site", "Bandingkan beberapa site dalam satu tampilan, kalau akunmu memang diberi hak itu."],
 ] as const;
 
@@ -51,44 +51,44 @@ const ROLES = [
 ] as const;
 
 const COLUMNS = [
-  ["Target HM (SPO)", "Batas jam pakai part yang ditetapkan di Master", "Contoh target 1.000 HM artinya part sebaiknya diganti sebelum dipakai 1.000 jam."],
+  ["Target umur part (SPO)", "Batas jam pakai part yang ditetapkan di Master", "Contoh target 1.000 HM artinya part sebaiknya diganti sebelum dipakai 1.000 jam."],
   ["Umur aktual", "HM terakhir unit dikurangi HM saat part dipasang", "Angka utama di kartu. Contoh ganti di HM 6.998 dan HM terakhir 7.504, umur aktualnya 506 HM."],
-  ["Estimasi hari ini", "Umur aktual ditambah perkiraan pemakaian sejak HM terakhir dicatat", "Tampil terpisah di bawah angka aktual kalau HM sudah lama tidak di-update. Contoh di atas estimasinya bisa 1.286 HM. Ini perkiraan, bukan angka pasti, dan tidak membuat status OVERDUE."],
-  ["Sisa HM aktual", "Target HM dikurangi umur aktual", "Masih berapa jam lagi sebelum mencapai target. Contoh sisa 200 HM berarti masih ada 200 jam."],
+  ["Estimasi hari ini", "Umur aktual ditambah perkiraan pemakaian sejak HM terakhir dicatat", "Tampil terpisah di bawah angka aktual kalau HM sudah lama tidak diperbarui. Contoh di atas estimasinya bisa 1.286 HM. Ini perkiraan, bukan angka pasti, dan tidak membuat status Lewat target HM."],
+  ["Sisa HM aktual", "Target umur part dikurangi umur aktual", "Masih berapa jam lagi sebelum mencapai target. Contoh sisa 200 HM berarti masih ada 200 jam."],
   ["Sisa HM negatif", "Umur pakai sudah lebih besar dari target", "Contoh sisa −200 HM berarti part sudah dipakai 200 jam melewati target. Segera jadwalkan ganti."],
-  ["Persen aktual dan estimasi", "Masing-masing dibagi target, lalu dikali 100%", "Persen besar di kanan adalah aktual. Persen estimasi tampil di baris estimasi. 50% berarti baru separuh target."],
+  ["Persen umur part", "Umur dibagi target umur part, lalu dikali 100%", "Persen besar di kanan adalah aktual. Persen estimasi tampil di baris estimasi. 50% berarti baru separuh target. Persen status di Hari ini dibagi jumlah part terpasang."],
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Contoh Total 333, Aman 172, Siapkan 109, Lewat 52. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part + Segera siapkan part), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
-  "Catat ganti part dan update HM hanya lewat menu Catat.",
+  "Catat Ganti part dan Catat HM hanya lewat menu Catat.",
   "Kalau beberapa part diganti bersamaan, buat satu catatan dan isi beberapa baris part.",
-  "Update HM secara rutin, misalnya tiap minggu atau tiap akhir bulan.",
-  "Sebelum impor Excel, unduh Template dulu dan isi sesuai contoh kolomnya.",
-  "Sesudah memilih file Excel, periksa layar tinjauan. Simpan hanya kalau isinya sudah benar.",
+  "Catat HM secara rutin, misalnya tiap minggu atau tiap akhir bulan.",
+  "Sebelum Impor Excel, unduh Template Excel dulu dan isi sesuai contoh kolomnya.",
+  "Sesudah memilih file Excel, periksa popup Tinjau Impor. Tekan Impor hanya kalau isinya sudah benar.",
   "Kalau catatan salah, ubah atau hapus dari riwayat unit supaya jadwal ikut benar.",
 ] as const;
 
 const DONT = [
-  "Mengisi part atau kerusakan pada update HM.",
+  "Mengisi part atau kerusakan pada Catat HM.",
   "Mencatat unit atau part yang belum ada di Master.",
   "Membiarkan catatan yang perlu dicek, angkanya jadi tidak tepat.",
-  "Mengimpor file tanpa memeriksa layar tinjauan dulu.",
+  "Mengimpor file tanpa memeriksa popup Tinjau Impor dulu.",
 ];
 
 const CHECKS: [string, string][] = [
   ["Baik", "Data lengkap dan tidak ada yang janggal."],
   ["Unit belum ada di Master", "Periksa lagi kode unitnya, atau tambahkan unit di Master."],
-  ["Part belum ada di Master", "Pilih part dari daftar, atau tambahkan di Master dan isi target HM-nya."],
-  ["Angka HM belum diisi / tanggal salah", "Isi tanggal yang benar dan angka HM-nya."],
+  ["Part belum ada di Master", "Pilih part dari daftar, atau tambahkan di Master dan isi target umur part-nya."],
+  ["HM saat pasang belum diisi / tanggal salah", "Isi tanggal yang benar dan angka HM-nya."],
   ["Tanggal masih di depan", "Tanggalnya melebihi hari ini. Periksa lagi."],
   ["Angka HM mundur", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
-  ["HM tanggal ini sudah dicatat", "Sudah ada update HM untuk unit dan tanggal yang sama. Hapus salah satu."],
-  ["HM beda dengan HM ganti part", "Update HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
-  ["Kerusakan belum dipilih", "Ganti Part wajib diisi alasan atau kerusakannya."],
+  ["HM tanggal ini sudah dicatat", "Sudah ada Catat HM untuk unit dan tanggal yang sama. Hapus salah satu."],
+  ["HM beda dengan HM ganti part", "Catat HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
+  ["Kerusakan belum dipilih", "Ganti part wajib diisi alasan atau kerusakannya."],
 ];
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
@@ -164,9 +164,9 @@ function Panduan() {
       <Section n={2} title="Dua jenis catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5">
-            <h3 className="text-sm font-semibold">Ganti Part</h3>
+            <h3 className="text-sm font-semibold">Ganti part</h3>
             <dl className="mt-1.5 grid min-w-0 grid-cols-[minmax(4.5rem,6rem)_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-xs sm:text-sm">
-              <dt className="min-w-0 break-words font-medium text-muted">CN unit</dt>
+              <dt className="min-w-0 break-words font-medium text-muted">Kode unit (CN)</dt>
               <dd className="min-w-0 break-words">pilih dari daftar (harus ada di Master)</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Tanggal</dt>
               <dd className="min-w-0 break-words">tanggal penggantian</dd>
@@ -182,9 +182,9 @@ function Panduan() {
             </p>
           </div>
           <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5">
-            <h3 className="text-sm font-semibold">Update HM</h3>
+            <h3 className="text-sm font-semibold">Catat HM</h3>
             <dl className="mt-1.5 grid min-w-0 grid-cols-[minmax(4.5rem,6rem)_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-xs sm:text-sm">
-              <dt className="min-w-0 break-words font-medium text-muted">CN unit</dt>
+              <dt className="min-w-0 break-words font-medium text-muted">Kode unit (CN)</dt>
               <dd className="min-w-0 break-words">pilih dari daftar</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Tanggal</dt>
               <dd className="min-w-0 break-words">tanggal pembacaan HM</dd>
@@ -194,7 +194,7 @@ function Panduan() {
               <dd className="min-w-0 break-words">kosongkan</dd>
             </dl>
             <p className="mt-2 max-w-3xl text-xs text-pretty text-muted">
-              Contoh: update HM semua unit tiap akhir bulan, satu catatan per unit. Makin rutin, HM per hari dan tanggal rencana makin akurat.
+              Contoh: Catat HM semua unit tiap akhir bulan, satu catatan per unit. Makin rutin, HM per hari dan tanggal rencana makin akurat.
             </p>
           </div>
         </CardGrid>
@@ -261,13 +261,13 @@ function Panduan() {
           </li>
         </ul>
         <div className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs leading-relaxed sm:text-sm lg:grid-cols-[repeat(4,minmax(0,1fr))]">
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Mode Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Mode Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Filter</strong> untuk menyaring, misalnya hanya status Lewat atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Tombol Plan</strong> untuk mengatur batas Siapkan dan Segera, dalam hitungan bulan sebelum rencana ganti.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Lewat target HM atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/30 p-2.5"><strong>Atur plan jadwal</strong> untuk mengatur batas Siapkan part dan Segera siapkan part, dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-3xl text-xs text-pretty text-muted">
-          Batas waktu Siapkan dan Segera diatur lewat tombol Plan di Daftar, misalnya Siapkan mulai 2 bulan sebelum rencana dan Segera mulai 1 bulan sebelum rencana. Tiap site bisa berbeda.
+          Batas waktu Siapkan part dan Segera siapkan part diatur lewat tombol Atur plan jadwal di Daftar, misalnya Siapkan part mulai 2 bulan sebelum rencana dan Segera siapkan part mulai 1 bulan sebelum rencana. Tiap site bisa berbeda.
         </p>
       </Section>
 
@@ -281,7 +281,7 @@ function Panduan() {
           ))}
         </dl>
         <p className="mb-2 max-w-3xl text-xs leading-relaxed text-muted sm:text-sm">
-          <strong className="text-ink">Excel:</strong> Unduh artinya mengambil file dari web. Impor artinya memasukkan file ke web. Template adalah contoh file kosong yang kolomnya sudah benar. Sesudah memilih file, selalu periksa layar tinjauan dulu sebelum menekan simpan.
+          <strong className="text-ink">Excel:</strong> Unduh Excel artinya mengambil file dari web. Impor Excel artinya memasukkan file ke web. Template Excel adalah contoh file kosong yang kolomnya sudah benar. Sesudah memilih file, selalu periksa popup Tinjau Impor dulu sebelum menekan Impor.
         </p>
         <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
           {ROLES.map(([name, text]) => (
