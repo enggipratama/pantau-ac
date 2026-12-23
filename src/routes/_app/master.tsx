@@ -191,7 +191,7 @@ function MasterPage() {
 
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} eyebrow="Data induk" title="Data Master"
+      <PageHeader icon={PageIcon} title="Data Master"
         description={<>Unit, part, {tabMeta.problem.noun}, dan kategori.</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {tabMeta[tab].noun}</HeaderChip>
@@ -771,7 +771,7 @@ function ComponentModal({
         }}
       >
         <FormGrid>
-        <Field label="Nama" error={fieldErrors.nama}>
+        <Field label="Nama part" error={fieldErrors.nama}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-part-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="Target HM" error={fieldErrors.spo}>
@@ -837,14 +837,14 @@ function NameModal({
         }}
       >
         <FormGrid>
-        <Field label="Nama" error={namaError}>
+        <Field label={`Nama ${title.toLowerCase()}`} error={namaError}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
         </FormGrid>
         <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus ${title.toLowerCase()} ${source.nama}?`} description={`Hanya bisa jika ${title.toLowerCase()} ini tidak dipakai catatan.`} onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
-          <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan kerusakan</Button>
+          <Button type="submit" variant="primary" className="px-3" loading={busy}>{`Simpan ${title.toLowerCase()}`}</Button>
         </DialogFooter>
       </form>
     </Modal>

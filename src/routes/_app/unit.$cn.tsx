@@ -73,7 +73,7 @@ function UnitPage() {
   if (!unit) {
     return (
       <div className="min-w-0">
-        <PageHeader icon={Gauge} eyebrow="Detail unit" title="Unit tidak ditemukan"
+        <PageHeader icon={Gauge} title="Unit tidak ditemukan"
           description="Kode unit belum ada di master site yang dipilih."
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
@@ -96,7 +96,7 @@ function UnitPage() {
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <PageHeader icon={Gauge} eyebrow="Detail unit" title={unit.cn} titleClassName="break-all font-mono"
+      <PageHeader icon={Gauge} title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p className="break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
           <p className="mt-1 text-xs">

@@ -126,7 +126,7 @@ function BacklogPage() {
     finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={ClipboardList} eyebrow="Pemeliharaan" title="Backlog Part"
+    <PageHeader icon={ClipboardList} title="Backlog Part"
       description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
       actions={admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
@@ -209,7 +209,7 @@ function BacklogPage() {
           </dl>
           </div>
           <CardActions className="relative z-[2] items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
-            <span className="min-w-0 flex-1 break-words text-xs text-muted">PIC (penanggung jawab): {item.pic || "belum diisi"} · ketuk kartu untuk detail</span>
+            <span className="min-w-0 flex-1 break-words text-xs text-muted">PIC (penanggung jawab): {item.pic || "belum diisi"}</span>
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
         </li>)}
@@ -340,7 +340,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     <dl className="grid min-w-0 grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:bg-soft/35 [&>div]:px-2.5 [&>div]:py-2 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:not(:nth-last-child(-n+2))]:border-b [&_dd]:break-words [&_dd]:font-semibold">
       <div><dt className="block text-[11px] font-medium text-muted">Jumlah dibutuhkan</dt><dd className="block truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Sudah diterima</dt><dd className={`block truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
-      <div><dt className="block text-[11px] font-medium text-muted">Problem</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Masalah</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Section</dt><dd className="block truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Tanggal part dibutuhkan</dt><dd className="block truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Dibuat</dt><dd className="block truncate tabular-nums">{day(item.createdAt)}</dd></div>
@@ -367,7 +367,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label="Nomor PO"><Input value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/></FieldLabel>
       <FieldLabel label={`Terima baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-xs leading-relaxed text-muted">Jumlah yang benar-benar diterima.</span></FieldLabel>
       <FieldLabel label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
-      <div className="sm:"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
+      <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
       {workStatus==="done" ? <div className="sm:space-y-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>

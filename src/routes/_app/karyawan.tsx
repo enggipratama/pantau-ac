@@ -171,7 +171,7 @@ function EmployeePage(){
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  return <div className="min-w-0 space-y-2">
-  <PageHeader icon={Users} eyebrow="Karyawan / Direktori" title="Master Karyawan"
+  <PageHeader icon={Users} title="Master Karyawan"
    description="Identitas, status, dan verifikasi mekanik."
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-steel/45 bg-soft px-2.5 text-xs font-semibold text-steel sm:max-w-44 sm:flex-none md:min-h-8"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
@@ -197,7 +197,7 @@ function EmployeePage(){
     {loading?<div className="p-5 text-center text-sm text-muted">Memuat data karyawan…</div>:filtered.length?<>
      <ul className="min-w-0 divide-y divide-line/70 md:hidden" aria-label="Daftar karyawan">
       {visibleEmployees.map(e=><li key={e.id} className="min-w-0"><button type="button" aria-haspopup="dialog" aria-label={"Lihat detail karyawan "+e.name} onClick={()=>setDetail(e)} className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
-       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-steel/10 text-[10px] font-bold text-steel" aria-hidden="true">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</span>
+       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-steel/10 text-[11px] font-bold text-steel" aria-hidden="true">{e.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join("").toUpperCase()}</span>
        <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-semibold leading-tight" title={e.name}>{e.name}</span>
         <span className="block truncate text-[11px] leading-tight text-muted" title={e.nrp+" · "+(jobLabel(e.jobTitle)||"Jabatan belum diisi")}><span className="font-mono">{e.nrp}</span> · {jobLabel(e.jobTitle)||"Jabatan belum diisi"}</span>

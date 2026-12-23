@@ -175,7 +175,7 @@ function Dashboard() {
 
   return (
     <div className="min-w-0 space-y-2.5 pb-3">
-      <PageHeader icon={LayoutDashboard} eyebrow="Ringkasan operasional" title="Hari ini"
+      <PageHeader icon={LayoutDashboard} title="Hari ini"
         description={<>Data {formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang dipantau.</>}
 />
 

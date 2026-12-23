@@ -104,7 +104,7 @@ function Settings() {
   ];
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} eyebrow="Pengaturan" title="Pengaturan"
+      <PageHeader icon={PageIcon} title="Pengaturan"
         description={<>Tampilan, akun, site, dan log.</>}
         actions={<>
           <RoleBadge role="superadmin" />
@@ -498,11 +498,11 @@ type SiteGrant = "" | "admin" | "viewer";
 const ACCESS_OPTIONS: { value: Access; label: string }[] = [
   { value: "site", label: "Per site" },
   { value: "viewer_all", label: "Semua site" },
-  { value: "superadmin", label: "super admin" },
+  { value: "superadmin", label: "Super admin" },
 ];
 
 function roleSummary(u: SettingsUser, sites: Data["sites"]): string {
-  if (u.globalRole === "superadmin") return "super admin";
+  if (u.globalRole === "superadmin") return "Super admin";
   if (u.globalRole === "viewer_all") return "Lihat semua site";
   if (!u.grants.length) return "Belum ada akses";
   return u.grants.map((g) => `${sites.find((s) => s.kode === g.site)?.nama ?? g.site}: ${g.role === "admin" ? "Admin site" : "Lihat saja"}`).join(", ");
@@ -542,7 +542,7 @@ function UsersTab({ data }: { data: Data }) {
       note="Peran dan izin per site. Label chat: peran tertinggi."
     >
       <Toolbar
-        className="mb-3 rounded-2xl border border-line bg-soft/30 p-2.5 lg:"
+        className="mb-3 rounded-2xl border border-line bg-soft/30 p-2.5"
         search={
           <label className="relative block min-w-0">
             <span className="sr-only">Cari pengguna</span>
@@ -560,7 +560,7 @@ function UsersTab({ data }: { data: Data }) {
           onChange={(value) => { setRole(value); resetPage(); }}
           options={[
             { value: "", label: "Semua peran" },
-            { value: "superadmin", label: "super admin" },
+            { value: "superadmin", label: "Super admin" },
             { value: "admin", label: "Admin site" },
             { value: "viewer", label: "Lihat saja" },
             { value: "viewer_all", label: "Lihat saja semua site" },
@@ -590,7 +590,7 @@ function UsersTab({ data }: { data: Data }) {
         <ChipRow className="mb-2">
           {query ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); resetPage(); }}>Cari: {query} ×</button> : null}
           {site ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter site" onClick={() => { setSite(""); resetPage(); }}>Site: {data.sites.find((s) => s.kode === site)?.nama ?? site} ×</button> : null}
-          {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
+          {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "Super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
           {status ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-lg border border-steel bg-soft px-2.5 text-xs font-semibold text-steel" aria-label="Hapus filter status" onClick={() => { setStatus(""); resetPage(); }}>Status akun: {status === "aktif" ? "Aktif" : "Nonaktif"} ×</button> : null}
           <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
         </ChipRow>
@@ -1146,7 +1146,7 @@ function SitesTab({ data }: { data: Data }) {
       note="Kode unik, boleh diubah. Data ikut site."
     >
       <Toolbar
-        className="mb-3 rounded-2xl border border-line bg-soft/30 p-2.5 lg:"
+        className="mb-3 rounded-2xl border border-line bg-soft/30 p-2.5"
         search={
           <label className="relative block min-w-0">
             <span className="sr-only">Cari site</span>

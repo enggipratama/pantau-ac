@@ -73,7 +73,7 @@ function InputPage() {
 function GuestInput() {
   return (
     <div className="max-w-xl">
-      <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
+      <PageHeader icon={PageIcon} title="Catat"
         description="Akun ini hanya bisa melihat site yang sedang aktif." />
       <div className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-muted">
         Catat dan impor Excel hanya untuk admin site yang dipilih. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
@@ -241,7 +241,7 @@ function InputForm({draftKey}:{draftKey:string}) {
     <div className="grid min-w-0 items-start gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
       <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-card p-3 lg:max-h-[calc(100dvh-9.5rem)] lg:min-h-0 lg:overflow-hidden">
         <div className="shrink-0 border-b border-line pb-2.5">
-          <PageHeader icon={PageIcon} eyebrow="Pencatatan" title="Catat"
+          <PageHeader icon={PageIcon} title="Catat"
             description="Ganti part atau catat HM. Periksa HM sebelum simpan." />
         </div>
         <div className="min-w-0 space-y-2 pt-2 [scroll-padding-bottom:3rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pb-1 lg:pr-2">

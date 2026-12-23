@@ -30,7 +30,7 @@ export function Combobox({
     if (typeof next === "string") onChange(next);
   }}>
     <Field>
-      <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className="mb-1">{label}</FieldLabel>
       <BaseCombobox.Trigger ref={bars.triggerRef as Ref<HTMLButtonElement>} id={id} className={cn(fieldTriggerClass, "w-full")}>
         <span className={cn("min-w-0 truncate", selected ? (mono ? "font-medium" : "") : "text-muted")}>
           {selected?.label ?? placeholder}

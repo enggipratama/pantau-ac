@@ -137,3 +137,11 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 - Berlaku di komponen bersama (`KpiCard`, `PageHeader`/`HeaderChip`, `SectionCard`, `FormActions`, `CardActions`, `CardFooter`, `ListRow`, footer Dialog/Drawer/Sheet, `ExcelBar`, `EmptyState`), jadi semua halaman ikut tanpa ubah route/logika.
 - Tombol tunggal: HP/tablet mengisi penuh; mulai lg maks 8rem di tengah baris footer/aksi (kiri-kanan sama), grup 2+ tetap rata kanan sama besar. Empty state aksi di tengah mulai lg. Header/SectionCard/Toolbar tunggal tetap grup kanan karena judul/search di kiri menyeimbangkannya.
 - Card/empty padat: KPI padding vertikal 10px, empty state py 16px HP/20px desktop, ikon 36px, footer card/ListRow pt 8px. Tidak ada tinggi kosong tambahan; teks tidak terpotong (wrap/clamp-2 hint KPI).
+
+## Rombak tipografi dan teks 23 Des 2026 (menggantikan ukuran lama di atas)
+
+- Navigasi desktop: rail ikon saja 68px, target persegi 48px, tooltip tertunda 500ms. Menu Lainnya tetap floating. Kontrol satu tinggi mengikuti tombol toolbar/popup yang lebih kecil: 2,25rem di HP, 2rem mulai md.
+- Satu skala huruf px tetap di `src/styles.css`: judul halaman 22-26px/700, judul section/popup 15px/600, isi 13px/1,5, isi panjang (chat, Panduan) 14px, meta/deskripsi 12px, mikro/legenda/sumbu 11px sebagai lantai mutlak. Label penting tidak di bawah 12px dan tidak terpotong diam-diam; teks penuh tampil, bukan hanya di tooltip.
+- Tanpa eyebrow yang mengulang judul. Judul menyebut apa, deskripsi satu kalimat menyebut cakupan atau periode, catatan panel menyebut cara baca, legenda menyebut label dan angka. Setiap angka menyebut benda yang dihitung, satuan, dan periode bila memengaruhi arti.
+- Kartu sebaris sama tinggi dan lebar, isi mengisi ruang, footer simetris. Popup: header judul + ikon X, footer sama lebar dan tinggi. Legenda grafik di bawah grafik, skala absolut kecuali dilabeli proporsi.
+- Gerak hanya untuk perubahan keadaan (popup, fokus, hover warna). Data, grafik, dan angka tidak dianimasikan. `prefers-reduced-motion` mematikan animasi.

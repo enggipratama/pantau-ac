@@ -89,7 +89,7 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
-      <PageHeader icon={PageIcon} eyebrow="Angka HM unit" title="HM terakhir"
+      <PageHeader icon={PageIcon} title="HM terakhir"
         description={<>HM (hour meter) = jam kerja mesin. “Cukup untuk perkiraan” adalah bagian dari unit yang punya HM tercatat, jadi satu unit bisa masuk dua kotak itu. “Belum punya HM” tidak tumpang tindih dengan keduanya.</>}
         actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>

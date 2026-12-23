@@ -19,7 +19,7 @@ const ROLE_BADGE: Record<AppRole, { label: string; full: string; tone: BadgeTone
 };
 
 export function RoleBadge({ role, className, size = "default" }: { role: AppRole | string; className?: string; size?: "default" | "sm" }) {
-  const small = size === "sm" ? "min-h-4 px-1 py-0 text-[10px] leading-tight [&_svg]:h-3 [&_svg]:w-3" : undefined;
+  const small = size === "sm" ? "min-h-4 px-1 py-0 text-[11px] leading-tight [&_svg]:h-3 [&_svg]:w-3" : undefined;
   const meta = ROLE_BADGE[role as AppRole];
   if (!meta) return <Badge tone="info" className={cn(small, className)} title={role} aria-label={role}><Eye aria-hidden="true" /><span className="truncate">{role}</span></Badge>;
   const Icon = meta.icon;
