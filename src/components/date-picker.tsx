@@ -35,7 +35,7 @@ export function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Field>
-        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1.5">
+        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1">
           {label}
         </FieldLabel>
         <PopoverTrigger id={`${labelId}-trigger`} aria-labelledby={`${labelId} ${labelId}-v`} aria-invalid={invalid || undefined} className={cn(fieldTriggerClass, "w-full")}>

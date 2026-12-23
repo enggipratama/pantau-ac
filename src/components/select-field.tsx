@@ -32,7 +32,7 @@ export function SelectField({
   const labelId = useId();
   return (
     <Field className={className}>
-      <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1.5"} ${labelClassName ?? ""}`}>
+      <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1"} ${labelClassName ?? ""}`}>
         {label}
       </FieldLabel>
       <Select disabled={disabled} value={value === "" ? EMPTY : value} onValueChange={(next) => onChange(next == null || next === EMPTY ? "" : next)}>

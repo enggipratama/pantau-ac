@@ -424,7 +424,6 @@ function ChatPage() {
     <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
-        eyebrow="Chat"
         title="Chat tim"
         description="Umum, site, dan pribadi."
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}

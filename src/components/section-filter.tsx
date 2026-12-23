@@ -71,7 +71,7 @@ export function SectionMultiPicker({
       }}
     >
       <Field>
-        <FieldLabel htmlFor={id} className="mb-1.5">{label}</FieldLabel>
+        <FieldLabel htmlFor={id} className="mb-1">{label}</FieldLabel>
         <BaseCombobox.Trigger
           ref={bars.triggerRef as Ref<HTMLButtonElement>}
           id={id}

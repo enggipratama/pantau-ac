@@ -66,7 +66,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="min-w-[9rem] flex-1 truncate text-[15px] font-semibold leading-snug text-ink" title={showUnit ? `${part.cn} · ${part.komponen}` : part.komponen}>
+          <h3 className="min-w-[9rem] flex-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink" title={showUnit ? `${part.cn} · ${part.komponen}` : part.komponen}>
             {showUnit ? (
               <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="pointer-events-auto relative z-[2] font-mono text-[13px] font-semibold text-steel">
                 {part.cn}
@@ -76,10 +76,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {part.komponen}
           </h3>
           <div className="flex min-w-0 max-w-full shrink-0 justify-end">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 truncate text-xs leading-snug text-muted" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+        <p className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
           {[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
       </div>
@@ -111,7 +111,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </div>
         {fig?.estimatedUsed != null ? (
           <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
-            <span className="min-w-0 truncate" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
+            <span className="min-w-0 line-clamp-2 break-words" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
               Estimasi hari ini <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
               <span> · perkiraan, bukan angka pasti</span>
             </span>
@@ -192,7 +192,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
             {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
           </div>
           <FactGroup

@@ -86,7 +86,7 @@ function CompareSites() {
 
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} eyebrow="Semua site" title="Semua site"
+      <PageHeader icon={PageIcon} title="Semua site"
         description={<>Ringkasan semua site, hanya lihat. Batas jadwal mengikuti setting tiap site (umumnya siapkan jadwal 1–2 bulan, segera jadwal ≤1 bulan).</>}
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>

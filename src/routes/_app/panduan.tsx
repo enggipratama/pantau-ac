@@ -109,7 +109,7 @@ function Section({ n, title, description, children }: { n: number; title: string
 function Panduan() {
   return (
     <div className="min-w-0 space-y-2.5">
-      <PageHeader icon={PageIcon} eyebrow="Panduan" title="Panduan penggunaan"
+      <PageHeader icon={PageIcon} title="Panduan penggunaan"
         description="Cara memakai menu, mencatat, dan membaca angka. Bahasanya dibuat sederhana."
       />
       <p className="rounded-2xl border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-muted">

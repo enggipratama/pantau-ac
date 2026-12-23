@@ -122,7 +122,7 @@ function TrenPage() {
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <PageHeader icon={PageIcon} eyebrow="Analisis part" title="Tren ganti part"
+      <PageHeader icon={PageIcon} title="Tren ganti part"
         description={<>{span === "bulan"
           ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.${monthStats.peak ? ` Tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
           : `${trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")} Rata-rata per ${span === "semua" ? "tahun" : "bulan"} = total ÷ ${stats.months} ${span === "semua" ? "tahun data" : "bulan kalender"}.`}</>}
@@ -399,7 +399,7 @@ function YearChart({
                       <text x={x} y={y + 10} textAnchor="middle" fontSize={narrow ? 10 : 12} fill="var(--color-muted)">
                         <title>{row ? `${row.label}${state ? ` (${periodWord} ${state === "berjalan" ? "berjalan, belum selesai" : "belum terjadi"})` : ""}` : payload.value}</title>
                         <tspan x={x} fontWeight={state === "berjalan" ? 700 : undefined} fill={state === "berjalan" ? "var(--color-ink)" : undefined}>{payload.value}</tspan>
-                        {state ? <tspan x={x} dy={12} fontSize={9}>{state}</tspan> : null}
+                        {state ? <tspan x={x} dy={12} fontSize={11}>{state}</tspan> : null}
                       </text>
                     );
                   }}
