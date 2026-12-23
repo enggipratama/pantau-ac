@@ -58,7 +58,7 @@ const COLUMNS = [
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part (jadwal 1–2 bulan) + Segera siapkan part (jadwal ≤1 bulan)), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part · 1–2 bulan + Segera siapkan · ≤1 bulan), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
@@ -134,7 +134,7 @@ function Panduan() {
         })}
       </nav>
 
-      <Section n={1} title="Menu dan alur kerja" description="Di HP menu utama ada di bawah: Hari ini, Catat, Daftar, HM, dan Lainnya.">
+      <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Catat, Daftar, HM, Lainnya.">
         <ol className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`min-w-0 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
@@ -201,7 +201,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={3} title="Arti angka" description="Cara membaca umur, sisa HM, persen, dan rencana ganti.">
+      <Section n={3} title="Arti angka" description="Umur, sisa HM, persen, rencana ganti.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl bg-soft/50 md:hidden">
           {COLUMNS.map(([name, how, read]) => (
             <div key={name} className="grid grid-cols-1 gap-y-0.5 px-2.5 py-2 even:bg-soft/50">
@@ -213,13 +213,13 @@ function Panduan() {
             </div>
           ))}
         </dl>
-        <div className="hidden overflow-hidden rounded-2xl border border-line bg-card md:block">
-          <Table className="table-fixed">
+        <div className="hidden min-w-0 overflow-hidden rounded-2xl border border-line bg-card md:block"><div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel arti angka" tabIndex={0}>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]">
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">Nama</TableHead>
-                <TableHead scope="col">Cara hitung</TableHead>
-                <TableHead scope="col">Cara membaca</TableHead>
+                <TableHead scope="col" className="whitespace-nowrap">Nama</TableHead>
+                <TableHead scope="col" className="whitespace-nowrap">Cara hitung</TableHead>
+                <TableHead scope="col" className="whitespace-nowrap">Cara membaca</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -232,31 +232,31 @@ function Panduan() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </div></div>
         <p className="mt-2 max-w-[72ch] text-xs leading-relaxed text-pretty text-ink/75">
           Target 1.000 · terpakai 1.200 · lewat 200 HM = 120%.
         </p>
       </Section>
 
-      <Section n={4} title="Status dan cara memakai Daftar" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
+      <Section n={4} title="Status dan cara memakai Daftar" description="Warna status = tindakan.">
         <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Masih lama sampai waktunya ganti. Belum perlu disiapkan.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="PREPARE PART" />
             <span className="min-w-0 break-words leading-relaxed">Jadwal ganti ≤2 bulan lagi. Mulai siapkan atau pesan part-nya.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="URGENT PREPARE" />
             <span className="min-w-0 break-words leading-relaxed">Jadwal ganti ≤1 bulan lagi. Part harus sudah siap dan jadwal ganti dibuat.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="CEK HM" />
             <span className="min-w-0 break-words leading-relaxed">Perkiraan jadwal sudah lewat, tetapi HM unit lama belum diperbarui. Perbarui HM dulu.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
+          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="OVERDUE" />
             <span className="min-w-0 break-words leading-relaxed">Umur pakai sudah mencapai target HM. Segera ganti.</span>
           </li>
@@ -265,14 +265,14 @@ function Panduan() {
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Lewat target HM atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Atur jadwal ganti</strong> untuk mengatur batas Siapkan part (jadwal 1–2 bulan) dan Segera siapkan part (jadwal ≤1 bulan), dalam hitungan bulan sebelum rencana ganti.</p>
+          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Atur jadwal ganti</strong> untuk mengatur batas Siapkan part · 1–2 bulan dan Segera siapkan · ≤1 bulan, dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-[72ch] text-xs leading-relaxed text-pretty text-ink/75">
-          Label statusnya sama di semua halaman: Siapkan part (jadwal 1–2 bulan) dan Segera siapkan part (jadwal ≤1 bulan). Batasnya diatur lewat tombol Atur jadwal ganti di Daftar.
+          Label status sama di semua halaman: Siapkan part · 1–2 bulan, Segera siapkan · ≤1 bulan. Batasnya diatur lewat tombol Atur jadwal ganti di Daftar.
         </p>
       </Section>
 
-      <Section n={5} title="Halaman lain, Excel, dan hak akses" description="Menu di Lainnya, cara impor dan unduh, serta arti tulisan peran.">
+      <Section n={5} title="Halaman lain, Excel, dan hak akses" description="Menu Lainnya, Excel, peran.">
         <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
           {PAGES.map(([name, text]) => (
             <div key={name} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
@@ -313,7 +313,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={6} title="Pesan cek" description="Kalau muncul pesan ini, perbaiki seperti petunjuk di sebelahnya.">
+      <Section n={6} title="Pesan cek" description="Perbaiki sesuai petunjuk di sampingnya.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl bg-soft/50 text-[13px] sm:text-sm">
           {CHECKS.map(([message, fix]) => (
             <div key={message} className="grid gap-0.5 px-2.5 py-1.5 even:bg-soft/50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">

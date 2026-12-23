@@ -76,8 +76,13 @@ export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-betwe
  *  margin negatif menjaga posisi teks dan tinggi baris tetap. */
 export const inlineTouchLinkClass = "relative inline-block px-2 py-3.5 -mx-2 -my-3.5";
 
-/** Badges: one size, rounded-md, icon and text centred. */
-export const badgeVariants = cva("inline-flex min-h-5 w-fit max-w-full shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold leading-tight [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
+/**
+ * Badges: SATU ukuran di mana pun (DESIGN.md, Badge seragam): tinggi tetap 20px
+ * (bukan h-5, token spacing app lebih kecil), px-1.5, py-0, 11px/600, leading-none,
+ * rounded-md, nowrap + truncate, ikon 12px. Ditegakkan juga oleh CSS global
+ * [data-slot="badge"] tanpa layer di styles.css, jadi varian lokal kalah.
+ */
+export const badgeVariants = cva("inline-flex h-[20px] min-h-[20px] max-h-[20px] w-fit max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-md px-1.5 py-0 align-middle text-center text-[11px] font-semibold leading-none whitespace-nowrap [&>*]:min-w-0 [&_svg]:h-3 [&_svg]:w-3 [&_svg]:shrink-0", {
   variants: {
     tone: {
       neutral: "bg-soft text-muted",

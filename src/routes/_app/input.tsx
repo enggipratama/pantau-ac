@@ -75,9 +75,9 @@ function GuestInput() {
   return (
     <div className="max-w-xl">
       <PageHeader icon={PageIcon} title="Catat"
-        description="Akun ini hanya bisa melihat site yang sedang aktif." />
-      <div className="rounded-2xl border border-line bg-card p-2.5 text-sm leading-relaxed text-muted">
-        Catat dan impor Excel hanya untuk admin site yang dipilih. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
+        description="Akun lihat saja di site ini." />
+      <div className="rounded-2xl border border-line bg-card p-2.5 text-sm leading-relaxed text-muted sm:p-3">
+        Catat/impor hanya admin site ini — ganti site di profil bila perlu.
       </div>
     </div>
   );
@@ -239,14 +239,14 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   return (
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5">
+      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} title="Catat"
             description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
-        <p className="rounded-xl bg-soft/50 px-3 py-2 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
-        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
+        <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-2">
             {failure.text}
@@ -328,7 +328,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </div>
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
-            <SectionCard title="Mekanik dan part" description="Satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+            <SectionCard title="Mekanik dan part" description="1 mekanik, semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
@@ -366,7 +366,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </FormGrid>
                   {lines.length > 1 && (
                     <div className="mt-2 grid grid-cols-2 items-stretch gap-2">
-                      <span className="flex min-w-0 items-center truncate rounded-lg bg-card px-2.5 text-xs text-muted" title={line.komponen || `Baris part ${index + 1}`}>Baris {index + 1}{line.komponen ? ` · ${line.komponen}` : ""}</span>
+                      <span className="flex min-w-0 items-center truncate rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs text-muted" title={line.komponen || `Baris part ${index + 1}`}>Baris {index + 1}{line.komponen ? ` · ${line.komponen}` : ""}</span>
                       <Button variant="dangerSoft" size="sm" className="w-full justify-center px-2" aria-label={`Hapus baris part ${index + 1}`} title={`Hapus baris part ${index + 1}`} onClick={() => { setLines(lines.filter((_, i) => i !== index)); setErrors((old) => ({ ...old, lines: undefined })); }}>
                         <Trash2 className="size-4 shrink-0" aria-hidden="true" /> Hapus baris
                       </Button>
@@ -375,7 +375,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
               <div className="mt-auto grid grid-cols-2 items-stretch gap-2 pt-1">
-                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-lg bg-soft/50 px-2.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi</span>
+                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi</span>
                 <Button variant="secondary" className="w-full justify-center px-2" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                   <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
                 </Button>
@@ -385,12 +385,12 @@ function InputForm({draftKey}:{draftKey:string}) {
           )}
         </div>
           <details className="group rounded-xl border border-line bg-soft/50">
-            <summary className="flex min-h-11 cursor-pointer md:min-h-10 list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+            <summary className="flex min-h-11 cursor-pointer md:min-h-10 list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
-        {incomplete ? <p role="status" className="mt-2 shrink-0 rounded-xl border border-line bg-soft/50 px-3 py-2 text-xs leading-relaxed text-muted">Lengkapi dulu: {missing.join(", ")}. Tombol Simpan catatan aktif setelah lengkap.</p> : null}
-        <FormActions className="sticky bottom-2 z-20 mt-2 grid shrink-0 grid-cols-2 items-stretch gap-2 rounded-2xl border border-line bg-card p-2 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
+        {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi: {missing.join(", ")}.</p> : null}
+        <FormActions className="sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
           <Button variant="secondary" disabled={busy} onClick={discardDraft}>
             Hapus isian tersimpan
           </Button>
@@ -400,11 +400,11 @@ function InputForm({draftKey}:{draftKey:string}) {
         </FormActions>
       </section>
       <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
           <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Daftar ganti part"}</h2>
-          <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
+          <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
         </div>
-        <div className="shrink-0 border-b border-line px-3 py-2.5">
+        <div className="shrink-0 border-b border-line px-2.5 py-2 sm:px-3">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0" filters={<SectionMultiPicker value={selectedSections} options={sectionOptions(data.units)} onChange={(value) => { setSelectedSections(value); setPage(1); }} />} search={
             <label className="relative block min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 shrink-0 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -412,7 +412,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid content-start gap-1.5 bg-soft/50 p-2 sm:grid-cols-2 sm:p-2.5 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
+        <ul className="grid content-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 [&>article]:h-full">
               <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`} className="h-full"
@@ -434,17 +434,17 @@ function InputForm({draftKey}:{draftKey:string}) {
           {!recent.length ? (
             <li className="sm:col-span-2 lg:col-span-1">
               {needle || selectedSections.length ? (
-                <EmptyState compact title="Tidak ada catatan yang cocok"
-                  message="Ubah kata cari atau pilihan section."
+                <EmptyState compact title="0 catatan sesuai filter."
+                  message="Ubah cari/bagian."
                   action={{ label: "Atur ulang filter", onClick: () => { setFind(""); setSelectedSections([]); setPage(1); } }} />
               ) : (
-                <EmptyState compact title={jenis === "UPDATE HM" ? "Belum ada catatan HM di site ini" : "Belum ada catatan ganti part di site ini"}
-                  message={jenis === "UPDATE HM" ? "Catatan HM pertama dibuat lewat form di samping." : "Catatan ganti part pertama dibuat lewat form di samping."} />
+                <EmptyState compact title={jenis === "UPDATE HM" ? "Belum ada catatan HM." : "Belum ada catatan ganti."}
+                  message="Buat lewat form di samping." />
               )}
             </li>
           ) : null}
         </ul>
-        <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end shrink-0 border-t border-line bg-card">
+        <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-2.5 py-2 sm:px-3 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end shrink-0 border-t border-line bg-card">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
           <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]}
             onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
@@ -461,14 +461,14 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Tanggal", formatDate(detail.tanggal)],
                 ["Jenis", detail.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
                 ["Part", detail.jenis === "UPDATE HM" ? "-" : displayPartName(detail.komponen || "-")],
-                ["Jenis pekerjaan / kerusakan", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : (detail.problem || "Belum dicatat")],
+                ["Pekerjaan/kerusakan", detail.jenis === "UPDATE HM" ? "—" : (detail.problem || "Belum dicatat")],
                 ["HM unit", detail.hm == null ? "Belum diisi" : `${formatHm(detail.hm)} HM`],
-                ["Mekanik", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
+                ["Mekanik", detail.jenis === "UPDATE HM" ? "—" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
                 ["Site", data.site.nama],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl bg-soft/50 px-3 py-2">
-                  <dt className="truncate text-[11px] text-muted">{label}</dt>
-                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                <div key={label} className="fact-tile">
+                  <dt className="truncate">{label}</dt>
+                  <dd title={value}>{value}</dd>
                 </div>
               ))}
             </dl>

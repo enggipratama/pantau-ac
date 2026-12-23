@@ -24,7 +24,7 @@ export function PopoverContent({ className, align = "start", sideOffset = 4, sid
   const bars = React.useContext(FloatingBarsCtx);
   return <BasePopover.Portal>
     <BasePopover.Positioner anchor={anchor} align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding ?? bars?.collisionPadding ?? 8} className="z-[80]">
-      <BasePopover.Popup data-slot="popover-content" className={cn("max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg outline-none", className)} {...props}/>
+      <BasePopover.Popup data-slot="popover-content" className={cn("max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-lg outline-none", className)} {...props}/>
     </BasePopover.Positioner>
   </BasePopover.Portal>;
 }

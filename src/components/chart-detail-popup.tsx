@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import type { ChartDetail } from "@/lib/chart-detail";
 import type { StatusName } from "@/lib/engine";
@@ -75,14 +76,14 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   };
 
   const caraBaca = summary
-    ? `Persen dari total ${num(total)} ${unit}. Ketuk kategori untuk daftarnya.`
+    ? `Persen dari total ${num(total)} ${unit} — ketuk kategori untuk daftarnya.`
     : group !== null
-      ? `${num(selected.length)} dari ${num(total)} ${unit} (${pct(selected.length, total)}) ada di kategori ${group}; tiap kartu = 1 ${unit}.`
-      : `Tiap kartu = 1 ${unit}; persen status dari ${num(statusRows.length || total)} ${unit} berstatus.`;
+      ? `${num(selected.length)}/${num(total)} ${unit} (${pct(selected.length, total)}) di ${group}; 1 kartu = 1 ${unit}.`
+      : `1 kartu = 1 ${unit}; persen dari ${num(statusRows.length || total)} ${unit} berstatus.`;
 
   const tiles: { label: string; value: string; sub?: string }[] = [
     {
-      label: group === null ? `Total ${unit} terpilih` : `Total ${unit} di kategori ini`,
+      label: group === null ? `Total ${unit}` : `Total ${unit} kategori ini`,
       value: `${num(selected.length)} ${unit}`,
       sub: group === null ? undefined : `${pct(selected.length, total)} dari total ${num(total)} ${unit}`,
     },
@@ -93,8 +94,8 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
 
   return (
     <Modal open title={detail.title} description={detail.description} onClose={onClose} size="lg" scrollList>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        <div className="shrink-0 space-y-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+        <div className="shrink-0 space-y-1.5">
           {group !== null && (
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <button
@@ -116,12 +117,12 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           <div
-            className={`grid grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 ${tiles.length > 3 ? "sm:grid-cols-4" : "max-sm:[&>*:last-child]:col-span-2 sm:grid-cols-3"}`}
+            className={`grid grid-cols-2 items-stretch gap-1.5 [&>*]:min-w-0 ${tiles.length > 3 ? "sm:grid-cols-4" : "max-sm:[&>*:last-child]:col-span-2 sm:grid-cols-3"}`}
           >
             {tiles.map((tile, index) => (
-              <div key={tile.label} className={`min-w-0 rounded-xl border px-2.5 py-1.5 ${index === 0 ? "border-steel/40 bg-soft" : "border-line bg-card"}`}>
+              <div key={tile.label} className="fact-tile">
                 <p className="break-words text-[11px] text-muted">{tile.label}</p>
-                <p className={`break-words font-semibold tabular-nums ${index === 0 ? "text-lg leading-tight text-steel" : ""}`}>{tile.value}</p>
+                <p className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${index === 0 ? "text-steel" : ""}`}>{tile.value}</p>
                 {tile.sub ? <p className="break-words text-[11px] tabular-nums text-muted">{tile.sub}</p> : null}
               </div>
             ))}
@@ -143,7 +144,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                 {statusBreakdown.map((item) => (
                   <li
                     key={item.status}
-                    className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border border-line bg-card px-2 py-1 text-xs"
+                    className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs"
                   >
                     <StatusBadge status={item.status} />
                     <span className="shrink-0 font-semibold tabular-nums">
@@ -195,7 +196,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     type="button"
                     title={g.name}
                     aria-label={`${g.name}: ${num(g.count)} ${unit}, ${pct(g.count, total)} dari total. Ketuk untuk daftar part/unit.`}
-                    className="block min-h-[44px] w-full min-w-0 rounded-2xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+                    className="block min-h-[44px] w-full min-w-0 rounded-2xl border border-line bg-card p-2.5 text-left sm:p-3 text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
                     onClick={() => {
                       setSummaryQuery(query);
                       setQuery("");
@@ -223,7 +224,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           ) : (
             <ul className="grid items-stretch gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
               {shownRows.map((r) => (
-                <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px]">
+                <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px] sm:p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       to="/unit/$cn"
@@ -235,25 +236,17 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     </Link>
                     {r.status !== undefined && <StatusBadge status={r.status} />}
                   </div>
-                  <dl className="mt-2 grid grid-cols-2 gap-1.5">
-                    <div className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5">
-                      <dt className="text-[11px] text-muted">Part</dt>
-                      <dd className="break-words font-medium leading-snug">{r.title}</dd>
+                  <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    <div className="fact-tile"><dt>Part</dt><dd>{r.title}</dd>
                     </div>
-                    <div className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5">
-                      <dt className="text-[11px] text-muted">Keterangan</dt>
-                      <dd className="break-words font-medium leading-snug">{r.description || "-"}</dd>
+                    <div className="fact-tile"><dt>Keterangan</dt><dd>{r.description || "-"}</dd>
                     </div>
                     {!grouped && r.group && r.group !== r.title ? (
-                      <div className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5">
-                        <dt className="text-[11px] text-muted">{groupLabel}</dt>
-                        <dd className="break-words font-medium leading-snug">{r.group}</dd>
+                      <div className="fact-tile"><dt>{groupLabel}</dt><dd>{r.group}</dd>
                       </div>
                     ) : null}
                     {r.note ? (
-                      <div className="col-span-2 min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5">
-                        <dt className="text-[11px] text-muted">Catatan</dt>
-                        <dd className="break-words font-medium leading-snug">{r.note}</dd>
+                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd>{r.note}</dd>
                       </div>
                     ) : null}
                   </dl>
@@ -262,32 +255,23 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
             </ul>
           )}
           {(summary ? shownGroups.length : shownRows.length) === 0 && (
-            <p className="px-3 py-3 text-center text-[13px] text-muted">
-              {needle ? "Tidak ada hasil pencarian." : "Tidak ada data pada pilihan ini."}
+            <p className="px-2.5 py-2 text-center text-[13px] text-muted">
+              {needle ? "0 hasil sesuai cari." : "0 data pada pilihan ini."}
             </p>
           )}
         </div>
 
-        <div className={`grid shrink-0 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0 ${grouped ? "grid-cols-2" : "grid-cols-1"}`}>
+        {grouped && summary ? (
+          <p className="shrink-0 break-words text-xs tabular-nums text-muted">
+            Total {num(total)} {unit} · {num(ordered.length)} {groupLabel.toLocaleLowerCase("id")}
+          </p>
+        ) : null}
+        <DialogFooter>
           {grouped && !summary ? (
-            <button
-              type="button"
-              className={`${btnSecondary} w-full justify-center`}
-              onClick={backToSummary}
-            >
-              Ringkasan
-            </button>
-          ) : grouped ? (
-            // Already on the summary: no dead disabled button, the left cell
-            // carries the total instead so the footer stays symmetric.
-            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
-              Total {num(total)} {unit} · {num(ordered.length)} {groupLabel.toLocaleLowerCase("id")}
-            </p>
+            <button type="button" className={`${btnSecondary} w-full justify-center`} onClick={backToSummary}>Ringkasan</button>
           ) : null}
-          <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={onClose}>
-            Tutup
-          </button>
-        </div>
+          <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={onClose}>Tutup</button>
+        </DialogFooter>
       </div>
     </Modal>
   );

@@ -81,7 +81,7 @@ export function SectionMultiPicker({
         >
           <span className={cn("min-w-0 truncate", value.length === 0 ? "text-muted" : "font-semibold")}>{triggerText}</span>
           {value.length > 1 ? (
-            <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-steel">{value.length}</span>
+            <span className="shrink-0 h-[20px] rounded-md bg-soft px-1.5 py-0 text-[11px] leading-none whitespace-nowrap inline-flex items-center font-semibold tabular-nums text-steel">{value.length}</span>
           ) : null}
           <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </BaseCombobox.Trigger>
@@ -94,7 +94,7 @@ export function SectionMultiPicker({
           className="z-[80] w-[min(max(var(--anchor-width),19rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)]"
         >
           <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg">
-            <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-3">
+            <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-2.5">
               <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               <BaseCombobox.Input
                 autoFocus
@@ -103,12 +103,8 @@ export function SectionMultiPicker({
                 className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-8"
               />
             </div>
-            <p className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-muted">
-              Centang satu atau lebih bagian di site yang dipilih sekaligus.
-            </p>
-            <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">
-              Tidak ada bagian yang cocok.
-            </BaseCombobox.Empty>
+            <p className="border-b border-line px-2.5 py-1.5 text-[11px] leading-snug text-muted">Centang ≥1 bagian site ini.</p>
+            <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">0 bagian sesuai cari.</BaseCombobox.Empty>
             <BaseCombobox.List className="max-h-64 overflow-y-auto overscroll-contain p-2">
               {(option: { value: string; label: string }) => {
                 const checked = value.includes(option.value);
@@ -117,7 +113,7 @@ export function SectionMultiPicker({
                     key={option.value}
                     value={option.value}
                     title={option.label}
-                    className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold"
+                    className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold"
                   >
                     <span
                       aria-hidden="true"
@@ -134,7 +130,7 @@ export function SectionMultiPicker({
                 );
               }}
             </BaseCombobox.List>
-            <div className="grid grid-cols-2 gap-2 border-t border-line p-2 [&>*]:w-full [&>*]:justify-center [&>*]:whitespace-nowrap">
+            <div className="grid grid-cols-2 gap-1.5 border-t border-line p-2 [&>*]:w-full [&>*]:justify-center [&>*]:whitespace-nowrap">
               <button type="button" className={btnSecondary} disabled={value.length === 0} onClick={() => onChange([])}>
                 Atur ulang
               </button>

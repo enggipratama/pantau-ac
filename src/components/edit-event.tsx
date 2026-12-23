@@ -130,7 +130,7 @@ export function EditEvent({
         open={confirming}
         busy={deleting}
         title={`Hapus catatan ${event.cn} tanggal ${formatDate(event.tanggal).replace(/ /g, "\u00a0")}?`}
-        description="Catatan yang dihapus tidak bisa dikembalikan."
+        description="Tidak bisa dikembalikan."
         onOpenChange={setConfirming}
         onConfirm={() => {
           setDeleting(true);
