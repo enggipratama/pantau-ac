@@ -110,12 +110,12 @@ function Settings() {
           <RoleBadge role="superadmin" />
         </>} />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
-        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-3 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5">
+        <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-6 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5 [&>*]:col-span-2 [&>*:nth-child(n+4)]:col-span-3 sm:[&>*]:col-span-1">
           {tabs.map((item, index) => {
             const Icon = item.icon;
             return (
               <TabsTrigger key={item.id} value={item.id} title={`${item.title} · ${item.desc}`}
-                className={`flex h-full min-h-9 min-w-0 items-center justify-start gap-1.5 rounded-xl border border-line bg-card px-2 py-1.5 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30 ${index >= 3 ? "max-sm:col-span-1" : ""}`}>
+                className={`flex h-full min-h-9 min-w-0 items-center justify-start gap-1.5 rounded-xl border border-line bg-card px-2 py-1.5 text-left data-[active]:border-steel data-[active]:bg-soft/40 data-[active]:ring-1 data-[active]:ring-steel/30`}>
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block break-words text-xs font-semibold leading-snug">{item.title}</span><span className="block break-words text-[11px] leading-tight text-muted">{item.desc}</span></span>
               </TabsTrigger>

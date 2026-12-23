@@ -129,11 +129,11 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog Part"
-      description="Kebutuhan part korektif & preventif."
+      description="Part yang dibutuhkan dan pekerjaan yang belum selesai. Korektif = karena rusak, preventif = perawatan terjadwal."
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
-      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Belum tersedia lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
+      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Part belum tersedia semua" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Lewat tanggal target ganti" icon={AlertTriangle} tone="danger" hint="Target ganti terlewat" count={overdue.length}/>
     </section> : null}
@@ -221,7 +221,7 @@ function BacklogPage() {
             action={{ label: "Atur ulang filter", onClick: () => { setQuery(""); setKind("all"); setLateOnly(false); setSelectedSections([]); setScope("active"); resetPage(); } }} />
         )}
       </div>}
-      {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
+      {filtered.length ? <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")} backlog</span>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}

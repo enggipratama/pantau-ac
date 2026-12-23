@@ -148,7 +148,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
         <p className="mx-3 mt-2 lg:hidden">
           <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
-            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Segera siapkan (≤1 bulan)" : `Ganti dalam ${fmtNum(Math.max(0, days))} hari`}
+            {part.status === "OVERDUE" ? `Lewat ${fmtNum(Math.max(1, -(days ?? 0)))} hari` : days == null ? "Segera siapkan part (jadwal ≤1 bulan)" : `Ganti dalam ${fmtNum(Math.max(0, days))} hari`}
           </Badge>
         </p>
       ) : null}
@@ -286,7 +286,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg bg-soft/60 px-2.5 py-1.5 last:col-span-2 sm:last:col-span-1 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+          <div key={label} className="min-w-0 rounded-lg bg-soft/60 px-2.5 py-1.5 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
             <dt className="break-words text-[11px] text-muted" title={label}>{label}</dt>
             <dd title={value} className="break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
           </div>
@@ -311,7 +311,7 @@ export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { pa
   if (part.status === "URGENT PREPARE") {
     return (
       <p className={className}>
-        <Badge tone="warning" title={`Segera siapkan (≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
+        <Badge tone="warning" title={`Segera siapkan part (jadwal ≤1 bulan) sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jadwal ganti hari ini" : `Perkiraan ganti ${days.toLocaleString("id-ID")} hari lagi`}</Badge>
         <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
       </p>
     );

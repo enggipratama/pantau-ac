@@ -60,7 +60,7 @@ function sliceLabels(thresholds: { prepareMonths: number; urgentMonths: number }
   return {
     AMAN: "Aman",
     "PREPARE PART": `Siapkan part (${prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)})`,
-    "URGENT PREPARE": `Segera siapkan (${urgentBand(thresholds.urgentMonths)})`,
+    "URGENT PREPARE": `Segera siapkan part (${urgentBand(thresholds.urgentMonths)})`,
     "CEK HM": "Perbarui HM",
     OVERDUE: "Lewat target HM",
   };
@@ -223,8 +223,8 @@ function Dashboard() {
           </div>
           {belum > 0 ? (
             <Link to="/master" search={{ catatan: "belum" }} className="flex h-full min-w-0 flex-col rounded-xl bg-white/10 px-2.5 py-2 hover:bg-white/15">
-              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Belum pernah dicatat</p>
-              <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{belum.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">unit status aktif</small></p>
+              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Unit belum pernah dicatat</p>
+              <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{belum.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">unit aktif di site ini</small></p>
             </Link>
           ) : null}
           {tanpaHm > 0 ? (
@@ -256,15 +256,15 @@ function Dashboard() {
           <section className="grid min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi kurang/salah" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isinya perlu dicek" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" hint="Semua OK" />
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" hint="Tidak ada yang perlu dicek" />
           </div>
         )}
         <Link to="/monitoring" search={{ status: "CEK HM" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={Timer} tone="steel" label="Perbarui HM" hint="HM lama, isi yang terbaru" value={counts["CEK HM"].toLocaleString("id-ID")} unit="part" />
+          <KpiCardContent icon={Timer} tone="steel" label="Perbarui HM" hint="HM lama, perbarui HM-nya" value={counts["CEK HM"].toLocaleString("id-ID")} unit="part" />
         </Link>
         <Link to="/monitoring" search={{ status: "PREPARE PART" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
           <KpiCardContent icon={CalendarClock} tone="neutral" label="Siapkan part" hint={prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)} value={counts["PREPARE PART"].toLocaleString("id-ID")} unit="part" />
@@ -278,7 +278,7 @@ function Dashboard() {
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
           <p className="mt-0.5 break-words text-xs text-muted">Segera siapkan + lewat target HM, dan jadwal ganti bulan depan.</p>
         </div>
-        <Link to="/monitoring" aria-label="Lihat monitoring part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat monitoring part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
+        <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
       <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-2">
   <div className="h-full min-w-0">
@@ -312,9 +312,9 @@ function Dashboard() {
           <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
           <p className="mt-0.5 text-xs text-muted">5 status = {berstatus.toLocaleString("id-ID")} dari {scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang{tanpaStatus > 0 ? `; ${tanpaStatus.toLocaleString("id-ID")} part belum berstatus (HM/target kosong)` : ""}. Persen dari part terpasang.</p>
         </div>
-        <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-6 lg:grid-cols-5">
           {STATUS_KEYS.map((status, index) => (
-            <li key={status} className={`h-full min-w-0 ${index === STATUS_KEYS.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>
+            <li key={status} className={`h-full min-w-0 ${index === STATUS_KEYS.length - 1 ? "col-span-2 md:col-span-3 lg:col-span-1" : index >= 3 ? "md:col-span-3 lg:col-span-1" : "md:col-span-2 lg:col-span-1"}`}>
               <Link
                 to="/monitoring"
                 search={{ status }}
@@ -345,7 +345,7 @@ function Dashboard() {
         <MiniStat icon={PackageCheck} label="Part terpasang" value={scopedKpis.partAktif.toLocaleString("id-ID")} unit="part" hint={`di ${scopedKpis.unitDipantau.toLocaleString("id-ID")} unit`} />
         <MiniStat icon={ClipboardList} label="Pergantian part" value={scopedKpis.totalGanti.toLocaleString("id-ID")} unit="kali" hint="semua riwayat tercatat" />
         <MiniStat icon={Truck} label="Unit terdaftar" value={scopedKpis.unitTerdaftar.toLocaleString("id-ID")} unit="unit" hint={`${scopedKpis.unitDipantau.toLocaleString("id-ID")} unit pernah ganti part`} />
-        <MiniStat icon={Timer} label="Rata-rata umur ganti" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="dari riwayat ganti" />
+        <MiniStat icon={Timer} label="Rata-rata umur part saat diganti" value={umurRiwayat == null ? "-" : formatHm(umurRiwayat)} unit="HM" hint="dari semua riwayat ganti" />
       </div>
         </div>
       </section>
@@ -371,8 +371,8 @@ function Dashboard() {
       <section aria-label="Grafik periode" className="min-w-0 space-y-2.5">
         <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-2">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Analisis jadwal</h2>
-            <p className="mt-1 break-words text-xs text-muted">Jadwal dan pemasangan per periode.</p>
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Jadwal ganti dan pemasangan part</h2>
+            <p className="mt-1 break-words text-xs text-muted">Periode pemasangan dan jadwal ganti berikutnya.</p>
           </div>
           <PeriodPicker
             years={years}
@@ -389,10 +389,10 @@ function Dashboard() {
           title={span === "semua" ? "Jadwal ganti · Semua tahun" : span === "tahun" ? `Jadwal ganti · ${year}` : `Jadwal ganti · ${monthLabel(picked)}`}
           note={
             span === "semua"
-              ? "Per tahun, status kini."
+              ? "Tiap batang = 1 tahun, warna = status part sekarang."
               : span === "tahun"
               ? `Jan–Des ${year}; ${outsidePlan.toLocaleString("id-ID")} jadwal di tahun lain.`
-              : "Per jenis part, status kini."
+              : "Tiap batang = 1 jenis part, warna = status part sekarang."
           }
         >
           {span === "semua" ? (
@@ -420,7 +420,7 @@ function Dashboard() {
               ? "Per tahun pasang, status kini."
               : span === "tahun"
               ? `Dipasang ${year}; ${outsideInstall.toLocaleString("id-ID")} part di tahun lain.`
-              : "Per jenis part, status kini."
+              : "Tiap batang = 1 jenis part, warna = status part sekarang."
           }
         >
           {span === "semua" ? (
@@ -446,13 +446,13 @@ function Dashboard() {
 
       <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2.5">
         <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Part belum aman terbanyak</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Part perlu ditindaklanjuti terbanyak</h2>
           <p className="mt-0.5 break-words text-xs text-muted">Belum aman = siapkan, segera siapkan, perbarui HM, atau lewat target HM.</p>
         </div>
         <section className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 lg:gap-2">
   <div className="h-full min-w-0">
         <RankCard
-          title="Section dengan part belum aman"
+          title="Section dengan part perlu ditindaklanjuti"
           note="Part terpasang belum aman terbanyak dulu."
           rows={sectionRows}
           empty="Belum ada part terpasang."
@@ -461,7 +461,7 @@ function Dashboard() {
   </div>
   <div className="h-full min-w-0">
         <RankCard
-          title="Jenis part belum aman"
+          title="Jenis part perlu ditindaklanjuti"
           note="Part terpasang belum aman terbanyak dulu."
           rows={componentRows}
           empty="Belum ada part terpasang."
@@ -485,7 +485,7 @@ function Dashboard() {
       </section>
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-2.5">
-        <Panel compact icon={Timer} title="Umur pakai vs target SPO" note="8 komponen teratas menurut persen target SPO.">
+        <Panel compact icon={Timer} title="Umur pakai part vs target ganti" note="8 komponen teratas menurut persen target SPO.">
         <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur riwayat":"Umur terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null:p.aktif&&p.aktual!=null)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>

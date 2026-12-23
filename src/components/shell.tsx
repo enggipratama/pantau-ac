@@ -218,7 +218,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-xl border border-line bg-card p-2 text-ink shadow-xl">
           <div className="flex items-start justify-between gap-2 px-3 pb-2 pt-1">
             <div className="min-w-0"><h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
-            <p className="mt-1 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan di site yang dipilih. ` : ""}Berdasarkan data site yang dipilih, bukan pesan chat.</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
+            <p className="mt-1 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} hal perlu ditindaklanjuti di site ini. ` : ""}Dari data site ini, bukan pesan chat.</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
           </div>
           {notices.length ? (
             <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
@@ -242,7 +242,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
             </ul></ScrollArea>
           ) : (
             <p role="status" className="rounded-xl border border-line bg-soft/40 px-3 py-3 text-[13px] text-muted">
-              {snapshot ? "Tidak ada peringatan operasional dari data site saat ini." : "Pilih site untuk melihat notifikasi operasional."}
+              {snapshot ? "Tidak ada yang perlu ditindaklanjuti di site ini." : "Pilih site untuk melihat yang perlu ditindaklanjuti."}
             </p>
           )}
           <div className="mt-2 border-t border-line px-3 py-2 text-xs text-muted">

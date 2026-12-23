@@ -75,7 +75,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   };
 
   const caraBaca = summary
-    ? `Persen tiap kategori = jumlahnya ÷ total ${num(total)} ${unit}. Ketuk kategori untuk daftar part/unit-nya.`
+    ? `Persen dari total ${num(total)} ${unit}. Ketuk kategori untuk daftarnya.`
     : group !== null
       ? `${num(selected.length)} dari ${num(total)} ${unit} (${pct(selected.length, total)}) ada di kategori ${group}; tiap kartu = 1 ${unit}.`
       : `Tiap kartu = 1 ${unit}; persen status dari ${num(statusRows.length || total)} ${unit} berstatus.`;

@@ -60,7 +60,7 @@ const COLUMNS = [
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part (≤2 bulan) + Segera siapkan (≤1 bulan)), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part (jadwal 1–2 bulan) + Segera siapkan part (jadwal ≤1 bulan)), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
@@ -168,7 +168,7 @@ function Panduan() {
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5">
             <h3 className="text-sm font-semibold">Ganti part</h3>
-            <dl className="mt-1.5 grid min-w-0 grid-cols-[minmax(4.5rem,6rem)_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-xs sm:text-sm">
+            <dl className="mt-1.5 grid min-w-0 grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-1.5 text-xs sm:text-sm">
               <dt className="min-w-0 break-words font-medium text-muted">Kode unit (CN)</dt>
               <dd className="min-w-0 break-words">pilih dari daftar (harus ada di Master)</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Tanggal</dt>
@@ -206,7 +206,7 @@ function Panduan() {
       <Section n={3} title="Arti angka" description="Cara membaca umur, sisa HM, persen, dan rencana ganti.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl bg-soft/30 md:hidden">
           {COLUMNS.map(([name, how, read]) => (
-            <div key={name} className="grid grid-cols-[minmax(5rem,6.5rem)_minmax(0,1fr)] gap-x-3 px-2.5 py-2 even:bg-soft/30">
+            <div key={name} className="grid grid-cols-1 gap-y-0.5 px-2.5 py-2 even:bg-soft/30">
               <dt className="min-w-0 break-words text-[13px] font-semibold text-steel">{name}</dt>
               <dd className="min-w-0">
                 <span className="block break-words text-[13px] font-medium">{how}</span>
@@ -241,7 +241,7 @@ function Panduan() {
       </Section>
 
       <Section n={4} title="Status dan cara memakai Daftar" description="Warna dan tulisan status menunjukkan apa yang harus dilakukan.">
-        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-[repeat(3,minmax(0,1fr))] sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))]">
+        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl bg-soft/50 p-2.5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]>span]:min-w-0 [&_[data-slot=badge]>span]:break-words">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Masih lama sampai waktunya ganti. Belum perlu disiapkan.</span>
@@ -267,10 +267,10 @@ function Panduan() {
           <p className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
           <p className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Lewat target HM atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
-          <p className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5"><strong>Atur jadwal ganti</strong> untuk mengatur batas Siapkan part (≤2 bulan) dan Segera siapkan (≤1 bulan), dalam hitungan bulan sebelum rencana ganti.</p>
+          <p className="h-full min-w-0 break-words rounded-xl bg-soft/50 p-2.5"><strong>Atur jadwal ganti</strong> untuk mengatur batas Siapkan part (jadwal 1–2 bulan) dan Segera siapkan part (jadwal ≤1 bulan), dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-[72ch] text-xs leading-relaxed text-pretty text-ink/75">
-          Label statusnya sama di semua halaman: Siapkan part (≤2 bulan) dan Segera siapkan (≤1 bulan). Batasnya diatur lewat tombol Atur jadwal ganti di Daftar.
+          Label statusnya sama di semua halaman: Siapkan part (jadwal 1–2 bulan) dan Segera siapkan part (jadwal ≤1 bulan). Batasnya diatur lewat tombol Atur jadwal ganti di Daftar.
         </p>
       </Section>
 

@@ -84,7 +84,7 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal mendatang (part)","Jadwal sudah lewat (part)","Total kebutuhan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal ganti mendatang (part)","Jadwal sudah lewat (part)","Total part perlu disiapkan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
       const header=["Kode unit (unit)","Model","Section","Part","Sisa HM (HM)","Estimasi ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
@@ -119,22 +119,22 @@ function ForecastPage() {
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
     <BentoGrid className="grid-cols-2 gap-2 sm:gap-2 lg:grid-cols-4">
-      <KpiCard icon={Layers3} tone="ok" label="Total kebutuhan" value={rangeOK?num(total):"—"} unit="part" hint="Jadwal mendatang + sudah lewat"/>
-      <KpiCard icon={CalendarRange} tone="steel" label="Jadwal mendatang" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
+      <KpiCard icon={Layers3} tone="ok" label="Total part perlu disiapkan" value={rangeOK?num(total):"—"} unit="part" hint="Jadwal ganti mendatang + sudah lewat"/>
+      <KpiCard icon={CalendarRange} tone="steel" label="Jadwal ganti mendatang" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
       <KpiCard icon={Wrench} tone="danger" label="Jadwal sudah lewat" value={num(overdue.length)} unit="part" hint="Tanggal perkiraan sudah lewat" onClick={()=>openDetail("__overdue")}/>
-      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada perkiraan jadwal" value={num(unknown.length)} unit="part" hint="Periksa HM / target umur part" onClick={()=>openDetail("__unknown")}/>
+      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada perkiraan jadwal" value={num(unknown.length)} unit="part" hint="HM atau target umur part kosong" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-stretch gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:h-full">
-    <Panel title="Per bulan" note="Tinggi batang = jumlah part per bulan. Ketuk batang untuk rinciannya." compact>
+    <Panel title="Kebutuhan part per bulan" note="Ketuk batang untuk rincian bulan itu." compact>
       {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-60 touch-pan-y sm:h-56"><BarChart data={months} margin={{top:20,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const words=String(payload.value).split(" ");const first=words[0]??"";const second=words.slice(1).join(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={11} fill="var(--color-muted)"><title>{String(payload.value)}</title><tspan x={x}>{first}</tspan>{second?<tspan x={x} dy={12}>{second}</tspan>:null}</text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={40} domain={[0,"dataMax"]} tickCount={5} tickFormatter={(value:number)=>value.toLocaleString("id-ID")} label={{value:"part",angle:-90,position:"insideLeft",fontSize:11,fill:"var(--color-muted)"}}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} stroke="var(--color-card)" strokeWidth={1} maxBarSize={44} minPointSize={(value)=>((value??0)>0?3:0)} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11} formatter={(value:number)=>num(value)+" part"}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span><span className="shrink-0 font-semibold tabular-nums text-ink">{num(seriesTotal(item.name))} part · {total>0?(seriesTotal(item.name)/total*100).toLocaleString("id-ID",{maximumFractionDigits:1}):"0"}%</span></li>)}</ul>
-      <p className="mt-1 text-[11px] leading-snug text-muted">Skala 0–{num(biggest?.total??0)} part; segmen sangat kecil ditandai garis minimum 3px, jumlahnya di legenda. “Jadwal sudah lewat” bukan bulan.</p>
+      <p className="mt-1 text-[11px] leading-snug text-muted">“Jadwal sudah lewat” bukan bulan, itu part yang jadwal gantinya sudah terlewat.</p>
       <dl className="mt-auto grid grid-cols-3 items-stretch gap-2 border-t border-line pt-2 text-[11px]">
-        <div className="min-w-0"><dt className="break-words text-muted">Total kebutuhan</dt><dd className="text-sm font-bold tabular-nums text-ink">{num(total)} part</dd></div>
+        <div className="min-w-0"><dt className="break-words text-muted">Total part perlu disiapkan</dt><dd className="text-sm font-bold tabular-nums text-ink">{num(total)} part</dd></div>
         <div className="min-w-0"><dt className="break-words text-muted">Jadwal sudah lewat</dt><dd className="text-sm font-bold tabular-nums text-danger">{num(overdue.length)} part{total>0?<span className="block text-[11px] font-normal text-muted">{(overdue.length/total*100).toLocaleString("id-ID",{maximumFractionDigits:1})}% dari total kebutuhan</span>:null}</dd></div>
         <div className="min-w-0"><dt className="break-words text-muted">Kelompok terbesar</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{biggest ? (biggest.label==="Jadwal sudah lewat" ? `sudah lewat jadwal (${num(biggest.total)} part)` : `${biggest.label} (${num(biggest.total)} part)`) : "-"}</dd></div>
       </dl></>:<EmptyState compact message="Tidak ada estimasi di periode ini."/>}
     </Panel>
-    <Panel title="Per jenis part" note="Total = mendatang + sudah lewat. Ketuk baris untuk rinciannya." compact>
+    <Panel title="Kebutuhan part per jenis" note="Ketuk baris untuk rinciannya." compact>
       <div className="min-w-0 overflow-x-auto rounded-2xl border border-line bg-card lg:max-h-[24rem] lg:overflow-auto">
       <table className="w-full min-w-[17.5rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-28 sm:table-column"/><col className="w-24"/><col className="w-24"/></colgroup>
         <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
@@ -160,7 +160,7 @@ function ForecastPage() {
       </table>
       </div>
       {!groups.length&&<EmptyState compact message="Tidak ada kebutuhan."/>}
-      {groups.length>0&&<div className="mt-auto grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
+      {groups.length>0&&<div className="mt-auto grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line">
         <p className="text-xs tabular-nums text-muted">{Math.min(groups.length,(current-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(current*perPage,groups.length).toLocaleString("id-ID")} dari {groups.length.toLocaleString("id-ID")} jenis</p>
         <PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} noun="Part"/>
       </div>}

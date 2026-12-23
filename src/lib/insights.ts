@@ -266,11 +266,11 @@ export function trendSentence(stats: ReturnType<typeof trendStats>, noun: string
   if (stats.months === 0) return `Belum ada ${noun} pada filter ini.`;
   const avg = Number.isInteger(stats.avg) ? String(stats.avg) : stats.avg.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   let text = `${stats.total.toLocaleString("id-ID")} ${noun} dalam ${stats.months} ${unit}, rata-rata ${avg} per ${unit}.`;
-  if (stats.peak) text += ` Puncak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")}).`;
+  if (stats.peak) text += ` Terbanyak ${stats.peak.label}: ${stats.peak.count.toLocaleString("id-ID")} ${noun}.`;
   if (stats.months < 6) return text;
   const delta = stats.last3 - stats.prev3;
-  const arah = delta === 0 ? "sama dengan" : delta > 0 ? `naik ${delta.toLocaleString("id-ID")} dari` : `turun ${Math.abs(delta).toLocaleString("id-ID")} dari`;
+  const arah = delta === 0 ? "sama dengan" : delta > 0 ? `naik ${delta.toLocaleString("id-ID")} ${noun} dari` : `turun ${Math.abs(delta).toLocaleString("id-ID")} ${noun} dari`;
   const recent = unit === "tahun" ? "Tiga tahun terakhir" : "Tiga bulan terakhir";
   const previous = unit === "tahun" ? "tiga tahun sebelumnya" : "tiga bulan sebelumnya";
-  return `${text} ${recent} ${stats.last3.toLocaleString("id-ID")}, ${arah} ${previous} (${stats.prev3.toLocaleString("id-ID")}).`;
+  return `${text} ${recent} ${stats.last3.toLocaleString("id-ID")} ${noun}, ${arah} ${previous} (${stats.prev3.toLocaleString("id-ID")} ${noun}).`;
 }

@@ -145,7 +145,7 @@ export function ExcelBar({
   }
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 w-full space-y-2 sm:w-auto">
       <ImportReviewDialog
         open={pending !== null}
         title="Tinjau Impor"
@@ -162,7 +162,7 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>button:last-of-type:nth-of-type(odd)]:col-span-2 sm:[&>button:last-of-type:nth-of-type(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
         <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
           {all ? "Unduh data yang tampil" : "Unduh Excel"}

@@ -202,7 +202,7 @@ function TrenPage() {
       </BentoGrid>
 
       <Panel
-        title={span === "bulan" ? `Part diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun tersering ganti?" : komponen ? `${komponen} diganti kapan?` : `Ganti terbanyak ${year}?`}
+        title={span === "bulan" ? `Ganti part per jenis — ${monthLabel(picked)}` : span === "semua" ? "Ganti part per tahun" : komponen ? `${komponen} diganti kapan` : `Ganti part per bulan — ${year}`}
         note={span === "bulan" ? `Ganti per jenis part, ${monthLabel(picked)}${picked === today.slice(0, 7) ? " (bulan berjalan)" : ""}.` : span === "semua" ? "Ganti per tahun, dengan rata-rata 3 tahun." : `Ganti per bulan ${year}, dengan rata-rata 3 bulan.`}
       >
         {span === "bulan" ? (
@@ -246,7 +246,7 @@ function TrenPage() {
       <CardGrid>
         <Panel
           title="Part tersering diganti"
-          note={top ? `${top.name} terbanyak: ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} pergantian periode ini.` : "Belum ada data."}
+          note={top ? `${top.name} terbanyak: ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} kali ganti pada periode ini.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
             <EmptyState compact message="Belum ada catatan ganti part." />
@@ -608,13 +608,13 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
       <KpiCard label="Mekanik tercatat" value={knownMechanics.length} unit="orang" hint="Tercatat" icon={UsersRound}/>
       <KpiCard label="Pergantian part" value={replacements.length} unit="kali" hint={monthLabel(month)} icon={Activity}/>
       <KpiCard label="Unit ditangani" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Dalam bulan laporan" icon={Truck}/>
-      <KpiCard label="Rata-rata capaian target umur part" value={avg==null?"-":avg.toFixed(1)} unit="%" hint={lifetimes.length+" umur ganti valid · persen target"} icon={BarChart3} compact/>
+      <KpiCard label="Rata-rata umur part saat diganti" value={avg==null?"-":avg.toFixed(1)} unit="%" hint={lifetimes.length+" umur ganti valid · persen target"} icon={BarChart3} compact/>
     </div>
     <div className="rounded-2xl border border-line bg-card p-2">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
     <div className={`grid min-w-0 gap-2 lg:grid-cols-2 ${activityRows.length||lifetimeRows.length?"items-stretch [&>*]:h-full":"items-start"}`}>
-      <Panel compact title="Aktivitas mekanik" note={involvement+" kali keterlibatan · "+activityRows.length+" nama"} icon={UsersRound}>
+      <Panel compact title="Aktivitas mekanik" note={involvement+" kali ikut mengerjakan · "+activityRows.length+" mekanik"} icon={UsersRound}>
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
@@ -624,14 +624,14 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
           {!activityRows.length?<EmptyState compact message="Tidak ada aktivitas yang cocok."/>:null}
         </div>
       </Panel>
-      <Panel compact title="Umur part dari pemasang" note="Interval valid yang berakhir pada bulan laporan" icon={BarChart3}>
+      <Panel compact title="Umur part per mekanik pemasang" note="Part yang selesai dipakai pada bulan laporan" icon={BarChart3}>
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"
             onOpen={()=>setSelectedMechanic(r.key)} openLabel={"Lihat detail "+r.name}
           />)}
-          {!lifetimeRows.length?<EmptyState compact message="Tidak ada lifetime yang cocok."/>:null}
+          {!lifetimeRows.length?<EmptyState compact message="Tidak ada data umur part."/>:null}
         </div>
       </Panel>
     </div>
@@ -641,6 +641,6 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
         <Panel compact title="Umur pakai part" note={selectedLifetime.length+" umur ganti valid"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-2 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toFixed(1)}% SPO`}><span className="truncate">{r.pct.toFixed(1)}% SPO</span></Badge><p className="line-clamp-2 break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada umur ganti valid."/>:null}</div></Panel>
       </div>
     </Modal>
-    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari umur ganti valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari {lifetimes.length} umur ganti valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO dari umur ganti valid memakai master kini, bukan penilaian mekanik. Plan = estimasi terkini.">Satu kali ganti bisa dikerjakan beberapa mekanik, tapi dihitung 1 kali. Persen target dari {lifetimes.length} kali ganti memakai target umur part yang berlaku sekarang.</p>
   </section>;
 }
