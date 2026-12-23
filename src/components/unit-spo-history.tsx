@@ -44,7 +44,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
         <span className="text-[11px] tabular-nums text-muted">{rows.length.toLocaleString("id-ID")} kali ganti · terbaru di atas</span>
       </div>
       {rows.length === 0 ? (
-        <EmptyState compact message="Belum ada pergantian part tercatat untuk unit ini." />
+        <EmptyState compact message="0 ganti part unit ini." />
       ) : (
         <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
           <div className="max-h-[24rem] divide-y divide-line/70 overflow-y-auto overscroll-contain md:hidden" aria-label="Histori SPO unit mobile">
@@ -73,8 +73,8 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap">Tanggal ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right">HM saat ganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">Umur part saat diganti</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right">SPO master saat ini</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right">Umur saat diganti</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right">SPO master kini</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right">Pencapaian SPO</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>
                 </TableRow>
@@ -96,7 +96,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
           </div>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-muted">Umur pakai dihitung dari HM ganti sebelumnya untuk part yang sama di unit ini. SPO memakai SPO master saat ini, bukan SPO saat pergantian terjadi.</p>
+      <p className="text-[11px] leading-snug text-muted">Umur = HM ganti ini − HM ganti sebelumnya (part sama) · SPO master kini.</p>
     </section>
   );
 }

@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
-  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full [&_td:last-child]:w-px [&_td:last-child]:whitespace-nowrap [&_th:last-child]:w-px [&_td:last-child_a]:w-auto [&_td:last-child_button]:w-auto [&_td:last-child_button]:justify-center", className)} {...props} />;
+  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full", className)} {...props} />;
 }
 export function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("sticky top-0 z-30 bg-soft text-[11px] text-muted", className)} {...props} />;
+  return <thead data-slot="table-header" className={cn("sticky top-0 z-30 bg-soft text-[11px] text-muted [&_tr]:border-0 [&_tr]:hover:bg-soft", className)} {...props} />;
 }
 export function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return <tbody data-slot="table-body" className={cn("[&_tr:last-child]:border-0", className)} {...props} />;
@@ -14,7 +14,7 @@ export function TableFooter({ className, ...props }: React.ComponentProps<"tfoot
   return <tfoot data-slot="table-footer" className={cn("border-t border-line bg-soft font-medium [&_tr]:hover:bg-soft", className)} {...props} />;
 }
 export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
-  return <tr data-slot="table-row" className={cn("border-t border-line/70 transition-colors even:bg-soft/30 hover:bg-soft", className)} {...props} />;
+  return <tr data-slot="table-row" className={cn("border-t border-line/70 transition-colors even:bg-soft/50 hover:bg-soft", className)} {...props} />;
 }
 export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return <th data-slot="table-head" className={cn("h-10 whitespace-normal break-words px-3 py-2 text-left align-middle text-[11px] font-semibold leading-tight text-muted", className)} {...props} />;

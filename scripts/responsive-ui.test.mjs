@@ -122,8 +122,9 @@ test("teks Panduan membungkus di dalam card, chip grid rata", () => {
   // Judul card menu/halaman/peran dan badge status tidak melewati card.
   assert.match(panduan, /<dt className="min-w-0 break-words text-sm font-semibold leading-snug">\{name\}<\/dt>/);
   assert.match(panduan, /\[&_\[data-slot=badge\]\]:max-w-full/);
-  // Header tabel Arti angka membungkus, bukan nowrap.
-  assert.match(panduan, /replace\("whitespace-nowrap", "whitespace-normal break-words"\)/);
+  // Tabel Arti angka memakai primitif Table satu sistem, bukan table-style legacy.
+  assert.match(panduan, /<Table className="table-fixed">/);
+  assert.doesNotMatch(panduan, /table-style/);
 });
 
 test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {

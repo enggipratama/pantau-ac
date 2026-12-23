@@ -29,7 +29,7 @@ export function TableFrame({
   loading?: boolean;
 }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-card">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
       {/* `relative isolate`: the sticky header/first-column z-indexes stay inside this box, so they never paint
           over the page's sticky toolbar when the table scrolls under it (iOS Safari showed one header cell on top). */}
       <div className={`relative isolate ${maxHeight} overflow-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel`} role="region" aria-label={label} tabIndex={0}>

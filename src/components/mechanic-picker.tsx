@@ -84,7 +84,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
         </button>
 
         {open && (
-          <div className="absolute left-0 top-full z-[80] mt-1 w-[min(max(100%,18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+          <div className="absolute left-0 top-full z-[80] mt-1 w-[min(max(100%,18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-line bg-card shadow-lg">
             <div className="border-b border-line p-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
 
             <div role="listbox" aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain p-2">
               {loading ? (
-                <p className="p-3 text-xs text-muted">Memuat master karyawan…</p>
+                <p className="p-2.5 text-xs text-muted">Memuat master karyawan…</p>
               ) : filtered.length ? filtered.map((employee) => (
                 <button
                   key={employee.id}
@@ -110,7 +110,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   role="option"
                   aria-selected={false}
                   onClick={() => { toggle(employee.name); setQuery(""); }}
-                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
+                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
                     <span className="block whitespace-normal break-words text-[13px] font-medium leading-snug text-ink">{employee.name}</span>
@@ -121,7 +121,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   </span>
                 </button>
               )) : (
-                <p className="p-3 text-xs text-muted">
+                <p className="p-2.5 text-xs text-muted">
                   {employees.length ? "Tidak ada karyawan yang cocok." : "Belum ada master karyawan status aktif untuk site ini."}
                 </p>
               )}

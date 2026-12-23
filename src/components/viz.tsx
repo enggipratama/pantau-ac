@@ -129,7 +129,7 @@ export function StackMeter({
   const bar = !total ? (
     <div className="h-2.5 rounded-md bg-soft" role="img" aria-label={`Tidak ada ${unit}`} />
   ) : (
-    <div className="h-2.5 overflow-hidden rounded-md bg-soft/40 ring-1 ring-line ring-inset">
+    <div className="h-2.5 overflow-hidden rounded-md bg-soft/50 ring-1 ring-line ring-inset">
       <div
         className="flex h-full gap-px"
         role="img"
@@ -203,7 +203,7 @@ export function StatusGuide() {
     <ul className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-6 xl:grid-cols-5 max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">
+          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
@@ -219,6 +219,6 @@ export function StatusGuide() {
 
 
 /** Panel sebaris sama tinggi/lebar; ruang sisa diisi ringkasan mt-auto oleh pemakai. */
-export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2.5", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
+export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
   return <div className={`grid min-w-0 items-stretch [&>*]:h-full [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
 }

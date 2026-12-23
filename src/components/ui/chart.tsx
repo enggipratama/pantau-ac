@@ -125,7 +125,7 @@ export function ChartTooltipContent({
   if (!rows.length) return null;
   const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
-    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
+    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-2xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
       {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-semibold">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {

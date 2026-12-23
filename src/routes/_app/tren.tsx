@@ -121,7 +121,7 @@ function TrenPage() {
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Tren ganti part"
         description={<>{span === "bulan"
           ? `${monthStats.total.toLocaleString("id-ID")} kali ganti part pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)} kali per hari` : ""}.${monthStats.peak ? ` Hari tersibuk ${monthStats.peak.label}: ${monthStats.peak.count.toLocaleString("id-ID")} kali ganti.` : ""}`
@@ -161,7 +161,7 @@ function TrenPage() {
           {komponen || span === "bulan" || selectedSections.length ? (
             <ChipRow className="mt-2 border-t border-line pt-2">
               <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-              <span className="inline-flex min-h-9 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
+              <span className="inline-flex min-h-9 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1 text-xs font-medium text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
               {selectedSections.length ? (
                 <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])}
                   title={sectionFilterLabel(selectedSections)}
@@ -207,7 +207,7 @@ function TrenPage() {
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <EmptyState compact message="Belum ada ganti bulan ini. Catat di menu Catat." />
+            <EmptyState compact message="0 ganti bulan ini." />
           ) : (
             <>
             <FitBox>
@@ -236,7 +236,7 @@ function TrenPage() {
             </>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <EmptyState compact message="Belum ada ganti periode ini. Coba periode lain." />
+          <EmptyState compact message="0 ganti periode ini." />
         ) : (
           <YearChart data={points} onPick={row=>openTrend(row,false)} barName="Ganti part" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata bergerak 3 tahun" : "Rata-rata bergerak 3 bulan"} periodWord={span === "semua" ? "tahun" : "bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -286,7 +286,7 @@ function TrenPage() {
           )}
           <dl className="mt-2 grid flex-1 grid-cols-2 grid-rows-2 items-stretch gap-1.5 pb-2 text-center" aria-label="Ringkasan catatan HM">
             {[[hmStats.total.toLocaleString("id-ID") + " catatan","Total catatan HM"],[formatAvg(hmStats.avg) + (span === "semua" ? " catatan/tahun" : " catatan/bulan"),span === "semua" ? `Rata-rata per tahun, total ÷ ${hmStats.months} tahun data` : `Rata-rata per bulan, total ÷ ${hmStats.months} bulan kalender`],[hmStats.peak ? hmStats.peak.count.toLocaleString("id-ID") + " catatan" : "-",(span === "semua" ? "Tahun" : "Bulan") + " tersibuk" + (hmStats.peak ? ": " + hmStats.peak.label : "")],[hmStats.last3.toLocaleString("id-ID") + " catatan","Catatan HM 3 " + (span === "semua" ? "tahun" : "bulan") + " terakhir"]].map(([value,label])=>(
-              <div key={label} className="flex h-full min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/40 px-2 py-2 text-center"><dt className="text-[11px] leading-snug text-muted">{label}</dt><dd className="mt-0.5 text-base font-bold tabular-nums text-ink">{value}</dd></div>))}
+              <div key={label} className="flex h-full min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-soft/50 px-2 py-2 text-center"><dt className="text-[11px] leading-snug text-muted">{label}</dt><dd className="mt-0.5 text-base font-bold tabular-nums text-ink">{value}</dd></div>))}
           </dl>
           <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian catatan.</span><span className="font-semibold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} catatan HM</span></p>
         </Panel>
@@ -592,7 +592,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   }
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
-  return <section className="min-w-0 space-y-2.5">
+  return <section className="min-w-0 space-y-2">
     <Panel compact title="Mekanik & laporan" note="Aktivitas per site · periode bebas" icon={UsersRound}>
       <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full" 
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}

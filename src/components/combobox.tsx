@@ -40,7 +40,7 @@ export function Combobox({
     </Field>
     <BaseCombobox.Portal>
       <BaseCombobox.Positioner sideOffset={5} align="start" collisionPadding={bars.collisionPadding} className="z-[80] w-[min(max(var(--anchor-width),18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)]">
-        <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-xl border border-line bg-card text-ink shadow-lg">
+        <BaseCombobox.Popup className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
             <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-8 outline-none placeholder:text-muted md:text-[13px]"/>

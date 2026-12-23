@@ -129,27 +129,27 @@ export function Modal({
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
+        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}`} {...describedBy}>
           <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
             <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
             {description ? <DialogDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
+          <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
       </Dialog>
     );
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
-        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
+      <DrawerContent className="max-h-[90dvh]" {...describedBy}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-2 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <DrawerTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed text-muted">{description}</DrawerDescription> : null}
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );
@@ -215,7 +215,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-2 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
+        "grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
         className,
       )}>
       {children}
@@ -247,11 +247,11 @@ export function SectionCard({ title, description, actions, children, className }
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
+          {description ? <p className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
-      <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-2 sm:px-3">{children}</div>
     </section>
   );
 }
@@ -270,7 +270,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   onOpen?: () => void; openLabel?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("relative flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors hover:border-steel/50 hover:bg-soft/40 focus-within:border-steel", className)}>
+    <article data-slot="list-row" className={cn("relative flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors hover:border-steel/50 hover:bg-soft/50 focus-within:border-steel", className)}>
       {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
       <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 flex-1 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
         <div className="min-w-0 flex-1">

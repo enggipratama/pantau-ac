@@ -95,7 +95,7 @@ function UnitPage() {
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <PageHeader icon={Gauge} title={unit.cn} titleClassName="break-all font-mono"
         description={<>
           <p className="break-words" title={[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section || unit.site].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
@@ -136,7 +136,7 @@ function UnitPage() {
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
             <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>
           </p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
               <dt className="text-muted">HM terakhir</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatHm(last.hm)} HM</dd>
@@ -258,7 +258,7 @@ function History({ events }: { events: EventRec[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
+        <div className="grid gap-1.5 bg-soft/50 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
@@ -314,7 +314,7 @@ function History({ events }: { events: EventRec[] }) {
               ["Kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5">
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5">
                 <dt className="break-words text-muted">{label}</dt>
                 <dd className="mt-0.5 break-words font-semibold tabular-nums text-ink" title={value}>{value}</dd>
               </div>

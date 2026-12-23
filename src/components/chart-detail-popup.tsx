@@ -127,7 +127,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
             ))}
           </div>
 
-          <p className="rounded-xl border border-line bg-soft/40 px-2.5 py-1.5 text-xs leading-snug text-muted">
+          <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-snug text-muted">
             {caraBaca}
           </p>
 
@@ -195,7 +195,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     type="button"
                     title={g.name}
                     aria-label={`${g.name}: ${num(g.count)} ${unit}, ${pct(g.count, total)} dari total. Ketuk untuk daftar part/unit.`}
-                    className="block min-h-[44px] w-full min-w-0 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+                    className="block min-h-[44px] w-full min-w-0 rounded-2xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
                     onClick={() => {
                       setSummaryQuery(query);
                       setQuery("");
@@ -223,7 +223,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           ) : (
             <ul className="grid items-stretch gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
               {shownRows.map((r) => (
-                <li key={r.id} className="min-w-0 break-words rounded-xl border border-line bg-card p-2.5 text-[13px]">
+                <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       to="/unit/$cn"
@@ -280,7 +280,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           ) : grouped ? (
             // Already on the summary: no dead disabled button, the left cell
             // carries the total instead so the footer stays symmetric.
-            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">
+            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
               Total {num(total)} {unit} · {num(ordered.length)} {groupLabel.toLocaleLowerCase("id")}
             </p>
           ) : null}

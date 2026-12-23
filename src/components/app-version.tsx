@@ -32,7 +32,7 @@ export function AppVersion({ className, interactive = true }: { className?: stri
           <dd className="min-w-0 break-words text-right text-sm font-semibold text-ink">{value}</dd>
         </div>)}
       </dl>
-      <p className="mt-3 rounded-xl bg-soft p-3 text-xs leading-relaxed text-muted">Sertakan versi dan commit ini saat melaporkan kendala. Waktu build bukan waktu perubahan data.</p>
+      <p className="mt-2 rounded-xl bg-soft p-2.5 text-xs leading-relaxed text-muted">Sertakan versi dan commit ini saat melaporkan kendala. Waktu build bukan waktu perubahan data.</p>
     </Modal>
   </>;
 }

@@ -257,7 +257,7 @@ function MasterPage() {
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <p role="note" className="border-t border-line bg-soft/40 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
+        <p role="note" className="border-t border-line bg-soft/50 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
         <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
           <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
@@ -380,7 +380,7 @@ function MasterPage() {
                   ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Jumlah catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
                   : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai kategori ini", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl bg-soft/60 px-3 py-2">
+                <div key={label} className="min-w-0 rounded-xl bg-soft/50 px-3 py-2">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
                   <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
                 </div>
@@ -501,7 +501,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
   const end = Math.min(currentPage * perPage, items.length);
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
@@ -537,7 +537,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar unit mobile">
+        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar unit mobile">
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
@@ -563,7 +563,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             </thead>
             <tbody>
               {visible.map((item, index) => (
-                <tr key={item.cn} onClick={() => setSelected(item)} className="cursor-pointer border-t border-line/70 even:bg-soft/30 hover:bg-soft">
+                <tr key={item.cn} onClick={() => setSelected(item)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft">
                   <td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{start + index}</td>
                   <td className="min-w-0 px-3 py-2 font-mono font-bold text-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat detail unit ${item.cn}`} title={item.cn} onClick={(event) => { event.stopPropagation(); setSelected(item); }} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{item.cn}</button></td>
                   <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
@@ -595,7 +595,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl bg-soft/60 px-3 py-2.5">
+              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="text-[11px] leading-tight text-muted">{label}</dt>
                 <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value}>{value}</dd>
               </div>

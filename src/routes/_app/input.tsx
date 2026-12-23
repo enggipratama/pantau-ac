@@ -76,7 +76,7 @@ function GuestInput() {
     <div className="max-w-xl">
       <PageHeader icon={PageIcon} title="Catat"
         description="Akun ini hanya bisa melihat site yang sedang aktif." />
-      <div className="rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-muted">
+      <div className="rounded-2xl border border-line bg-card p-2.5 text-sm leading-relaxed text-muted">
         Catat dan impor Excel hanya untuk admin site yang dipilih. Kalau kamu admin di site lain, ganti site dulu lewat menu profil, lalu buka Catat lagi.
       </div>
     </div>
@@ -233,22 +233,22 @@ function InputForm({draftKey}:{draftKey:string}) {
     discardDraft();
     setLines([{ komponen: "", problem: "" }]);
     if (jenis === "GANTI KOMPONEN") setMechanicName("");
-    showToast("Tersimpan. Daftar pantau sudah ikut berubah.");
+    showToast("Catatan tersimpan.");
     await router.invalidate();
   }
 
   return (
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3">
+      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} title="Catat"
-            description="Ganti part atau catat HM unit." />
+            description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
-        <p className="rounded-xl bg-soft/60 px-3 py-2 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
+        <p className="rounded-xl bg-soft/50 px-3 py-2 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft px-3 py-2 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan. Periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
-          <Alert tone="danger" title={failure.title} className="mt-3">
+          <Alert tone="danger" title={failure.title} className="mt-2">
             {failure.text}
           </Alert>
         ) : null}
@@ -263,7 +263,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         />
         <div className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
         <SectionCard title="Unit dan HM" className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
-          <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
+          <div className="flex min-h-0 flex-1 flex-col space-y-2">
           <div id="input-cn" className="min-w-0">
             <Picker
               label="Kode unit (CN) *"
@@ -329,14 +329,14 @@ function InputForm({draftKey}:{draftKey:string}) {
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
             <SectionCard title="Mekanik dan part" description="Satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
-            <div className="flex min-h-0 flex-1 flex-col space-y-2.5">
+            <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
                 <MechanicPicker value={mechanicName} onChange={(value) => { setMechanicName(value); setErrors((old) => ({ ...old, mechanic: undefined })); }} />
                 <FieldError id="input-mechanic-error" message={errors.mechanic} />
               </div>
               {lines.map((line, index) => (
-                <div key={index} className="min-w-0 rounded-xl bg-soft/50 p-2.5"><FormGrid className="grid-cols-2 items-start gap-2 [&_[data-slot=field-label]]:flex [&_[data-slot=field-label]]:min-h-[2.3rem] [&_[data-slot=field-label]]:items-end">
+                <div key={index} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><FormGrid className="grid-cols-2 items-start gap-2 [&_[data-slot=field-label]]:flex [&_[data-slot=field-label]]:min-h-[2.3rem] [&_[data-slot=field-label]]:items-end">
                   <div id={`input-line-${index}-komponen`} className="min-w-0">
                     <Picker
                       label={`Part ${index + 1} *`}
@@ -375,7 +375,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
               <div className="mt-auto grid grid-cols-2 items-stretch gap-2 pt-1">
-                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-lg bg-soft/60 px-2.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi</span>
+                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-lg bg-soft/50 px-2.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi</span>
                 <Button variant="secondary" className="w-full justify-center px-2" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                   <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
                 </Button>
@@ -384,13 +384,13 @@ function InputForm({draftKey}:{draftKey:string}) {
             </SectionCard>
           )}
         </div>
-          <details className="group rounded-xl border border-line bg-soft/30">
+          <details className="group rounded-xl border border-line bg-soft/50">
             <summary className="flex min-h-11 cursor-pointer md:min-h-10 list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
         </div>
         {incomplete ? <p role="status" className="mt-2 shrink-0 rounded-xl border border-line bg-soft/50 px-3 py-2 text-xs leading-relaxed text-muted">Lengkapi dulu: {missing.join(", ")}. Tombol Simpan catatan aktif setelah lengkap.</p> : null}
-        <FormActions className="sticky bottom-2 z-20 mt-2 grid shrink-0 grid-cols-2 items-stretch gap-2 rounded-xl border border-line bg-card p-2 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
+        <FormActions className="sticky bottom-2 z-20 mt-2 grid shrink-0 grid-cols-2 items-stretch gap-2 rounded-2xl border border-line bg-card p-2 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
           <Button variant="secondary" disabled={busy} onClick={discardDraft}>
             Hapus isian tersimpan
           </Button>
@@ -412,7 +412,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid content-start gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:p-2.5 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
+        <ul className="grid content-start gap-1.5 bg-soft/50 p-2 sm:grid-cols-2 sm:p-2.5 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 [&>article]:h-full">
               <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`} className="h-full"
@@ -466,7 +466,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Mekanik", detail.jenis === "UPDATE HM" ? "Tidak ada (catat HM)" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
                 ["Site", data.site.nama],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl bg-soft/60 px-3 py-2">
+                <div key={label} className="min-w-0 rounded-xl bg-soft/50 px-3 py-2">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
                   <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
                 </div>
