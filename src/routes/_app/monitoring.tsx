@@ -83,7 +83,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-2.5"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-96">{([["parts","Daftar Part","Daftar part"],["history","Riwayat pergantian","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-2"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-96">{([["parts","Daftar Part","Daftar part"],["history","Riwayat pergantian","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -220,7 +220,7 @@ function MonitoringParts() {
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: `Jadwal >${thresholds.prepareMonths} bulan lagi` },
             { id: "PREPARE PART", title: "Siapkan part", value: counts["PREPARE PART"], icon: Clock, tone: "neutral", change: prepareBand(thresholds.prepareMonths, thresholds.urgentMonths) },
             { id: "URGENT PREPARE", title: "Segera siapkan", value: counts["URGENT PREPARE"], icon: AlertTriangle, tone: "prepare", change: urgentBand(thresholds.urgentMonths) },
-            { id: "CEK HM", title: "Perbarui HM", value: counts["CEK HM"], icon: Gauge, tone: "steel", change: "HM lama, perbarui HM-nya" },
+            { id: "CEK HM", title: "Perbarui HM", value: counts["CEK HM"], icon: Gauge, tone: "steel", change: "HM lama" },
             { id: "OVERDUE", title: "Lewat target HM", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Sudah capai target, ganti sekarang" },
           ] as const).map((card) => {
             const active = search.status === card.id;
@@ -272,7 +272,7 @@ function MonitoringParts() {
         </ChipRow>
       ) : null}
 
-      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="Sesuaikan hasil monitoring." onClose={() => setFiltersOpen(false)}>
+      <Modal open={filtersOpen} size="md" title="Filter lanjutan" description="" onClose={() => setFiltersOpen(false)}>
         <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); applyAdvancedFilters(); }}>
           <FormGrid className="grid-cols-2 gap-2">
             <Picker label="Part" value={draft.komponen} placeholder="Semua part" options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
@@ -295,7 +295,7 @@ function MonitoringParts() {
         </form>
       </Modal>
 
-      <section aria-label="Part yang dipantau part" className="min-w-0 space-y-2.5">
+      <section aria-label="Part yang dipantau part" className="min-w-0 space-y-2">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
@@ -341,10 +341,10 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
   const end = Math.min(currentPage * perPage, rows.length);
   const seen = new Set<string>();
 
-  if (!rows.length) return <EmptyState compact message="Tidak ada part yang sesuai filter." />;
+  if (!rows.length) return <EmptyState compact message="0 part sesuai filter." />;
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 [&>*]:h-full">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
@@ -389,7 +389,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar monitoring part">
+        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
             const sisaHm = displaySisaHm(part, today);
             const sisaEst = displaySisaEstimasiHm(part, today);
@@ -405,10 +405,10 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
             />
             );
           })}
-          {!visible.length ? <EmptyState compact message="Tidak ada part yang sesuai filter." /> : null}
+          {!visible.length ? <EmptyState compact message="0 part sesuai filter." /> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="hidden xl:table-column"/><col className="hidden w-32 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="w-40"/><col className="w-32"/><col className="hidden w-36 lg:table-column"/><col className="w-12"/></colgroup>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="hidden xl:table-column"/><col className="hidden w-32 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="w-40"/><col className="w-32"/><col className="hidden w-36 lg:table-column"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className={`${head} hidden lg:table-cell`}>No</TableHead>
@@ -440,7 +440,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} px-1 text-center text-muted`}><ChevronRight className="mx-auto size-4 shrink-0" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={11} className="p-3"><EmptyState compact message="Tidak ada part yang sesuai filter." /></TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={11} className="p-2.5"><EmptyState compact message="0 part sesuai filter." /></TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>
@@ -545,7 +545,7 @@ function ReplacementHistory() {
   const openAnalysis=(name:string)=>{setAnalysisPart(name);setUnitQuery("");setUnitStatus("");};
   function analysisBar(g:Analysis) {
     const p=pct(g);
-    return <div className="min-w-0 space-y-1"><div className="flex min-w-0 justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold" title={g.cn||g.part}>{g.cn||g.part}</span><span className={"shrink-0 whitespace-nowrap font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"Belum ada":p.toFixed(1)+"%"}</span></div><div className="relative h-3 overflow-hidden rounded-md bg-soft/40 ring-1 ring-line ring-inset"><div className={"h-full rounded-md "+(p==null?"bg-soft":p<50?"bg-danger":p<100?"bg-s-prepare":"bg-ok")} style={{width:(barFraction(p??0,100)*100)+"%",minWidth:p!=null&&p>0?3:0}}/>{p!=null&&p>100?<span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>:null}</div><div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted"><span>Aktual {g.valid?formatHm(g.sum/g.valid)+" HM":"-"}</span><span>SPO {g.spo==null?"-":formatHm(g.spo)+" HM"}</span></div><p className="break-words text-xs tabular-nums text-muted" title={`${g.units.size} unit · ${g.valid} umur pakai valid`}>{g.units.size} unit · {g.valid} valid · {g.valid?(g.hit/g.valid*100).toFixed(1)+"% capai SPO":"Belum dievaluasi"}</p></div>;
+    return <div className="min-w-0 space-y-1"><div className="flex min-w-0 justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold" title={g.cn||g.part}>{g.cn||g.part}</span><span className={"shrink-0 whitespace-nowrap font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"Belum ada":p.toFixed(1)+"%"}</span></div><div className="relative h-3 overflow-hidden rounded-md bg-soft/50 ring-1 ring-line ring-inset"><div className={"h-full rounded-md "+(p==null?"bg-soft":p<50?"bg-danger":p<100?"bg-s-prepare":"bg-ok")} style={{width:(barFraction(p??0,100)*100)+"%",minWidth:p!=null&&p>0?3:0}}/>{p!=null&&p>100?<span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>:null}</div><div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted"><span>Aktual {g.valid?formatHm(g.sum/g.valid)+" HM":"-"}</span><span>SPO {g.spo==null?"-":formatHm(g.spo)+" HM"}</span></div><p className="break-words text-xs tabular-nums text-muted" title={`${g.units.size} unit · ${g.valid} umur pakai valid`}>{g.units.size} unit · {g.valid} valid · {g.valid?(g.hit/g.valid*100).toFixed(1)+"% capai SPO":"Belum dievaluasi"}</p></div>;
   }
   const pageCount = Math.max(1,Math.ceil(rows.length/perPage));
   const current = Math.min(page,pageCount);
@@ -596,13 +596,13 @@ function ReplacementHistory() {
     <p className="text-xs leading-relaxed text-muted">Persen = umur pakai ÷ target umur part. 100% = sudah mencapai target.</p>
     <section className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 [&>*]:h-full">
       <SectionCard title="Umur pakai part vs target ganti" description="Rata-rata umur part saat diganti · ketuk untuk rincian" className="min-w-0">
-        <div className="mt-1.5 flex-1 space-y-1.5">{(showAllSpo?partAnalysis:partAnalysis.slice(0,8)).map(g=><button key={g.part} type="button" className="block min-h-11 w-full rounded-lg px-1 py-0.5 text-left hover:bg-soft/60" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
+        <div className="mt-1.5 flex-1 space-y-1.5">{(showAllSpo?partAnalysis:partAnalysis.slice(0,8)).map(g=><button key={g.part} type="button" className="block min-h-11 w-full rounded-lg px-1 py-0.5 text-left hover:bg-soft/50" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<p className="text-xs text-muted">Belum ada data part.</p>:null}</div>
         {partAnalysis.length>8?<button type="button" aria-expanded={showAllSpo} className="mt-1 flex min-h-9 w-full items-center gap-1.5 text-left text-[13px] font-semibold text-steel" onClick={()=>setShowAllSpo(v=>!v)}><ChevronRight className={"size-4 shrink-0 transition-transform "+(showAllSpo?"rotate-90":"")} aria-hidden="true"/>{showAllSpo?"Tampilkan 8 teratas":`Lihat semua ${partAnalysis.length.toLocaleString("id-ID")} jenis part`}</button>:null}
         <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Batang penuh = 100% SPO · Merah &lt;50% · Kuning 50–&lt;100% · Hijau ≥100%</span><span className="font-semibold tabular-nums text-ink">{partAnalysis.length.toLocaleString("id-ID")} jenis part · {partAnalysis.reduce((n,g)=>n+g.valid,0).toLocaleString("id-ID")} umur pakai valid</span></p>
       </SectionCard>
       <SectionCard title="Part paling sering diganti ulang" description="Ganti ke-2 dan seterusnya · mengikuti filter" className="min-w-0">
         <div className="mt-1.5 flex-1 space-y-0.5">
-          {(showAllRanking?ranking:ranking.slice(0,8)).map(g=>{const max=ranking[0]?.count||1;const p=pct(g);return <button key={g.part} type="button" className="block min-h-9 w-full min-w-0 rounded-lg px-2 py-1.5 text-left hover:bg-soft" aria-label={`Lihat analisis ${g.part}`} onClick={()=>openAnalysis(g.part)}><span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2"><span className="min-w-0"><span className="line-clamp-2 break-words text-xs font-semibold" title={g.part}>{g.part}</span><span className="block text-[11px] tabular-nums text-muted">{g.units.size} unit</span></span><span className="whitespace-nowrap text-xs font-bold tabular-nums text-steel">{g.count.toLocaleString("id-ID")} kali</span><span className={"whitespace-nowrap text-xs font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"-":p.toFixed(1)+"% SPO"}</span></span><span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-soft/40 ring-1 ring-line ring-inset"><span className="block h-full rounded-full bg-steel" style={{width:(barFraction(g.count,max)*100)+"%",minWidth:g.count>0?4:0}} /></span></button>;})}
+          {(showAllRanking?ranking:ranking.slice(0,8)).map(g=>{const max=ranking[0]?.count||1;const p=pct(g);return <button key={g.part} type="button" className="block min-h-9 w-full min-w-0 rounded-lg px-2 py-1.5 text-left hover:bg-soft" aria-label={`Lihat analisis ${g.part}`} onClick={()=>openAnalysis(g.part)}><span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2"><span className="min-w-0"><span className="line-clamp-2 break-words text-xs font-semibold" title={g.part}>{g.part}</span><span className="block text-[11px] tabular-nums text-muted">{g.units.size} unit</span></span><span className="whitespace-nowrap text-xs font-bold tabular-nums text-steel">{g.count.toLocaleString("id-ID")} kali</span><span className={"whitespace-nowrap text-xs font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"-":p.toFixed(1)+"% SPO"}</span></span><span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-soft/50 ring-1 ring-line ring-inset"><span className="block h-full rounded-full bg-steel" style={{width:(barFraction(g.count,max)*100)+"%",minWidth:g.count>0?4:0}} /></span></button>;})}
           {!ranking.length ? <p className="text-xs text-muted">Belum ada pergantian berulang pada filter ini.</p> : null}
         </div>
         {ranking.length>8?<button type="button" aria-expanded={showAllRanking} className="mt-1 flex min-h-9 w-full items-center gap-1.5 text-left text-[13px] font-semibold text-steel" onClick={()=>setShowAllRanking(v=>!v)}><ChevronRight className={"size-4 shrink-0 transition-transform "+(showAllRanking?"rotate-90":"")} aria-hidden="true"/>{showAllRanking?"Tampilkan 8 teratas":`Lihat semua ${ranking.length.toLocaleString("id-ID")} jenis part`}</button>:null}
@@ -646,7 +646,7 @@ function ReplacementHistory() {
         <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk kotak untuk menyaring daftar di bawah.</span><span className="font-semibold tabular-nums text-ink">{scoped.filter(e=>e.issues.length>0).length.toLocaleString("id-ID")} catatan berindikasi · {scoped.filter(e=>e.issues.length===0).length.toLocaleString("id-ID")} bersih</span></p>
       </SectionCard>
     </section>
-    <section aria-label="Pencarian dan filter riwayat" className="sticky top-[5.95rem] z-30 min-w-0 space-y-2.5 bg-bg pb-2 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] lg:static lg:bg-transparent lg:pb-0 lg:shadow-none">
+    <section aria-label="Pencarian dan filter riwayat" className="sticky top-[5.95rem] z-30 min-w-0 space-y-2 bg-bg pb-2 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] lg:static lg:bg-transparent lg:pb-0 lg:shadow-none">
       <div className="rounded-2xl border border-line bg-card p-2.5">
         <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
           search={<label className="relative block min-w-0"><span className="sr-only">Cari unit, part atau mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="w-full pl-9" type="search" placeholder="Cari unit / part" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>}
@@ -674,13 +674,13 @@ function ReplacementHistory() {
       </Modal>
     </section>
     <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-      <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className={`${inlineTouchLinkClass} font-mono font-bold text-steel hover:underline`}>{e.cn}</Link> · <span className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</span> · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Umur pakai {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} onOpen={()=>setSelected(e)} openLabel={`Lihat detail ${e.cn}`} />)}</div>
-      <div className="hidden min-w-0 overflow-x-auto lg:block"><Table className="w-full min-w-[720px] table-fixed text-left xl:min-w-[980px]"><colgroup><col className="w-24"/><col className="w-28"/><col/><col className="w-24"/><col className="w-12"/><col className="w-28"/><col className="hidden w-36 xl:table-column"/><col className="hidden xl:table-column"/><col className="w-10"/></colgroup><TableHeader><TableRow>{["Tanggal","Unit","Part","HM ganti","Ke-","Umur pakai","Masalah","Mekanik",""].map(label=><TableHead key={label} className={`whitespace-nowrap ${["Masalah","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM ganti","Ke-","Umur pakai"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="cursor-pointer" onClick={() => setSelected(e)} title={`Lihat detail ${e.cn}`}><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{e.hm == null ? "—" : <>{formatHm(e.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{e.lifetime == null ? "—" : <>{formatHm(e.lifetime)} <span className="font-normal text-muted">HM</span></> }{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden min-w-0 xl:table-cell"><span className="block break-words leading-snug" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="px-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></TableCell></TableRow>)}</TableBody></Table></div>
-      {!rows.length ? <EmptyState compact message="Tidak ada unit dengan riwayat pergantian sesuai filter." /> : null}
+      <div className="grid items-stretch gap-1.5 bg-soft/50 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className={`${inlineTouchLinkClass} font-mono font-bold text-steel hover:underline`}>{e.cn}</Link> · <span className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</span> · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Umur pakai {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} onOpen={()=>setSelected(e)} openLabel={`Lihat detail ${e.cn}`} />)}</div>
+      <div className="hidden min-w-0 overflow-x-auto lg:block"><Table className="w-full min-w-[720px] table-fixed text-left xl:min-w-[980px]"><colgroup><col className="w-24"/><col className="w-28"/><col/><col className="w-24"/><col className="w-10"/><col className="w-28"/><col className="hidden w-36 xl:table-column"/><col className="hidden xl:table-column"/><col className="w-10"/></colgroup><TableHeader><TableRow>{["Tanggal","Unit","Part","HM ganti","Ke-","Umur pakai","Masalah","Mekanik",""].map(label=><TableHead key={label} className={`whitespace-nowrap ${["Masalah","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM ganti","Ke-","Umur pakai"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="cursor-pointer" onClick={() => setSelected(e)} title={`Lihat detail ${e.cn}`}><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{e.hm == null ? "—" : <>{formatHm(e.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{e.lifetime == null ? "—" : <>{formatHm(e.lifetime)} <span className="font-normal text-muted">HM</span></> }{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden min-w-0 xl:table-cell"><span className="block break-words leading-snug" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="px-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></TableCell></TableRow>)}</TableBody></Table></div>
+      {!rows.length ? <EmptyState compact message="0 riwayat ganti sesuai filter." /> : null}
       <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
     <Modal open={analysisPart!==null} size="md" title={analysisPart||"Analisis part"} onClose={()=>setAnalysisPart(null)}>
-      {activeAnalysis?<div className="space-y-2.5">{analysisBar(activeAnalysis)}
+      {activeAnalysis?<div className="space-y-2">{analysisBar(activeAnalysis)}
       <div className="grid grid-cols-3 items-stretch gap-2 text-xs">{[["Capai SPO",activeAnalysis.hit],["Di bawah",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["Kritis",activeAnalysis.critical]].map(([label,n])=><div key={label} className="min-w-0 rounded-lg border border-line p-2.5"><p className="break-words leading-snug text-muted" title={String(label)}>{label}</p><p className={"font-bold tabular-nums "+(label==="Kritis"&&Number(n)>0?"text-danger":label==="Capai SPO"?"text-ok":"text-ink")}>{n} kali</p></div>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full">
       <Input type="search" placeholder="Cari unit" value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
@@ -688,13 +688,13 @@ function ReplacementHistory() {
       </div>
       <div className="max-h-80 space-y-2 overflow-y-auto">{unitAnalysis.filter(g=>g.part===analysisPart&&g.cn.toLowerCase().includes(unitQuery.toLowerCase())&&(!unitStatus||(unitStatus==="unknown"?pct(g)==null:unitStatus==="hit"?(pct(g)??-1)>=100:pct(g)!=null&&(pct(g)??100)<100))).map(g=><button key={g.cn} type="button" aria-label={`Lihat analisis unit ${g.cn}`} className="block min-h-9 w-full rounded-lg border border-line p-2.5 text-left hover:bg-soft" onClick={()=>{const e=history.find(e=>e.cn===g.cn&&e.komponen===g.part);if(e){setAnalysisPart(null);setSelected(e);}}}>{analysisBar(g)}</button>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
-        <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">{activeAnalysis.units.size.toLocaleString("id-ID")} unit · {activeAnalysis.valid.toLocaleString("id-ID")} umur pakai valid</p>
+        <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">{activeAnalysis.units.size.toLocaleString("id-ID")} unit · {activeAnalysis.valid.toLocaleString("id-ID")} umur pakai valid</p>
         <button type="button" className={btnPrimary+" w-full justify-center"} onClick={()=>setAnalysisPart(null)}>Tutup</button>
       </div></div>:null}
     </Modal>
-    <Modal open={selected !== null} size="md" title="Detail ganti part" description={selected ? `${selected.cn} · ${selected.komponen || "-"}` : undefined} onClose={()=>setSelected(null)}>{selected ? <div className="space-y-2.5">
+    <Modal open={selected !== null} size="md" title="Detail ganti part" description={selected ? `${selected.cn} · ${selected.komponen || "-"}` : undefined} onClose={()=>setSelected(null)}>{selected ? <div className="space-y-2">
       {/* Hierarchy: the four facts that identify the event stand out; the rest is a compact list. */}
-      <div className="rounded-2xl border border-steel/30 bg-soft/60 p-3">
+      <div className="rounded-2xl border border-steel/30 bg-soft/50 p-2.5">
         <p className="break-words text-base font-bold leading-snug text-ink" title={selected.komponen || undefined}>{selected.komponen || "-"}</p>
         <p className="mt-0.5 break-words text-xs text-muted"><span className="break-all font-mono font-semibold text-steel">{selected.cn}</span> · ganti ke-{selected.sequence} · {formatDate(selected.tanggal)}</p>
         <dl className="mt-2 grid grid-cols-3 items-stretch gap-2 text-center">
@@ -705,7 +705,7 @@ function ReplacementHistory() {
       </div>
       <dl className="divide-y divide-line rounded-2xl border border-line text-[13px]">
         {[["Target SPO kini",selected.spo == null ? "-" : `${formatHm(selected.spo)} HM`],["Masalah",selected.problem || "-"],["Mekanik",(selected.mechanicNameDisplay ?? selected.mechanicName) || "Belum diisi"]].map(([label,value])=>(
-          <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 px-3 py-2"><dt className="shrink-0 text-xs text-muted">{label}</dt><dd className="min-w-0 break-words text-right font-medium tabular-nums text-ink" title={value}>{value}</dd></div>
+          <div key={label} className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2"><dt className="shrink-0 text-xs text-muted">{label}</dt><dd className="min-w-0 break-words text-right font-medium tabular-nums text-ink" title={value}>{value}</dd></div>
         ))}
       </dl>
       {selected.issues.length ? <p role="alert" className="rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-2 text-xs font-medium text-danger">{selected.issues.join(" · ")}</p> : <p className="text-xs text-muted">Tidak ada indikasi masalah pada pemeriksaan catatan ini.</p>}

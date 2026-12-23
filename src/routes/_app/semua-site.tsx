@@ -37,7 +37,7 @@ function worstStatus(row: CompareRow) {
   if (row.overdue > 0) return { label: `${n(row.overdue)} part lewat target`, title: `${n(row.overdue)} part lewat target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
   if (row.urgent > 0) return { label: `${n(row.urgent)} part segera disiapkan`, title: `${n(row.urgent)} part segera disiapkan (jadwal ≤1 bulan)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
   if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (jadwal 1–2 bulan)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama, perbarui HM-nya)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
   return { label: `${n(row.aman)} part aman`, title: `${n(row.aman)} part aman`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
@@ -87,7 +87,7 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description="Ringkasan semua site, hanya lihat."
+        description="Semua site · lihat saja."
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />
@@ -97,7 +97,7 @@ function CompareSites() {
           <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
           <Stat label="Siapkan part (jadwal 1–2 bulan)" value={n(total.prepare)} unit="part" hint="Mulai siapkan part" icon={Clock} tone="prepare" />
           <Stat label="Segera siapkan part (jadwal ≤1 bulan)" value={n(total.urgent)} unit="part" hint="Part harus sudah siap" icon={TriangleAlert} tone="prepare" />
-          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama, perbarui HM-nya" icon={Gauge} tone="neutral" />
+          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="neutral" />
           <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
         <p className="text-xs tabular-nums text-ink/75">Jumlah kelima status = {n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)} part = part terpasang di semua site.</p>
@@ -241,7 +241,7 @@ function CompareSites() {
                 ["Lewat target HM", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Jadwal ganti bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
-                <div key={label} className="flex min-w-0 flex-col rounded-xl bg-soft/60 px-2.5 py-2">
+                <div key={label} className="flex min-w-0 flex-col rounded-xl bg-soft/50 px-2.5 py-2">
                   <dt className="text-[11px] leading-tight text-muted">{label}</dt>
                   <dd className={`mt-0.5 break-words text-lg font-bold leading-snug tabular-nums ${color}`} title={`${n(value)} ${label === "Unit" ? "unit" : "part"}`}>{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
                 </div>

@@ -178,7 +178,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         </Alert>
       ) : null}
 
-      <div className="mt-auto h-2.5 shrink-0" aria-hidden="true" />
+      
       <Modal
         open={open}
         size="lg"
@@ -287,7 +287,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg bg-soft/60 px-2.5 py-1.5 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+          <div key={label} className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
             <dt className="break-words text-[11px] text-muted" title={label}>{label}</dt>
             <dd title={value} className="break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
           </div>

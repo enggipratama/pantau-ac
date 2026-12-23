@@ -145,3 +145,10 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 - Tanpa eyebrow yang mengulang judul. Judul menyebut apa, deskripsi satu kalimat menyebut cakupan atau periode, catatan panel menyebut cara baca, legenda menyebut label dan angka. Setiap angka menyebut benda yang dihitung, satuan, dan periode bila memengaruhi arti.
 - Kartu sebaris sama tinggi dan lebar, isi mengisi ruang, footer simetris. Popup: header judul + ikon X, footer sama lebar dan tinggi. Legenda grafik di bawah grafik, skala absolut kecuali dilabeli proporsi.
 - Gerak hanya untuk perubahan keadaan (popup, fokus, hover warna). Data, grafik, dan angka tidak dianimasikan. `prefers-reduced-motion` mematikan animasi.
+
+## Satu sistem komponen 23 Des 2026 (sore)
+
+- Tabel satu gaya Master Daftar unit di semua halaman: header 11px/600 latar soft sticky, sel 13px padding sama, zebra+hover sama, chevron sempit w-10, pagination "Baris", empty satu pola. Aturan bersama di `src/styles.css` (Satu sistem komponen) menang atas utility per halaman; Panduan tidak lagi memakai `lib/table-style.ts`.
+- Popup satu pola: header judul 15px + X, body satu-satunya scroll, footer sticky di dasar body selalu terlihat, tombol sama lebar/tinggi, overlay satu tingkat, tinggi maks 90dvh. Lainnya floating dan sidebar icon-only tidak berubah.
+- Card satu shell rounded-2xl border-line bg-card, padding rapat px-2.5/py-2 (sm:px-3), tile dalam rounded-xl border-line bg-soft/50 px-2.5 py-1.5, gap antar-card 2, tanpa spacer/min-height kosong, empty state py-2.5. Compact: tanpa area kosong di dalam/luar card.
+- Teks singkat jelas, bukan kalimat panjang: label menyebut objek+satuan, keterangan satu frasa, tanpa mengulang judul/tile.

@@ -23,7 +23,7 @@ export function DrawerContent({ className, children, ...props }: React.Component
   </BaseDrawer.Portal>;
 }
 export function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="drawer-header" className={cn("flex shrink-0 flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-3.5", className)} {...props}/>;
+  return <div data-slot="drawer-header" className={cn("flex shrink-0 flex-col gap-1 border-b border-line px-3 pb-2.5 pt-1 sm:px-3", className)} {...props}/>;
 }
 /** Footer popup sama dengan DialogFooter: sejajar, sama lebar/tinggi. */
 export function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {

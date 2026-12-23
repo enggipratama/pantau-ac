@@ -50,7 +50,7 @@ export function EditEvent({
   return (
     <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
       <form
-        className="space-y-2.5"
+        className="space-y-2"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
           if (saving) return;

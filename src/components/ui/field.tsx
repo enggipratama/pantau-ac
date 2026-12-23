@@ -3,13 +3,13 @@ import { cn } from "@/lib/cn";
 import { Label } from "@/components/ui/label";
 
 export function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
-  return <fieldset data-slot="fieldset" className={cn("min-w-0 space-y-3", className)} {...props} />;
+  return <fieldset data-slot="fieldset" className={cn("min-w-0 space-y-2", className)} {...props} />;
 }
 export function FieldLegend({ className, ...props }: React.ComponentProps<"legend">) {
   return <legend data-slot="field-legend" className={cn("mb-1.5 text-[13px] font-semibold text-ink", className)} {...props} />;
 }
 export function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="field-group" className={cn("grid min-w-0 gap-3", className)} {...props} />;
+  return <div data-slot="field-group" className={cn("grid min-w-0 gap-2", className)} {...props} />;
 }
 export function Field({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="field" className={cn("min-w-0 space-y-1.5", className)} {...props} />;

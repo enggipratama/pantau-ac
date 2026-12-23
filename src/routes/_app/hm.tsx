@@ -107,7 +107,7 @@ function HmPage() {
         })}
       </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2.5 lg:static">
+      <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau bagian</span>
@@ -187,7 +187,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/30 p-2 md:hidden" aria-label="Daftar HM unit mobile">
+        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn}
               title={<Link to="/unit/$cn" params={{ cn: row.cn }} className={`${inlineTouchLinkClass} break-all font-mono text-steel hover:underline`}>{row.cn}</Link>}
@@ -209,8 +209,8 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead scope="col" className={th}>Kategori</TableHead>
                 <TableHead scope="col" className={`${th} hidden xl:table-cell`}>Bagian</TableHead>
                 <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
-                <TableHead scope="col" className={th}>Tanggal</TableHead>
-                <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`}>Update</TableHead>
+                <TableHead scope="col" className={th}>Tanggal HM terakhir</TableHead>
+                <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`}>Kali update</TableHead>
                 <TableHead scope="col" className={`${th} text-right`}>HM/hari jadwal</TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`}>HM/hari catatan</TableHead>
                 <TableHead scope="col" className={`${th} whitespace-normal leading-tight`}>Status data HM</TableHead>
@@ -233,7 +233,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
-              {!visible.length ? <TableRow><TableCell colSpan={11} className="px-3 py-8 text-center text-sm text-muted">Tidak ada unit yang cocok.</TableCell></TableRow> : null}
+              {!visible.length ? <TableRow><TableCell colSpan={11} className="px-3 py-2.5 text-center text-[13px] text-muted">0 unit sesuai filter.</TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </div>
@@ -263,19 +263,19 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
   );
   const content = (
     <div className="space-y-2">
-      <div className="rounded-xl border border-line bg-soft/50 p-3">
+      <div className="rounded-xl border border-line bg-soft/50 p-2.5">
         <p className="text-xs text-muted">HM terakhir</p>
         <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
         <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
       </div>
       <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3 [&>*]:h-full">
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Catat HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Cukup untuk perkiraan?</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
-        <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Keterangan data HM</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">Catat HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">Cukup untuk perkiraan?</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
+        <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/50 p-2.5"><dt className="break-words text-muted">Keterangan data HM</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
       </dl>
       <div className="min-w-0 [&_table]:!min-w-[56rem] [&_th]:!whitespace-normal [&_th]:align-bottom [&_th]:leading-tight [&_td]:align-top [&_td_span]:!line-clamp-none [&_td]:[overflow-wrap:anywhere] [&_col:nth-child(1)]:!w-[11rem] [&_col:nth-child(2)]:!w-[6.5rem] [&_col:nth-child(3)]:!w-[7rem] [&_col:nth-child(4)]:!w-[8rem] [&_col:nth-child(5)]:!w-[8rem] [&_col:nth-child(6)]:!w-[7rem] [&_col:nth-child(7)]:!w-[8.5rem]">
         <UnitSpoHistory cn={selected.cn} />

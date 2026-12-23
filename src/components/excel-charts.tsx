@@ -42,7 +42,7 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   if (items.length === 0) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         Rincian grafik
       </button>
@@ -65,7 +65,7 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
           ))}
         </ul>
         <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
-          <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">
+          <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
             {items.length.toLocaleString("id-ID")} periode/kategori pada grafik ini
           </p>
           <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpen(false)}>
@@ -183,7 +183,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         const value = row[series.key];
         const pct = percentOfTarget(value, row.spo);
         return (
-          <button type="button" key={series.key} disabled={value==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
+          <button type="button" key={series.key} disabled={value==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/50 disabled:cursor-default">
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="text-muted">{series.label}</span>
               <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
@@ -227,7 +227,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <span className="font-semibold text-ink">{label} ({group.length}):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="min-w-0 break-words rounded-md border border-line bg-soft/60 px-1.5 py-0.5 text-[11px] text-ink">{row.komponen}</span>
+        <span key={row.komponen} title={row.komponen} className="min-w-0 break-words rounded-md border border-line bg-soft/50 px-1.5 py-0.5 text-[11px] text-ink">{row.komponen}</span>
       ))}
     </p>
   );
@@ -258,7 +258,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       ) : null}
       {groupChips("Tanpa target SPO", noTarget)}
       {groupChips("Belum ada data umur", noData)}
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan grafik umur pakai">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan grafik umur pakai">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex min-w-0 items-center gap-1.5">
             <span className={`inline-block h-3 w-3 shrink-0 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
@@ -288,7 +288,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
             {withData.map(renderRow)}
           </ul>
           <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
-            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/60 px-2.5 py-1.5 text-xs tabular-nums text-muted">
+            <p className="flex min-w-0 items-center break-words rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 text-xs tabular-nums text-muted">
               {withData.length.toLocaleString("id-ID")} komponen berdata · skala 0–{formatHm(scaleMax)} HM
             </p>
             <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>
@@ -346,7 +346,7 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-4">
+    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
         <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan HM/ganti part perlu dicek</h3>

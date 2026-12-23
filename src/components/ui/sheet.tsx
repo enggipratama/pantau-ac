@@ -18,7 +18,7 @@ const SIDE = {
 } as const;
 export function SheetContent({ className, side = "bottom", children, ...props }: React.ComponentProps<typeof BaseDialog.Popup> & {side?: keyof typeof SIDE}) {
   return <BaseDialog.Portal>
-    <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-ink/50"/>
+    <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-ink/55"/>
     <BaseDialog.Popup data-slot="sheet-content" className={cn("fixed z-50 flex flex-col overflow-hidden border-line bg-card text-ink shadow-lg", SIDE[side], className)} {...props}>
       {children}
     </BaseDialog.Popup>
@@ -26,13 +26,13 @@ export function SheetContent({ className, side = "bottom", children, ...props }:
 }
 
 export function SheetHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-header" className={cn("flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-3.5", className)} {...props}>
+  return <div data-slot="sheet-header" className={cn("flex shrink-0 items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3", className)} {...props}>
     <div className="min-w-0">{children}</div>
     <BaseDialog.Close aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></BaseDialog.Close>
   </div>;
 }
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-3.5", className)} {...props}/>;
+  return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-3", className)} {...props}/>;
 }
 /** Footer popup sama dengan DialogFooter: sejajar, sama lebar/tinggi. */
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {

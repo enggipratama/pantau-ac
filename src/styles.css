@@ -697,3 +697,36 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* ===== Satu sistem komponen (23 Des 2026) =====
+   Tabel, popup, dan card satu gaya di semua halaman. Aturan tanpa layer ini
+   sengaja menang atas utility per halaman supaya tidak ada varian baru.
+   Compact: padding rapat, tanpa ruang kosong di dalam/luar card. */
+table { font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+thead th {
+  height: 2.2rem; padding: 0.44rem 0.66rem; font-size: 11px; font-weight: 600;
+  line-height: 1.25; color: var(--color-muted); background: var(--color-soft);
+  text-align: left; vertical-align: middle; white-space: normal; overflow-wrap: break-word;
+}
+thead th.text-right { text-align: right; }
+thead th.text-center { text-align: center; }
+tbody td, tfoot td { padding: 0.44rem 0.66rem; vertical-align: middle; }
+tbody tr { border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-soft) 30%, transparent); }
+tbody tr:hover { background: var(--color-soft); }
+thead tr { border-top: 0; background: var(--color-soft); }
+thead tr:hover { background: var(--color-soft); }
+tfoot tr { border-top: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-soft) 50%, transparent); font-weight: 700; }
+th.px-2, td.px-2 { padding-inline: 0.44rem; }
+th.px-1, td.px-1 { padding-inline: 0.44rem; }
+/* Popup: footer selalu terlihat (sticky di dasar body), satu inset. */
+[data-slot="dialog-footer"], [data-slot="form-actions"] {
+  position: sticky; bottom: 0; z-index: 5; margin-top: 0.44rem;
+  padding: 0.44rem 0 calc(0.44rem + env(safe-area-inset-bottom));
+  background: var(--color-card);
+}
+[data-slot="dialog-body"] { padding-bottom: 0; }
+/* Card: satu radius/border; tile dalam satu pola. */
+[data-slot="card"], [data-slot="section-card"], [data-slot="list-row"] {
+  border-radius: 1rem; border: 1px solid var(--color-line); background: var(--color-card);
+}

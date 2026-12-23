@@ -123,7 +123,7 @@ function BacklogPage() {
     try {
       const result = await createBacklog({data:{site,...draft,targetDate:draft.targetDate || null,requiredDate:draft.requiredDate || null}});
       if (!result.ok) {setError(result.message);return;}
-      showToast("Backlog Part berhasil dibuat.");setCreating(false);setDraft(blank);resetPage();await router.invalidate();
+      showToast("Backlog dibuat.");setCreating(false);setDraft(blank);resetPage();await router.invalidate();
     } catch(e) {setError(adminErrorMessage(e));}
     finally {setBusy(false);}
   }
@@ -137,7 +137,7 @@ function BacklogPage() {
       <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Lewat tanggal target ganti" icon={AlertTriangle} tone="danger" hint="Target ganti terlewat" count={overdue.length}/>
     </section> : null}
-    <section className="min-w-0 space-y-2.5">
+    <section className="min-w-0 space-y-2">
       {items.length ? <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}} className="min-w-0 flex-1 basis-72">
@@ -309,7 +309,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     try {
       const result=await reopenBacklog({data:{site,id:item.id,reason:reason.trim()}});
       if(!result.ok){setError(result.message);return;}
-      showToast("Penyelesaian dibatalkan. Backlog kembali aktif.");onClose();await router.invalidate();
+      showToast("Backlog aktif lagi.");onClose();await router.invalidate();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   async function remove() {
@@ -341,7 +341,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     {editable?<div className="border-t border-line pt-3"><FormGrid>
       {totalReceived > 0 ? <div className="min-w-0 space-y-1.5">
         <span className="block text-[13px] font-medium text-ink">Pengadaan</span>
-        <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-soft/40 px-3 md:min-h-8">
+        <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-soft/50 px-3 md:min-h-8">
           <Badge className="shrink-0" tone={procurementTone(effectiveProcurementStatus)} title={procurementFull[effectiveProcurementStatus]}><span className="truncate">{procurementLabels[effectiveProcurementStatus]}</span></Badge>
           <span className="min-w-0 truncate text-xs font-semibold tabular-nums text-ink">{totalReceived} / {item.qtyNeeded} {item.unitName}</span>
         </div>
@@ -360,17 +360,17 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <FieldLabel label={`Terima baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-xs leading-relaxed text-muted">Jumlah yang benar-benar diterima.</span></FieldLabel>
       <FieldLabel label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
       <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
-      {workStatus==="done" ? <div className="sm:space-y-2 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+      {workStatus==="done" ? <div className="sm:space-y-2 rounded-xl border border-line bg-soft/50 px-3 py-2.5">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>
           <p className="mt-1 text-xs leading-relaxed text-muted">Pilih riwayat Ganti Part dari menu Catat yang menyelesaikan backlog ini.</p>
         </div>
         {matches.length ? <DropField label="Riwayat ganti" value={eventId} onChange={setEventId}
           options={[{value:"",label:"Pilih catatan ganti"},...matches.map(e=>({value:String(e.id),label:`${formatDate(e.tanggal)} · HM ${formatHm(e.hm)} · ${(e.mechanicNameDisplay ?? e.mechanicName)||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
-         : <p role="status" className="rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-muted">
+         : <p role="status" className="rounded-2xl border border-line bg-card px-3 py-2.5 text-xs text-muted">
           Belum ada Ganti Part untuk {item.component} di {item.cn}. Catat dulu di menu Catat.
         </p>}
-        {selectedReplacement ? <div className="rounded-xl border border-line bg-card px-3 py-2.5 text-xs">
+        {selectedReplacement ? <div className="rounded-2xl border border-line bg-card px-3 py-2.5 text-xs">
           <p className="font-semibold text-ink">Terpilih</p>
           <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.problem||"Tanpa kerusakan"}</p>
           <p className="mt-0.5 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
@@ -397,7 +397,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       </div> : null}
     </div>}
     {admin && item.workStatus==="done" ? <div className="border-t border-line pt-3">
-      {reopening ? <div className="space-y-2 rounded-xl border border-line bg-soft/35 p-3">
+      {reopening ? <div className="space-y-2 rounded-xl border border-line bg-soft/35 p-2.5">
         <p className="text-sm font-semibold">Batalkan penyelesaian?</p>
         <p className="text-xs leading-relaxed text-muted">Backlog aktif lagi, bukti ganti dilepas. PO, penerimaan, dan riwayat tetap tersimpan.</p>
         <FieldLabel label="Alasan"><textarea className={textareaClass} value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah pilih catatan ganti"/></FieldLabel>
@@ -408,7 +408,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       </div>:<button type="button" className={btnSecondary+" justify-center"} onClick={()=>setReopening(true)}>Batalkan penyelesaian</button>}
     </div>:null}
     {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-3">
-      {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-3">
+      {deleting ? <div className="space-y-2 rounded-xl border border-danger bg-danger-bg/35 p-2.5">
         <p className="text-sm font-semibold text-danger">Hapus Backlog #{item.id}?</p>
         <p className="text-xs leading-relaxed text-muted">Backlog dan riwayatnya dihapus permanen. Riwayat Catat tetap aman. Tercatat di audit log.</p>
         <label className="block space-y-1"><span className="text-xs font-medium">Ketik HAPUS {item.id} untuk konfirmasi</span>
