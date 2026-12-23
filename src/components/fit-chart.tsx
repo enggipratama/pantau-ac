@@ -12,10 +12,13 @@ export function FitBox({
   children,
   className = "w-full",
   label,
+  placeholderClassName = "h-52",
 }: {
   children: (width: number) => ReactNode;
   className?: string;
   label?: string;
+  /** Height reserved before the first measure, matched to the chart it holds. */
+  placeholderClassName?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -32,8 +35,15 @@ export function FitBox({
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className={`min-w-0 ${className}`} role={label ? "group" : undefined} aria-label={label}>
-      {width > 0 ? children(width) : <div className="h-44" aria-hidden="true" />}
+    <div ref={ref} className={`min-w-0 ${className}`} role={label ? "group" : undefined} aria-label={label} aria-busy={width === 0}>
+      {width > 0 ? children(width) : (
+        <div className={`${placeholderClassName} flex items-end gap-2 rounded-lg bg-soft/40 p-3`} role="status" aria-label="Memuat grafik">
+          <span className="sr-only">Memuat grafik…</span>
+          {[35, 60, 45, 80, 55].map((height, index) => (
+            <span key={index} className="w-full max-w-10 rounded-t-md bg-soft" style={{ height: `${height}%` }} aria-hidden="true" />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

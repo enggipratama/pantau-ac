@@ -213,16 +213,16 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <div className="mb-2 space-y-2 rounded-xl border border-line p-2.5"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><textarea id="maintenance-note" className="min-h-12 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div>
 
     <div className="mb-2 rounded-xl border border-line p-2.5">
-      <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status tempat data</h3>
-      <p className="mt-1 text-xs leading-relaxed text-muted">Data utama dipakai sehari-hari. Salinan cadangan diperbarui tiap hari pukul 03.00 WITA. Kalau data utama bermasalah, website otomatis memakai salinan cadangan.</p>
-      {dbStatus?<><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className="flex h-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-card px-3 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Data utama":"Salinan cadangan"} <span className="font-semibold text-muted">· {db.role}</span></p><BackupStatusBadge status={db.state}/></div>
-        <p className="text-xs text-muted">{db.active?"Sedang dipakai website.":db.role==="Utama"?"Data utama, sedang tidak dipakai.":"Salinan cadangan, siap otomatis dipakai."}</p>
+      <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Tempat data: utama &amp; cadangan</h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted">Kartu bertanda “Sedang dipakai” adalah data yang dipakai website sekarang. Salinan cadangan diperbarui tiap hari pukul 03.00 WITA dan otomatis dipakai bila data utama bermasalah.</p>
+      {dbStatus?<><div className="mt-2 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-full min-w-0 flex-col gap-1 rounded-lg border bg-card px-3 py-2.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Data utama":"Salinan cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak dipakai</Badge>}<BackupStatusBadge status={db.state}/></span></div>
+        <p className="text-xs text-muted">{db.active?"Website membaca dan menulis data di sini sekarang.":db.role==="Utama"?"Data utama sedang tidak dipakai website.":"Siaga: otomatis dipakai bila data utama bermasalah."}</p>
         {db.role==="Cadangan"?<p className="text-xs text-muted">Terakhir diperbarui: {success[0]?date(success[0].updated_at):"belum ada cadangan berhasil"}</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
       </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-2 rounded-lg border border-line bg-soft/40 px-3 py-2 text-xs font-semibold">Mode cadangan aktif: website sedang memakai salinan cadangan. Isinya per pembaruan terakhir{dbStatus.stickyStandby?"; catatan baru tersimpan di salinan cadangan dan perlu digabungkan kembali ke data utama oleh pengelola.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status tempat data…":"Status tempat data belum dapat dimuat."}</p>}
     </div>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
-      {[["Berhasil",data&&!data.error?String(success.length):"—","text-ok"],["Gagal",data&&!data.error?String(failed.length):"—",failed.length?"text-danger":"text-muted"],["Terakhir",success[0]?date(success[0].updated_at):"—","text-ink"],["Jadwal","03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[15px] font-bold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
+      {[["Cadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Cadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Cadangan berhasil terakhir",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[15px] font-bold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>
     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full [&>*]:justify-center">
       <Button className="min-w-0 justify-center px-3" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
@@ -252,7 +252,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     </div>
     <h3 className="mt-3 text-sm font-bold">Riwayat cadangan</h3>
     <p className="mb-2 text-xs text-muted">100 pencadangan terakhir. Ketuk satu baris untuk detailnya.</p>
-    <div className="divide-y divide-line rounded-xl border border-line lg:grid lg:grid-cols-2 lg:divide-y-0 [&>*]:lg:border-b [&>*]:lg:border-line [&>*:nth-child(odd)]:lg:border-r">
+    <div className="divide-y divide-line rounded-xl border border-line">
       {runs.slice((current-1)*perPage,current*perPage).map(r=><button type="button" key={r.id} aria-haspopup="dialog" aria-label={`Lihat detail cadangan ${date(r.created_at)}`} onClick={()=>{setDetail(null);setDetailError("");setDetailId(r.id);}} className="grid min-h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-steel">
         <span title={date(r.created_at)} className="min-w-0 break-words text-xs font-semibold leading-snug tabular-nums">{date(r.created_at)}</span>
         <span className="flex items-center gap-1"><BackupStatusBadge status={r.status==="completed"?(r.conclusion==="success"?"success":r.conclusion==="cancelled"?"cancelled":r.conclusion==="skipped"?"skipped":"failure"):r.status==="in_progress"?"running":"queued"}/><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>
@@ -260,7 +260,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       </button>)}
       {!runs.length?<p className="p-3 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat cadangan."}</p>:null}
     </div>
-    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted">{runs.length} riwayat cadangan</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs tabular-nums text-muted" aria-live="polite">{!data&&busy?"Memuat riwayat cadangan…":`${runs.length.toLocaleString("id-ID")} riwayat cadangan dimuat`}</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
     <div className="mt-3 rounded-xl border border-line p-2.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><AlertTriangle className="h-4 w-4 text-steel"/>Pemulihan bencana</h3>
       <p className="my-2 text-xs text-muted">Pemulihan data utama dilakukan lewat prosedur darurat terpisah oleh pengelola.</p>
@@ -1178,25 +1178,25 @@ function SitesTab({ data }: { data: Data }) {
                 <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
                 <div className="pointer-events-none relative z-[1] flex min-w-0 items-start gap-2 px-2.5 pr-7 pt-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold leading-snug text-ink" title={s.nama}>{s.nama}</p>
+                    <p className="break-words text-[15px] font-semibold leading-snug text-ink" title={s.nama}>{s.nama}</p>
                     <p className="truncate text-xs text-muted" title={[s.kode, s.lokasi].filter(Boolean).join(" · ")}>
                       {s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}
                     </p>
                   </div>
                   {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
-                <div className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-3 gap-1.5">
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <p className="truncate text-[11px] text-muted">Unit</p>
-                    <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")} unit</p>
+                <div className="pointer-events-none relative z-[1] mx-3 mt-2 grid grid-cols-3 items-stretch gap-1.5">
+                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
+                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.units.toLocaleString("id-ID")}</p>
+                    <p className="text-[11px] leading-tight text-muted">unit</p>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <p className="truncate text-[11px] text-muted">Pengguna</p>
-                    <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.users} pengguna</p>
+                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
+                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.users.toLocaleString("id-ID")}</p>
+                    <p className="text-[11px] leading-tight text-muted">pengguna</p>
                   </div>
-                  <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-1.5">
-                    <p className="truncate text-[11px] text-muted">Riwayat</p>
-                    <p className="mt-0.5 text-sm font-bold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")} catatan</p>
+                  <div className="min-w-0 rounded-lg bg-soft/50 px-2 py-1.5">
+                    <p className="whitespace-nowrap text-[15px] font-bold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")}</p>
+                    <p className="text-[11px] leading-tight text-muted">catatan riwayat</p>
                   </div>
                 </div>
                 <div className="mt-auto h-2 shrink-0" aria-hidden="true" />
@@ -1428,7 +1428,8 @@ function AuditTab({ data }: { data: Data }) {
   const [to, setTo] = useState("");
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [more, setMore] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [query,setQuery]=useState("");
   const [entity,setEntity]=useState("");
   const [error,setError]=useState("");
@@ -1450,6 +1451,7 @@ function AuditTab({ data }: { data: Data }) {
       const result=await listAudit({data:{...filters,before}});
       setRows(old=>before?[...old,...result.rows]:result.rows);
       setMore(result.rows.length===50);
+      setLoaded(true);
     }catch{setError("Log gagal dimuat. Coba lagi.");}finally{setBusy(false);}
   }
 
@@ -1509,20 +1511,21 @@ function AuditTab({ data }: { data: Data }) {
           <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Atur ulang</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
         </div>
       </Modal>
-      <p className="mb-2 text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>
+      <p className="mb-2 text-xs tabular-nums text-muted" aria-live="polite">{!loaded&&busy?"Memuat log…":`${visible.length.toLocaleString("id-ID")} dari ${rows.length.toLocaleString("id-ID")} log dimuat`}</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="grid min-w-0 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/30 p-2 md:grid-cols-2" aria-label="Log aktivitas">
+      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/30 p-2" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
         {visible.map((r) => (
           <li key={r.id} className="min-w-0 [&>article]:h-full">
             <ListRow className="h-full"
               badge={r.before || r.after ? <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /> : undefined}
               title={<span className="line-clamp-2" title={r.ringkasan}>{r.ringkasan}</span>}
-              meta={<><span className="font-mono tabular-nums">{r.at}</span> · {r.user_email ?? "-"}{r.site ? ` · ${r.site}` : " · semua site"} · {aksiLabel(r.aksi)}</>}
+              meta={<><span className="font-semibold tabular-nums text-ink">{r.at} WITA</span> · {r.user_email ?? "-"}{r.site ? ` · ${r.site}` : " · semua site"} · {aksiLabel(r.aksi)}</>}
               onOpen={r.before || r.after ? ()=>setSelected(r) : undefined} openLabel="Lihat detail log"
             />
           </li>
         ))}
-        {!visible.length && !busy ? <li className="rounded-2xl border border-line bg-card p-3"><EmptyState compact message="Tidak ada log yang cocok. Ubah kata cari atau filter." /></li> : null}
+        {!loaded && busy ? Array.from({length:5},(_,i)=><li key={i} role="status" aria-label="Memuat log" className="space-y-2 rounded-2xl border border-line bg-card p-3"><div className="h-4 w-2/3 max-w-full animate-pulse rounded bg-line/70 motion-reduce:animate-none"/><div className="h-3 w-1/2 max-w-full animate-pulse rounded bg-line/70 motion-reduce:animate-none"/></li>) : null}
+        {loaded && !visible.length && !busy ? <li className="rounded-2xl border border-line bg-card p-3"><EmptyState compact message="Tidak ada log yang cocok. Ubah kata cari atau filter." /></li> : null}
       </ul>
       <Modal open={selected!==null} size="lg" title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
         <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"semua site"} · {selected?.entitas} #{selected?.entitas_id}</p>
@@ -1531,7 +1534,7 @@ function AuditTab({ data }: { data: Data }) {
       </Modal>
       {more ? (
         <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs tabular-nums text-muted">{visible.length} dari {rows.length} log dimuat</p>
+          <p className="text-xs tabular-nums text-muted">{visible.length.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} log dimuat</p>
           <Button variant="secondary" className="w-auto px-3" aria-label="Muat log lebih lama" loading={busy} onClick={() => void load(rows[rows.length - 1]?.id)}>
             Muat log lebih lama
           </Button>

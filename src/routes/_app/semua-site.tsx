@@ -3,7 +3,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { Activity, ChevronRight, Building2 as PageIcon, CircleCheck, CircleDashed, Clock, Gauge, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Wrench, X } from "lucide-react";
+import { ChevronRight, Building2 as PageIcon, CircleCheck, CircleDashed, Clock, Gauge, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
@@ -87,23 +87,23 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description={<>Ringkasan semua site, hanya lihat. Batas jadwal mengikuti setting tiap site (umumnya siapkan jadwal 1–2 bulan, segera jadwal ≤1 bulan).</>}
+        description="Ringkasan semua site, hanya lihat."
         actions={<>
-          <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site</HeaderChip>
+          <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />
 
       <div className="min-w-0 space-y-1.5">
         <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-3 lg:grid-cols-5 md:max-lg:[&>*:last-child]:col-span-2">
-          <Stat label="Total unit" value={n(total.units)} unit="unit" hint="Di semua site" icon={Layers3} tone="steel" />
-          <Stat label="Part terpasang" value={n(total.partAktif)} unit="part" hint="Di semua site" icon={Wrench} tone="ok" />
-          <Stat label="Siapkan part (jadwal 1–2 bulan)" value={n(total.prepare)} unit="part" hint="Di semua site" icon={Clock} tone="neutral" />
-          <Stat label="Segera siapkan + lewat target HM" value={n(total.urgent + total.overdue)} unit="part" hint={`${n(total.urgent)} segera (jadwal ≤1 bulan) + ${n(total.overdue)} lewat target`} icon={Activity} tone="prepare" />
+          <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
+          <Stat label="Siapkan part (jadwal 1–2 bulan)" value={n(total.prepare)} unit="part" hint="Mulai siapkan part" icon={Clock} tone="prepare" />
+          <Stat label="Segera siapkan (jadwal ≤1 bulan)" value={n(total.urgent)} unit="part" hint="Part harus sudah siap" icon={TriangleAlert} tone="prepare" />
           <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama, isi HM terbaru" icon={Gauge} tone="neutral" />
+          <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
-        <p className="text-xs tabular-nums text-muted">Part terpasang {n(total.partAktif)} = Aman {n(total.aman)} + Siapkan {n(total.prepare)} + Segera {n(total.urgent)} + Perbarui HM {n(total.cekHm)} + Lewat target HM {n(total.overdue)}.</p>
+        <p className="text-xs tabular-nums text-ink/75">Jumlah kelima status = {n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)} part = part terpasang di semua site.</p>
       </div>
 
-      <section aria-label="Filter semua site" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2 lg:static">
+      <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2 md:top-[3.75rem] lg:static">
         <Toolbar
           search={
             <label className="block min-w-0">
@@ -165,7 +165,7 @@ function CompareSites() {
             <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
               <SlidersHorizontal className="h-4 w-4 text-steel" aria-hidden="true" /> Perbandingan site
             </h2>
-            <p className="mt-0.5 text-xs tabular-nums text-muted">{n(filtered.length)} site ditampilkan · urutan status tiap kartu: Aman, Siapkan, Segera, Perbarui HM, Lewat</p>
+            <p className="mt-0.5 text-xs tabular-nums text-muted">{n(filtered.length)} dari {n(rows.length)} site ditampilkan</p>
           </div>
           <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 text-xs text-muted">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true" /> Lihat saja
@@ -183,11 +183,14 @@ function CompareSites() {
                   </div>
                   <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
                 </header>
-                <dl className="pointer-events-none relative z-[1] mx-2 mb-2 mt-auto min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/40">
+                <dl className="pointer-events-none relative z-[1] mx-2 mb-2 mt-auto min-w-0 divide-y divide-line overflow-hidden rounded-xl bg-soft/50">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part terpasang" value={n(row.partAktif)} />
                   </div>
+                  {row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0 ? (
+                    <p className="px-2.5 py-2 text-xs leading-relaxed text-ink/75">Belum ada data part berstatus di site ini, jadi bukan berarti aman.</p>
+                  ) : (
                   <div className="grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label="Aman" value={row.aman} color="text-ok" />
                     <MetricMini label="Siapkan (1–2 bln)" value={row.prepare} color="text-prepare" />
@@ -195,6 +198,7 @@ function CompareSites() {
                     <MetricMini label="Perbarui HM" value={row.cekHm} color="text-s-cekhm" />
                     <MetricMini label="Lewat target HM" value={row.overdue} color="text-danger" />
                   </div>
+                  )}
                 </dl>
               </article>
             ))}
@@ -237,13 +241,13 @@ function CompareSites() {
                 ["Lewat target HM", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Jadwal ganti bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
-                <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/40 px-2.5 py-2">
+                <div key={label} className="flex min-w-0 flex-col rounded-xl bg-soft/60 px-2.5 py-2">
                   <dt className="text-[11px] leading-tight text-muted">{label}</dt>
                   <dd className={`mt-0.5 break-words text-lg font-bold leading-snug tabular-nums ${color}`} title={`${n(value)} ${label === "Unit" ? "unit" : "part"}`}>{n(value)} <span className="text-xs font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd>
                 </div>
               ))}
             </dl>
-            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-muted">Belum ada data: site ini belum ada part terpasang yang berstatus, jadi bukan berarti aman. Untuk ubah data, pilih site di header.</p> : <p className="text-xs leading-relaxed text-muted">Aman + Siapkan + Segera + Perbarui HM + Lewat target HM = Part terpasang. Jadwal ganti bulan depan dihitung terpisah, bukan status. Untuk ubah data, pilih site di header.</p>}
+            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-ink/75">Belum ada data part berstatus, jadi bukan berarti aman. Untuk ubah data, pilih site di header.</p> : <p className="text-xs leading-relaxed text-ink/75">Jumlah kelima status = part terpasang. Jadwal ganti bulan depan bukan status. Untuk ubah data, pilih site di header.</p>}
           </div>
         ) : null}
       </Modal>
@@ -266,5 +270,5 @@ function Metric({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 px-2.5 py-1.5"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-sm font-bold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="min-w-0 px-1 py-1.5 text-center"><dt className="break-words text-[11px] leading-tight text-muted" title={label}>{label}</dt><dd className={`mt-0.5 break-words text-sm font-bold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
+  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-8 items-start justify-center break-words text-[11px] leading-tight text-muted" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto whitespace-nowrap text-sm font-bold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
 }

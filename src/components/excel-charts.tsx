@@ -6,7 +6,7 @@ import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "luci
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
-import { Panel } from "@/components/viz";
+import { Panel, barFraction, zoomScaleMax } from "@/components/viz";
 import { btnPrimary } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
@@ -101,6 +101,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
                 <XAxis
                   type="number"
                   domain={[0, scaleMax]}
+                  tickCount={5}
                   allowDecimals={false}
                   tick={{ fontSize: 11, fill: "var(--color-muted)" }}
                   tickFormatter={(value: number) => value.toLocaleString("id-ID")}
@@ -127,7 +128,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
     <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
       <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
       <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
-      <span className="w-full">Skala absolut mulai 0 (sumbu dalam {unit}): panjang batang sebanding jumlah, bukan persen. Angka di ujung batang = jumlah {unit} kategori itu.</span>
+      <span className="w-full">Skala batang 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
       {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} lainnya di Rincian grafik.</span> : null}
     </p>
     <ChartDetailList
@@ -147,13 +148,14 @@ const LIFE_SERIES = [
 ] as const;
 
 /**
- * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)". Bar length is ABSOLUTE age in HM on
- * one shared 0–scaleMax HM scale for every component (no per-component normalisation, so
- * equal lengths always mean equal HM); each component's own SPO target is the red marker,
- * whose position therefore differs per row. The % printed at the right is age ÷ that
- * component's SPO. Same numbers as the Excel chart. Summarised: only components with a
- * target and data get bars (highest % of target first, top 8 on the card, the rest in a
- * popup); SPO 0 and no-data components are grouped into named chips.
+ * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)". Bar length is age in HM on one
+ * shared ZOOMED 0–scaleMax HM scale (90th percentile of ages, see zoomScaleMax): on a
+ * full 0–12.000 HM scale the typical <500 HM bars were unreadable slivers. Equal lengths
+ * still mean equal HM inside the scale; an age or SPO target beyond the scale is capped
+ * at the right edge with a "›" cut marker and its real HM value stays printed in text,
+ * so the zoom never hides a number. The % at the right is age ÷ that component's SPO.
+ * Summarised: top 8 by % of target on the card, the rest in a popup; SPO 0 and no-data
+ * components are grouped into named chips.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
@@ -165,10 +167,12 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   const noTarget = rows.filter((row) => row.spo <= 0);
   const noData = rows.filter((row) => row.spo > 0 && row.riwayat == null && row.aktual == null);
   const shown = withData.slice(0, 8);
-  // One absolute HM scale for all rows: the largest age or SPO target, rounded up to 1.000 HM.
-  const maxHm = Math.max(0, ...withData.flatMap((row) => [row.spo, row.riwayat ?? 0, row.aktual ?? 0]));
-  const scaleMax = Math.max(1000, Math.ceil(maxHm / 1000) * 1000);
-  const atHm = (hm: number) => `${(Math.min(hm, scaleMax) / scaleMax) * 100}%`;
+  // Zoomed HM scale from the ages themselves (not the largest SPO target, which
+  // flattened every typical bar). Values past the scale are capped + marked "›".
+  const ages = withData.flatMap((row) => [row.riwayat, row.aktual]).filter((value): value is number => value != null && value > 0);
+  const scaleMax = zoomScaleMax(ages);
+  const capped = withData.some((row) => row.spo > scaleMax || (row.riwayat ?? 0) > scaleMax || (row.aktual ?? 0) > scaleMax);
+  const atHm = (hm: number) => `${barFraction(hm, scaleMax) * 100}%`;
   const renderRow = (row: LifetimeRow) => (
     <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -192,13 +196,27 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
               aria-label={
                 value == null || pct == null
                   ? `${series.label}: belum ada data. Target SPO ${formatHm(row.spo)} HM.`
-                  : `${series.label}: ${formatHm(value)} HM, ${pct}% dari target SPO ${formatHm(row.spo)} HM. Skala batang 0–${formatHm(scaleMax)} HM, sama untuk semua komponen.`
+                  : `${series.label}: ${formatHm(value)} HM, ${pct}% dari target SPO ${formatHm(row.spo)} HM. Skala zoom batang 0–${formatHm(scaleMax)} HM, sama untuk semua komponen${value > scaleMax ? "; batang dipotong di tepi skala, nilai aslinya tertulis" : ""}${row.spo > scaleMax ? "; target SPO di luar skala, ditandai di tepi kanan" : ""}.`
               }
             >
               {value != null && value > 0 ? (
-                <div className={`h-full rounded-md ${series.fill}`} style={{ width: atHm(value), minWidth: 3 }} />
+                <div className={`relative h-full rounded-md ${series.fill}`} style={{ width: atHm(value), minWidth: 3 }}>
+                  {value > scaleMax ? (
+                    <span className="absolute inset-y-0 right-0 w-2.5 rounded-r-md" style={{ backgroundImage: "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.55) 0 2px, transparent 2px 5px)" }} aria-hidden="true" />
+                  ) : null}
+                </div>
               ) : null}
-              <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: atHm(row.spo) }} aria-hidden="true" />
+              {value != null && value > scaleMax ? (
+                <span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>
+              ) : null}
+              <span
+                className={`absolute -top-0.5 -bottom-0.5 w-0.5 bg-danger ${row.spo > scaleMax ? "-translate-x-full border-r border-dashed border-danger" : "-translate-x-1/2"}`}
+                style={{ left: atHm(row.spo) }}
+                aria-hidden="true"
+              />
+              {row.spo > scaleMax ? (
+                <span className="absolute -top-2 right-0 text-[11px] font-bold leading-none text-danger" aria-hidden="true">›</span>
+              ) : null}
             </div>
           </button>
         );
@@ -225,7 +243,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           <p className="mt-1.5 flex justify-between gap-2 text-[11px] tabular-nums text-muted" aria-hidden="true">
             <span>0 HM</span>
             <span>{formatHm(scaleMax / 2)} HM</span>
-            <span>{formatHm(scaleMax)} HM</span>
+            <span>{formatHm(scaleMax)} HM{capped ? " ›" : ""}</span>
           </p>
           <ul className="mt-0.5 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
         </>
@@ -251,18 +269,16 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         ))}
         <li className="flex min-w-0 items-center gap-1.5">
           <span className="inline-block h-3 w-0.5 shrink-0 bg-danger" aria-hidden="true" />
-          <span className="break-words">Garis merah = target SPO komponen itu (posisinya beda tiap komponen)</span>
+          <span className="break-words">Garis merah = target SPO komponen itu{capped ? "; › di tepi kanan = target di luar skala zoom" : ""}</span>
         </li>
       </ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">
-        Cara baca: panjang batang = umur absolut dalam HM, skala sama untuk semua komponen (0–{formatHm(scaleMax)} HM),
-        jadi batang sama panjang berarti umur sama. Persen di kanan = umur ÷ target SPO komponen itu; di atas 100%
-        berarti umur melewati target.
+        Batang = umur HM pada skala zoom 0–{formatHm(scaleMax)} HM{capped ? "; tanda › = nilai melewati skala, angka aslinya tetap tertulis" : ""}. Persen = umur ÷ target SPO komponen itu.
       </p>
       <Modal
         open={openAll}
         title="Umur pakai vs target SPO — semua komponen berdata"
-        description={`Panjang batang = umur absolut HM, skala sama 0–${formatHm(scaleMax)} HM. Persen = umur ÷ SPO komponen itu; garis merah = target SPO. Ketuk batang untuk daftar part-nya.`}
+        description={`Batang = umur HM, skala zoom 0–${formatHm(scaleMax)} HM${capped ? " (› = di luar skala, nilai asli tertulis)" : ""}. Persen = umur ÷ SPO komponen itu.`}
         onClose={() => setOpenAll(false)}
         size="lg"
         scrollList

@@ -32,6 +32,7 @@ import {
 } from "@/lib/api";
 import { formatAvg, formatHm } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
+import { displayPartName } from "@/components/part-card";
 import { UnitSpoHistory } from "@/components/unit-spo-history";
 import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
@@ -249,7 +250,7 @@ function MasterPage() {
         </div>
       </section>
       <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
-        <summary className="flex min-h-9 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 md:min-h-9">
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold text-ink">Excel master</span>
             <span className="ml-2 hidden text-xs text-muted sm:inline">Unit, part, {tabMeta.problem.noun}, kategori.</span>
@@ -295,7 +296,7 @@ function MasterPage() {
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="min-w-0 text-[15px] font-semibold text-ink sm:text-base">Daftar {tabMeta[tab].noun}</h2>
-        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted">{currentCount.toLocaleString("id-ID")} hasil</span>
+        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted">{currentCount === counts[tab] ? `${counts[tab].toLocaleString("id-ID")} ${tabMeta[tab].noun}` : `${currentCount.toLocaleString("id-ID")} dari ${counts[tab].toLocaleString("id-ID")} ${tabMeta[tab].noun}`}</span>
       </div>
 
       {notice && !unit && !component && !problem && !category ? (
@@ -306,7 +307,7 @@ function MasterPage() {
 
       {tab === "unit" ? (
         units.length === 0 ? (
-          <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setUnit("new"); }} />
+          <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onReset={() => { setQuery(""); setSelectedSections([]); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }} />
         ) : (
           <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}`} />
         )
@@ -314,16 +315,16 @@ function MasterPage() {
 
       {tab === "komponen" ? (
         components.length === 0 ? (
-          <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setComponent("new"); }} />
+          <MasterEmpty tab="komponen" filtered={Boolean(q)} rawEmpty={data.components.length === 0} isAdmin={isAdmin} onReset={() => setQuery("")} />
         ) : (
           <PagedMasterList key="komponen" items={components} noun="part" onOpen={(item) => setDetail({ kind: "komponen", item })} openLabel={(item) => `Lihat detail part ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
                 <div className="flex min-w-0 items-start justify-between gap-2 pr-6">
-                  <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                  <Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
+                  <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{displayPartName(item.nama)}</p>
+                  {item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}
                 </div>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div]:border-line">
+                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div]:border-line [&>div:first-child]:border-r">
                   <div><dt className="truncate text-[11px] font-medium text-muted">Target umur part</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
                   <div><dt className="truncate text-[11px] font-medium text-muted">Merek</dt><dd className="mt-0.5 truncate" title={item.brand || undefined}>{item.brand || "-"}</dd></div>
                 </dl>
@@ -335,13 +336,13 @@ function MasterPage() {
 
       {tab === "problem" ? (
         problems.length === 0 ? (
-          <MasterEmpty tab="problem" noun={tabMeta.problem.noun} filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setProblem("new"); }} />
+          <MasterEmpty tab="problem" noun={tabMeta.problem.noun} filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onReset={() => setQuery("")} />
         ) : (
           <PagedMasterList key="problem" items={problems} noun={tabMeta.problem.noun} onOpen={(item) => setDetail({ kind: "problem", item })} openLabel={(item) => `Lihat detail ${tabMeta.problem.noun} ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
+                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
                   <div><dt className="truncate text-[11px] font-medium text-muted">Jumlah catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit pernah tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
@@ -352,13 +353,13 @@ function MasterPage() {
 
       {tab === "kategori" ? (
         categories.length === 0 ? (
-          <MasterEmpty tab="kategori" filtered={Boolean(q)} rawEmpty={data.categories.length === 0} isAdmin={isAdmin} onAdd={() => { setNotice(null); setCategory("new"); }} />
+          <MasterEmpty tab="kategori" filtered={Boolean(q)} rawEmpty={data.categories.length === 0} isAdmin={isAdmin} onReset={() => setQuery("")} />
         ) : (
           <PagedMasterList key="kategori" items={categories} noun="kategori" onOpen={(item) => setDetail({ kind: "kategori", item })} openLabel={(item) => `Lihat detail kategori ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
+                <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:px-2.5 [&>div]:py-2 [&>div:first-child]:border-r [&>div:first-child]:border-line">
                   <div><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div><dt className="truncate text-[11px] font-medium text-muted">Unit pakai kategori ini</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
@@ -379,7 +380,7 @@ function MasterPage() {
                   ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Jumlah catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
                   : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai kategori ini", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2">
+                <div key={label} className="min-w-0 rounded-xl bg-soft/60 px-3 py-2">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
                   <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
                 </div>
@@ -460,19 +461,23 @@ function MasterEmpty({
   filtered,
   rawEmpty,
   isAdmin,
-  onAdd,
+  onReset,
 }: {
   tab: Tab;
   noun?: string;
   filtered: boolean;
   rawEmpty: boolean;
   isAdmin: boolean;
-  onAdd: () => void;
+  onReset: () => void;
 }) {
   const noun = nounProp ?? TAB_META[tab].noun;
-  const message = rawEmpty && !filtered ? `Belum ada ${noun} di site ini` : `Tidak ada ${noun} yang cocok.`;
-  const showAdd = isAdmin && rawEmpty && !filtered;
-  return <EmptyState compact message={message} action={showAdd ? { label: `Tambah ${noun}`, onClick: onAdd } : undefined} />;
+  if (rawEmpty && !filtered) {
+    return <EmptyState compact title={`Belum ada ${noun} di site ini`}
+      message={isAdmin ? `Tambah ${noun} pertama lewat tombol Tambah ${noun} di atas, atau impor Excel master.` : `Admin site belum menambahkan ${noun}.`} />;
+  }
+  return <EmptyState compact title={`Tidak ada ${noun} yang cocok`}
+    message="Ubah kata cari atau filter."
+    action={{ label: "Atur ulang filter", onClick: onReset }} />;
 }
 
 function PaginationBar({ total, start, end, page, pageCount, perPage, onPage, onPerPage, noun }: {
@@ -537,13 +542,13 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
               meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}
-              badge={<span className="flex items-center gap-1"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : "ok"} className="shrink-0 whitespace-nowrap">{catatan(item)}</Badge><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
+              badge={<span className="flex items-center gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}{item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-16"/></colgroup>
+          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
             <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted">
               <tr>
                 <th scope="col" className="hidden h-10 w-12 px-3 py-2 font-semibold lg:table-cell">No</th>
@@ -553,7 +558,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold xl:table-cell">Section</th>
                 <th scope="col" className="h-10 px-3 py-2 font-semibold">Status</th>
                 <th scope="col" className="hidden h-10 px-3 py-2 font-semibold lg:table-cell">Catatan unit</th>
-                <th scope="col" className="h-10 px-2 py-2 font-semibold">Detail</th>
+                <th scope="col" className="h-10 px-2 py-2 font-semibold"><span className="sr-only">Detail</span></th>
               </tr>
             </thead>
             <tbody>
@@ -564,8 +569,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
-                  <td className="px-3 py-2"><Badge tone={item.status === "Aktif" ? "ok" : "danger"} className="whitespace-nowrap">{item.status}</Badge></td>
-                  <td className="hidden px-3 py-2 lg:table-cell"><Badge tone={catatan(item) === "Belum dicatat" ? "warning" : "ok"} className="whitespace-nowrap">{catatan(item)}</Badge></td>
+                  <td className="px-3 py-2">{item.status === "Aktif" ? <span className="text-muted">Aktif</span> : <Badge tone="danger" className="whitespace-nowrap">{item.status}</Badge>}</td>
+                  <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <span className="text-muted">Sudah dicatat</span>}</td>
                   <td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></td>
                 </tr>
               ))}
@@ -590,7 +595,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/40 px-3 py-2.5">
+              <div key={label} className="min-w-0 rounded-xl bg-soft/60 px-3 py-2.5">
                 <dt className="text-[11px] leading-tight text-muted">{label}</dt>
                 <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value}>{value}</dd>
               </div>

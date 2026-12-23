@@ -9,7 +9,7 @@ import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklo
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
-import { Modal, Picker, Toolbar, CardActions, SectionCard, FormGrid } from "@/components/ui";
+import { Modal, Picker, Toolbar, CardActions, FormGrid } from "@/components/ui";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
 
@@ -20,6 +20,8 @@ import { PageControls } from "@/components/ui/page-controls";
 import { showToast, showErrorToast } from "@/lib/toast";
 import { formatDate, formatHm } from "@/lib/format";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
+import { EmptyState } from "@/components/empty-state";
+import { displayPartName } from "@/components/part-card";
 
 export const Route = createFileRoute("/_app/backlog")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -127,15 +129,16 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog Part"
-      description={<>Kebutuhan part korektif &amp; preventif, dari minta sampai selesai.</>}
-      actions={admin ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
-    <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
-      <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Belum selesai / terjadwal" count={active.length}/>
-      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Belum lengkap tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
-      <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap kerja" count={active.filter(x=>x.procurementStatus==="available").length}/>
-      <Summary title="Lewat tanggal target ganti" icon={AlertTriangle} tone="danger" hint="Perlu dikejar" count={overdue.length}/>
-    </section>
+      description="Kebutuhan part korektif & preventif."
+      actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
+    {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
+      <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
+      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Belum tersedia lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
+      <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
+      <Summary title="Lewat tanggal target ganti" icon={AlertTriangle} tone="danger" hint="Target ganti terlewat" count={overdue.length}/>
+    </section> : null}
     <section className="min-w-0 space-y-2.5">
+      {items.length ? <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Tabs value={scope} onValueChange={value=>{setScope(value as "active" | "history" | "all");setLateOnly(false);resetPage();}} className="min-w-0 flex-1 basis-72">
         <TabsList className="grid w-full grid-cols-3" aria-label="Kelompok backlog">
@@ -144,19 +147,8 @@ function BacklogPage() {
           <TabsTrigger value="all">Semua ({sectionItems.length})</TabsTrigger>
         </TabsList>
       </Tabs>
-      <dl className="grid min-w-0 flex-1 basis-56 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 rounded-xl border border-line bg-card px-2.5 py-2 text-xs">
-        <dt className="font-medium text-muted">Kelompok</dt>
-        <dd className="min-w-0 break-words font-semibold tabular-nums text-ink">
-          {scope==="history"
-            ? `${completed.length.toLocaleString("id-ID")} selesai · ${(closed.length-completed.length).toLocaleString("id-ID")} dibatalkan`
-            : scope==="active"
-              ? "Belum selesai atau terjadwal"
-              : "Belum selesai, selesai, dan dibatalkan"}
-          <span className="float-right font-bold tabular-nums">{shown.length.toLocaleString("id-ID")} tampil</span>
-        </dd>
-      </dl>
       </div>
-      <div className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 lg:static">
+      <div className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 md:top-[3.75rem] lg:static">
         <Toolbar
           search={
             <label className="relative block min-w-0">
@@ -180,13 +172,14 @@ function BacklogPage() {
           </>}
         />
       </div>
+      </> : null}
       {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
           <div className="pointer-events-none relative z-[1] min-w-0 flex-1 p-2.5">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
-              <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{item.component}</div>
+              <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{displayPartName(item.component)}</div>
               <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa section"}`}>{item.model || "Unit"} · {item.section || "Tanpa section"}</div>
             </div>
             <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
@@ -196,7 +189,7 @@ function BacklogPage() {
             <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
             <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
           </div>
-          <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:px-2.5 [&>div]:py-2 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+2)]:border-b">
+          <dl className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl bg-soft/50 text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:px-2.5 [&>div]:py-2 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+2)]:border-b">
             <div><dt className="text-[11px] font-medium text-muted">Jumlah dibutuhkan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div><dt className="text-[11px] font-medium text-muted">Sudah diterima</dt><dd className={`mt-0.5 truncate text-sm font-bold tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":"text-ink"}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div><dt className="text-[11px] font-medium text-muted">Tanggal target ganti</dt><dd className={item.targetDate&&item.targetDate<today&&item.workStatus!=="done"&&item.workStatus!=="cancelled"?"mt-0.5 truncate font-bold tabular-nums text-danger":"mt-0.5 truncate tabular-nums"} title={day(item.targetDate)}>{day(item.targetDate)}</dd></div>
@@ -214,30 +207,29 @@ function BacklogPage() {
           </CardActions>
         </li>)}
       </ul>:
-      <div className="rounded-2xl border border-line bg-card p-3">
+      <div className="rounded-2xl border border-line bg-card p-2">
         {items.length === 0 ? (
-          <>
-            <p className="text-sm font-semibold text-ink">Belum ada backlog di site ini. Tambah backlog pertama.</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Backlog adalah catatan part yang dibutuhkan atau pekerjaan yang belum selesai.</p>
-            {admin ? <button type="button" className={`${buttonClass("primary")} mt-2.5 w-full justify-center sm:w-auto`} aria-label="Tambah backlog pertama" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog pertama</button> : null}
-          </>
+          <EmptyState compact icon={ClipboardList} title="Belum ada backlog di site ini"
+            message="Backlog mencatat part yang dibutuhkan dan pekerjaan yang belum selesai, dari diminta sampai selesai."
+            action={admin ? { label: "Tambah backlog pertama", onClick: () => { setDraft(blank); setError(""); setCreating(true); } } : undefined} />
+        ) : scope === "history" && !query && kind === "all" && !selectedSections.length ? (
+          <EmptyState compact icon={ClipboardList} title="Belum ada riwayat backlog"
+            message="Backlog yang selesai atau dibatalkan akan muncul di sini." />
         ) : (
-          <>
-            <p className="text-sm font-semibold text-ink">{scope==="history" && !query && kind==="all" ? "Belum ada riwayat backlog." : "Tidak ada backlog yang sesuai filter."}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{scope==="history" ? "Backlog yang selesai atau dibatalkan akan muncul di sini." : "Coba longgarkan kata cari, jenis, atau pilihan Lewat tanggal target."}</p>
-            <p className="mt-2 text-xs text-muted">Total {items.length.toLocaleString("id-ID")} backlog tercatat · {closed.length.toLocaleString("id-ID")} riwayat selesai atau dibatalkan.</p>
-          </>
+          <EmptyState compact icon={Search} title="Tidak ada backlog yang cocok"
+            message={`Dari ${items.length.toLocaleString("id-ID")} backlog tercatat, tidak ada yang sesuai filter ini.`}
+            action={{ label: "Atur ulang filter", onClick: () => { setQuery(""); setKind("all"); setLateOnly(false); setSelectedSections([]); setScope("active"); resetPage(); } }} />
         )}
       </div>}
       {filtered.length ? <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
-        <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")}</span>
+        <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")} backlog</span>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}
     </section>
     <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti aktual.">
       <div className="min-w-0 space-y-2">
         {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-xs text-danger">{error}</p>:null}
-        <SectionCard title="Unit dan part">
+        <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Unit dan part</h3>
         <FormGrid>
           <Picker label="Unit *" value={draft.cn} options={data.units.filter(u=>u.status==="Aktif").map(u=>({value:u.cn,label:u.cn,hint:u.model}))}
             onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit"/>
@@ -248,26 +240,26 @@ function BacklogPage() {
           <DropField label="Prioritas" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}
             options={[{value:"normal",label:"Normal"},{value:"high",label:"Tinggi"},{value:"critical",label:"Kritis"}]}/>
         </FormGrid>
-        </SectionCard>
-        <SectionCard title="Jumlah dan jadwal">
+        </section>
+        <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Jumlah dan jadwal</h3>
         <FormGrid>
           <FieldLabel label="Jumlah dibutuhkan"><Input type="number" min={1} max={100000} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:Number(e.target.value)})}/></FieldLabel>
           <FieldLabel label="Satuan"><Input value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/></FieldLabel>
           <DateField label="Tanggal part dibutuhkan" value={draft.requiredDate} onChange={v=>setDraft({...draft,requiredDate:v})}/>
           <DateField label="Tanggal target ganti" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})}/>
         </FormGrid>
-        </SectionCard>
-        <SectionCard title="Keterangan">
+        </section>
+        <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Keterangan</h3>
         <div className="space-y-2">
         <FieldLabel label="Masalah"><Input value={draft.problem} maxLength={500} placeholder="Contoh: AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
         <FieldLabel label="PIC (penanggung jawab) *"><Input value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib diisi: orang yang mengurus backlog ini.</span></FieldLabel>
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         </div>
-        </SectionCard>
+        </section>
         <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||!draft.cn||!draft.component||draft.qtyNeeded<=0||!draft.pic.trim()} title={!draft.pic.trim()?"Lengkapi PIC (penanggung jawab) dulu":undefined} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
       </div>
     </Modal>
-    <Modal open={current!==null} onClose={()=>setDetail(null)} title={current?`Backlog #${current.id} · ${current.cn}`:"Detail Backlog"} description={current?.component} size="lg">
+    <Modal open={current!==null} onClose={()=>setDetail(null)} title={current?`Backlog #${current.id} · ${current.cn}`:"Detail Backlog"} description={current ? displayPartName(current.component) : undefined} size="lg">
       {current?<BacklogDetail key={current.id} item={current} admin={admin} site={site} events={data.events} history={history} router={router} onClose={()=>setDetail(null)}/>:null}
     </Modal>
   </div>;
@@ -337,7 +329,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
       <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
     </div>
-    <dl className="grid min-w-0 grid-cols-2 overflow-hidden rounded-xl border border-line text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:bg-soft/35 [&>div]:px-2.5 [&>div]:py-2 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:not(:nth-last-child(-n+2))]:border-b [&_dd]:break-words [&_dd]:font-semibold">
+    <dl className="grid min-w-0 grid-cols-2 overflow-hidden rounded-xl text-xs [&>div]:min-w-0 [&>div]:border-line [&>div]:bg-soft/35 [&>div]:px-2.5 [&>div]:py-2 sm:[&>div]:px-3 [&>div:nth-child(odd)]:border-r [&>div:not(:nth-last-child(-n+2))]:border-b [&_dd]:break-words [&_dd]:font-semibold">
       <div><dt className="block text-[11px] font-medium text-muted">Jumlah dibutuhkan</dt><dd className="block truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Sudah diterima</dt><dd className={`block truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Masalah</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
