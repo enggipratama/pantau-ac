@@ -168,7 +168,7 @@ export function ExcelBar({
           {all ? "Unduh data yang tampil" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site aktif" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site yang dipilih" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
             Unduh semua data
           </button>
@@ -210,7 +210,7 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduh data yang tampil mengikuti filter. Unduh semua data mencakup seluruh catatan site aktif."
+            ? "Unduh data yang tampil mengikuti filter. Unduh semua data mencakup seluruh catatan site yang dipilih."
             : isAdmin
               ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
               : "Unduhan berisi riwayat aktivitas."}

@@ -50,7 +50,7 @@ export async function downloadMasterTemplate() {
     ["1. Isi sheet UNIT, KOMPONEN, KERUSAKAN dan/atau KATEGORI. Boleh isi satu sheet saja."],
     ["2. Jangan ubah nama kolom. Jangan masukkan data contoh ke sheet utama."],
     ["3. Unit dengan CN_UNIT yang sama dan master dengan nama yang sama akan dilewati (tidak ditimpa)."],
-    ["4. Import hanya berlaku untuk site aktif dan memerlukan akses Admin Site atau Superadmin."],
+    ["4. Impor hanya berlaku untuk site yang dipilih dan memerlukan akses Admin Site atau Superadmin."],
     ["5. STATUS: Aktif atau Nonaktif. AVG_HM_HARI: angka 0–24. SPO_HM: bilangan bulat 0–1.000.000."],
     ["6. Jika KATEGORI kosong pada UNIT, kategori ditentukan otomatis berdasarkan EQ_TYPE."],
     ["7. Maksimal 2000 baris dalam satu file. Jika ada baris tidak valid, seluruh import dibatalkan."],

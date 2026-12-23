@@ -7,9 +7,9 @@ import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
-  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat jadwal" },
-  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Cek HM" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan" },
+  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
+  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan part" },
   { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part" },
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman" },
 ];
@@ -111,9 +111,9 @@ export function StatusKey() {
 }
 
 const GUIDE = [
-  { key: "OVERDUE", title: "Lewat jadwal", text: "Umur pakai sudah mencapai target HM." },
-  { key: "CEK HM", title: "Cek HM", text: "HM lama belum diperbarui dan perkiraan jadwal sudah lewat. Perbarui HM unit." },
-  { key: "URGENT PREPARE", title: "Segera siapkan", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
+  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai target HM." },
+  { key: "CEK HM", title: "Perbarui HM", text: "HM lama belum diperbarui dan perkiraan jadwal sudah lewat. Perbarui HM unit." },
+  { key: "URGENT PREPARE", title: "Segera siapkan part", text: "Segera: jadwal sudah dekat, siapkan part-nya." },
   { key: "PREPARE PART", title: "Siapkan part", text: "Siapkan part-nya, jadwal ganti sudah mendekat." },
   { key: "AMAN", title: "Aman", text: "Jadwal ganti masih jauh, belum perlu disiapkan." },
 ] as const;

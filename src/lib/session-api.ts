@@ -167,6 +167,7 @@ export type CompareRow = {
   prepare: number;
   urgent: number;
   overdue: number;
+  cekHm: number;
   bulanDepan: number;
 };
 
@@ -191,6 +192,7 @@ export const getCompare = createServerFn({ method: "GET" })
         prepare: snap.kpis.prepare,
         urgent: snap.kpis.urgent,
         overdue: snap.kpis.overdue,
+        cekHm: snap.kpis.cekHm,
         bulanDepan: snap.kpis.bulanDepan,
       });
     }

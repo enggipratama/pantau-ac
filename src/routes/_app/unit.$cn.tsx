@@ -74,7 +74,7 @@ function UnitPage() {
     return (
       <div className="min-w-0">
         <PageHeader icon={Gauge} eyebrow="Detail unit" title="Unit tidak ditemukan"
-          description="Kode unit belum ada di master site aktif."
+          description="Kode unit belum ada di master site yang dipilih."
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
             <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
@@ -124,10 +124,10 @@ function UnitPage() {
         </Alert>
       ) : null}
       <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
-        <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Tercatat" />
-        <Info icon={CalendarDays} tone="ok" label="Dicatat" value={formatDate(last?.tanggal)} hint="Terbaru" />
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
+        <Info icon={Gauge} tone="steel" label="HM tercatat terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
+        <Info icon={CalendarDays} tone="ok" label="Tanggal HM terakhir" value={formatDate(last?.tanggal)} hint="Terbaru" />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari untuk jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari dari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
       </BentoGrid>
       {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
@@ -150,7 +150,7 @@ function UnitPage() {
               <dd className={`mt-0.5 font-semibold tabular-nums ${stale ? "text-amber" : "text-ink"}`}>{sinceLast === 0 ? "Hari ini" : `${sinceLast.toLocaleString("id-ID")} hari`}</dd>
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
-              <dt className="text-muted">Rata-rata</dt>
+              <dt className="text-muted">Rata-rata HM/hari</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatAvg(avgUsed)} HM/hari</dd>
             </div>
           </dl>
@@ -181,7 +181,7 @@ function UnitPage() {
       </p>
 
       <Panel
-        title="Perjalanan HM"
+        title="Riwayat HM unit"
         note={
           points.length < 2
             ? "Perlu minimal 2 catatan HM."
@@ -208,11 +208,11 @@ function UnitPage() {
                   allowDataOverflow={false}
                   tickFormatter={(value: number) => formatHm(value)}
                 />
-                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
+                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan HM",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
               </LineChart>
           </ChartContainer>;
           }}</FitBox>
-          <ChartDetailList items={points.map((row) => ({ key: row.date, label: `${row.label} — ${formatHm(row.hm)} HM · ${row.jenis}`, onPick: () => setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}}) }))} />
+          <ChartDetailList items={points.map((row) => ({ key: row.date, label: `${row.label} — ${formatHm(row.hm)} HM · ${row.jenis}`, onPick: () => setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan HM",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}}) }))} />
           </>
         )}
       </Panel>
@@ -252,7 +252,7 @@ function History({ events }: { events: EventRec[] }) {
   const start = events.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, events.length);
   const visible = events.slice(start ? start - 1 : 0, end);
-  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Update HM" : event.komponen || "Ganti Part";
+  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen || "Ganti Part";
 
   if (!events.length) return <EmptyState compact message="Belum ada catatan." />;
   return (
@@ -262,10 +262,10 @@ function History({ events }: { events: EventRec[] }) {
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Pembacaan HM" : "Tanpa keterangan")}</span></>}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>}
               value={formatHm(event.hm)}
               valueLabel="HM"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge>}
+              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
               onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
@@ -284,7 +284,7 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="cursor-pointer" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
                   <TableCell className="hidden text-right tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"}</span></Badge></TableCell>
+                  <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
                   <TableCell className="min-w-0"><span className="block line-clamp-2 break-words font-medium" title={event.komponen || undefined}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden min-w-0 xl:table-cell"><span className="block line-clamp-2 break-words" title={event.problem || undefined}>{event.problem || "-"}</span></TableCell>
                   <TableCell className="hidden min-w-0 2xl:table-cell"><span className="block break-words leading-snug" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</span></TableCell>
@@ -307,7 +307,7 @@ function History({ events }: { events: EventRec[] }) {
         {selected ? (
           <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
             {([
-              ["Jenis", selected.jenis === "UPDATE HM" ? "Update HM" : "Ganti part"],
+              ["Jenis", selected.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],
               ["HM", formatHm(selected.hm)],
               ["Part", selected.komponen || "-"],

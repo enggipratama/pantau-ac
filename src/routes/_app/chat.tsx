@@ -434,7 +434,7 @@ function ChatPage() {
                 {totalUnread > 0 ? <span className="font-bold tabular-nums text-steel">{totalUnread > 99 ? "99+" : totalUnread} baru</span> : <span>Terbaca</span>}
               </span>
             </HeaderChip>
-            <HeaderChip className="min-h-9 justify-center whitespace-nowrap"><span className="font-semibold tabular-nums text-ink">{overview?.onlineUsers.length ?? "…"}</span> daring · {overview?.site.nama ?? "site aktif"}</HeaderChip>
+            <HeaderChip className="min-h-9 justify-center whitespace-nowrap"><span className="font-semibold tabular-nums text-ink">{overview?.onlineUsers.length ?? "…"}</span> daring · {overview?.site.nama ?? "site yang dipilih"}</HeaderChip>
           </span>
         )}
       />
@@ -497,7 +497,7 @@ function ChatPage() {
                 <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-muted">
                   <li>{messageSearch ? "Ubah kata cari, atau tutup pencarian untuk melihat semua pesan." : "Tulis pesan pertama di kotak bawah, lalu tekan Kirim pesan."}</li>
                   <li>Enter untuk kirim · Shift+Enter baris baru · ketik @ untuk menyebut orang.</li>
-                  <li>Pesan baru yang belum dibaca ditandai garis pemisah dan angka merah di menu Chat.</li>
+                  <li>Pesan baru yang belum dibaca ditandai garis pemisah dan angka pesan belum dibaca di menu Chat.</li>
                 </ul>
               </div>
             ) : null}
@@ -518,7 +518,7 @@ function ChatPage() {
                       <time className="shrink-0 text-[11px]" dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                       {message.editedAt ? <span className="shrink-0 text-[11px]">· diedit</span> : null}
                     </div> : null}
-                    {!grouped ? <div className={`mb-1.5 flex min-w-0 max-w-full flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Badge pengguna">
+                    {!grouped ? <div className={`mb-1.5 flex min-w-0 max-w-full flex-wrap items-center gap-1 ${mine ? "justify-end" : ""}`} aria-label="Label pengguna">
                       <RoleBadge role={normalizeRole(message.senderRole)} className="max-w-[8.5rem]"/>
                       {(message.customBadges ?? []).slice(0, 2).map((badge) => <ChatCustomBadgeChip key={badge.id} badge={badge}/>)}
                     </div> : null}
@@ -755,7 +755,7 @@ function ChatPage() {
               ))}
             </dl>
             <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
-              <li><strong className="text-ink">Ruang Umum</strong> untuk semua site, <strong className="text-ink">ruang site</strong> untuk {overview?.site.nama ?? "site aktif"}.</li>
+              <li><strong className="text-ink">Ruang Umum</strong> untuk semua site, <strong className="text-ink">ruang site</strong> untuk {overview?.site.nama ?? "site yang dipilih"}.</li>
               <li>Chat pribadi: buka tab <strong className="text-ink">Kontak</strong>, lalu pilih orangnya.</li>
               <li>Di dalam percakapan, ketik <strong className="text-ink">@</strong> untuk menyebut orang dan ikon cari untuk mencari pesan.</li>
             </ul>

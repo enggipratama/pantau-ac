@@ -47,10 +47,10 @@ export function ImportReviewDialog({
       </div> : null}
       <div className={`mt-3 grid grid-cols-2 items-stretch gap-2 ${onToggleMechanics ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {[
-          { label: "Total", value: total },
+          { label: "Total baris Excel", value: total },
           { label: "Data baru", value: added },
-          ...(onToggleMechanics ? [{ label: "Ubah mekanik", value: updated }] : []),
-          { label: "Duplikat", value: duplicate },
+          ...(onToggleMechanics ? [{ label: "Nama mekanik diubah", value: updated }] : []),
+          { label: "Baris duplikat", value: duplicate },
         ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-line bg-soft/30 p-3">
           <p className="text-xs text-muted">{item.label}</p>
           <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
@@ -59,8 +59,8 @@ export function ImportReviewDialog({
       <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-card">
         <table className="w-full min-w-[340px] text-left text-[13px]">
           <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
-            <th className="h-10 px-3 py-2 text-left text-[11px] font-semibold">Jenis data</th><th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Total</th>
-            <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baru</th>{onToggleMechanics ? <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Diubah</th> : null}<th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Duplikat</th>
+            <th className="h-10 px-3 py-2 text-left text-[11px] font-semibold">Jenis data</th><th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Total baris</th>
+            <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris baru</th>{onToggleMechanics ? <th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris diubah</th> : null}<th className="h-10 px-3 py-2 text-right text-[11px] font-semibold">Baris duplikat</th>
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line/70 even:bg-soft/30 hover:bg-soft">
             <td className="break-words px-3 py-2 font-medium">{g.label}</td><td className="px-3 py-2 text-right tabular-nums">{g.total}</td>
