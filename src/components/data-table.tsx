@@ -15,6 +15,7 @@ export function TableFrame({
   step,
   children,
   maxHeight = "",
+  loading = false,
 }: {
   label: string;
   total: number;
@@ -24,6 +25,8 @@ export function TableFrame({
   step?: number;
   children: ReactNode;
   maxHeight?: string;
+  /** While loading the footer says so instead of a false "0 <noun>". */
+  loading?: boolean;
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-card">
@@ -33,12 +36,14 @@ export function TableFrame({
         {children}
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-card px-2.5 py-1.5 sm:px-3">
-        <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">
-          {shown < total
-            ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
-            : `${total.toLocaleString("id-ID")} ${noun}`}
+        <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite" aria-busy={loading || undefined}>
+          {loading
+            ? `Memuat ${noun}…`
+            : shown < total
+              ? `${shown.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")} ${noun}`
+              : `${total.toLocaleString("id-ID")} ${noun}`}
         </p>
-        {onMore && shown < total ? (
+        {!loading && onMore && shown < total ? (
           <Button type="button" variant="secondary" onClick={onMore} size="sm" className="w-auto min-w-[6rem] justify-center">
             Lagi {Math.min(step ?? total - shown, total - shown).toLocaleString("id-ID")}
           </Button>

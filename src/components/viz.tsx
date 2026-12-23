@@ -6,14 +6,48 @@ import { StatusTile } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-/** One status wording everywhere; the month figures are the default plan thresholds (urgent ≤1, prepare ≤2). */
+/** One status wording and order everywhere: Aman, Siapkan, Segera, Perbarui HM, Lewat.
+ * The month figures are the default plan thresholds (prepare 1–2, urgent ≤1). */
 const SEGMENTS: { key: StatusName; className: string; label: string }[] = [
-  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
-  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
-  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan (≤1 bulan)" },
-  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part (≤2 bulan)" },
   { key: "AMAN", className: STATUS_FILL_CLASS.AMAN, label: "Aman (>2 bulan)" },
+  { key: "PREPARE PART", className: STATUS_FILL_CLASS["PREPARE PART"], label: "Siapkan part (1–2 bulan)" },
+  { key: "URGENT PREPARE", className: STATUS_FILL_CLASS["URGENT PREPARE"], label: "Segera siapkan (≤1 bulan)" },
+  { key: "CEK HM", className: STATUS_FILL_CLASS["CEK HM"], label: "Perbarui HM" },
+  { key: "OVERDUE", className: STATUS_FILL_CLASS.OVERDUE, label: "Lewat target HM" },
 ];
+
+/**
+ * Pure bar-scale helpers, shared by every hand-drawn bar so lengths stay
+ * proportional to values. A bar's length is always value ÷ scale maximum,
+ * clamped to the plot; there is no full-height/full-width pale track behind
+ * a short bar (that track is what made unequal Riwayat months look equal).
+ * Verified by qa-bar-scale.mjs next to the repo.
+ */
+export function barFraction(value: number, max: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
+  return Math.min(1, Math.max(0, value / max));
+}
+
+/** Share of one stacked segment inside its own bar (0 when the bar is empty). */
+export function segmentFraction(count: number, total: number): number {
+  return barFraction(count, total);
+}
+
+/**
+ * Zoomed axis maximum for skewed values (SPO ages: most under 500 HM, a few
+ * targets at 12.000 HM). Returns a round ceiling at or above the 90th
+ * percentile, so typical bars stay readable; anything larger is capped at
+ * the plot edge and must be marked as cut off with its real value in text.
+ */
+export function zoomScaleMax(values: number[]): number {
+  const sorted = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
+  if (sorted.length === 0) return 1000;
+  const p90 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.9) - 1)];
+  const magnitude = 10 ** Math.floor(Math.log10(p90));
+  const steps = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  const step = steps.find((candidate) => candidate * magnitude >= p90) ?? 10;
+  return step * magnitude;
+}
 
 const pctOf = (part: number, total: number) =>
   total > 0 ? `${((part / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "0%";
@@ -87,12 +121,15 @@ export function StackMeter({
   unit?: string;
 }) {
   const total = SEGMENTS.reduce((sum, segment) => sum + counts[segment.key], 0);
-  const scale = max != null && max > total ? max : total;
-  const absolute = scale > total;
+  // Absolute whenever the caller supplies the sibling maximum — including the
+  // largest row itself (total === max is a full bar on the 0–max scale, not a
+  // proportion-only bar).
+  const absolute = max != null && max > 0 && max >= total;
+  const scale = absolute ? (max as number) : total;
   const bar = !total ? (
     <div className="h-2.5 rounded-md bg-soft" role="img" aria-label={`Tidak ada ${unit}`} />
   ) : (
-    <div className="h-2.5 overflow-hidden rounded-md bg-soft">
+    <div className="h-2.5 overflow-hidden rounded-md bg-soft/40 ring-1 ring-line ring-inset">
       <div
         className="flex h-full gap-px"
         role="img"
@@ -105,11 +142,12 @@ export function StackMeter({
             ? `. Panjang batang sebanding jumlah, skala 0–${scale.toLocaleString("id-ID")} ${unit}.`
             : `. Lebar segmen adalah proporsi dari total baris ini, bukan skala jumlah antarbaris.`)
         }
-        style={{ width: `${(total / scale) * 100}%` }}
+        style={{ width: `${barFraction(total, scale) * 100}%` }}
       >
         {SEGMENTS.map((segment) =>
           counts[segment.key] > 0 ? (
-            <div key={segment.key} className={segment.className} style={{ width: `${(counts[segment.key] / total) * 100}%` }} />
+            // minWidth keeps a 1-part segment visible as a marker; its count is in the legend/aria label.
+            <div key={segment.key} className={segment.className} style={{ width: `${segmentFraction(counts[segment.key], total) * 100}%`, minWidth: 3 }} />
           ) : null,
         )}
       </div>
@@ -132,8 +170,8 @@ export function StackMeter({
       </ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {absolute
-          ? `Panjang batang sebanding jumlah ${unit} (skala absolut 0–${scale.toLocaleString("id-ID")} ${unit}); persen = bagian dari total ${total.toLocaleString("id-ID")} ${unit} baris ini.`
-          : `Batang penuh = 100% = total ${total.toLocaleString("id-ID")} ${unit} baris ini; lebar segmen adalah proporsi status, bukan perbandingan jumlah antarbaris.`}
+          ? `Skala batang 0–${scale.toLocaleString("id-ID")} ${unit}; persen dari total ${total.toLocaleString("id-ID")} ${unit} baris ini.`
+          : `Batang penuh = total ${total.toLocaleString("id-ID")} ${unit} baris ini; lebar segmen = proporsi status, bukan perbandingan antarbaris.`}
       </p>
     </div>
   );
@@ -153,11 +191,11 @@ export function StatusKey() {
 }
 
 const GUIDE = [
-  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai atau melewati target HM — ganti sekarang." },
-  { key: "CEK HM", title: "Perbarui HM", text: "Data HM sudah lama dan perkiraan jadwal terlewat — perbarui HM unit dulu, baru nilai statusnya." },
-  { key: "URGENT PREPARE", title: "Segera siapkan (≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
-  { key: "PREPARE PART", title: "Siapkan part (≤2 bulan)", text: "Jadwal ganti ≤2 bulan lagi — mulai siapkan part-nya." },
   { key: "AMAN", title: "Aman (>2 bulan)", text: "Jadwal ganti masih >2 bulan lagi — belum perlu disiapkan." },
+  { key: "PREPARE PART", title: "Siapkan part (1–2 bulan)", text: "Jadwal ganti 1–2 bulan lagi — mulai siapkan part-nya." },
+  { key: "URGENT PREPARE", title: "Segera siapkan (≤1 bulan)", text: "Jadwal ganti ≤1 bulan lagi — siapkan part-nya sekarang." },
+  { key: "CEK HM", title: "Perbarui HM", text: "Data HM sudah lama dan perkiraan jadwal terlewat — perbarui HM unit dulu, baru nilai statusnya." },
+  { key: "OVERDUE", title: "Lewat target HM", text: "Umur pakai sudah mencapai atau melewati target HM — ganti sekarang." },
 ] as const;
 
 export function StatusGuide() {
@@ -165,7 +203,7 @@ export function StatusGuide() {
     <ul className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">
+          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 last:col-span-2 sm:p-3 sm:last:col-span-1 xl:last:col-span-1">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}

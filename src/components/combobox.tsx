@@ -48,10 +48,10 @@ export function Combobox({
           <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">Tidak ada pilihan yang cocok.</BaseCombobox.Empty>
           <BaseCombobox.List className="max-h-72 overflow-y-auto overscroll-contain p-2">
             {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
-              title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-              <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
+              title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
               <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
-              {option.hint ? <span className="max-w-[42%] shrink-0 whitespace-normal break-words text-right text-xs leading-snug text-muted">{option.hint}</span> : null}
+              {option.hint ? <span className="max-w-[42%] shrink-0 whitespace-normal break-words text-right text-xs leading-snug text-ink/70">{option.hint}</span> : null}
+              <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
             </BaseCombobox.Item>}
           </BaseCombobox.List>
         </BaseCombobox.Popup>

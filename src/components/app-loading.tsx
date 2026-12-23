@@ -26,14 +26,21 @@ function PanelSkeleton({kind="list"}:{kind?:"list"|"chart"|"form"|"chat"|"part"}
 }
 export function RouteSkeleton() {
   const path=useRouterState({select:s=>s.location.pathname});
-  const form=path.startsWith("/input")||path.startsWith("/pengaturan");
+  const form=path.startsWith("/input");
+  const settings=path.startsWith("/pengaturan");
   const chat=path.startsWith("/chat");
   const parts=path.startsWith("/monitoring")||path.startsWith("/unit/");
   const charts=path==="/"||path.startsWith("/tren");
-  return <div role="status" aria-label="Memuat konten halaman" className="min-w-0 space-y-3">
-    <span className="sr-only">Memuat konten halaman</span>
-    <Skeleton className="h-6 w-48 max-w-full"/>
-    {!chat&&!form?<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{Array.from({length:4},(_,i)=><div key={i} className="flex items-center gap-3 rounded-xl border border-line bg-card p-3"><Skeleton className="size-9 shrink-0"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-4/5"/><Skeleton className="h-5 w-1/2"/></div></div>)}</div>:null}
-    {chat?<PanelSkeleton kind="chat"/>:form?<div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="form"/><PanelSkeleton kind={path.startsWith("/input")?"form":"list"}/></div>:parts?<PanelSkeleton kind="part"/>:charts?<><div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="chart"/><PanelSkeleton kind="chart"/></div><PanelSkeleton/></>:<><Skeleton className="h-9 w-full md:h-8"/><PanelSkeleton/></>}
+  const table=path.startsWith("/hm")||path.startsWith("/master")||path.startsWith("/karyawan");
+  return <div role="status" aria-label="Memuat konten halaman" aria-busy="true" className="min-w-0 space-y-3">
+    <div className="flex min-w-0 items-center gap-3"><Skeleton className="h-6 w-48 max-w-full"/><span className="shrink-0 text-xs font-medium text-muted">Memuat…</span></div>
+    {!chat&&!form&&!settings?<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{Array.from({length:4},(_,i)=><div key={i} className="flex items-center gap-3 rounded-xl border border-line bg-card p-3"><Skeleton className="size-9 shrink-0"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-4/5"/><Skeleton className="h-5 w-1/2"/></div></div>)}</div>:null}
+    {chat?<div className="min-w-0 space-y-2"><div className="flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2"><Skeleton className="size-9 shrink-0"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-32 max-w-full"/><Skeleton className="h-3 w-24 max-w-full"/></div></div><PanelSkeleton kind="chat"/><div className="flex items-end gap-2 rounded-2xl border border-line bg-card p-2" aria-hidden="true"><Skeleton className="h-9 flex-1 md:h-8"/><Skeleton className="h-9 w-24 shrink-0 md:h-8"/></div></div>
+    :settings?<div className="min-w-0 space-y-3"><div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">{Array.from({length:5},(_,i)=><Skeleton key={i} className="h-11 w-full"/>)}</div><PanelSkeleton/></div>
+    :form?<div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="form"/><PanelSkeleton kind="form"/></div>
+    :parts?<PanelSkeleton kind="part"/>
+    :charts?<><div className="grid gap-3 lg:grid-cols-2"><PanelSkeleton kind="chart"/><PanelSkeleton kind="chart"/></div><PanelSkeleton/></>
+    :table?<><Skeleton className="h-9 w-full md:h-8"/><PanelSkeleton/></>
+    :<><Skeleton className="h-9 w-full md:h-8"/><PanelSkeleton/></>}
   </div>;
 }

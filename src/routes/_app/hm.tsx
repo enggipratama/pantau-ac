@@ -1,5 +1,6 @@
 import { PageControls } from "@/components/ui/page-controls";
-import { DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useMediaQuery } from "@/lib/use-media";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -90,7 +91,7 @@ function HmPage() {
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
       <PageHeader icon={PageIcon} title="HM terakhir"
-        description={<>HM (hour meter) = jam kerja mesin. “Cukup untuk perkiraan” adalah bagian dari unit yang punya HM tercatat, jadi satu unit bisa masuk dua kotak itu. “Belum punya HM” tidak tumpang tindih dengan keduanya.</>}
+        description={<>HM = jam kerja mesin. “Cukup untuk perkiraan” termasuk dalam “Punya HM tercatat”; “Belum punya HM” terpisah.</>}
         actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
@@ -200,7 +201,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="Tidak ada unit yang cocok." /> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="w-32"/><col className="w-28"/><col className="hidden w-20 xl:table-column"/><col className="w-32"/><col className="hidden w-32 2xl:table-column"/><col className="w-32"/><col className="w-10"/></colgroup>
+          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="w-28"/><col className="w-28"/><col className="hidden w-20 xl:table-column"/><col className="w-28"/><col className="hidden w-28 2xl:table-column"/><col className="w-40"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className={`${th} hidden lg:table-cell`}>No</TableHead>
@@ -228,7 +229,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null ? "—" : formatAvg(row.avgUsed)}</TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)}</TableCell>
-                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} className="whitespace-normal" title={row.qualifies ? "Cukup untuk perkiraan jadwal" : row.hmTerakhir == null ? "Belum punya HM tercatat" : row.status}>{row.qualifies ? "Cukup untuk perkiraan" : row.hmTerakhir == null ? "Belum punya HM" : "Belum cukup untuk perkiraan"}</Badge></TableCell>
+                  <TableCell className={td}><Badge tone={row.qualifies ? "ok" : "warning"} className="max-w-full whitespace-normal text-left leading-tight" title={row.qualifies ? "Cukup untuk perkiraan jadwal" : row.hmTerakhir == null ? "Belum punya HM tercatat" : row.status}><span className="min-w-0 break-words">{row.qualifies ? "Cukup untuk perkiraan" : row.hmTerakhir == null ? "Belum punya HM" : "Belum cukup untuk perkiraan"}</span></Badge></TableCell>
                   <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
                 </TableRow>
               ))}
@@ -236,33 +237,71 @@ function HmList({ rows }: { rows: HmRow[] }) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
-          <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
-        </div>
       </div>
-      <Modal open={selected !== null} size="lg" title={selected ? `Detail HM · ${selected.cn}` : "Detail HM"} description={selected ? [selected.kategori, selected.section].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
-        {selected ? (
-          <div className="space-y-2">
-            <div className="rounded-xl border border-line bg-soft/50 p-3">
-              <p className="text-xs text-muted">HM terakhir</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
-              <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
-            </div>
-            <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3 [&>*]:h-full">
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Catat HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Cukup untuk perkiraan?</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
-              <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
-              <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Keterangan data HM</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
-            </dl>
-            <UnitSpoHistory cn={selected.cn} />
-            <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM terakhir dari catatan terbaru. HM/hari catatan perlu 2 update berjarak 7 hari; jadwal memakai HM/hari unit/kategori.</p>
-          </div>
-        ) : null}
-      </Modal>
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3 py-2 shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.35)] sm:px-4 md:bottom-2">
+        <p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} unit</p>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Baris" onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
+      </div>
+      <HmDetail selected={selected} onClose={() => setSelected(null)} />
     </>
+  );
+}
+
+/** Detail HM: popup lebar di desktop supaya tabel histori SPO muat utuh
+ *  (header tidak tumpang tindih, kolom Mekanik tidak terpotong);
+ *  di HP tetap drawer bawah lewat Modal. Judul + X, footer simetris. */
+function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () => void }) {
+  const wide = useMediaQuery("(min-width: 768px)");
+  if (!selected) return null;
+  const title = `Detail HM · ${selected.cn}`;
+  const description = [selected.kategori, selected.section].filter(Boolean).join(" · ") || undefined;
+  const footer = (
+    <DialogFooter className="mt-0 px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-3">
+      <button type="button" className={btnSecondary} onClick={onClose}>Tutup</button>
+      <Link to="/unit/$cn" params={{ cn: selected.cn }} className={btnPrimary} onClick={onClose}>Lihat unit</Link>
+    </DialogFooter>
+  );
+  const content = (
+    <div className="space-y-2">
+      <div className="rounded-xl border border-line bg-soft/50 p-3">
+        <p className="text-xs text-muted">HM terakhir</p>
+        <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
+        <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
+      </div>
+      <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3 [&>*]:h-full">
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Catat HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Cukup untuk perkiraan?</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
+        <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/40 p-2.5"><dt className="break-words text-muted">Keterangan data HM</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
+      </dl>
+      <div className="min-w-0 [&_table]:!min-w-[56rem] [&_th]:!whitespace-normal [&_th]:align-bottom [&_th]:leading-tight [&_td]:align-top [&_td_span]:!line-clamp-none [&_td]:[overflow-wrap:anywhere] [&_col:nth-child(1)]:!w-[11rem] [&_col:nth-child(2)]:!w-[6.5rem] [&_col:nth-child(3)]:!w-[7rem] [&_col:nth-child(4)]:!w-[8rem] [&_col:nth-child(5)]:!w-[8rem] [&_col:nth-child(6)]:!w-[7rem] [&_col:nth-child(7)]:!w-[8.5rem]">
+        <UnitSpoHistory cn={selected.cn} />
+      </div>
+      <p className="hidden text-[11px] text-muted md:block xl:hidden">Tabel histori bisa digeser ke samping untuk melihat kolom Mekanik.</p>
+      <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM terakhir dari catatan terbaru. HM/hari catatan perlu 2 update berjarak 7 hari; jadwal memakai HM/hari unit/kategori.</p>
+    </div>
+  );
+  if (!wide) {
+    return (
+      <Modal open title={title} description={description} onClose={onClose}>
+        {content}
+        {footer}
+      </Modal>
+    );
+  }
+  return (
+    <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] sm:max-w-[60rem]">
+        <DialogHeader>
+          <DialogTitle className="min-w-0 break-words">{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <DialogBody className="min-w-0 overflow-x-hidden">{content}</DialogBody>
+        {footer}
+      </DialogContent>
+    </Dialog>
   );
 }

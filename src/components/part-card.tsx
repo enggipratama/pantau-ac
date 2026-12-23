@@ -18,9 +18,9 @@ import type { PartRow, StatusName } from "@/lib/engine";
 // Label status global memakai batas bulan; arti status mengulang batas itu.
 const MEANING: Record<StatusName, string> = {
   AMAN: "Jadwal ganti masih jauh, belum perlu disiapkan.",
-  "PREPARE PART": "Siapkan part (≤2 bulan): jadwal ganti sudah mendekat, mulai siapkan atau pesan part-nya.",
-  "URGENT PREPARE": "Segera siapkan (≤1 bulan): jadwal sudah dekat, part harus sudah siap.",
-  "CEK HM": "HM lama belum diperbarui, perkiraan jadwal sudah lewat. Perbarui HM unit.",
+  "PREPARE PART": "Jadwal ganti sudah mendekat, mulai siapkan atau pesan part-nya.",
+  "URGENT PREPARE": "Jadwal sudah dekat, part harus sudah siap.",
+  "CEK HM": "HM lama belum diperbarui. Perbarui HM unit.",
   OVERDUE: "Umur pakai sudah mencapai target HM.",
 };
 
@@ -39,6 +39,23 @@ function sisaText(value: number | null, estimasi = false): string {
   return `${estimasi ? "Estimasi sisa" : "Sisa"} ${formatHm(value)} HM`;
 }
 const fmtNum = (value: number) => value.toLocaleString("id-ID");
+
+const KEEP_UPPER = new Set(["AC", "DC", "HM", "ECU", "LED", "UV", "PO", "PS", "SPO", "CN", "NRP", "PIC", "TXV", "VVT", "EGR", "DPF", "SCR", "ABS", "SRS", "CVT", "PCM", "TCM", "BCM", "HID", "DRL", "PTO", "RPM"]);
+/**
+ * Nama part di data sering KAPITAL SEMUA dan sulit dibaca di kartu padat.
+ * Tampilan saja yang diubah (data asli tetap): kata kapital semua menjadi
+ * Title Case, kecuali singkatan dikenal dan token berisi angka/simbol
+ * (kode unit, part number, ukuran seperti R134A atau 1/2 tetap apa adanya).
+ * Nama yang sudah bercampur huruf besar-kecil tidak disentuh.
+ */
+export function displayPartName(name: string): string {
+  const letters = name.replace(/[^A-Za-z]/g, "");
+  if (!letters || letters !== letters.toUpperCase()) return name;
+  return name.replace(/[A-Za-z]+(?:'[A-Za-z]+)?/g, (word) => {
+    if (KEEP_UPPER.has(word) || word.length <= 2) return word;
+    return word.charAt(0) + word.slice(1).toLowerCase();
+  });
+}
 
 export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false, denseMobile = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean; denseMobile?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -62,7 +79,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
   return (
     <article className={`group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
-      <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+      <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -73,7 +90,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
               </Link>
             ) : null}
             {showUnit ? <span className="text-muted"> · </span> : null}
-            {part.komponen}
+            {displayPartName(part.komponen)}
           </h3>
           <div className="flex min-w-0 max-w-full shrink-0 justify-end">
             {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
@@ -110,7 +127,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           <div className={`relative h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
         </div>
         {fig?.estimatedUsed != null ? (
-          <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
+          <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs leading-relaxed text-ink/75">
             <span className="min-w-0 line-clamp-2 break-words" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
               Estimasi hari ini <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
               <span> · perkiraan, bukan angka pasti</span>
@@ -118,7 +135,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             <span className={`shrink-0 font-semibold tabular-nums ${estPercent != null && estPercent > 100 ? "text-danger" : "text-muted"}`}>{estPercent == null ? "" : `${fmtNum(estPercent)}% dari target${estPercent > 100 ? " (perkiraan lewat)" : ""}`}</span>
           </div>
         ) : null}
-        {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
+        {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs leading-relaxed text-ink/75">{MEANING[part.status]}</p> : null}
       </div>
 
       <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 break-words text-xs leading-relaxed text-muted sm:mx-3" title={`${sisaText(remainingHm)}${fig?.estimatedSisaHm != null ? ` · ${sisaText(fig.estimatedSisaHm, true)}` : ""} · Sisa hari ${signedDays(nums.sisaHari)} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
@@ -164,7 +181,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       <Modal
         open={open}
         size="lg"
-        title={`${showUnit ? `${part.cn} · ` : ""}${part.komponen}`}
+        title={`${showUnit ? `${part.cn} · ` : ""}${displayPartName(part.komponen)}`}
         description={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || undefined}
         onClose={() => setOpen(false)}
       >
@@ -193,7 +210,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
-            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
+            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs leading-relaxed text-ink/75">{MEANING[part.status]}</span> : null}
           </div>
           <FactGroup
             title="Unit"
@@ -269,7 +286,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 last:col-span-2 sm:last:col-span-1 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+          <div key={label} className="min-w-0 rounded-lg bg-soft/60 px-2.5 py-1.5 last:col-span-2 sm:last:col-span-1 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
             <dt className="break-words text-[11px] text-muted" title={label}>{label}</dt>
             <dd title={value} className="break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
           </div>

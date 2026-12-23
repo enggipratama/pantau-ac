@@ -125,7 +125,7 @@ function TrenPage() {
       <PageHeader icon={PageIcon} title="Tren ganti part"
         description={<>{span === "bulan"
           ? `${monthStats.total.toLocaleString("id-ID")} ganti pada ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.${monthStats.peak ? ` Tersibuk ${monthStats.peak.label} (${monthStats.peak.count.toLocaleString("id-ID")}).` : ""}`
-          : `${trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")} Rata-rata per ${span === "semua" ? "tahun" : "bulan"} = total ÷ ${stats.months} ${span === "semua" ? "tahun data" : "bulan kalender"}.`}</>}
+          : trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> ganti · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
         </>} />
@@ -203,7 +203,7 @@ function TrenPage() {
 
       <Panel
         title={span === "bulan" ? `Part diganti ${monthLabel(picked)}?` : span === "semua" ? "Tahun tersering ganti?" : komponen ? `${komponen} diganti kapan?` : `Ganti terbanyak ${year}?`}
-        note={span === "bulan" ? `Jumlah ganti per jenis part pada ${monthLabel(picked)}${picked === today.slice(0, 7) ? " (bulan berjalan, belum selesai)" : ""}. Skala absolut mulai 0, satuan kali ganti.` : span === "semua" ? "Batang = ganti per tahun (kali, skala mulai 0) · garis = rata-rata 3 tahun: (tahun ini + 2 tahun sebelumnya) ÷ 3." : `Batang = ganti per bulan (kali, skala mulai 0) · garis = rata-rata 3 bulan: (bulan ini + 2 bulan sebelumnya) ÷ 3. Rata-rata/bulan di atas = total ${year} ÷ 12 bulan kalender.`}
+        note={span === "bulan" ? `Ganti per jenis part, ${monthLabel(picked)}${picked === today.slice(0, 7) ? " (bulan berjalan)" : ""}.` : span === "semua" ? "Ganti per tahun, dengan rata-rata 3 tahun." : `Ganti per bulan ${year}, dengan rata-rata 3 bulan.`}
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
@@ -214,7 +214,7 @@ function TrenPage() {
               {(width) => (
                 <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti part", color: "var(--color-steel)" } }} style={{ height: Math.max(168, monthBars.length * 28 + axisOf(width).lines * 8 + 28) }}>
                     <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 28, left: 4, bottom: 0 }}>
-                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tickCount={5} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
@@ -231,7 +231,7 @@ function TrenPage() {
                 </ChartContainer>
               )}
             </FitBox>
-            <p className="mt-1 text-[11px] leading-snug text-muted">Panjang batang sebanding jumlah ganti (skala absolut, sumbu dalam kali); ketuk batang untuk daftar unitnya.</p>
+            <p className="mt-1 text-[11px] leading-snug text-muted">Skala batang 0–{(monthBars[0]?.count ?? 0).toLocaleString("id-ID")} kali · ketuk batang untuk daftar unitnya.</p>
             <ChartDetailList items={monthBars.map((row) => ({ key: row.name, label: `${row.name} — ${row.count.toLocaleString("id-ID")} kali ganti · ${monthLabel(picked)}`, onPick: () => openEvents("Ganti " + row.name + " · " + monthLabel(picked), monthEvents.filter((e) => e.komponen === row.name), false, false) }))} />
             </>
           )
@@ -246,7 +246,7 @@ function TrenPage() {
       <CardGrid>
         <Panel
           title="Part tersering diganti"
-          note={top ? `${top.name} menyumbang ${percent(top.count, shareTotal)} dari total ${shareTotal.toLocaleString("id-ID")} pergantian periode ini. Panjang bar dibandingkan dengan part terbanyak (bar terpanjang = 100% skala), bukan persen dari total — persen dari total tertulis di kanan tiap baris.` : "Belum ada data."}
+          note={top ? `${top.name} terbanyak: ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} pergantian periode ini.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
             <EmptyState compact message="Belum ada catatan ganti part." />
@@ -278,7 +278,7 @@ function TrenPage() {
           )}
         </Panel>
 
-        <Panel title={span === "semua" ? "Catatan HM semua tahun" : `Catatan HM ${year}`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Rata-rata per ${span === "semua" ? "tahun" : "bulan"} = total ÷ ${hmStats.months} ${span === "semua" ? "tahun data" : "bulan kalender"}; garis = rata-rata 3 ${span === "semua" ? "tahun" : "bulan"} (jumlah 3 ${span === "semua" ? "tahun" : "bulan"} terakhir ÷ 3). Tanpa filter part.`}>
+        <Panel title={span === "semua" ? "Catatan HM semua tahun" : `Catatan HM ${year}`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")} Tanpa filter part.`}>
           {hmShown.every((point) => point.count === 0) ? (
             <EmptyState compact message="Belum ada catatan HM pada periode ini." />
           ) : (
@@ -332,7 +332,7 @@ function RankingList({
                 </span>
               </span>
               <span className="block h-2 overflow-hidden rounded-md bg-soft" role="img" aria-label={`Bar ${percent(row.count, max)} dari skala part terbanyak; ${percent(row.count, total)} dari total pergantian`}>
-                <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%` }} />
+                <span className="block h-2 rounded-md bg-steel" style={{ width: `${(row.count / max) * 100}%`, minWidth: row.count > 0 ? 4 : 0 }} />
               </span>
             </button>
             <button type="button" className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft focus-visible:outline-2" aria-label={`Lihat rincian ${row.name}`} title={`Lihat rincian ${row.name}`} onClick={() => onDetails(row.name)}><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
@@ -362,13 +362,19 @@ function YearChart({
   /** "2026-11" (or "2026" for the all-years view): this period is running, later ones have not happened. */
   current: string;
 }) {
-  // Average line: solid through the last complete period, dashed from there into the running/future ones.
+  // Average line: solid through the last complete period. It only continues
+  // (dashed) into the running period when that period already has data; an
+  // empty running month (e.g. December with no bar yet) and future months get
+  // no line at all, so the line never reads as data that does not exist.
+  const currentRow = data.find((row) => row.month === current);
+  const drawCurrent = currentRow != null && currentRow.count > 0;
+  const lastDone = [...data].reverse().find((row) => row.month < current);
   const rows = data.map((row, index) => {
     const done = row.month < current;
-    const nextOpen = index + 1 < data.length && data[index + 1].month >= current;
-    return { ...row, rataSelesai: done ? row.rata : null, rataBerjalan: !done || nextOpen ? row.rata : null };
+    const bridge = drawCurrent && index + 1 < data.length && data[index + 1].month === current;
+    return { ...row, rataSelesai: done ? row.rata : null, rataBerjalan: bridge || (row.month === current && drawCurrent) ? row.rata : null };
   });
-  const hasRunning = data.some((row) => row.month === current);
+  const hasRunning = drawCurrent;
   const hasFuture = data.some((row) => row.month > current);
   const stateOf = (month: string) => (month === current ? "berjalan" : month > current ? "belum" : "");
   const config: ChartConfig = {
@@ -432,6 +438,11 @@ function YearChart({
         );
       }}
     </FitBox>
+    {currentRow && currentRow.count === 0 ? (
+      <p className="mt-1 text-[11px] leading-snug text-muted">
+        {currentRow.label}: {periodWord} berjalan, belum ada data{lastDone ? ` — garis rata-rata berhenti di ${lastDone.label}` : ""}.
+      </p>
+    ) : null}
     <ChartDetailList items={data.map((row) => ({ key: row.month, label: `${row.label}${row.month === current ? ` (${periodWord} berjalan, belum selesai)` : row.month > current ? ` (${periodWord} belum terjadi)` : ""} — ${row.count.toLocaleString("id-ID")} ${barName.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
     </>
   );
@@ -449,13 +460,13 @@ function LineLegend({ lineName, periodWord, hasRunning, hasFuture, payload }: { 
       {bar ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: bar.color }} aria-hidden="true" />
-          <span className="break-words">Batang = {String(bar.value).toLocaleLowerCase("id-ID")} per {periodWord} (skala absolut mulai 0; angka di atas batang = jumlahnya)</span>
+          <span className="break-words">Batang = {String(bar.value).toLocaleLowerCase("id-ID")} per {periodWord} (skala mulai 0)</span>
         </li>
       ) : null}
       {hasRunning ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="h-3 w-3 shrink-0 rounded-sm border border-dashed border-ink/60 bg-steel/40" aria-hidden="true" />
-          <span className="break-words">Batang pudar bergaris putus = {periodWord} berjalan, belum selesai (angkanya masih bertambah)</span>
+          <span className="break-words">Batang pudar = {periodWord} berjalan, belum selesai</span>
         </li>
       ) : null}
       {hasFuture ? (
@@ -466,12 +477,12 @@ function LineLegend({ lineName, periodWord, hasRunning, hasFuture, payload }: { 
       ) : null}
       <li className="inline-flex min-w-0 items-start gap-1.5">
         <span className="mt-1.5 h-0.5 w-4 shrink-0 bg-ink" aria-hidden="true" />
-        <span className="break-words">Garis penuh = {lineName.toLocaleLowerCase("id-ID")}: ({periodWord} ini + 2 {periodWord} sebelumnya) ÷ 3</span>
+        <span className="break-words">Garis penuh = {lineName.toLocaleLowerCase("id-ID")} ({periodWord} ini + 2 sebelumnya) ÷ 3</span>
       </li>
       {hasRunning || hasFuture ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="mt-1.5 w-4 shrink-0 border-t-2 border-dashed border-ink" aria-hidden="true" />
-          <span className="break-words">Garis putus-putus = {lineName.toLocaleLowerCase("id-ID")} yang memasukkan {periodWord} belum selesai — masih berubah, bukan proyeksi/target</span>
+          <span className="break-words">Garis putus-putus = rata-rata termasuk {periodWord} berjalan, masih berubah</span>
         </li>
       ) : null}
     </ul>
