@@ -37,10 +37,9 @@ export function FitBox({
   return (
     <div ref={ref} className={`min-w-0 ${className}`} role={label ? "group" : undefined} aria-label={label} aria-busy={width === 0}>
       {width > 0 ? children(width) : (
-        <div className={`${placeholderClassName} flex items-end gap-2 rounded-lg bg-soft/40 p-3`} role="status" aria-label="Memuat grafik">
-          <span className="sr-only">Memuat grafik…</span>
+        <div className={`${placeholderClassName} flex w-full items-end gap-2 rounded-lg bg-soft/40 p-3`} role="status" aria-label="Memuat grafik">
           {[35, 60, 45, 80, 55].map((height, index) => (
-            <span key={index} className="w-full max-w-10 rounded-t-md bg-soft" style={{ height: `${height}%` }} aria-hidden="true" />
+            <span key={index} className="w-full max-w-10 animate-pulse rounded-t-md bg-line/70 motion-reduce:animate-none" style={{ height: `${height}%` }} aria-hidden="true" />
           ))}
         </div>
       )}

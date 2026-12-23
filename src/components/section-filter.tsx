@@ -26,8 +26,8 @@ export function matchesSections(value: string, selected: readonly string[]): boo
 }
 
 export function sectionFilterLabel(selected: readonly string[]): string {
-  if (selected.length === 0) return "Semua section";
-  return `Section: ${selected.join(", ")}`;
+  if (selected.length === 0) return "Semua bagian";
+  return `Bagian: ${selected.join(", ")}`;
 }
 
 /**
@@ -40,7 +40,7 @@ export function SectionMultiPicker({
   value,
   options,
   onChange,
-  label = "Section",
+  label = "Bagian",
 }: {
   value: string[];
   options: string[];
@@ -57,7 +57,7 @@ export function SectionMultiPicker({
     }),
     [options],
   );
-  const triggerText = value.length === 0 ? "Semua section" : value.join(", ");
+  const triggerText = value.length === 0 ? "Semua bagian" : value.join(", ");
 
   return (
     <BaseCombobox.Root
@@ -75,7 +75,7 @@ export function SectionMultiPicker({
         <BaseCombobox.Trigger
           ref={bars.triggerRef as Ref<HTMLButtonElement>}
           id={id}
-          aria-label={`${label}: ${triggerText}. Bisa pilih lebih dari satu section.`}
+          aria-label={`${label}: ${triggerText}. Bisa pilih lebih dari satu bagian.`}
           title={`${label}: ${triggerText}`}
           className={cn(fieldTriggerClass, "w-full")}
         >
@@ -99,15 +99,15 @@ export function SectionMultiPicker({
               <BaseCombobox.Input
                 autoFocus
                 aria-label={`Cari ${label}`}
-                placeholder="Cari section"
+                placeholder="Cari bagian"
                 className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-8"
               />
             </div>
             <p className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-muted">
-              Centang satu atau lebih section di site yang dipilih sekaligus.
+              Centang satu atau lebih bagian di site yang dipilih sekaligus.
             </p>
             <BaseCombobox.Empty className="px-3 py-3 text-center text-[13px] text-muted empty:hidden">
-              Tidak ada section yang cocok.
+              Tidak ada bagian yang cocok.
             </BaseCombobox.Empty>
             <BaseCombobox.List className="max-h-64 overflow-y-auto overscroll-contain p-2">
               {(option: { value: string; label: string }) => {

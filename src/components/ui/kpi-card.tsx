@@ -71,13 +71,13 @@ export function KpiCardContent({ label, value, unit, hint, icon: Icon, tone = "s
 export function KpiCard({ pressed, onClick, className, ...content }: KpiContentProps & { pressed?: boolean; onClick?: () => void; className?: string }) {
   if (onClick) {
     return (
-      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("h-full min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
+      <button type="button" aria-pressed={pressed ?? false} onClick={onClick} className={kpiCardClass({ interactive: true, pressed, className: cn("min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
         <KpiCardContent {...content} />
       </button>
     );
   }
   return (
-    <div className={kpiCardClass({ className: cn("h-full min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
+    <div className={kpiCardClass({ className: cn("min-h-0 w-full self-stretch px-2.5 py-1.5 sm:min-h-0 sm:px-3 sm:py-2", className) })}>
       <KpiCardContent {...content} />
     </div>
   );

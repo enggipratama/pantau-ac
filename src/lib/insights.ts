@@ -265,7 +265,7 @@ export function trendStats(rows: { label: string; count: number }[]) {
 export function trendSentence(stats: ReturnType<typeof trendStats>, noun: string, unit: "bulan" | "tahun" = "bulan"): string {
   if (stats.months === 0) return `Belum ada ${noun} pada filter ini.`;
   const avg = Number.isInteger(stats.avg) ? String(stats.avg) : stats.avg.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-  let text = `${stats.total.toLocaleString("id-ID")} ${noun} dalam ${stats.months} ${unit}, rata-rata ${avg} per ${unit}.`;
+  let text = `${stats.total.toLocaleString("id-ID")} ${noun} dalam ${stats.months} ${unit}, rata-rata ${avg} ${noun} per ${unit}.`;
   if (stats.peak) text += ` Terbanyak ${stats.peak.label}: ${stats.peak.count.toLocaleString("id-ID")} ${noun}.`;
   if (stats.months < 6) return text;
   const delta = stats.last3 - stats.prev3;

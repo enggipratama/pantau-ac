@@ -180,7 +180,7 @@ function BacklogPage() {
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
               <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{displayPartName(item.component)}</div>
-              <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa section"}`}>{item.model || "Unit"} · {item.section || "Tanpa section"}</div>
+              <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa bagian"}`}>{item.model || "Unit"} · {item.section || "Tanpa bagian"}</div>
             </div>
             <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
           </div>
@@ -333,7 +333,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <div><dt className="block text-[11px] font-medium text-muted">Jumlah dibutuhkan</dt><dd className="block truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Sudah diterima</dt><dd className={`block truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Masalah</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
-      <div><dt className="block text-[11px] font-medium text-muted">Section</dt><dd className="block truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
+      <div><dt className="block text-[11px] font-medium text-muted">Bagian</dt><dd className="block truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Tanggal part dibutuhkan</dt><dd className="block truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div><dt className="block text-[11px] font-medium text-muted">Dibuat</dt><dd className="block truncate tabular-nums">{day(item.createdAt)}</dd></div>
     </dl>
