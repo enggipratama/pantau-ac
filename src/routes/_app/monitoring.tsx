@@ -333,7 +333,7 @@ function MonitoringParts() {
 /** Paginated card layout. Matches table pagination while preserving compact cards. */
 function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string; avgChecks: ReturnType<typeof avgChecksByUnit> }) {
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(12);
   const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
   const currentPage = Math.min(page, pageCount);
   const visible = rows.slice((currentPage - 1) * perPage, currentPage * perPage);
@@ -345,7 +345,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <div className="grid min-w-0 auto-rows-fr grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 [&>*]:h-full">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 [&>*]:h-full">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
@@ -354,11 +354,11 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
           );
         })}
       </div>
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
+      <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part
         </p>
-        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} noun="Kartu" />
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[12, 24, 48]} onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} noun="Kartu" />
       </div>
     </div>
   );
@@ -677,7 +677,7 @@ function ReplacementHistory() {
       <div className="grid items-stretch gap-1.5 bg-soft/30 p-2 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:hidden">{visible.map(e=><ListRow key={e.id} title={e.komponen || "-"} meta={<><Link to="/unit/$cn" params={{cn:e.cn}} className="font-mono font-bold text-steel hover:underline">{e.cn}</Link> · <span className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</span> · {e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}<span className="block">Umur pakai {e.lifetime == null ? "-" : `${formatHm(e.lifetime)} HM`}{e.achievement != null ? <> · <span className={"font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span></> : ""}</span></>} value={formatHm(e.hm)} valueLabel="HM" badge={<Badge tone="info">Ke-{e.sequence}</Badge>} onOpen={()=>setSelected(e)} openLabel={`Lihat detail ${e.cn}`} />)}</div>
       <div className="hidden min-w-0 overflow-x-auto lg:block"><Table className="w-full min-w-[720px] table-fixed text-left xl:min-w-[980px]"><colgroup><col className="w-24"/><col className="w-28"/><col/><col className="w-24"/><col className="w-12"/><col className="w-28"/><col className="hidden w-36 xl:table-column"/><col className="hidden xl:table-column"/><col className="w-10"/></colgroup><TableHeader><TableRow>{["Tanggal","Unit","Part","HM ganti","Ke-","Umur pakai","Masalah","Mekanik",""].map(label=><TableHead key={label} className={`whitespace-nowrap ${["Masalah","Mekanik"].includes(label)?"hidden xl:table-cell":""} ${["HM ganti","Ke-","Umur pakai"].includes(label)?"text-right":label==="Aksi"?"text-center":""}`}>{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(e=><TableRow key={e.id} className="cursor-pointer" onClick={() => setSelected(e)} title={`Lihat detail ${e.cn}`}><TableCell className="whitespace-nowrap tabular-nums">{formatDate(e.tanggal)}</TableCell><TableCell><Link to="/unit/$cn" params={{cn:e.cn}} className="whitespace-nowrap font-mono font-semibold text-steel hover:underline">{e.cn}</Link></TableCell><TableCell><span className="block line-clamp-2 break-words font-medium" title={e.komponen || undefined}>{e.komponen || "-"}</span></TableCell><TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{e.hm == null ? "—" : <>{formatHm(e.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell><TableCell className="text-right tabular-nums">{e.sequence}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{e.lifetime == null ? "—" : <>{formatHm(e.lifetime)} <span className="font-normal text-muted">HM</span></> }{e.achievement != null ? <span className={"block text-[11px] font-semibold tabular-nums "+(e.achievement<50?"text-danger":e.achievement<100?"text-amber":"text-ok")}>{e.achievement.toFixed(1)}% SPO</span> : null}</TableCell><TableCell className="hidden xl:table-cell"><span className="block line-clamp-2 break-words" title={e.problem || undefined}>{e.problem || "-"}</span></TableCell><TableCell className="hidden min-w-0 xl:table-cell"><span className="block break-words leading-snug" title={(e.mechanicNameDisplay ?? e.mechanicName) || undefined}>{(e.mechanicNameDisplay ?? e.mechanicName) || "Belum diisi"}</span></TableCell><TableCell className="px-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></TableCell></TableRow>)}</TableBody></Table></div>
       {!rows.length ? <EmptyState compact message="Tidak ada unit dengan riwayat pergantian sesuai filter." /> : null}
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
+      <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end border-t border-line"><p className="text-xs tabular-nums text-muted">{rows.length ? (current-1)*perPage+1 : 0}–{Math.min(current*perPage,rows.length)} dari {rows.length} part</p><PageControls page={current} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} /></div>
     </section>
     <Modal open={analysisPart!==null} size="md" title={analysisPart||"Analisis part"} onClose={()=>setAnalysisPart(null)}>
       {activeAnalysis?<div className="space-y-2.5">{analysisBar(activeAnalysis)}

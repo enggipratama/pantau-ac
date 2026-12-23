@@ -258,7 +258,7 @@ function MasterPage() {
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
         <p role="note" className="border-t border-line bg-soft/40 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
-        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
           <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
             <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh Excel

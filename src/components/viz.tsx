@@ -200,10 +200,10 @@ const GUIDE = [
 
 export function StatusGuide() {
   return (
-    <ul className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 xl:grid-cols-5">
+    <ul className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-6 xl:grid-cols-5 max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
       {GUIDE.map((item) => {
         return (
-          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 last:col-span-2 sm:p-3 sm:last:col-span-1 xl:last:col-span-1">
+          <li key={item.key} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-card p-2.5 sm:p-3">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink">
               <StatusTile status={item.key} size="sm" />
               {item.title}
