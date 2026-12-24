@@ -436,7 +436,7 @@ function ChatPage() {
                 {!overview ? <span>Memuat…</span> : totalUnread > 0 ? <span className="font-semibold tabular-nums text-steel">{totalUnread.toLocaleString("id-ID")} pesan baru</span> : <span>Terbaca</span>}
               </span>
             </HeaderChip>
-            <HeaderChip className="min-h-9 justify-center whitespace-normal text-center leading-tight">{overview ? <><span className="font-semibold tabular-nums text-ink">{onlineLabel}</span> · {overview.site.nama}</> : <span className="font-semibold text-ink">Memuat…</span>}</HeaderChip>
+            <HeaderChip className="min-h-9 justify-center whitespace-normal text-center leading-tight">{overview ? <><span className="font-semibold tabular-nums text-ink">{onlineLabel}</span> · {overview.onlineSite.nama}</> : <span className="font-semibold text-ink">Memuat…</span>}</HeaderChip>
           </span>
         )}
       />
@@ -472,7 +472,7 @@ function ChatPage() {
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                  <Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari pesan" aria-label="Cari di 60 pesan terbaru" className="h-9 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-8" />
+                  <Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru" aria-label="Cari di 60 pesan terbaru" className="h-9 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-8" />
                 </div>
                 <button type="button" aria-label="Tutup pencarian" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-muted hover:bg-soft hover:text-ink md:h-8 md:w-8" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4 shrink-0"/></button>
               </div>

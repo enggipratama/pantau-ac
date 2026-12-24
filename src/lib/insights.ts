@@ -193,29 +193,27 @@ export type RankRow = {
   total: number;
   risk: number;
   attention: number;
+  unclassified: number;
 };
 
 export function rankGroups(parts: PartRow[], keyOf: (part: PartRow) => string): RankRow[] {
-  const map = new Map<string, StatusCounts>();
+  const map = new Map<string, { counts: StatusCounts; total: number }>();
   for (const part of parts) {
     if (!part.aktif) continue;
     const name = keyOf(part).trim() || "Tanpa lokasi";
-    const counts = map.get(name) ?? emptyCounts();
-    if (part.status) counts[part.status] += 1;
-    map.set(name, counts);
+    const row = map.get(name) ?? { counts: emptyCounts(), total: 0 };
+    row.total++;
+    if (part.status) row.counts[part.status] += 1;
+    map.set(name, row);
   }
   return [...map.entries()]
-    .map(([name, counts]) => {
-      const attention = counts.OVERDUE + counts["CEK HM"] + counts["URGENT PREPARE"] + counts["PREPARE PART"];
-      return {
-        name,
-        counts,
-        total: sumCounts(counts),
-        attention,
-        risk: counts.OVERDUE * 3 + counts["CEK HM"] * 2 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
-      };
-    })
-    .sort((a, b) => b.risk - a.risk || b.attention - a.attention || b.total - a.total || a.name.localeCompare(b.name, "id"));
+    .map(([name, {counts,total}]) => ({
+      name, counts, total,
+      attention: counts.OVERDUE + counts["CEK HM"] + counts["URGENT PREPARE"] + counts["PREPARE PART"],
+      unclassified: total - sumCounts(counts),
+      risk: counts.OVERDUE * 3 + counts["CEK HM"] * 2 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
+    }))
+    .sort((a, b) => b.attention - a.attention || b.unclassified - a.unclassified || b.total - a.total || a.name.localeCompare(b.name, "id"));
 }
 
 export type MonthPoint = { month: string; label: string; short: string; count: number };
@@ -249,7 +247,7 @@ export function trendStats(rows: { label: string; count: number }[]) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   const months = rows.length;
   const peak = rows.reduce<{ label: string; count: number } | null>((best, row) => {
-    if (!best || row.count > best.count) return { label: row.label, count: row.count };
+    if (row.count > 0 && (!best || row.count > best.count)) return { label: row.label, count: row.count };
     return best;
   }, null);
   return {

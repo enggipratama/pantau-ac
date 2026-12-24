@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, FileDown, Upload, ChevronRight } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, ChipRow, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -57,16 +57,17 @@ function focusMasterField(id: string) {
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
   komponen: { label: "Part", noun: "part" },
-  problem: { label: "Kerusakan", noun: "kerusakan" },
+  problem: { label: "Pekerjaan/kerusakan", noun: "pekerjaan/kerusakan" },
   kategori: { label: "Kategori", noun: "kategori" },
 };
 /** Isi tab ini di banyak site adalah PS (servis berkala), bukan kerusakan. */
-const isPsWork = (nama: string) => /(^|\b)PS\s?\d|periodic|servis berkala|perawatan berkala/i.test(nama);
+
 
 
 export const Route = createFileRoute("/_app/master")({
-  validateSearch: (search: Record<string, unknown>): { catatan?: "belum" } => ({
+  validateSearch: (search: Record<string, unknown>): { catatan?: "belum"; section?: string } => ({
     catatan: search.catatan === "belum" ? "belum" : undefined,
+    section: typeof search.section === "string" && search.section.trim() ? search.section : undefined,
   }),
   component: MasterPage,
 });
@@ -79,7 +80,8 @@ function MasterPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("unit");
   const [query, setQuery] = useState("");
-  const [selectedSections, setSelectedSections] = useState<string[]>([]);
+  const selectedSections = search.section ? search.section.split(",").map(s=>s.trim()).filter(Boolean) : [];
+  const setSelectedSections = (sections:string[]) => navigate({ search: prev=>({...prev,section:sections.length?sections.join(","):undefined}), replace:true });
   const [notice, setNotice] = useState<string | null>(null);
   const [unit, setUnit] = useState<UnitRec | "new" | null>(null);
   const [component, setComponent] = useState<ComponentRec | "new" | null>(null);
@@ -183,11 +185,8 @@ function MasterPage() {
     categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
   };
   const counts: Record<Tab, number> = { unit: data.units.length, komponen: data.components.length, problem: data.problems.length, kategori: data.categories.length };
-  const problemIsPs = data.problems.length > 0 && data.problems.filter((item) => isPsWork(item.nama)).length >= Math.ceil(data.problems.length / 2);
-  const tabMeta: Record<Tab, { label: string; noun: string }> = problemIsPs
-    ? { ...TAB_META, problem: { label: "Jenis pekerjaan", noun: "jenis pekerjaan" } }
-    : TAB_META;
-  const belumDicatat = data.units.filter((item) => item.status === "Aktif" && !noted.has(item.cn)).length;
+  const tabMeta = TAB_META;
+  const belumDicatat = data.units.filter((item) => matchesSections(sectionOf(item),selectedSections) && item.status === "Aktif" && !noted.has(item.cn)).length;
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
 
   return (
@@ -195,7 +194,7 @@ function MasterPage() {
       <PageHeader icon={PageIcon} title="Data Master"
         description={<>Unit, part, {tabMeta.problem.noun}, dan kategori.</>}
         actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {tabMeta[tab].noun}</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{currentCount.toLocaleString("id-ID")}</span> {tabMeta[tab].noun}{currentCount!==counts[tab]? ` dari ${counts[tab].toLocaleString("id-ID")} di site` : ""}</HeaderChip>
           {isAdmin ? (
             <button type="button" aria-label={`Tambah ${tabMeta[tab].noun}`} title={`Tambah ${tabMeta[tab].noun}`} className={`${btnPrimary} min-w-0 flex-1 sm:flex-none`} onClick={() => {
               setNotice(null);
@@ -223,7 +222,7 @@ function MasterPage() {
               <label className="relative block min-w-0">
                 <span className="sr-only">Cari {tabMeta[tab].noun}</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit / model" : `Cari ${tabMeta[tab].noun}`} value={query} onChange={(event) => setQuery(event.target.value)} />
+                <Input className="w-full pl-9" type="search" placeholder={tab === "unit" ? "Cari unit, model, kategori" : `Cari ${tabMeta[tab].noun}`} value={query} onChange={(event) => setQuery(event.target.value)} />
               </label>
             }
             filters={<>
@@ -235,13 +234,13 @@ function MasterPage() {
             {tab === "unit" ? (
               <button type="button" aria-pressed={search.catatan === "belum"} title="Tampilkan unit status aktif yang belum pernah dicatat"
                 className={`${btnSecondary} w-auto min-w-0 shrink-0 justify-center justify-self-start ${search.catatan === "belum" ? "border-steel bg-soft font-semibold" : ""}`}
-                onClick={() => navigate({ search: { catatan: search.catatan === "belum" ? undefined : "belum" }, replace: true })}>
-                <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat ({belumDicatat.toLocaleString("id-ID")})
+                onClick={() => navigate({ search: prev=>({...prev,catatan: search.catatan === "belum" ? undefined : "belum" }), replace: true })}>
+                <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Unit aktif tanpa catatan ({belumDicatat.toLocaleString("id-ID")})
               </button>
             ) : null}
             {(q || selectedSections.length > 0 || (tab === "unit" && search.catatan === "belum")) ? (
               <button type="button" className={`${btnSecondary} min-w-0 justify-center`} aria-label="Atur ulang filter" title="Atur ulang filter"
-                onClick={() => { setQuery(""); setSelectedSections([]); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }}>
+                onClick={() => { setQuery(""); navigate({search:prev=>({...prev,catatan:undefined,section:undefined}),replace:true}); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             ) : null}
@@ -285,7 +284,7 @@ function MasterPage() {
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
           ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${formatHm(v.spoHm)} HM`),
-          ...pendingMaster.data.problems.slice(0, 2).map((v) => `${problemIsPs ? "Jenis pekerjaan" : "Kerusakan"}: ${v.nama}`),
+          ...pendingMaster.data.problems.slice(0, 2).map((v) => `${"Pekerjaan/kerusakan"}: ${v.nama}`),
           ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${formatAvg(v.avgHmHari)} HM/hari`),
         ] : []}
         errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
@@ -307,9 +306,9 @@ function MasterPage() {
 
       {tab === "unit" ? (
         units.length === 0 ? (
-          <MasterEmpty tab="unit" filtered={Boolean(q) || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onReset={() => { setQuery(""); setSelectedSections([]); if (search.catatan) navigate({ search: { catatan: undefined }, replace: true }); }} />
+          <MasterEmpty tab="unit" filtered={Boolean(q) || selectedSections.length>0 || search.catatan === "belum"} rawEmpty={data.units.length === 0} isAdmin={isAdmin} onReset={() => { setQuery(""); navigate({search:prev=>({...prev,catatan:undefined,section:undefined}),replace:true}); }} />
         ) : (
-          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}`} />
+          <UnitTable units={units} noted={noted} isAdmin={isAdmin} onEdit={setUnit} key={`${q}|${search.catatan ?? ""}|${search.section??""}`} />
         )
       ) : null}
 
@@ -360,7 +359,7 @@ function MasterPage() {
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pakai kategori ini">Unit pakai</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -377,8 +376,8 @@ function MasterPage() {
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur", `${formatHm(detail.item.spoHm)} HM`], ["Merek", detail.item.brand || "-"], ["Status", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [[problemIsPs ? "Nama jenis pekerjaan" : "Nama kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
-                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit pakai", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
+                  ? [["Nama pekerjaan/kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
@@ -430,7 +429,7 @@ function MasterPage() {
       {problem && (
         <NameModal
           key={problem === "new" ? "new-problem" : problem.id}
-          title={problemIsPs ? "Jenis pekerjaan" : "Kerusakan"}
+          title={"Pekerjaan/kerusakan"}
           draft={problem}
           error={notice}
           busy={busy}
@@ -603,7 +602,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
         ) : null}
         {selected ? <div className="mt-2.5"><UnitSpoHistory cn={selected.cn} /></div> : null}
         {selected ? (
-          <DialogFooter className={isAdmin?undefined:"hidden"}>
+          <DialogFooter>
+            <Link to="/unit/$cn" params={{cn:selected.cn}} className={btnSecondary} onClick={()=>setSelected(null)}>Riwayat lengkap unit</Link>
             {isAdmin ? (
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah unit ${selected.cn}`}
                 onClick={() => { const item = selected; setSelected(null); onEdit(item); }} />
@@ -793,7 +793,7 @@ function ComponentModal({
             { value: "Nonaktif", label: "Nonaktif" },
           ]}
         />
-        <p className="text-xs text-pretty text-muted sm:col-span-2">Target HM: perkiraan jam pakai part. Ganti nama ikut mengubah catatan lama.</p>
+        <p className="text-xs text-pretty text-muted sm:col-span-2">Target HM: batas jam pakai yang ditetapkan untuk penggantian. Ganti nama ikut mengubah catatan lama.</p>
         </FormGrid>
         <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus part ${source.nama}?`} description="Hanya bisa jika part belum pernah dicatat." onConfirm={() => onDelete(source.id)} /> : null}

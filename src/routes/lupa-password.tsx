@@ -59,8 +59,8 @@ function ForgotPassword() {
           Minta admin membuat kata sandi sementara.
         </Alert>
       ) : sent ? (
-        <Alert tone="success" title="Email terdaftar">
-          Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
+        <Alert tone="success" title="Permintaan diterima">
+          Jika email terdaftar, tautan dikirim. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
         <form className="min-w-0 space-y-2" onSubmit={(event) => void submit(event)}>

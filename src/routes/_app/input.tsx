@@ -152,7 +152,8 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   const hmDrop = cn && hm !== "" && lastHm && Number(hm) < lastHm.hm ? lastHm : null;
   const units = data.units.filter((unit) => unit.status === "Aktif");
-  const filledLines = lines.filter((line) => line.komponen || line.problem).length;
+  const hasDraft = Boolean(cn || mechanicName || hm || lines.some(l=>l.komponen||l.problem) || lines.length>1 || tanggal!==data.today);
+  const filledLines = lines.filter((line) => line.komponen && line.problem).length;
   const components = data.components.filter((item) => item.status === "Aktif");
   const needle = find.trim().toLowerCase();
   const unitSection = new Map(data.units.map((unit) => [unit.cn, sectionOf(unit)]));
@@ -288,7 +289,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <FormGrid className="grid-cols-2 gap-2">
             <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
             <div id="input-hm" className="min-w-0">
-              <Field label={jenis === "UPDATE HM" ? "HM unit *" : "HM unit (opsional)"}>
+              <Field label={jenis === "UPDATE HM" ? "HM meter saat dicatat *" : "HM saat ganti (opsional)"}>
                 <Input
                   className={hmProblem || errors.hm ? "border-danger" : undefined}
                   inputMode="numeric"
@@ -330,7 +331,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </div>
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
-            <SectionCard title="Mekanik dan part" description="Satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+            <SectionCard title="Mekanik dan part" description="Nama mekanik ini berlaku untuk semua baris part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
@@ -377,8 +378,8 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
               <div className="mt-auto grid grid-cols-2 items-stretch gap-2 pt-1">
-                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} part terisi</span>
-                <Button variant="secondary" className="w-full justify-center px-2" aria-label="Tambah part, tanggal sama" title="Tambah part, tanggal sama" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
+                <span className="flex min-h-9 min-w-0 items-center justify-center truncate rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted" title={`${lines.length} baris part, tanggal sama`}>{filledLines}/{lines.length} baris lengkap</span>
+                <Button variant="secondary" className="w-full justify-center px-2" aria-label="Tambah part, tanggal sama" title="Tambah baris part, satu tanggal dan mekanik" onClick={() => setLines([...lines, { komponen: "", problem: "" }])}>
                   <Plus className="size-4 shrink-0" aria-hidden="true" /> Tambah part
                 </Button>
               </div>
@@ -394,7 +395,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi {missing.join(", ")}.</p> : null}
         <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title="Hapus draf?" description="Isian yang belum disimpan akan hilang. Riwayat catatan tetap tersimpan." confirmLabel="Hapus draf" onConfirm={()=>{discardDraft();setConfirmDiscard(false);}}/>
         <FormActions className="entry-save-bar sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
-          <Button variant="secondary" disabled={busy} onClick={()=>setConfirmDiscard(true)}>
+          <Button variant="secondary" disabled={busy||!hasDraft} onClick={()=>setConfirmDiscard(true)}>
             Hapus draf
           </Button>
           <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-disabled={incomplete || undefined} className={incomplete ? "opacity-50 saturate-50" : undefined} aria-label={incomplete ? `Simpan catatan, lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} title={incomplete ? `Lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} onClick={() => void submit()}>
@@ -404,7 +405,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       </section>
       <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Daftar ganti part"}</h2>
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Riwayat catatan ganti"}</h2>
           <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-2.5 py-2 sm:px-3">

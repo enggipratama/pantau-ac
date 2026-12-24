@@ -134,7 +134,7 @@ function Settings() {
 
 function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"|"queued"|"running"|"success"|"failure"|"cancelled"|"skipped"|"expired"|"available"|"online"|"offline"|"unconfigured";restore?:boolean}) {
   const styles = {
-    normal: {tone:"ok",label:"Website normal",Icon:CheckCircle2},
+    normal: {tone:"ok",label:"Pemeliharaan nonaktif",Icon:CheckCircle2},
     maintenance: {tone:"warning",label:"Pemeliharaan aktif",Icon:Wrench},
     queued: {tone:"neutral",label:"Menunggu",Icon:Clock},
     running: {tone:"warning",label:"Berjalan",Icon:LoaderCircle},
@@ -346,7 +346,7 @@ function WebsiteTab({ data }: { data: Data }) {
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Nama ikon HP">
+          <Field label="Nama aplikasi di layar HP">
             <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
             <p className="mt-1 text-xs text-muted">Maks. 12 karakter.</p>
           </Field>
@@ -381,7 +381,7 @@ function WebsiteTab({ data }: { data: Data }) {
               <span className="min-w-0 leading-tight [overflow-wrap:anywhere]"><span className="block">{name || "Nama web"}</span><span className="mt-0.5 block text-xs font-normal text-white/80">{subtitle || "Subjudul web"}</span></span>
             </div>
           </div>
-          <div className="min-w-0 sm:col-span-2"><Field label="Teks bawah">
+          <div className="min-w-0 sm:col-span-2"><Field label="Teks footer website">
             <Input value={footer} maxLength={200} onChange={(e) => setFooter(e.target.value)} />
           </Field></div>
           </FormGrid>
@@ -394,7 +394,7 @@ function WebsiteTab({ data }: { data: Data }) {
         </div>
       </Section>
       <div className="flex min-w-0 flex-col gap-2">
-        <Section title="Aset merek"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /></div></Section>
+        <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /></div></Section>
         <EmailPreview />
       </div>
     </div>
@@ -478,7 +478,7 @@ function EmailPreview() {
     };
   }, []);
   return (
-    <Section title="Email reset" note="Pratinjau email yang dikirim.">
+    <Section title="Email atur ulang kata sandi" note="Pratinjau email, belum dikirim.">
       {mail ? (
         <details className="group">
           <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat pratinjau</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup pratinjau</span></summary>
@@ -851,7 +851,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <Input required type="email" value={email} disabled={Boolean(user)} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             <div className="min-w-0 sm:col-span-2">
-              <Field label="Nama Chat">
+              <Field label="Nama pengguna Chat">
                 <Input required autoComplete="off" pattern="[a-z][a-z0-9_]{2,29}" minLength={3} maxLength={30} value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="contoh: fadil_amm"/>
                 <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter (@nama).</p>

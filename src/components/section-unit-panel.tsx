@@ -1,0 +1,60 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ChevronRight, Search, Truck } from "lucide-react";
+import { SectionCard, Modal } from "@/components/ui";
+import { Input } from "@/components/ui/input";
+import { PageControls } from "@/components/ui/page-controls";
+import { EmptyState } from "@/components/empty-state";
+import { sectionOf } from "@/components/section-filter";
+import { sectionUnitSummary } from "@/lib/section-unit-summary";
+import { formatDate } from "@/lib/format";
+import type { EventRec, PartRow, UnitRec } from "@/lib/engine";
+import { buttonClass } from "@/lib/button-style";
+
+const n = (v:number)=>v.toLocaleString("id-ID");
+
+export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];events:EventRec[];parts:PartRow[]}) {
+  const groups = useMemo(()=>sectionUnitSummary(units, events, parts, sectionOf),[units,events,parts]);
+  const [selected,setSelected]=useState<string|null>(null);
+  const [query,setQuery]=useState("");
+  const [page,setPage]=useState(1);
+  const [perPage,setPerPage]=useState(10);
+  const group=groups.find(g=>g.name===selected);
+  const filtered=group?.units.filter(({unit})=>[unit.cn,unit.model,unit.eqType,unit.kategori,unit.status].join(" ").toLowerCase().includes(query.trim().toLowerCase()))??[];
+  const pageCount=Math.max(1,Math.ceil(filtered.length/perPage));
+  const current=Math.min(page,pageCount);
+  const visible=filtered.slice((current-1)*perPage,current*perPage);
+  const open=(name:string)=>{setSelected(name);setQuery("");setPage(1);setPerPage(10);};
+  return (
+    <SectionCard title={<span className="flex items-center gap-2"><Truck className="size-4 text-steel" aria-hidden="true"/>Unit per bagian</span>} description="Pilih bagian untuk melihat unit dan riwayatnya." className="h-auto">
+      {groups.length ? <div className="grid min-w-0 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+        {groups.map(g=><button key={g.name} type="button" onClick={()=>open(g.name)} aria-label={`Lihat ${n(g.total)} unit di bagian ${g.name}`} className="flex min-w-0 items-center gap-2 rounded-xl border border-line px-2.5 py-2 text-left hover:bg-soft">
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-[13px] font-semibold text-ink">{g.name}</span>
+            <span className="block break-words text-[11px] text-muted">{n(g.active)} aktif · {n(g.total-g.active)} nonaktif · {n(g.recorded)} tercatat</span>
+          </span>
+          <span className="shrink-0 text-right text-xs font-semibold text-steel tabular-nums">{n(g.total)} unit<ChevronRight className="ml-1 inline size-4 align-middle text-muted" aria-hidden="true"/></span>
+        </button>)}
+      </div>:<EmptyState compact message="Belum ada unit pada bagian yang dipilih."/>}
+      <Modal open={Boolean(group)} title={group?`Unit · ${group.name}`:"Daftar unit"} description={group?`${n(group.total)} unit terdaftar · ${n(group.active)} aktif · ${n(group.total-group.active)} nonaktif`:undefined} onClose={()=>setSelected(null)} size="lg" scrollList>
+        {group?<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted">{n(group.recorded)} unit punya catatan · {n(group.unrecorded)} belum dicatat · {n(group.installed)} part terpasang · {n(group.followUp)} part perlu tindak lanjut{group.unknown?` · ${n(group.unknown)} status belum dihitung`:""}</p>
+          <label className="relative block min-w-0"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" type="search" aria-label="Cari unit di bagian ini" placeholder="Cari kode unit, model, kategori…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-line divide-y divide-line">
+            {visible.length?visible.map(row=><Link key={row.unit.cn} to="/unit/$cn" params={{cn:row.unit.cn}} onClick={()=>setSelected(null)} className="flex min-w-0 items-center gap-2 px-2.5 py-2 text-left hover:bg-soft" aria-label={`Lihat riwayat unit ${row.unit.cn}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[13px] font-bold text-steel">{row.unit.cn}</span><span className="text-[11px] text-muted">{row.unit.status}</span></div>
+                <p className="break-words text-xs text-muted">{[row.unit.model,row.unit.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}</p>
+                <p className="break-words text-xs text-muted">{n(row.replacements)} catatan ganti · {n(row.hmUpdates)} catatan HM · {n(row.installed)} part terpasang</p>
+                <p className="break-words text-xs text-ink">{row.latest?`Terakhir: ${row.latest.jenis==="UPDATE HM"?"Catat HM":`Ganti ${row.latest.komponen||"part"}`} · ${formatDate(row.latest.tanggal)}`:"Belum pernah dicatat"}</p>
+              </div>
+              <div className="max-w-[5.5rem] shrink-0 text-right"><span className="block break-words text-[11px] font-semibold text-muted">{row.followUp? `${n(row.followUp)} part perlu tindak lanjut`:""}</span><ChevronRight className="ml-auto size-4 text-muted" aria-hidden="true"/></div>
+            </Link>):<EmptyState compact message="Tidak ada unit sesuai pencarian."/>}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-xs text-muted"><span aria-live="polite">{n(filtered.length)} unit sesuai pencarian</span><PageControls page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} noun="Baris" onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}}/></div>
+          <Link to="/master" search={{ section:group.name }} onClick={()=>setSelected(null)} className={buttonClass("secondary")}>Buka Data Master bagian ini</Link>
+        </div>:null}
+      </Modal>
+    </SectionCard>
+  );
+}

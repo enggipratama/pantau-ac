@@ -8,18 +8,29 @@ export const STATUS_ORDER: StatusName[] = ["AMAN", "PREPARE PART", "URGENT PREPA
  * Band jadwal (bulan) tampil di sini, bukan di badge.
  */
 export const STATUS_LABEL: Record<StatusName, string> = {
-  AMAN: "Aman · >2 bulan",
-  "PREPARE PART": "Siapkan part · 1–2 bulan",
-  "URGENT PREPARE": "Segera siapkan · ≤1 bulan",
+  AMAN: "Jadwal masih jauh (perkiraan)",
+  "PREPARE PART": "Siapkan part",
+  "URGENT PREPARE": "Segera siapkan",
   "CEK HM": "Perbarui HM",
-  OVERDUE: "Lewat target HM",
+  OVERDUE: "Target HM tercapai",
 };
 
 /** Label badge: singkat, satu baris, tanpa band jadwal. */
 export const STATUS_SHORT_LABEL: Record<StatusName, string> = {
-  AMAN: "Aman",
+  AMAN: "Jadwal jauh",
   "PREPARE PART": "Siapkan part",
   "URGENT PREPARE": "Segera siapkan",
   "CEK HM": "Perbarui HM",
-  OVERDUE: "Lewat target HM",
+  OVERDUE: "Target HM tercapai",
 };
+
+/** Site-specific forecast bands; never hardcode the default limits on another site. */
+export function statusLabelsFor(prepareMonths:number,urgentMonths:number): Record<StatusName,string> {
+  return {
+    AMAN: `Jadwal jauh · >${prepareMonths} bulan`,
+    "PREPARE PART": urgentMonths < prepareMonths ? `Siapkan part · >${urgentMonths}–${prepareMonths} bulan` : "Siapkan part · batas sama dengan segera",
+    "URGENT PREPARE": urgentMonths === 0 ? "Segera siapkan · jatuh tempo" : `Segera siapkan · ≤${urgentMonths} bulan`,
+    "CEK HM": "Perbarui HM · perkiraan lewat, HM lama",
+    OVERDUE: "Target HM tercapai · HM aktual",
+  };
+}
