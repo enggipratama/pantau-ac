@@ -88,20 +88,20 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description="Lihat saja."
+        description="Ringkasan kondisi part per site."
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />
 
       <div className="min-w-0 space-y-1.5">
-        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-6 lg:grid-cols-5 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1">
+        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="status-kpi-grid gap-2">
           <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
-          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Jadwal 1–2 bulan" icon={Clock} tone="prepare" />
-          <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Jadwal ≤1 bulan" icon={TriangleAlert} tone="prepare" />
-          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="neutral" />
+          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Sesuai aturan site" icon={Clock} tone="prepare" />
+          <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Sesuai aturan site" icon={TriangleAlert} tone="urgent" />
+          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="hm" />
           <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
-        <p className="text-xs tabular-nums text-ink/75">5 status = {n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)} part terpasang.</p>
+        <p className="text-xs tabular-nums text-ink/75">{n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)}/{n(total.partAktif)} part berstatus{total.partAktif > total.aman + total.prepare + total.urgent + total.cekHm + total.overdue ? ` · ${n(total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue)} belum berstatus` : ""}</p>
       </div>
 
       <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 md:top-[3.75rem] lg:static">
@@ -123,18 +123,18 @@ function CompareSites() {
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
             <div className="min-w-0">
-              <Picker label="Urutkan" value={sort} placeholder="Segera+lewat terbanyak"
-                options={[{ value: "tindakan", label: "Segera+lewat terbanyak" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
+              <Picker label="Urutkan" value={sort} placeholder="Perlu tindakan terbanyak"
+                options={[{ value: "tindakan", label: "Perlu tindakan terbanyak" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
                 onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
             </div>
           </>}
-          actions={
+          actions={(query.trim() || status!=="semua" || sort!=="tindakan") ?
             <div className="flex min-w-0 flex-col">
               <span aria-hidden="true" className="mb-1 invisible block text-[13px] font-medium">Aksi</span>
               <button type="button" aria-label="Atur ulang filter" title="Atur ulang filter" className={`${btnSecondary} w-full min-w-0 justify-center`} onClick={reset}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
-            </div>
+            </div> : null
           } />
         {query.trim() || status !== "semua" || sort !== "tindakan" ? (
           <ChipRow className="mt-1.5 border-t border-line pt-1.5" label="Filter semua site yang aktif">
@@ -172,7 +172,7 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="grid min-w-0 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className={`site-comparison-grid grid min-w-0 items-stretch gap-2 ${visible.length===1?"site-single":visible.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
             {visible.map((row) => (
               <article key={row.kode} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
@@ -215,7 +215,7 @@ function CompareSites() {
           </div>
         )}
 
-        {filtered.length ? (
+        {pageCount > 1 ? (
           <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
             <p className="text-xs tabular-nums text-muted" aria-live="polite">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
             <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Site"
@@ -246,7 +246,7 @@ function CompareSites() {
                 </div>
               ))}
             </dl>
-            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-ink/75">Belum ada part berstatus — bukan berarti aman.</p> : <p className="text-xs leading-relaxed text-ink/75">5 status = part terpasang; ubah data lewat site di header.</p>}
+            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-ink/75">Belum ada part berstatus — bukan berarti aman.</p> : <p className="text-xs leading-relaxed text-ink/75">{n(selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue)}/{n(selected.partAktif)} part berstatus. Ubah data lewat site di header.</p>}
           </div>
         ) : null}
       </Modal>

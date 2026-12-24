@@ -18,7 +18,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
   AMAN: "ok",
   "PREPARE PART": "prepare",
   "URGENT PREPARE": "urgent",
-  "CEK HM": "urgent",
+  "CEK HM": "hm",
   OVERDUE: "overdue",
 };
 

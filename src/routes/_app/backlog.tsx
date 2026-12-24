@@ -129,7 +129,7 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog Part"
-      description="Part dibutuhkan, belum selesai. Korektif = rusak, preventif = terencana."
+      description="Pantau part yang dibutuhkan hingga pekerjaan selesai."
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>

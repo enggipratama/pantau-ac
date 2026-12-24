@@ -4,13 +4,15 @@ import { cn } from "@/lib/cn";
 import { kpiCardClass } from "@/lib/kpi-card-style";
 
 /** Icon tile tones: only design tokens (DESIGN.md, Palet). */
-export type KpiTone = "steel" | "ok" | "prepare" | "danger" | "neutral";
+export type KpiTone = "steel" | "ok" | "prepare" | "danger" | "neutral" | "hm" | "urgent";
 const TONE: Record<KpiTone, string> = {
   steel: "bg-steel/10 text-steel",
   ok: "bg-ok-bg text-ok",
   prepare: "bg-amber-bg text-amber",
   danger: "bg-danger-bg text-danger",
   neutral: "bg-soft text-steel",
+  hm: "bg-hm-bg text-hm-ink",
+  urgent: "bg-s-urgent/10 text-s-urgent",
 };
 
 export type KpiContentProps = {

@@ -339,12 +339,13 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
 
 /** Jam operasional site (WITA), selalu berlabel supaya tidak dikira jam HP pengguna. */
 function SiteClock() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(":", ".");
+  const time = now ? new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(":", ".") : "—";
   return (
     <span className="shrink-0 whitespace-nowrap tabular-nums" title="Tanggal dan jam operasional mengikuti waktu site (WITA), bukan jam HP Anda">
       Waktu site <span className="font-semibold text-ink">{time} WITA</span>

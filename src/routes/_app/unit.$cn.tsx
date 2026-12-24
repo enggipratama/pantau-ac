@@ -123,12 +123,7 @@ function UnitPage() {
           Paling dekat <strong className="tabular-nums text-s-urgent">{nearest <= 0 ? "hari ini" : `${nearest.toLocaleString("id-ID")} hari lagi`}</strong>.
         </Alert>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
-        <Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
-        <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" />
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
-      </BentoGrid>
+
       {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
           actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
@@ -170,8 +165,14 @@ function UnitPage() {
           ) : null}
         </SectionCard>
       ) : null}
+      <BentoGrid role="group" aria-label="Ringkasan unit" className={`grid-cols-2 gap-2 ${last?.hm!=null?"lg:grid-cols-2":"lg:grid-cols-4"}`}>
+        {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
+        <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
+      </BentoGrid>
       <p className="text-xs text-pretty text-muted">
-        Jadwal memakai{" "}
+        Dasar estimasi:{" "}
         {unit.avgOverride != null
           ? "HM/hari khusus unit ini"
           : unit.kategori
@@ -226,7 +227,7 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState compact message="0 part terpasang." />
         ) : (
-          <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className={`grid min-w-0 grid-cols-1 items-start gap-2 ${aktif.length===1?"max-w-[36rem]":aktif.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
           </div>
         )}

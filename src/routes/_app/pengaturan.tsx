@@ -21,7 +21,7 @@ import { ForbiddenPage } from "@/components/error-pages";
 import { BrandLogo } from "@/components/logo-menu";
 import { fitImage } from "@/lib/fit-image";
 import { SelectField } from "@/components/select-field";
-import { CardActions, ChipRow, Field, FormActions, FormGrid, ListRow, Modal, SectionCard, Toolbar } from "@/components/ui";
+import { ChipRow, Field, FormActions, FormGrid, ListRow, Modal, SectionCard, Toolbar } from "@/components/ui";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ChatCustomBadgeChip } from "@/components/chat-custom-badge";
 import { CHAT_BADGE_TONES, type ChatCustomBadge } from "@/lib/chat-badge-style";
@@ -339,8 +339,8 @@ function WebsiteTab({ data }: { data: Data }) {
   }
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-2 md:grid-cols-2 [&>*]:h-full">
-      <Section title="Nama & warna" note="Langsung berlaku.">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-2 md:grid-cols-2">
+      <Section title="Nama & warna" note="Berlaku setelah disimpan.">
         <div className="space-y-2">
           <FormGrid>
           <Field label="Nama web">
@@ -393,9 +393,8 @@ function WebsiteTab({ data }: { data: Data }) {
           </FormActions>
         </div>
       </Section>
-      <div className="flex h-full min-w-0 flex-col gap-2 [&>*]:flex-1">
-        <AssetEditor kind="logo" current={b.logo} />
-        <AssetEditor kind="favicon" current={b.favicon} />
+      <div className="flex min-w-0 flex-col gap-2">
+        <Section title="Aset merek"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /></div></Section>
         <EmailPreview />
       </div>
     </div>
@@ -435,8 +434,9 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
   }
 
   return (
-    <Section title={label} note={kind === "logo" ? "PNG/JPG/WebP, maks. 256 KB." : "PNG persegi, maks. 64 KB."}>
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="asset-editor py-2 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="shrink-0">
         {kind === "logo" ? (
           <BrandLogo logo={shown} name={label} size="lg" />
         ) : (
@@ -445,11 +445,11 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
           </span>
         )}
       </div>
-      {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-2">{message}</Alert> : null}
-      <CardActions className="-mx-2.5 -mb-2 mt-1.5 justify-start sm:-mx-3 sm:-mb-2.5 lg:justify-start [&>*]:!w-auto">
+      <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{label}</p><p className="text-xs text-muted">{kind==="logo"?"PNG/JPG/WebP · maks. 256 KB":"PNG persegi · maks. 64 KB"}</p></div>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
         <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih {label.toLowerCase()}
-          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Pilih file ${label.toLowerCase()}`} className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {draft ? (
           <Button variant="primary" className="px-3" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
@@ -460,8 +460,9 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
             Pakai bawaan
           </Button>
         ) : null}
-      </CardActions>
-    </Section>
+      </div></div>
+      {message ? <Alert tone="danger" title={`${label} belum berubah`} className="mt-2">{message}</Alert> : null}
+    </div>
   );
 }
 
@@ -477,7 +478,7 @@ function EmailPreview() {
     };
   }, []);
   return (
-    <Section title="Email reset" note="Persis seperti terkirim.">
+    <Section title="Email reset" note="Pratinjau email yang dikirim.">
       {mail ? (
         <details className="group">
           <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat pratinjau</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup pratinjau</span></summary>

@@ -200,14 +200,14 @@ function Login() {
               Lupa sandi?
             </Link>
           ) : null}
-          <Button type="submit" variant="primary" full className={`w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
+          <Button type="submit" variant="primary" full className={`w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-span-2"}`} loading={busy} loadingText="Sebentar…">
             {firstAccount ? "Buat akun" : "Masuk"}
           </Button>
         </div>
       </form>
       {!firstAccount ? (
         <p className="mt-1.5 border-t border-line pt-2 text-center text-[13px] leading-relaxed text-pretty text-muted">
-          Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
+          Akun dibuat oleh admin. {brand.emailReset ? "" : "Lupa sandi? Minta kata sandi sementara."}
         </p>
       ) : null}
     </AuthFrame>

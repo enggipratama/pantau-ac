@@ -55,8 +55,8 @@ function ForgotPassword() {
   return (
     <AuthFrame subtitle="Atur ulang kata sandi">
       {!brand.emailReset ? (
-        <Alert tone="info" title="Email belum aktif">
-          Minta super admin membuat kata sandi sementara untuk akun Anda.
+        <Alert tone="info" title="Reset lewat email belum tersedia">
+          Minta admin membuat kata sandi sementara.
         </Alert>
       ) : sent ? (
         <Alert tone="success" title="Email terdaftar">

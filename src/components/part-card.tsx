@@ -35,7 +35,7 @@ const STATUS_RAIL: Record<StatusName, string> = {
 /** Sisa negatif dibaca sebagai lewat target, bukan angka minus. */
 /** Arti dulu, angka sesudahnya: label menyebut aktual atau perkiraan sebelum nilai HM. */
 function sisaText(value: number | null, perkiraan = false): string {
-  if (value == null) return perkiraan ? "Perkiraan sisa HM belum dihitung" : "Sisa HM aktual belum dihitung";
+  if (value == null) return perkiraan ? "Estimasi sisa HM belum ada" : "Sisa HM belum dihitung";
   if (value < 0) return `${perkiraan ? "Perkiraan lewat target HM" : "Lewat target HM"}: ${formatHm(Math.abs(value))} HM`;
   return `${perkiraan ? "Perkiraan sisa HM" : "Sisa HM aktual"}: ${formatHm(value)} HM`;
 }
@@ -130,8 +130,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {fig?.estimatedUsed != null ? (
           <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs leading-relaxed text-ink/75">
             <span className="min-w-0 line-clamp-2 break-words" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
-              Umur perkiraan hari ini: <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
-              <span> · bukan angka pasti</span>
+              Estimasi umur: <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
+              <span> · perkiraan</span>
             </span>
             <span className={`shrink-0 font-semibold tabular-nums ${estPercent != null && estPercent > 100 ? "text-danger" : "text-muted"}`}>{estPercent == null ? "" : `${fmtNum(estPercent)}% dari target${estPercent > 100 ? " (perkiraan lewat)" : ""}`}</span>
           </div>
@@ -141,7 +141,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
       <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 break-words text-xs leading-relaxed text-muted sm:mx-3" title={`${sisaText(remainingHm)}${fig?.estimatedSisaHm != null ? ` · ${sisaText(fig.estimatedSisaHm, true)}` : ""} · ${nums.sisaHari == null ? "Sisa hari belum dihitung" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
         <span className={`text-sm font-bold tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{sisaText(remainingHm)}</span>
-        {fig?.estimatedSisaHm != null ? <>{" · "}<span className={`font-semibold tabular-nums ${fig.estimatedSisaHm < 0 ? "text-danger" : "text-ink"}`}>{sisaText(fig.estimatedSisaHm, true)}</span></> : null}
+        {fig?.estimatedSisaHm != null ? <>{" · "}<span className={`font-semibold tabular-nums ${fig.estimatedSisaHm < 0 ? "text-s-urgent" : "text-muted"}`}>{sisaText(fig.estimatedSisaHm, true)}</span></> : null}
         {" · "}<span className={`font-semibold tabular-nums ${late ? "text-danger" : "text-ink"}`}>{nums.sisaHari == null ? "Sisa hari belum dihitung" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`}</span>
         {" · Jadwal perkiraan "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
       </p>
@@ -237,7 +237,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ["Umur HM terakhir", hmFigure(part, today) == null ? "-" : hmFigure(part, today)!.days > 7 ? `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu, perlu diperbarui` : `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu`],
               ["Aktual", sisaText(displaySisaHm(part, today))],
               ["Umur perkiraan hari ini", hmFigure(part, today)?.estimatedUsed == null ? "HM masih baru" : `${formatHm(hmFigure(part, today)?.estimatedUsed)} HM`],
-              ["Perkiraan", hmFigure(part, today)?.estimatedSisaHm == null ? "Perkiraan sisa HM belum dihitung" : sisaText(hmFigure(part, today)?.estimatedSisaHm ?? null, true)],
+              ["Perkiraan", hmFigure(part, today)?.estimatedSisaHm == null ? "Estimasi sisa HM belum ada" : sisaText(hmFigure(part, today)?.estimatedSisaHm ?? null, true)],
               ["HM saat ganti", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
               ["HM per hari", part.avg == null ? "-" : `${formatAvg(part.avg)} HM/hari`],
               ["Angka dari", formatAvgSource(part.avgSumber)],
