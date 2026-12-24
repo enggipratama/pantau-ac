@@ -185,7 +185,7 @@ function EmployeePage(){
   </BentoGrid>}
 
   <div className={`grid min-w-0 items-start gap-2 ${loading||employees.length>0||pending.length>0||scopedProductivity.length>0?"lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]":""}`}>
-  <SectionCard title="Daftar karyawan" description="" className="flex min-w-0 flex-col">
+  <SectionCard title="Daftar karyawan" description="" className="h-auto self-start">
    {(loading||employees.length>0) && <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
     filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
@@ -199,7 +199,7 @@ function EmployeePage(){
     <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Muat ulang</Button>
    </div>
 
-   <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+   <div className="min-h-0 min-w-0 overflow-hidden">
     {loading?<EmptyState compact loading message="Memuat data karyawan…"/>:filtered.length?<div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
      <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar karyawan mobile">
       {visibleEmployees.map(e=><ListRow key={e.id}
@@ -218,7 +218,7 @@ function EmployeePage(){
   </SectionCard>
 
   {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <div className="flex min-w-0 flex-col gap-2">
-   <SectionCard title="Verifikasi mekanik" description="Cocokkan nama pada catatan lama."
+   <SectionCard title="Verifikasi mekanik" description="Cocokkan nama pada catatan lama." className="h-auto"
     actions={<span className={`inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold tabular-nums ${pending.length ? "bg-amber-bg text-amber" : "bg-soft text-muted"}`}>{loading?"Memuat…":`${pending.length.toLocaleString("id-ID")} nama menunggu`}</span>}>
     <div className="divide-y divide-line/70 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
      {loading?<EmptyState compact loading message="Memuat verifikasi mekanik…"/>:pending.length?pending.slice(0,10).map(row=><div key={row.id} className="px-1 py-2.5">
@@ -228,7 +228,7 @@ function EmployeePage(){
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
    </SectionCard>
-   <SectionCard title="Pekerjaan mekanik" description="Riwayat ganti terverifikasi." className="flex flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+   <SectionCard title="Pekerjaan mekanik" description="Riwayat ganti terverifikasi." className="h-auto">
     {loading?<EmptyState compact loading message="Memuat pekerjaan mekanik…"/>:!scopedProductivity.length?<EmptyState compact message={selectedSections.length?"0 mekanik sesuai filter.":"0 mekanik terverifikasi."}/>:<div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
     <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-28 2xl:table-column"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Part diganti">Diganti</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold min-[420px]:table-cell" title="Unit ditangani">Unit</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell" title="Terakhir bekerja">Terakhir</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} onClick={()=>setSelectedMechanic(p)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8 text-ink underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm" onClick={ev=>{ev.stopPropagation();setSelectedMechanic(p);}} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}`}><span className="font-mono font-bold text-steel">{p.nrp}</span>{jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}</span></td><td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table></div>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4"><p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{scopedProductivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,scopedProductivity.length)} dari {scopedProductivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Baris" onPage={setProductivityPage} onPerPage={n=>{setProductivityPage(n);setProductivityPage(1);}}/></div>

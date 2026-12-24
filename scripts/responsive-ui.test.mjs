@@ -98,7 +98,7 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   const styles = file("src/styles.css");
   assert.match(styles, /--ui-control-height: 2rem;/);
   assert.match(styles, /--ui-control-height: 2\.25rem;/);
-  assert.doesNotMatch(styles, /2\.625rem|2\.75rem/);
+  assert.doesNotMatch(styles, /2\.625rem|2\.75rem|--ui-control-height:\s*44px|min-height:\s*44px/);
   const tokens = file("src/lib/button-style.ts");
   assert.match(tokens, /min-h-\[2\.25rem\] px-3 md:min-h-\[2rem\]/);
   assert.match(tokens, /"block h-\[2\.25rem\] .*md:h-\[2rem\] /);
@@ -170,7 +170,7 @@ test("audit: form natural height and sticky save above mobile navigation", () =>
   assert.match(form,/title="Hapus draf\?"/);
   const styles=file("src/styles.css");
   assert.match(styles,/entry-save-bar[^\n]*bottom:calc\(69px/);
-  assert.match(styles,/min-height:44px!important/);
+  assert.doesNotMatch(styles,/min-height:44px!important/);
 });
 test("audit: dashboard remains the original priority and statistics flow", () => {
   const dash=file("src/routes/_app/index.tsx");
@@ -180,4 +180,13 @@ test("audit: dashboard remains the original priority and statistics flow", () =>
   assert.match(file("src/styles.css"),/\.dashboard-quick \{ order:3; \}/);
   assert.doesNotMatch(dash,/<Workbench/);
   assert.match(file("src/routes/_app/pengaturan.tsx"),/Section title="Aset merek"/);
+});
+
+
+test("Karyawan: daftar dan aktivitas mengikuti tinggi isi, bukan tinggi kolom sebelah", () => {
+  const src=file("src/routes/_app/karyawan.tsx");
+  assert.match(src, /<SectionCard title="Daftar karyawan" description="" className="h-auto self-start">/);
+  assert.match(src, /<SectionCard title="Verifikasi mekanik"[^>]*className="h-auto"/);
+  assert.match(src, /<SectionCard title="Pekerjaan mekanik"[^>]*className="h-auto"/);
+  assert.match(src, /grid min-w-0 items-start gap-2/);
 });
