@@ -1,5 +1,5 @@
 import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
-import { statusLabelsFor } from "@/lib/status-label";
+import { STATUS_LABEL } from "@/lib/status-label";
 import { SectionUnitPanel } from "@/components/section-unit-panel";
 import { RemainingHm } from "@/components/remaining-hm";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, ChevronRight, type LucideIcon } from "lucide-react";
@@ -48,21 +48,6 @@ import { RotateCcw } from "lucide-react";
 /** Urutan status konsisten di semua halaman: Aman, Siapkan, Segera, Update HM, Lewat. */
 const STATUS_KEYS: StatusName[] = ["AMAN", "PREPARE PART", "URGENT PREPARE", "CEK HM", "OVERDUE"];
 
-/** Batas jadwal dari setting admin site ini (default: siapkan 2 bulan, segera 1 bulan). */
-function prepareBand(prepareMonths: number, urgentMonths: number): string {
-  return urgentMonths < prepareMonths
-    ? `jadwal >${urgentMonths} hingga ${prepareMonths} bulan lagi`
-    : "Tidak ada rentang terpisah";
-}
-function urgentBand(urgentMonths: number): string {
-  return urgentMonths === 0 ? "jatuh tempo atau lewat" : `perkiraan ≤${urgentMonths} bulan atau lewat`;
-}
-
-/** Label status membedakan waktu: Siapkan = jadwal 1–2 bulan, Segera = jadwal ≤1 bulan (default). */
-function sliceLabels(thresholds: { prepareMonths: number; urgentMonths: number }): Record<StatusName, string> {
-  return statusLabelsFor(thresholds.prepareMonths, thresholds.urgentMonths);
-}
-
 /** Angka status berwarna sesuai urgensi, tidak hanya badge. */
 const SLICE_NUM: Record<StatusName, string> = {
   AMAN: "text-ok",
@@ -93,8 +78,8 @@ const categoryOf=(p:PartRow)=>p.kategori.trim()||"Tanpa kategori";
 function Dashboard() {
   const app = useAppContext();
   const data = useSnapshot();
-  const { kpis, parts: allParts, units: allUnits, events: allEvents, thresholds } = data;
-  const labels = sliceLabels(thresholds);
+  const { kpis, parts: allParts, units: allUnits, events: allEvents } = data;
+  const labels = STATUS_LABEL;
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const unitSection = useMemo(() => new Map(allUnits.map((u) => [u.cn, sectionOf(u)])), [allUnits]);
   const parts = useMemo(() => allParts.filter((part) => matchesSections(sectionOf(part), selectedSections)), [allParts, selectedSections]);
@@ -193,7 +178,7 @@ function Dashboard() {
             ? "0 part prioritas segera."
             : `${aksi.toLocaleString("id-ID")} part · ${unitAksi.toLocaleString("id-ID")} unit`}
         </p>
-        <p className="mt-0.5 text-xs font-semibold text-steel-ink/85">{counts.OVERDUE.toLocaleString("id-ID")} part perlu diganti · {counts["URGENT PREPARE"].toLocaleString("id-ID")} part segera disiapkan ({urgentBand(thresholds.urgentMonths)})
+        <p className="mt-0.5 text-xs font-semibold text-steel-ink/85">{counts.OVERDUE.toLocaleString("id-ID")} part perlu diganti · {counts["URGENT PREPARE"].toLocaleString("id-ID")} part segera disiapkan
         </p>
         {worst?.tglPlan ? (
           <p className="mt-1 max-w-xl break-words text-xs leading-relaxed text-steel-ink/85 sm:text-sm">
@@ -255,7 +240,7 @@ function Dashboard() {
           <KpiCardContent icon={Timer} tone="hm" label="Update HM" value={counts["CEK HM"].toLocaleString("id-ID")} unit="part" />
         </Link>
         <Link to="/monitoring" search={{ status: "PREPARE PART", section:selectedSections.join(",")||undefined }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={CalendarClock} tone="prepare" label="Siapkan part" hint={prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)} value={counts["PREPARE PART"].toLocaleString("id-ID")} unit="part" />
+          <KpiCardContent icon={CalendarClock} tone="prepare" label="Siapkan part" value={counts["PREPARE PART"].toLocaleString("id-ID")} unit="part" />
         </Link>
       </section>
         </div>
@@ -263,7 +248,7 @@ function Dashboard() {
       <div className="dashboard-action-heading flex min-w-0 flex-wrap items-end justify-between gap-2 lg:col-span-12">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Prioritas penggantian dan perkiraan ganti bulan depan.</p>
+          <p className="mt-0.5 break-words text-xs text-muted">Prioritas dan estimasi ganti.</p>
         </div>
         <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
@@ -271,7 +256,7 @@ function Dashboard() {
   <div className="min-w-0">
         <PartList
           title="Prioritas segera"
-          empty="Tidak ada part yang perlu segera disiapkan atau diganti."
+          empty="Tidak ada part prioritas."
           rows={urgent.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -379,10 +364,10 @@ function Dashboard() {
           title={span === "semua" ? "Perkiraan ganti · Semua tahun" : span === "tahun" ? `Perkiraan ganti · ${year}` : `Perkiraan ganti · ${monthLabel(picked)}`}
           note={
             span === "semua"
-              ? "Perkiraan ganti part terpasang berstatus; warna = status saat ini."
+              ? "Part terpasang berstatus."
               : span === "tahun"
-              ? `Part terpasang berstatus · ${outsidePlan.toLocaleString("id-ID")} part dengan perkiraan ganti di tahun lain.`
-              : "Jenis part yang masih terpasang dan berstatus; warna = status saat ini."
+              ? `Part terpasang berstatus · ${outsidePlan.toLocaleString("id-ID")} part di tahun lain.`
+              : "Part terpasang berstatus."
           }
         >
           {span === "semua" ? (
@@ -407,10 +392,10 @@ function Dashboard() {
           title={span === "semua" ? "Part masih terpasang · Semua tahun" : span === "tahun" ? `Part masih terpasang · ${year}` : `Part masih terpasang · ${monthLabel(picked)}`}
           note={
             span === "semua"
-              ? "Tahun pemasangan part yang masih terpasang dan berstatus."
+              ? "Part terpasang berstatus."
               : span === "tahun"
               ? `Masih terpasang, berstatus · ${outsideInstall.toLocaleString("id-ID")} part dipasang di tahun lain.`
-              : "Jenis part yang masih terpasang dan berstatus; warna = status saat ini."
+              : "Part terpasang berstatus."
           }
         >
           {span === "semua" ? (

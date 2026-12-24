@@ -1,6 +1,5 @@
 import { rankGroups } from "@/lib/insights";
 import { sectionUnitSummary } from "@/lib/section-unit-summary";
-import { statusLabelsFor } from "@/lib/status-label";
 /**
  * Parity with the Excel workbook MONITORING_AC_v6.xlsx (fixture = its data plus
  * the values Excel itself calculated, frozen at 2026-11-16).
@@ -211,12 +210,5 @@ describe("UI indicator semantics and section navigation", () => {
         assert.equal(row.installed,report.parts.filter(p=>p.aktif&&p.cn===row.unit.cn).length);
       }
     }
-  });
-  it("status legend uses chosen site limits, distinguishes actual HM and forecast", () => {
-    const labels=statusLabelsFor(4,2);
-    assert.match(labels.AMAN,/>4 bulan/);
-    assert.match(labels["PREPARE PART"],/>2–4 bulan/);
-    assert.match(labels["CEK HM"],/HM >7 hari/);
-    assert.match(labels.OVERDUE,/umur aktual ≥ batas HM/);
   });
 });

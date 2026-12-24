@@ -7,7 +7,7 @@ import { rankGroups } from "@/lib/insights";
 import { missingPartData, partDataAction } from "@/lib/part-data-label";
 import { hmRows } from "@/lib/hm-summary";
 import { operationalNotices } from "@/lib/ui-notifications";
-import { STATUS_LABEL, STATUS_EXPLANATION, statusLabelsFor } from "@/lib/status-label";
+import { STATUS_LABEL, STATUS_SHORT_LABEL, STATUS_EXPLANATION } from "@/lib/status-label";
 import { applyWorstCase, avgCheck, cardNumbers, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
@@ -165,7 +165,8 @@ describe("Operational status wording", () => {
     assert.match(STATUS_EXPLANATION.AMAN,/bukan jaminan kondisi fisik/);
     assert.match(STATUS_EXPLANATION.OVERDUE,/mencapai atau melewati batas HM/);
     assert.match(STATUS_EXPLANATION["CEK HM"],/lebih dari 7 hari/);
-    assert.match(statusLabelsFor(4,2).AMAN,/>4 bulan/);
-    assert.match(statusLabelsFor(4,2).OVERDUE,/umur aktual ≥ batas HM/);
+    assert.deepEqual(STATUS_LABEL, {AMAN:"Pantau HM", "PREPARE PART":"Siapkan part", "URGENT PREPARE":"Segera siapkan", "CEK HM":"Update HM", OVERDUE:"Ganti part"});
+    assert.deepEqual(STATUS_SHORT_LABEL, STATUS_LABEL);
+    assert.ok(Object.values(STATUS_LABEL).every(label=>label.length<=14));
   });
 });
