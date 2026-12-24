@@ -26,7 +26,6 @@ export function ChartContainer({
   touchTooltip = true,
   ...props
 }: React.ComponentProps<"div"> & { config: ChartConfig; touchTooltip?: boolean; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
-  const [chartReady, setChartReady] = React.useState(false);
   const [selection, setSelection] = React.useState<{label: string; payload: TipItem[]} | null>(null);
   const root = React.useRef<HTMLDivElement>(null);
   const start = React.useRef<{x:number;y:number}|null>(null);
@@ -82,10 +81,9 @@ export function ChartContainer({
         onPointerUp={e => { props.onPointerUp?.(e); select(e); }}
         onPointerCancel={e => { props.onPointerCancel?.(e); start.current=null; }}
       >
-        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%" onResize={(width, height) => setChartReady(width > 0 && height > 0)}>
+        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-        {!chartReady ? <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center rounded-lg bg-soft/40 text-xs text-muted">Memuat grafik…</div> : null}
         {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute -right-2 -top-2 flex size-9 items-center justify-center rounded-lg border border-line bg-card text-base leading-none text-muted shadow-lg hover:bg-soft hover:text-ink" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
       </div>
     </ChartContext.Provider>

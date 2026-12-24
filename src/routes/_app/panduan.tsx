@@ -1,6 +1,3 @@
-import {Input} from "@/components/ui/input";
-import { useState } from "react";
-import { useMediaQuery } from "@/lib/use-media";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
 import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
@@ -36,7 +33,7 @@ const MENUS = [
 const PAGES = [
   ["Kebutuhan Part", "Perkiraan part yang perlu disiapkan per bulan. Pilih periode dan bulan, lalu tekan Unduh Excel kalau perlu file Excel."],
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
-  ["Analisis", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
+  ["Tren", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
   ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan / kerusakan (di banyak site isinya PS, servis berkala), dan kategori. Ubah di sini kalau ada unit atau part baru."],
   ["Karyawan", "Daftar karyawan dan mekanik. Kolom Part diganti dan Unit ditangani menunjukkan pekerjaan tiap mekanik. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
   ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
@@ -61,11 +58,11 @@ const COLUMNS = [
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di menu Part: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part · 1–2 bulan + Segera siapkan · ≤1 bulan), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part · 1–2 bulan + Segera siapkan · ≤1 bulan), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
-  "Gunakan Catat untuk penggantian part. HM juga bisa diisi dari Hari ini dan HM.",
+  "Catat Ganti part dan Catat HM hanya lewat menu Catat.",
   "Kalau beberapa part diganti bersamaan, buat satu catatan dan isi beberapa baris part.",
   "Catat HM secara rutin, misalnya tiap minggu atau tiap akhir bulan.",
   "Sebelum Impor Excel, unduh Template Excel dulu dan isi sesuai contoh kolomnya.",
@@ -86,21 +83,13 @@ const CHECKS: [string, string][] = [
   ["Part belum ada di Master", "Pilih part dari daftar, atau tambahkan di Master dan isi target umur part-nya."],
   ["HM saat pasang belum diisi / tanggal salah", "Isi tanggal yang benar dan angka HM-nya."],
   ["Tanggal masih di depan", "Tanggalnya melebihi hari ini. Periksa lagi."],
-  ["HM lebih kecil dari sebelumnya", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
+  ["Angka HM mundur", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
   ["HM tanggal ini sudah dicatat", "Sudah ada Catat HM untuk unit dan tanggal yang sama. Hapus salah satu."],
   ["HM beda dengan HM ganti part", "Catat HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
   ["Jenis pekerjaan / kerusakan belum dipilih", "Ganti part wajib diisi jenis pekerjaan atau alasan gantinya, misalnya PS atau AC tidak dingin."],
 ];
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
-  const compact = useMediaQuery("(max-width: 767.98px)");
-  if (compact) return (
-    <details id={`panduan-${n}`} className="rounded-2xl border border-line bg-card px-3">
-      <summary className="cursor-pointer py-4 text-sm font-semibold text-steel">{n}. {title}</summary>
-      {description && <p className="mb-2 text-xs text-muted">{description}</p>}
-      <div className="pb-3 text-sm leading-relaxed text-ink">{children}</div>
-    </details>
-  );
   return (
     <div id={`panduan-${n}`} className="h-full min-w-0 scroll-mt-[16.5rem] sm:scroll-mt-[13.5rem] md:scroll-mt-32 lg:scroll-mt-[7.5rem]">
       <SectionCard description={description} title={
@@ -116,18 +105,16 @@ function Section({ n, title, description, children }: { n: number; title: string
 }
 
 function Panduan() {
-  const [search,find]=useState("");
-  const help=["Offline · Buka HM lalu Form offline saat masih terhubung. Tunggu status Siap offline. Unduh daftar, lalu tempel ke site yang sesuai saat online.",...COLUMNS.map(row=>row.join(" · ")),...CHECKS.map(row=>row.join(" · ")),...PAGES.map(row=>row.join(" · ")),...ROLES.map(row=>row.join(" · ")),...DO,...DONT.map(s=>"Hindari "+s.toLowerCase()),...STEPS.map(row=>row.text),"HM massal · Buka HM, pilih Tempel dari Excel. Salin CN dan HM tanpa judul. Periksa data sebelum menyimpan.","Prioritas kerja · Pilih part di Hari ini untuk melihat HM terakhir, estimasi, dan jadwal ganti. Pilih Statistik untuk ringkasan site.","Tekan Ctrl + K untuk mencari unit, part, atau mekanik."];
-  const matches=help.filter(line=>line.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="min-w-0 space-y-2">
-<PageHeader icon={PageIcon} title="Pusat bantuan" actions={<Input className="guide-search" type="search" aria-label="Cari panduan" placeholder="Cari panduan HM, part, Excel…" value={search} onChange={e=>find(e.target.value)}/>}/>
-      {search.trim()&&<section className="work-block work-card"><h2>{matches.length} hasil</h2>{matches.map((entry,i)=><p key={i} className="py-2">{entry}</p>)}</section>}
+      <PageHeader icon={PageIcon} title="Panduan penggunaan"
+        description="Menu · catat · arti angka."
+      />
       <p className="max-w-[72ch] rounded-2xl border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-ink/80">
         <strong className="text-ink">HM (hour meter) = jam kerja mesin.</strong> CN = nomor unit. Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
       </p>
 
-<div className="guide-layout"><nav aria-label="Navigasi panduan" className="hidden md:grid">
+      <nav aria-label="Navigasi panduan" className="sticky top-[6.75rem] z-30 grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -145,9 +132,9 @@ function Panduan() {
             </a>
           );
         })}
-</nav><div className="min-w-0 space-y-3">
+      </nav>
 
-      <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Part, Catat, HM, Lainnya (admin).">
+      <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Catat, Daftar, HM, Lainnya.">
         <ol className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`min-w-0 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
@@ -175,7 +162,7 @@ function Panduan() {
         </dl>
       </Section>
 
-      <Section n={2} title="Dua jenis catatan" description="Catat setiap kejadian secara terpisah.">
+      <Section n={2} title="Dua jenis catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <h3 className="text-sm font-semibold">Ganti part</h3>
@@ -251,7 +238,7 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={4} title="Status dan cara memakai Daftar" description="Arti status dan tindakan.">
+      <Section n={4} title="Status dan cara memakai Daftar" description="Warna status = tindakan.">
         <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="AMAN" />
@@ -326,7 +313,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={6} title="Pesan cek" description="Ikuti petunjuk untuk memperbaiki data.">
+      <Section n={6} title="Pesan cek" description="Perbaiki sesuai petunjuk di sampingnya.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl bg-soft/50 text-[13px] sm:text-sm">
           {CHECKS.map(([message, fix]) => (
             <div key={message} className="grid gap-0.5 px-2.5 py-1.5 even:bg-soft/50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
@@ -336,7 +323,6 @@ function Panduan() {
           ))}
         </dl>
       </Section>
-</div></div>
     </div>
   );
 }

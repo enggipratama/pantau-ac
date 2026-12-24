@@ -425,8 +425,8 @@ function ChatPage() {
     <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
-        title="Pesan tim"
-        description=""
+        title="Chat tim"
+        description="Umum, site, dan pribadi."
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
           <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
@@ -441,7 +441,7 @@ function ChatPage() {
         )}
       />
 
-      {problem ? <Alert tone="danger" title="Pesan belum tersedia" compact>{problem}</Alert> : null}
+      {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
 
       <div className={`chat-content-grid flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden ${mobileRoomOpen ? "overflow-hidden" : "overflow-y-auto overscroll-contain"} lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]`}>
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
@@ -479,12 +479,12 @@ function ChatPage() {
               {messageSearch.trim() ? (
                 <ChipRow className="mt-2" label="Filter pesan aktif">
                   <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredMessages.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
             </div>
           ) : null}
-          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-soft/60 px-2.5 py-2 sm:px-3" aria-live="polite" aria-label="Riwayat pesan">
+          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-bg px-2.5 py-2 sm:px-3" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? (
               <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3 lg:max-w-4xl">
                 <p className="text-center text-xs font-medium text-muted">Memuat percakapan…</p>
@@ -624,7 +624,7 @@ function ChatPage() {
           <div className="shrink-0 border-b border-line px-2.5 py-1.5 sm:px-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Percakapan</h2>
+                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
                 <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Memuat…"}>{overview?.site.nama ?? "Memuat…"}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
@@ -664,7 +664,7 @@ function ChatPage() {
                   </span>
                 </button>
               </div>
-            <p className="px-3 pb-2 text-[11px] text-muted lg:hidden">Pilih Kontak untuk memulai chat.</p>
+            <p className="px-3 pb-2 text-[11px] text-muted lg:hidden">Gulir ke bawah untuk pesan langsung dan kontak.</p>
             </section>
 
             <button type="button" onClick={() => setOnlineOpen(true)} className="hidden min-h-12 w-full min-w-0 items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3 text-left hover:bg-soft lg:flex">
@@ -677,7 +677,7 @@ function ChatPage() {
               </span>
               <span className="flex h-[20px] shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-ok-bg px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-ok" aria-hidden="true"><ChevronDown className="h-3 w-3"/></span>
             </button>
-            <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan pribadi">
+            <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
                 <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</span>
@@ -715,7 +715,7 @@ function ChatPage() {
               {contactFilter.trim() ? (
                 <ChipRow className="mt-2" label="Filter kontak aktif">
                   <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredPeople.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
               <ul className="mt-1.5 space-y-0.5">
@@ -741,8 +741,8 @@ function ChatPage() {
           </div>
         </aside>
         {!mobileRoomOpen ? (
-          <details className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden" aria-label="Ringkasan dan panduan chat">
-            <summary className="cursor-pointer py-2 text-sm font-semibold text-steel">Ringkasan dan panduan chat</summary>
+          <section className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden" aria-label="Ringkasan dan panduan chat">
+            <h2 className="text-[13px] font-semibold text-ink">Ringkasan chat</h2>
             <dl className="mt-1.5 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
                 [overview ? `${totalUnread.toLocaleString("id-ID")}` : "…", !overview ? "Memuat pesan baru" : totalUnread > 0 ? "Pesan baru" : "Semua terbaca"],
@@ -761,7 +761,7 @@ function ChatPage() {
               <li>Pribadi: tab <strong className="text-ink">Kontak</strong> → pilih orang.</li>
               <li>Ketik <strong className="text-ink">@</strong> = sebut orang; ikon cari = cari pesan.</li>
             </ul>
-          </details>
+          </section>
         ) : null}
       </div>
 
@@ -774,7 +774,7 @@ function ChatPage() {
           {onlineFilter.trim() ? (
             <ChipRow label="Filter pengguna aktif">
               <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{onlineFiltered.length}</span>&nbsp;cocok</span>
-              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
             </ChipRow>
           ) : null}
           <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (IP).</span></label>

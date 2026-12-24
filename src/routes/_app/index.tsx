@@ -1,6 +1,3 @@
-import { RemainingHm } from "@/components/remaining-hm";
-import { Workbench } from "@/components/workbench";
-import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
@@ -94,20 +91,6 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function Dashboard() {
-  const [analysis,setAnalysis]=useState(false);
-  useEffect(()=>{
-    if(location.hash==="#catatan-dicek") setAnalysis(true);
-  },[]);
-  useEffect(()=>{
-    if(analysis && location.hash==="#catatan-dicek") document.getElementById("catatan-dicek")?.scrollIntoView();
-  },[analysis]);
-  const app=useAppContext();
-  const site=useSnapshot().site.kode;
-  if(!analysis) return <Workbench key={site+app.user.email} analysis={()=>setAnalysis(true)} />;
-  return <><button className="work-btn mb-3" onClick={()=>setAnalysis(false)}>← Kembali ke Hari ini</button><DashboardAnalysis/></>;
-}
-
-function DashboardAnalysis() {
   const app = useAppContext();
   const data = useSnapshot();
   const { kpis, parts: allParts, units: allUnits, events: allEvents, problems, categories, thresholds } = data;
@@ -192,14 +175,14 @@ function DashboardAnalysis() {
 
   return (
     <div className="min-w-0 space-y-2 pb-3">
-      <PageHeader icon={LayoutDashboard} title="Statistik site"
+      <PageHeader icon={LayoutDashboard} title="Hari ini"
         description={<>{formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang.</>}
 />
 
       <section aria-label="Filter section hari ini" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(0,24rem)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,28rem)_auto_minmax(0,1fr)] [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
           <SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} />
-          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center max-md:!min-h-[44px] md:w-auto"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
+          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center md:w-auto"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
             <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
           </button>
           <p className="hidden min-w-0 self-center justify-self-end text-right text-xs leading-snug text-muted md:block">Untuk ringkasan di bawah.</p>
@@ -241,7 +224,7 @@ function DashboardAnalysis() {
           </div>
           {belum > 0 ? (
             <Link to="/master" search={{ catatan: "belum" }} className="flex h-full min-w-0 flex-col rounded-xl bg-white/10 px-2.5 py-1.5 hover:bg-white/15">
-              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Belum ada riwayat</p>
+              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Unit belum pernah dicatat</p>
               <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{belum.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">unit aktif</small></p>
             </Link>
           ) : null}
@@ -261,7 +244,7 @@ function DashboardAnalysis() {
       </section>
         </div>
         <div className="flex h-full min-w-0 flex-col gap-2 lg:col-span-5">
-          <SectionCard title="Selamat datang" className="hidden h-auto shrink-0 md:block" actions={<RoleBadge role={roleName} />}>
+          <SectionCard title="Selamat datang" className="h-auto shrink-0" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
@@ -271,14 +254,14 @@ function DashboardAnalysis() {
               <WelcomeClock />
             </div>
           </SectionCard>
-          <section className="grid min-h-0 min-w-0 flex-1 grid-cols-2 items-stretch max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3 gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
+          <section className="grid min-h-0 min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Perlu dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi catatan perlu dicek" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi catatan perlu dicek" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Perlu dicek" value="0" unit="catatan" hint="0 perlu dicek" />
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" hint="0 perlu dicek" />
           </div>
         )}
         <Link to="/monitoring" search={{ status: "CEK HM" }} className={kpiCardClass({ interactive: true, className: QUICK })}>
@@ -294,15 +277,15 @@ function DashboardAnalysis() {
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Part yang perlu ditangani dan disiapkan.</p>
+          <p className="mt-0.5 break-words text-xs text-muted">Segera + lewat target, jadwal bulan depan.</p>
         </div>
         <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
       <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-2">
   <div className="h-full min-w-0">
         <PartList
-          title="Perlu tindakan"
-          empty="Tidak ada part yang mendesak."
+          title="Segera + lewat target"
+          empty="0 part segera/lewat target."
           rows={urgent.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -313,7 +296,7 @@ function DashboardAnalysis() {
   <div className="h-full min-w-0">
         <PartList
           title={`Jadwal ${kpis.bulanDepanLabel}`}
-          empty="Belum ada jadwal bulan depan."
+          empty="0 jadwal bulan depan."
           rows={next.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -323,13 +306,12 @@ function DashboardAnalysis() {
         </div>
 </section>
 
-      <MobileDisclosure title="Status part dan statistik">
-        <section aria-label="Kondisi aset dan statistik" className="min-w-0 space-y-2">
+      <section aria-label="Kondisi aset dan statistik" className="min-w-0 space-y-2">
         <div className="min-w-0">
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
           <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
-          <p className="mt-0.5 text-xs text-muted">{berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang{tanpaStatus > 0 ? ` · ${tanpaStatus.toLocaleString("id-ID")} belum berstatus` : ""} · persen dari part terpasang.</p>
+          <p className="mt-0.5 text-xs text-muted">5 status = {berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang{tanpaStatus > 0 ? ` · ${tanpaStatus.toLocaleString("id-ID")} belum berstatus` : ""} · persen dari part terpasang.</p>
         </div>
         <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-6 lg:grid-cols-5">
           {STATUS_KEYS.map((status, index) => (
@@ -368,7 +350,6 @@ function DashboardAnalysis() {
       </div>
         </div>
       </section>
-      </MobileDisclosure>
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
@@ -388,8 +369,7 @@ function DashboardAnalysis() {
         </div>
       </section>
 
-      <MobileDisclosure title="Grafik per periode">
-        <section aria-label="Grafik periode" className="min-w-0 space-y-2">
+      <section aria-label="Grafik periode" className="min-w-0 space-y-2">
         <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-2">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Jadwal ganti dan pemasangan part</h2>
@@ -464,10 +444,8 @@ function DashboardAnalysis() {
         </Panel>
       </div>
       </section>
-      </MobileDisclosure>
 
-      <MobileDisclosure title="Peringkat part dan unit">
-        <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2">
+      <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Part belum aman terbanyak</h2>
           <p className="mt-0.5 break-words text-xs text-muted">Belum aman: 4 status selain Aman.</p>
@@ -506,15 +484,13 @@ function DashboardAnalysis() {
         </div>
       </CardGrid>
       </section>
-      </MobileDisclosure>
 
-      <MobileDisclosure title="Analisis umur part">
-        <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
+      <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
         <Panel compact icon={Timer} title="Umur pakai part vs target ganti" note="8 teratas · % target SPO.">
         <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur riwayat":"Umur terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null:p.aktif&&p.aktual!=null)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>
-      </MobileDisclosure>
+
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>
@@ -765,7 +741,7 @@ function PartList({
                 <ListRow onOpen={() => void navigate({ to: "/unit/$cn", params: { cn: row.cn } })} openLabel={`Lihat unit ${row.cn}`}
                   title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="line-clamp-2 break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · <span className="whitespace-nowrap">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span></>}
-                  value={<RemainingHm actual={sisa} estimate={sisaEst} status={row.status} date={row.tglDasar?formatDate(row.tglDasar):undefined}/> }
+                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisa < 0 ? `Lewat ${formatHm(-sisa)} HM` : formatHm(sisa)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `Perkiraan lewat ${formatHm(-sisaEst)} HM` : `Perkiraan sisa ${formatHm(sisaEst)} HM`}</span> : null}</span> : undefined}
                   valueLabel={sisa != null ? (sisa < 0 ? "dari target HM" : "Sisa HM aktual") : undefined}
                   badge={<StatusBadge status={row.status} />}
                 />

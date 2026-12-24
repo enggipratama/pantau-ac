@@ -1,7 +1,3 @@
-import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
-import { useChoice } from "@/components/work-options";
-import { RemainingHm as SharedRemainingHm } from "@/components/remaining-hm";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DatePicker } from "@/components/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
@@ -29,7 +25,7 @@ import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows } from "@/lib/chart-detail";
 
 
-import { avgChecksByUnit, cardNumbers, compareRemainingHm, displaySisaEstimasiHm, displaySisaHm, signedDays } from "@/lib/part-display";
+import { avgChecksByUnit, cardNumbers, displaySisaEstimasiHm, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
 
 import { formatDate, formatHm } from "@/lib/format";
 import { countStatus } from "@/lib/insights";
@@ -45,8 +41,10 @@ function prepareBand(prepareMonths: number, urgentMonths: number): string {
 function urgentBand(urgentMonths: number): string {
   return urgentMonths === 0 ? "jadwal sudah jatuh tempo" : `jadwal ≤${urgentMonths} bulan lagi`;
 }
-function RemainingHm({ part, today }: { part: PartRow; today: string }) {
-  return <SharedRemainingHm actual={displaySisaHm(part,today)} estimate={displaySisaEstimasiHm(part,today)} status={part.status} date={part.tglDasar ? formatDate(part.tglDasar) : undefined}/>;
+/** Sisa HM negatif dibaca awam sebagai lewat target, bukan angka minus. */
+function sisaHmText(value: number | null): string {
+  if (value == null) return "-";
+  return value < 0 ? `Lewat ${formatHm(-value)} HM` : `Sisa ${signedHm(value)} HM`;
 }
 
 const STATUS_RANK: Record<StatusName, number> = {
@@ -84,7 +82,8 @@ export const Route = createFileRoute("/_app/monitoring")({
 });
 
 function MonitoringPage() {
-return <WorkspaceTabs label="Menu monitoring" views={[{id:"parts",label:"Daftar part",content:<><MonitoringParts/></>},{id:"history",label:"Riwayat pergantian",content:<><ReplacementHistory/></>}]}/>;
+  const [tab, setTab] = useState<"parts" | "history">("parts");
+  return <div className="min-w-0 space-y-2"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-96">{([["parts","Daftar Part","Daftar part"],["history","Riwayat pergantian","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -113,8 +112,8 @@ function MonitoringParts() {
   const navigate = useNavigate({ from: "/monitoring" });
   const [query, setQuery] = useState("");
   const [aktifOnly, setAktifOnly] = useState(true);
-  const [view, setView] = useChoice(site+"-view","tabel",["tabel","kartu"] as const);
-  const [sort, setSort] = useChoice(site+"-sort","jadwal",["jadwal","sisa","unit"] as const);
+  const [view, setView] = useState<"kartu" | "tabel">("tabel");
+  const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draft, setDraft] = useState({ komponen: "", sections: [] as string[], sort: "jadwal" as "jadwal" | "sisa" | "unit", aktifOnly: true });
   const sections = useMemo(() => sectionOptions(parts), [parts]);
@@ -168,7 +167,7 @@ function MonitoringParts() {
   });
   const ordered = [...rows].sort((a, b) => {
     if (sort === "unit") return a.cn.localeCompare(b.cn, "id") || a.komponen.localeCompare(b.komponen, "id");
-    if (sort === "sisa") return compareRemainingHm(a, b, today);
+    if (sort === "sisa") return (a.sisaHm ?? Number.POSITIVE_INFINITY) - (b.sisaHm ?? Number.POSITIVE_INFINITY) || a.cn.localeCompare(b.cn, "id");
     const rank = (part: PartRow) => (part.status ? STATUS_RANK[part.status] : 5);
     return rank(a) - rank(b) || (a.tglPlan ?? "9999").localeCompare(b.tglPlan ?? "9999") || a.cn.localeCompare(b.cn, "id");
   });
@@ -194,64 +193,34 @@ function MonitoringParts() {
 
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader className="monitor-header" icon={ListFilter} title="Daftar part"
-        description={<>{ordered.length.toLocaleString("id-ID")} part
+      <PageHeader icon={ListFilter} title="Daftar Part"
+        description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}
         actions={<span className="flex w-full min-w-0 flex-col items-stretch gap-1.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <HeaderChip className="hidden min-w-0 sm:inline-flex">Siapkan ≤{thresholds.prepareMonths} bulan, segera ≤{thresholds.urgentMonths} bulan · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
-          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })+" min-w-0 w-auto whitespace-nowrap sm:flex-none"} aria-label="Atur jadwal ganti" title="Atur batas jadwal Siapkan part dan Segera siapkan" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="hidden sm:inline">Atur jadwal ganti</span><span className="sm:hidden">Jadwal</span></button> : null}
+          <HeaderChip className="min-w-0 w-full sm:w-auto sm:flex-1 sm:basis-56">Batas status: siapkan ≤{thresholds.prepareMonths} bulan, segera ≤{thresholds.urgentMonths} bulan · <span className="font-semibold tabular-nums text-ink">{new Set(ordered.map((part) => part.cn)).size.toLocaleString("id-ID")}</span> unit ditampilkan · {today ? formatDate(today) : "Hari ini"}</HeaderChip>
+          {isAdmin ? <button type="button" className={buttonClass("secondary", { size: "sm" })+" min-w-0 w-full whitespace-nowrap sm:w-auto sm:flex-none"} aria-label="Atur jadwal ganti" title="Atur batas jadwal Siapkan part dan Segera siapkan" onClick={() => { setPrepareMonths(String(thresholds.prepareMonths)); setUrgentMonths(String(thresholds.urgentMonths)); setPlanError(null); setPlanOpen(true); }}><CalendarCog className="h-4 w-4 shrink-0" aria-hidden="true" /> Atur jadwal ganti</button> : null}
         </span>} />
 
-      <Modal open={planOpen} size="md" title="Atur jadwal ganti" description="Batas status untuk site aktif. HM dan tanggal part tetap." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
+      <Modal open={planOpen} size="md" title="Atur jadwal ganti" description="Hanya site aktif. Ini mengubah batas status, bukan HM atau tanggal part." onClose={() => { if (!planBusy) setPlanOpen(false); }}>
         <form className="space-y-2" onSubmit={(event) => { void savePlan(event); }}>
           <FormGrid>
           <Picker label="Siapkan part: jadwal dalam" value={prepareMonths} options={[1,2,3,4,5,6,9,12].map(n => ({value:String(n),label:`${n} bulan`}))} onChange={v=>{setPrepareMonths(v); if(Number(urgentMonths)>Number(v))setUrgentMonths(v);}} />
           <Picker label="Segera siapkan: jadwal dalam" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
           </FormGrid>
-          <p className="text-xs leading-relaxed text-muted">Siapkan part: {prepareBand(Number(prepareMonths), Number(urgentMonths))}. Segera siapkan: {urgentBand(Number(urgentMonths))}. Kalau HM sudah lama tidak diperbarui, statusnya Perbarui HM. Status semua part di site ini dihitung ulang.</p>
+          <p className="text-xs leading-relaxed text-muted">Jadwal 1–2 bulan lagi = Siapkan part. Jadwal ≤1 bulan lagi = Segera siapkan part. Kalau HM sudah lama tidak diperbarui, statusnya Perbarui HM. Status semua part di site ini dihitung ulang.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
           <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan jadwal ganti"}</button></DialogFooter>
         </form>
       </Modal>
 
-
-
-      {/* Search and filters precede the status summary. */}
-      <section aria-label="Pencarian dan filter monitoring" className="min-w-0">
-        <div className="rounded-2xl border border-line bg-card p-2.5">
-          <Toolbar className="monitor-toolbar [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
-            search={<label className="relative block min-w-0">
-              <span className="sr-only">Cari unit, part, bagian, atau mekanik</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <Input className="w-full pl-9" type="search" placeholder="Cari unit, part, bagian…" value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>}
-            filters={<Picker label="Status part" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"PREPARE PART",label:`Siapkan part (${prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)})`},{value:"URGENT PREPARE",label:`Segera siapkan part (${urgentBand(thresholds.urgentMonths)})`},{value:"CEK HM",label:"Perbarui HM"},{value:"OVERDUE",label:"Lewat target HM"},{value:"aksi",label:"Segera siapkan part + lewat target HM"},{value:"perawatan",label:"Siapkan part + segera siapkan part"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal ganti"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />}
-            actions={<>
-              {(activeFilters.length > 0 || sort !== "jadwal" || !aktifOnly) && <button type="button" className={`${btnSecondary} min-w-0`} aria-label="Atur ulang filter monitoring" title="Atur ulang semua filter"
-                onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
-                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
-              </button>}
-              <button type="button" className={`${btnSecondary} min-w-0 gap-1 px-2 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-haspopup="dialog" aria-label="Filter lainnya monitoring" onClick={openAdvancedFilters}>
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter lainnya</span>
-                {activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length > 0 ? <span className="text-[11px]">({activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length})</span> : null}
-              </button>
-            </>}
-          />
-        </div>
-      </section>
-
-
-        <section aria-label="Ringkasan status part" className="min-w-0 space-y-1.5">
-        <div className="compact-status-grid" aria-label="Filter status part">
-          {([{id:"AMAN",label:"Aman",icon:ShieldCheck},{id:"PREPARE PART",label:"Siapkan",icon:Clock},{id:"URGENT PREPARE",label:"Segera",icon:AlertTriangle},{id:"CEK HM",label:"Cek HM",icon:Gauge},{id:"OVERDUE",label:"Lewat",icon:Wrench}] as const).map(({id,label,icon:Icon})=><button type="button" key={id} data-status={id} aria-pressed={search.status===id} aria-label={`${label}: ${counts[id]} part`} onClick={()=>patch({status:search.status===id?undefined:id})}><Icon size={15} aria-hidden="true"/><strong>{counts[id].toLocaleString("id-ID")}</strong><span>{label}</span></button>)}
-        </div>
-        <BentoGrid className="status-kpi-full grid-cols-2 gap-2 md:grid-cols-6 lg:grid-cols-5 max-md:[&>*:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1 lg:[&>*:nth-child(n+4)]:col-span-1" role="group" aria-label="Status cepat, ketuk untuk menyaring">
+      <section aria-label="Ringkasan status part" className="min-w-0 space-y-1.5">
+        <BentoGrid className="grid-cols-2 gap-2 md:grid-cols-6 lg:grid-cols-5 max-md:[&>*:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1 lg:[&>*:nth-child(n+4)]:col-span-1" role="group" aria-label="Status cepat, ketuk untuk menyaring">
           {([
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: `Jadwal >${thresholds.prepareMonths} bulan lagi` },
             { id: "PREPARE PART", title: "Siapkan part", value: counts["PREPARE PART"], icon: Clock, tone: "neutral", change: prepareBand(thresholds.prepareMonths, thresholds.urgentMonths) },
             { id: "URGENT PREPARE", title: "Segera siapkan", value: counts["URGENT PREPARE"], icon: AlertTriangle, tone: "prepare", change: urgentBand(thresholds.urgentMonths) },
-            { id: "CEK HM", title: "Perbarui HM", value: counts["CEK HM"], icon: Gauge, tone: "hm", change: "HM lama" },
+            { id: "CEK HM", title: "Perbarui HM", value: counts["CEK HM"], icon: Gauge, tone: "steel", change: "HM lama" },
             { id: "OVERDUE", title: "Lewat target HM", value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Sudah capai target, ganti sekarang" },
           ] as const).map((card) => {
             const active = search.status === card.id;
@@ -261,7 +230,31 @@ function MonitoringParts() {
             );
           })}
         </BentoGrid>
-        <p className="hidden text-xs tabular-nums text-muted md:block">Total {berstatus.toLocaleString("id-ID")} part berstatus{tanpaStatus > 0 ? `; ${tanpaStatus.toLocaleString("id-ID")} part lain belum berstatus (HM/target kosong)` : `, sama dengan total ${scoped.length.toLocaleString("id-ID")} part sesuai filter`}. Ketuk kartu untuk menyaring, ketuk lagi untuk semua status.</p>
+        <p className="text-xs tabular-nums text-muted">Total {berstatus.toLocaleString("id-ID")} part berstatus{tanpaStatus > 0 ? `; ${tanpaStatus.toLocaleString("id-ID")} part lain belum berstatus (HM/target kosong)` : `, sama dengan total ${scoped.length.toLocaleString("id-ID")} part sesuai filter`}. Ketuk kartu untuk menyaring, ketuk lagi untuk semua status.</p>
+      </section>
+
+      {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
+      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
+        <div className="rounded-2xl border border-line bg-card p-2.5">
+          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
+            search={<label className="relative block min-w-0">
+              <span className="sr-only">Cari unit, part, bagian, atau mekanik</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <Input className="w-full pl-9" type="search" placeholder="Cari unit, part, bagian, atau mekanik…" value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>}
+            filters={<Picker label="Status part" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:"Aman"},{value:"PREPARE PART",label:`Siapkan part (${prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)})`},{value:"URGENT PREPARE",label:`Segera siapkan part (${urgentBand(thresholds.urgentMonths)})`},{value:"CEK HM",label:"Perbarui HM"},{value:"OVERDUE",label:"Lewat target HM"},{value:"aksi",label:"Segera siapkan part + lewat target HM"},{value:"perawatan",label:"Siapkan part + segera siapkan part"},{value:"hm",label:"HM belum diisi"},{value:"belum",label:"Belum ada jadwal ganti"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined })} />}
+            actions={<>
+              <button type="button" className={`${btnSecondary} min-w-0`} aria-label="Atur ulang filter monitoring" title="Atur ulang semua filter"
+                onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
+              </button>
+              <button type="button" className={`${btnSecondary} min-w-0 gap-1 px-2 ${filtersOpen ? "border-steel bg-soft" : ""}`} aria-haspopup="dialog" aria-label="Filter lainnya monitoring" onClick={openAdvancedFilters}>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">Filter lainnya</span>
+                {activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length > 0 ? <span className="text-[11px]">({activeFilters.filter((item) => item.key !== "status" && item.key !== "query").length})</span> : null}
+              </button>
+            </>}
+          />
+        </div>
       </section>
 
       {activeFilters.length > 0 ? (
@@ -285,7 +278,7 @@ function MonitoringParts() {
             <Picker label="Part" value={draft.komponen} placeholder="Semua part" options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
             <SectionMultiPicker value={draft.sections} options={sections} onChange={(value) => setDraft((prev) => ({ ...prev, sections: value }))} />
             <div className="col-span-2">
-              <Picker label="Urutkan" value={draft.sort} placeholder="Prioritas status, lalu jadwal" options={[{ value: "jadwal", label: "Prioritas status, lalu jadwal" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
+              <Picker label="Urutkan" value={draft.sort} placeholder="Jadwal terdekat" options={[{ value: "jadwal", label: "Jadwal terdekat" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
             </div>
           </FormGrid>
           <label className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-3 py-2">
@@ -302,22 +295,21 @@ function MonitoringParts() {
         </form>
       </Modal>
 
-      <section aria-label="Daftar part" className="min-w-0 space-y-2">
+      <section aria-label="Part yang dipantau part" className="min-w-0 space-y-2">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="hidden min-w-0 md:block">
+          <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
               {view === "kartu" ? <LayoutGrid className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : <TableProperties className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />}
-              Daftar part
+              Part yang dipantau
             </h2>
             <p className="mt-0.5 break-words text-xs text-muted">{view === "kartu" ? "Tampilan kartu" : "Ringkasan part terpasang"}</p>
           </div>
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0">
-            <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1 sm:w-44 sm:flex-none" role="group" aria-label="Tampilan data">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+            <div className="grid min-w-40 flex-1 grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1 sm:w-44 sm:flex-none" role="group" aria-label="Tampilan data">
               <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" /> Kartu</button>
               <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="h-4 w-4 shrink-0" aria-hidden="true" /> Tabel</button>
             </div>
-            <Popover><PopoverTrigger asChild><button type="button" aria-label="Unduh Excel" className={btnSecondary+" shrink-0"}><Download size={16} aria-hidden="true"/> Excel</button></PopoverTrigger><PopoverContent align="end" className="w-[min(310px,calc(100vw-24px))]">
-        <ExcelBar
+            <ExcelBar
               mode="monitoring"
               quiet
               compactRow
@@ -326,10 +318,8 @@ function MonitoringParts() {
               all={{ parts, events }}
               today={today}
             />
-      </PopoverContent></Popover>
           </div>
         </div>
-        {sort !== "jadwal" && <p role="status" className="text-xs font-medium text-muted">Urutan: {sort === "sisa" ? "Sisa HM terkecil (aktual)" : "Nomor unit"}</p>}
         {view === "kartu" ? (
           <CardPages key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} avgChecks={avgChecks} />
         ) : (
@@ -379,7 +369,6 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
  */
 function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   const snapshot = useSnapshot();
-  const [columns,selectColumns]=useChoice(snapshot.site.kode+"-columns","full",["full","compact","hm"] as const);
   const isAdmin = useIsAdmin();
   const router = useRouter();
   const [selected, setSelected] = useState<PartRow | null>(null);
@@ -402,12 +391,14 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
+            const sisaHm = displaySisaHm(part, today);
+            const sisaEst = displaySisaEstimasiHm(part, today);
             const sisaHari = cardNumbers(part, today).sisaHari;
             return (
             <ListRow key={part.id}
               title={part.komponen}
               meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className={`${inlineTouchLinkClass} break-all font-mono font-bold text-steel hover:underline`}>{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="whitespace-nowrap tabular-nums">{formatDate(part.tglPlan)}</span>{sisaHari != null ? <> · <span className="whitespace-nowrap tabular-nums">{sisaHari < 0 ? `lewat ${Math.abs(sisaHari).toLocaleString("id-ID")} hari` : signedDays(sisaHari)}</span></> : null}</>}
-              value={<RemainingHm part={part} today={today} />}
+              value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisaHmText(sisaHm)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `Perkiraan lewat ${formatHm(-sisaEst)} HM` : `Perkiraan sisa ${signedHm(sisaEst)} HM`}</span> : null}</span>}
               badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
               onOpen={() => setSelected(part)} openLabel={`Lihat detail ${part.cn} ${part.komponen}`}
             />
@@ -415,10 +406,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           })}
           {!visible.length ? <EmptyState compact message="0 part sesuai filter." /> : null}
         </div>
-        <label className="hidden lg:flex items-center justify-end gap-2 p-2 text-xs text-muted">Kolom
-          <select className="rounded-lg border border-field bg-card px-2 text-ink" value={columns} onChange={e=>selectColumns(e.target.value as typeof columns)}><option value="full">Lengkap</option><option value="compact">Ringkas</option><option value="hm">Fokus HM</option></select>
-        </label>
-        <div data-columns={columns} className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
+        <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="hidden xl:table-column"/><col className="hidden w-28 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="w-48"/><col className="w-44"/><col className="hidden w-28 lg:table-column"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
@@ -445,7 +433,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} ${wide} truncate text-muted`} title={part.section || part.site || undefined}>{part.section || part.site || "-"}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{part.hmTerakhir == null ? "—" : <>{formatHm(part.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${cell} ${wide} whitespace-nowrap text-right tabular-nums`}>{part.spoHm == null ? "—" : <>{formatHm(part.spoHm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className={`${cell} text-right font-semibold`}><RemainingHm part={part} today={today} /></TableCell>
+                  <TableCell className={`${cell} text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <><span className="block whitespace-nowrap" title="Sisa HM aktual">{sisaHmText(displaySisaHm(part, today))}</span>{displaySisaEstimasiHm(part, today) != null ? <span className="block whitespace-nowrap text-[11px] font-normal text-muted" title="Perkiraan dari HM/hari">{(displaySisaEstimasiHm(part, today) as number) < 0 ? `Perkiraan lewat ${formatHm(-(displaySisaEstimasiHm(part, today) as number))} HM` : `Perkiraan sisa ${signedHm(displaySisaEstimasiHm(part, today))} HM`}</span> : null}</>}</TableCell>
                   <TableCell className={`${cell} min-w-0`}>{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" className="whitespace-nowrap" title="Sudah diganti">Sudah diganti</Badge>}</TableCell>
                   <TableCell className={`${cell} ${desktop} tabular-nums`}><span className="block whitespace-nowrap">{formatDate(part.tglPlan)}</span><span className={`block whitespace-nowrap text-[11px] font-medium ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{cardNumbers(part, today).sisaHari == null ? "-" : (cardNumbers(part, today).sisaHari as number) < 0 ? `lewat ${Math.abs(cardNumbers(part, today).sisaHari as number).toLocaleString("id-ID")} hari` : (cardNumbers(part, today).sisaHari as number) === 0 ? "hari ini" : `dalam ${(cardNumbers(part, today).sisaHari as number).toLocaleString("id-ID")} hari`}</span></TableCell>
                   <TableCell className={`${cell} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
@@ -652,7 +640,7 @@ function ReplacementHistory() {
         </div> : <EmptyState compact message="0 ganti sesuai filter." />}
       </SectionCard>
       <ChartDetailPopup detail={trendMonth===null?null:(()=>{const inMonth=rows.filter(e=>monthKey(e.tanggal)===trendMonth);return {title:"Detail pergantian · "+monthLabel(trendMonth),description:inMonth.length.toLocaleString("id-ID")+" kali ganti · "+new Set(inMonth.map(e=>e.cn)).size.toLocaleString("id-ID")+" unit · "+new Set(inMonth.map(e=>e.komponen).filter(Boolean)).size.toLocaleString("id-ID")+" jenis part, sesuai filter riwayat saat ini.",rows:eventDetailRows([...inMonth].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id)),unit:"kali",groupLabel:"Jenis Part"};})()} onClose={()=>setTrendMonth(null)} />
-      <SectionCard title="Perlu dicek" description="Periksa isian yang ditandai." className="min-w-0 lg:col-span-2">
+      <SectionCard title="Catatan data perlu diperiksa" description="Catatan mungkin kurang/salah." className="min-w-0 lg:col-span-2">
         <div className="mt-1.5 grid flex-1 grid-cols-2 items-stretch gap-2 lg:grid-cols-4">{([["Mekanik kosong","Mekanik kosong"],["HM tidak wajar","HM tidak wajar"],["Potensi duplikasi","Duplikasi"],["Part tidak ada di master","Part non-master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex h-full min-w-0 flex-col justify-center rounded-lg border p-2 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
         <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk kotak untuk menyaring daftar di bawah.</span><span className="font-semibold tabular-nums text-ink">{scoped.filter(e=>e.issues.length>0).length.toLocaleString("id-ID")} catatan berindikasi · {scoped.filter(e=>e.issues.length===0).length.toLocaleString("id-ID")} bersih</span></p>
       </SectionCard>
@@ -680,7 +668,7 @@ function ReplacementHistory() {
         <fieldset className="col-span-2 min-w-0"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 
-      <div className="col-span-2"><Picker label="Perlu dicek" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
+      <div className="col-span-2"><Picker label="Catatan data perlu diperiksa" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
         <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:"",sections:[]})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setSelectedSections(draft.sections);setPage(1);setFiltersOpen(false);}}>Terapkan</button></DialogFooter>
       </Modal>
     </section>

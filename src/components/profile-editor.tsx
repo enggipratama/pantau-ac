@@ -1,4 +1,3 @@
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeviceSessions } from "@/components/device-sessions";
 import { useEffect, useState, type FormEvent } from "react";
 import { buttonClass } from "@/lib/button-style";
@@ -82,7 +81,6 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
   }
 
   return <Modal open={open} onClose={onClose} title={mode === "profile" ? "Ubah profil" : mode==="devices"?"Sesi & perangkat":"Ganti kata sandi"}>
-    <Tabs className="mb-3" value={mode} onValueChange={value=>{if(!busy){setMode(value as typeof mode);setError("");}}}><TabsList className="view-choices" aria-label="Akun"><TabsTrigger value="profile">Profil</TabsTrigger><TabsTrigger value="password">Kata sandi</TabsTrigger><TabsTrigger value="devices">Perangkat</TabsTrigger></TabsList></Tabs>
     {loading ? <div role="status" aria-label="Memuat profil" className="space-y-2 py-2"><span className="sr-only">Memuat profil…</span><Skeleton className="h-14 w-14 rounded-full" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-full md:h-9" /><Skeleton className="h-10 w-2/3" /></div> : mode === "profile" ? (
       <form className="space-y-2" onSubmit={(event) => void saveProfile(event)}>
         <div className="flex items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
@@ -90,22 +88,24 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
           <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-2">
             <label className={buttonClass("secondary", { className: "w-full justify-center cursor-pointer shadow-none hover:shadow-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
               <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto
-              <input aria-label="Pilih file" tabIndex={-1} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
             {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { className: "w-full justify-center shadow-none hover:shadow-none" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>
         </div>
         <Field label="Nama lengkap"><Input required minLength={1} maxLength={80} value={name} onChange={(e) => setName(e.target.value)}/></Field>
-        <Field label="Nama pengguna chat"><Input required minLength={3} maxLength={30} pattern="[a-z][a-z0-9_]{2,29}" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} placeholder="username"/></Field>
+        <Field label="Username chat"><Input required minLength={3} maxLength={30} pattern="[a-z][a-z0-9_]{2,29}" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} placeholder="username"/></Field>
         <Field label="Email akun" helper="Hanya super admin."><Input disabled value={email}/></Field>
-        <p className="text-xs leading-snug text-muted">Hubungi super admin untuk mengubah akses site.</p>
+        <p className="text-xs leading-snug text-muted">Peran & akses site: super admin.</p>
         {error ? <Alert tone="danger" title="Periksa kembali">{error}</Alert> : null}
+        <div className="grid grid-cols-2 gap-1.5 [&>*]:min-w-0"><Button type="button" variant="secondary" onClick={()=>setMode("devices")}>Sesi & perangkat</Button><Button type="button" variant="secondary" onClick={() => { setError(""); setMode("password"); }}><KeyRound className="h-4 w-4" aria-hidden="true"/>Ganti kata sandi</Button></div>
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={onClose}>Batal</Button>
           <Button type="submit" variant="primary" loading={busy}>Simpan</Button>
         </DialogFooter>
       </form>
     ) : mode==="devices"?<div className="space-y-2"><DeviceSessions/><DialogFooter><Button type="button" variant="secondary" onClick={()=>setMode("profile")}>Kembali</Button></DialogFooter></div>: <form onSubmit={(event) => void savePassword(event)} className="space-y-2">
+      <button type="button" onClick={() => { setMode("profile"); setError(""); }} className="inline-flex min-h-8 items-center text-[13px] font-medium text-steel">← Kembali</button>
       <Field label="Kata sandi lama"><Input required type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}/></Field>
       <Field label="Kata sandi baru" helper="Minimal 8 karakter."><Input required type="password" minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}/></Field>
       <Field label="Konfirmasi kata sandi baru"><Input required type="password" minLength={8} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)}/></Field>

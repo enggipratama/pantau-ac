@@ -89,7 +89,6 @@ export const badgeVariants = cva("inline-flex h-[20px] min-h-[20px] max-h-[20px]
       ok: "bg-ok-bg text-ok",
       prepare: "bg-s-prepare-bg text-s-prepare-ink",
       urgent: "bg-s-urgent text-white",
-      hm: "bg-hm-bg text-hm-ink",
       overdue: "bg-s-overdue text-white",
       warning: "bg-amber-bg text-amber",
       danger: "bg-danger-bg text-danger",

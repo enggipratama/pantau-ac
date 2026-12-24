@@ -1,5 +1,3 @@
-import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
-import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck, ChevronRight } from "lucide-react";
@@ -174,30 +172,25 @@ function EmployeePage(){
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  return <div className="min-w-0 space-y-2">
-  <PageHeader icon={Users} title="Karyawan"
-   description="Profil dan riwayat kerja mekanik."
+  <PageHeader icon={Users} title="Master Karyawan"
+   description="Karyawan dan verifikasi mekanik."
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-steel/45 bg-soft px-2.5 text-xs font-semibold text-steel sm:max-w-44 sm:flex-none md:min-h-8"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
-   <KpiCard label="Karyawan" value={loading?"…":employees.length} unit="orang" hint="Di site ini" icon={Users} tone="steel"/>
-   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="orang" hint="Dapat dipilih" icon={UserCheck} tone="ok"/>
-   <KpiCard label="Tidak aktif" value={loading?"…":inactiveCount} unit="orang" hint="Tidak dapat dipilih" icon={UserX} tone="neutral"/>
-   <KpiCard label="Perlu verifikasi" value={loading?"…":pending.length} unit="orang" hint="Nama di catatan lama" icon={ShieldCheck} tone="prepare"/>
+   <KpiCard label="Total karyawan" value={loading?"…":employees.length} unit="orang" hint="Di site ini" icon={Users} tone="steel"/>
+   <KpiCard label="Aktif di site ini" value={loading?"…":activeCount} unit="orang" hint="Bisa dipilih sebagai mekanik" icon={UserCheck} tone="ok"/>
+   <KpiCard label="Tidak aktif di site ini" value={loading?"…":inactiveCount} unit="orang" hint="Tidak bisa dipilih" icon={UserX} tone="neutral"/>
+   <KpiCard label="Nama belum terverifikasi" value={loading?"…":pending.length} unit="orang" hint="Nama di catatan lama" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>
 
-  {selectedSections.length > 0 && <div className="work-actions">
-    <span className="text-sm text-muted">Bagian · {selectedSections.join(", ")}</span>
-    <Button variant="secondary" onClick={()=>setSelectedSections([])}>Semua bagian</Button>
-  </div>}
-  <WorkspaceTabs label="Tim site" views={[{id:"team",label:"Karyawan",content:<>  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, status." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
-   <MobileDisclosure title="Excel dan muat ulang">
+  <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+  <SectionCard title="Daftar karyawan" description="Identitas, jabatan, status." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
    <div className={`mb-2 grid min-w-0 items-stretch gap-1.5 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1.5 [&_button]:text-[13px] ${admin?"grid-cols-2 sm:grid-cols-4":"grid-cols-3"}`}>
      <Button variant="secondary" size="sm" aria-label="Unduh Excel karyawan" title="Unduh Excel karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh Excel</Button><Button variant="secondary" size="sm" aria-label="Template Excel karyawan" title="Template Excel karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template Excel</Button>
-     {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button><input aria-label="Pilih file" tabIndex={-1} ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
+     {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Muat ulang</Button>
    </div>
-   </MobileDisclosure>
-   <Toolbar className="mb-2 max-md:mt-2"
+   <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
     filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
    />
@@ -218,7 +211,9 @@ function EmployeePage(){
     </div>:employees.length===0?<EmptyState compact icon={Users} title="Belum ada karyawan di site ini" message={admin?"Tambah karyawan pertama lewat tombol Tambah karyawan di atas, atau Impor Excel.":"Admin site belum menambahkan karyawan."}/>:<EmptyState compact icon={Search} message="0 karyawan sesuai filter." action={{label:"Atur ulang filter",onClick:()=>{setQuery("");setStatusFilter("all");setSelectedSections([]);}}}/>}
    </div>
   </SectionCard>
-</>},{id:"verify",label:"Verifikasi",content:<>   <SectionCard title="Verifikasi mekanik" description="Nama lama belum dicocokkan."
+
+  <div className="flex h-full min-w-0 flex-col gap-2">
+   <SectionCard title="Verifikasi mekanik" description="Nama lama belum dicocokkan."
     actions={<span className="inline-flex min-h-9 shrink-0 items-center justify-center justify-self-end whitespace-nowrap rounded-lg bg-amber-bg px-2.5 text-xs font-semibold tabular-nums text-amber">{loading?"Memuat…":`${pending.length.toLocaleString("id-ID")} nama menunggu`}</span>}>
     <div className="divide-y divide-line/70 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
      {loading?<EmptyState compact loading message="Memuat verifikasi mekanik…"/>:pending.length?pending.slice(0,10).map(row=><div key={row.id} className="px-1 py-2.5">
@@ -228,13 +223,14 @@ function EmployeePage(){
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
    </SectionCard>
-</>},{id:"jobs",label:"Pekerjaan",content:<>   <SectionCard title="Pekerjaan mekanik" description="Riwayat ganti terverifikasi." className="flex flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+   <SectionCard title="Pekerjaan mekanik" description="Riwayat ganti terverifikasi." className="flex flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
     {loading?<EmptyState compact loading message="Memuat pekerjaan mekanik…"/>:!scopedProductivity.length?<EmptyState compact message={selectedSections.length?"0 mekanik sesuai filter.":"0 mekanik terverifikasi."}/>:<div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
     <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-28 2xl:table-column"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Part diganti">Diganti</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold min-[420px]:table-cell" title="Unit ditangani">Unit</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell" title="Terakhir bekerja">Terakhir</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} onClick={()=>setSelectedMechanic(p)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8 text-ink underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm" onClick={ev=>{ev.stopPropagation();setSelectedMechanic(p);}} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}`}><span className="font-mono font-bold text-steel">{p.nrp}</span>{jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}</span></td><td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table></div>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4"><p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{scopedProductivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,scopedProductivity.length)} dari {scopedProductivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Baris" onPage={setProductivityPage} onPerPage={n=>{setProductivityPage(n);setProductivityPage(1);}}/></div>
     </div>}
    </SectionCard>
-</>}]}/>
+  </div>
+  </div>
 
   <Modal open={importReview!==null} size="lg" title="Tinjau impor karyawan" description={importReview?"File: "+importReview.fileName+" · Site tujuan: "+(app.active?.nama??site)+". Belum ada data yang disimpan.":""} onClose={()=>!busy&&setImportReview(null)}>
    {importReview?<div className="space-y-2">
@@ -258,7 +254,6 @@ function EmployeePage(){
     <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status karyawan",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
     </dl>
-    {productivity.filter(row=>row.employee_id===detail.id).map(row=><button key={row.employee_id} className="work-btn w-full" onClick={()=>{setDetail(null);setSelectedMechanic(row)}}>Lihat aktivitas · {row.replacement_count} part di {row.unit_count} unit</button>)}
     <DialogFooter className={admin?undefined:"hidden"}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
     </DialogFooter>

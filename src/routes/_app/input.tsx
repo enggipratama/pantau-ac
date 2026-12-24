@@ -1,4 +1,3 @@
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MechanicPicker } from "@/components/mechanic-picker";
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, ChevronRight, FileSpreadsheet, Trash2 } from "lucide-react";
 import { RowAction } from "@/components/row-action";
@@ -28,10 +27,9 @@ import { displayPartName } from "@/components/part-card";
 
 
 export const Route = createFileRoute("/_app/input")({
-  validateSearch: (search: Record<string, unknown>): { edit?: number; unit?: string; part?: string } => {
+  validateSearch: (search: Record<string, unknown>): { edit?: number } => {
     const edit = typeof search.edit === "number" ? search.edit : typeof search.edit === "string" ? Number(search.edit) : NaN;
-    if(Number.isInteger(edit) && edit > 0) return { edit };
-    return typeof search.unit==="string" && typeof search.part==="string" ? {unit:search.unit.slice(0,40),part:search.part.slice(0,120)}:{};
+    return Number.isInteger(edit) && edit > 0 ? { edit } : {};
   },
   component: InputPage,
 });
@@ -70,9 +68,7 @@ function InputPage() {
   const site = useSiteKode();
   const admin = useIsAdmin();
   const key = "mektek:input:v1:"+JSON.stringify([app.user.email,site]);
-  const query=Route.useSearch();
-  const scopedKey=query.unit?key+JSON.stringify([query.unit,query.part]):key;
-  return admin ? <InputForm key={scopedKey} draftKey={scopedKey} /> : <GuestInput />;
+  return admin ? <InputForm key={key} draftKey={key} /> : <GuestInput />;
 }
 
 function GuestInput() {
@@ -94,14 +90,14 @@ function InputForm({draftKey}:{draftKey:string}) {
   const router = useRouter();
   const navigate = useNavigate({ from: "/input" });
   const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">("GANTI KOMPONEN");
-  const [cn, setCn] = useState(data.units.find(u=>u.cn===search.unit&&u.status==="Aktif")?.cn??"");
+  const [cn, setCn] = useState("");
   const [tanggal, setTanggal] = useState(data.today);
   // HM is never prefilled from the last record: a stale reading must not be
   // saved as today's. The last HM is shown as a hint below the field instead.
   // A restored draft may fill HM because that is the user's own typing.
   const [hm, setHm] = useState("");
   const [mechanicName, setMechanicName] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ komponen: data.components.find(c=>c.nama===search.part&&c.status==="Aktif")?.nama??"", problem: "" }]);
+  const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,7 +128,6 @@ function InputForm({draftKey}:{draftKey:string}) {
       else sessionStorage.removeItem(draftKey);
     }catch{/* Draft persistence is optional; keep the current form state. */}
   },[draftReady,draftKey,jenis,cn,tanggal,hm,mechanicName,lines]);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   function discardDraft(){
     try{sessionStorage.removeItem(draftKey);}catch{/* Clear the visible form even if session storage is unavailable. */}
     setRestored(false);setCn("");setTanggal(data.today);setHm("");setErrors({});setMechanicName("");setLines([{komponen:"",problem:""}]);
@@ -244,15 +239,14 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   return (
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="entry-form flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
-          <PageHeader icon={PageIcon} title="Catat servis"
-
+          <PageHeader icon={PageIcon} title="Catat"
             description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
-<div className="entry-progress"><div><b>{cn || "Pilih unit"}</b><span>{incomplete ? missing.length+" isian lagi" : hmProblem ? "Periksa HM" : "Isian lengkap"}</span></div><progress aria-label="Kelengkapan catatan" max={jenis==="UPDATE HM"?2:4} value={(jenis==="UPDATE HM"?2:4)-missing.length}/></div>
-        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Draf dipulihkan. Periksa kembali.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={() => setConfirmDiscard(true)}>Hapus draf</button></div> : null}
+        <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-2">
             {failure.text}
@@ -268,8 +262,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           onChange={(value) => { setJenis(value); setErrors({}); setPage(1); }}
         />
         <div className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
-        <SectionCard title="1. Unit dan jam mesin" className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
-
+        <SectionCard title="Unit dan HM" className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
           <div className="flex min-h-0 flex-1 flex-col space-y-2">
           <div id="input-cn" className="min-w-0">
             <Picker
@@ -323,11 +316,11 @@ function InputForm({draftKey}:{draftKey:string}) {
                       ? `HM di bawah ${formatHm(hmDrop.hm)} (${formatDate(hmDrop.tanggal)}). Periksa.`
                       : !cn
                         ? jenis === "UPDATE HM"
-                          ? "Pilih unit lalu masukkan HM."
+                          ? "Pilih unit, lalu isi HM meter."
                           : "Pilih unit. HM boleh kosong."
                         : lastHm
-                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). ${jenis === "GANTI KOMPONEN" ? "HM opsional." : "Masukkan HM saat ini."}`
-                          : `Belum ada HM unit ini. ${jenis === "GANTI KOMPONEN" ? "HM opsional." : "Masukkan HM saat ini."}`}
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`
+                          : `Belum ada HM unit ini. Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`}
                 </span>
               </p>
             </div>
@@ -335,7 +328,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </div>
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
-            <SectionCard title="2. Mekanik dan part" description="Pilih satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+            <SectionCard title="Mekanik dan part" description="1 mekanik, semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
@@ -397,12 +390,9 @@ function InputForm({draftKey}:{draftKey:string}) {
           </details>
         </div>
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi: {missing.join(", ")}.</p> : null}
-        <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}
-          title="Hapus draf ini?" description="Isian yang belum disimpan akan hilang. Riwayat catatan tetap tersimpan."
-          confirmLabel="Hapus draf" onConfirm={() => { discardDraft(); setConfirmDiscard(false); }} />
-        <FormActions className="entry-actions sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
-          <Button variant="secondary" disabled={busy} onClick={() => setConfirmDiscard(true)}>
-            Hapus draf
+        <FormActions className="sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
+          <Button variant="secondary" disabled={busy} onClick={discardDraft}>
+            Hapus isian tersimpan
           </Button>
           <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-disabled={incomplete || undefined} className={incomplete ? "opacity-50 saturate-50" : undefined} aria-label={incomplete ? `Simpan catatan, lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} title={incomplete ? `Lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} onClick={() => void submit()}>
             Simpan catatan
@@ -411,7 +401,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       </section>
       <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Riwayat HM" : "Daftar ganti part"}</h2>
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Daftar ganti part"}</h2>
           <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-2.5 py-2 sm:px-3">

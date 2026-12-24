@@ -1,5 +1,3 @@
-import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
-import { Insights } from "@/components/work-options";
 import { UsersRound, Truck, Search, Download, Printer, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +6,7 @@ import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Activity, CalendarRange, Layers3, RotateCcw, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -32,11 +30,9 @@ import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sec
 
 export const Route = createFileRoute("/_app/tren")({
   component: TrenPage,
-  validateSearch: (search:Record<string,unknown>):{view?:"pareto"} => search.view==="pareto"?{view:"pareto"}:{},
 });
 
 function TrenPage() {
-  const initial=Route.useSearch().view;
   const { events: allEvents, components, today, units } = useSnapshot();
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const unitSection = useMemo(() => new Map(units.map((u) => [u.cn, sectionOf(u)])), [units]);
@@ -124,7 +120,17 @@ function TrenPage() {
   };
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
-const trendFilters=(      <section aria-label="Filter tren" className="md:sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
+  return (
+    <div className="min-w-0 space-y-2">
+      <PageHeader icon={PageIcon} title="Tren ganti part"
+        description={<>{span === "bulan"
+          ? `${monthStats.total.toLocaleString("id-ID")} kali ganti · ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.`
+          : trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
+        actions={<>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> kali ganti part · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
+        </>} />
+
+      <section aria-label="Filter tren" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
@@ -176,13 +182,7 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
           ) : null}
         </div>
       </section>
-);
-  return (
-    <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} title="Analisis dan laporan"
 
-        description="Tren part dan kinerja mekanik." />
-      <WorkspaceTabs initial={initial} key={initial||"trend"} label="Analisis" views={[{id:"trend",label:"Tren",content:<>{trendFilters}
       <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4 [&>*]:h-full [&>*]:self-stretch">
         {span === "bulan" ? (
           <>
@@ -242,9 +242,10 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
         )}
       </Panel>
 
+      <OperationalReport selectedSections={selectedSections} />
       <CardGrid>
         <Panel
-          title="Part paling sering diganti"
+          title="Part tersering diganti"
           note={top ? `${top.name} terbanyak · ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} ganti.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
@@ -260,7 +261,7 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
                   </button>
                 ) : null}
               </div>
-              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Part tersering diganti" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}
@@ -290,9 +291,6 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
           <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-1.5 text-[11px] text-muted"><span>Ketuk batang = rincian.</span><span className="font-semibold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} catatan HM</span></p>
         </Panel>
       </CardGrid>
-</>},{id:"pareto",label:"Pareto & KPI",content:<>{trendFilters}      <Insights period={(span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):String(year))+" · "+(komponen||"Semua part")+" · "+(selectedSections.join(", ")||"Semua bagian")} events={span==="bulan"?monthEvents:events.filter(e=>e.jenis==="GANTI KOMPONEN"&&(!komponen||e.komponen===komponen)&&(span==="semua"||e.tanggal.startsWith(year+"-")))}/>
-</>},{id:"reports",label:"Laporan",content:<>      <OperationalReport selectedSections={selectedSections} onSections={setSelectedSections} />
-</>}]}/>
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>
   );
@@ -503,7 +501,7 @@ function Stat({ label, value, hint, unit, icon, tone }: { label: string; value: 
   return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone={tone} className="h-full self-stretch" />;
 }
 
-function OperationalReport({ selectedSections,onSections }: { selectedSections: string[];onSections:(v:string[])=>void }) {
+function OperationalReport({ selectedSections }: { selectedSections: string[] }) {
   const {events:allEvents,components,units:allUnits,today,parts:allParts}=useSnapshot();
   const unitSection=new Map(allUnits.map(u=>[u.cn,sectionOf(u)]));
   const events=allEvents.filter(e=>matchesSections(unitSection.get(e.cn)??"Tanpa lokasi",selectedSections));
@@ -588,19 +586,19 @@ function OperationalReport({ selectedSections,onSections }: { selectedSections: 
       const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-      const body="<h1>MEKTEK · Laporan bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+" · "+esc(selectedSections.join(", ")||"Semua bagian")+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Pergantian aktual (kali)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata SPO (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
-      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laporan MEKTEK</title><style>@media screen{html{background:#edf1f5}body{max-width:900px;margin:20px auto;padding:24px;background:white;color:#132739}button{border:0;border-radius:8px;padding:12px 18px;background:#07515c;color:white;cursor:pointer;font-weight:600}h1{color:#07515c}}@media print{button{display:none}}@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body><button id="print" type="button">Cetak / Simpan PDF</button>'+body+'</body></html>');popup.document.close();popup.document.getElementById("print")?.addEventListener("click",()=>popup.print());popup.focus();
+      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Pergantian aktual (kali)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata SPO (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
+      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-2">
-    <Panel compact title="Laporan bulanan" note={site+" · "+monthLabel(month)+" · "+(selectedSections.join(", ")||"Semua bagian")} icon={UsersRound}>
+    <Panel compact title="Mekanik & laporan" note="Per site · periode bebas" icon={UsersRound}>
       <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full" 
-        filters={<><SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={v=>{onSections(v);setSelectedMechanic(null)}}/><Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/></>}
+        filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
-          <Button type="button" variant="primary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
-          <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Pratinjau dan cetak laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Pratinjau PDF</Button>
+          <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
+          <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Cetak PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak PDF</Button>
         </>}
       />
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}

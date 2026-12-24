@@ -1,16 +1,14 @@
-import { useChoice } from "@/components/work-options";
-import { HmEntry } from "@/components/hm-entry";
 import { PageControls } from "@/components/ui/page-controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/use-media";
-import { PageHeader } from "@/components/page-header";
+import { HeaderChip, PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert, X, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
-import { useIsAdmin, useSnapshot } from "@/lib/role";
+import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
@@ -47,7 +45,7 @@ function HmPage() {
   const data = useSnapshot();
   const rows = useMemo(() => hmRows(data.units, data.events, data.categories), [data.units, data.events, data.categories]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useChoice<Filter>(data.site.kode+"-hm-filter","semua",["semua","ada","belum","syarat"]);
+  const [filter, setFilter] = useState<Filter>("semua");
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "cn", desc: false });
   const [filterOpen, setFilterOpen] = useState(false);
@@ -72,9 +70,9 @@ function HmPage() {
 
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
     { id: "semua", label: "Semua unit", hint: "Di site yang dipilih", icon: Layers3, tone: "steel" },
-    { id: "ada", label: "Ada HM", hint: "Termasuk yang cukup untuk perkiraan", icon: CheckCircle2, tone: "ok" },
-    { id: "belum", label: "Belum ada HM", hint: "Unit belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
-    { id: "syarat", label: "Siap dihitung", hint: "Bagian dari yang punya HM", icon: Activity, tone: "neutral" },
+    { id: "ada", label: "Punya HM tercatat", hint: "Termasuk yang cukup untuk perkiraan", icon: CheckCircle2, tone: "ok" },
+    { id: "belum", label: "Belum punya HM", hint: "Unit belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
+    { id: "syarat", label: "Cukup untuk perkiraan", hint: "Bagian dari yang punya HM", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -92,10 +90,24 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
-<PageHeader icon={PageIcon} title="Jam kerja mesin" description={`${shown.length.toLocaleString("id-ID")} unit · ${counts.ada.toLocaleString("id-ID")} ada HM · ${counts.belum.toLocaleString("id-ID")} belum`} actions={<div className="work-actions meter-controls"><HmEntry/><HmEntry batch/><OfflineEntry/></div>}/>
+      <PageHeader icon={PageIcon} title="HM terakhir"
+        description="HM = jam kerja mesin."
+        actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
+          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
+        </span>} />
 
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
+        {stats.map((stat) => {
+          const active = filter === stat.id;
+          return (
+            <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
+              icon={stat.icon} tone={stat.tone} label={stat.label} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
+          );
+        })}
+      </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2">
+      <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau bagian</span>
@@ -104,9 +116,9 @@ function HmPage() {
             </label>}
             filters={<><SectionMultiPicker value={selectedSections} options={sectionOptions(rows)} onChange={setSelectedSections} /><Picker label="Kondisi HM" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
-                { value: "ada", label: "Ada HM" },
-                { value: "belum", label: "Belum ada HM" },
-                { value: "syarat", label: "Siap dihitung" },
+                { value: "ada", label: "Punya HM tercatat" },
+                { value: "belum", label: "Belum punya HM" },
+                { value: "syarat", label: "Cukup untuk perkiraan" },
               ]} onChange={(value) => setFilter(value as Filter)} /></>}
             actions={<>
               <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
@@ -121,7 +133,7 @@ function HmPage() {
               {filter !== "semua" ? (
                 <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  {filter === "ada" ? "Ada HM" : filter === "belum" ? "Belum ada HM" : "Siap dihitung"}
+                  {filter === "ada" ? "Punya HM tercatat" : filter === "belum" ? "Belum punya HM" : "Cukup untuk perkiraan"}
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
               ) : null}
@@ -146,18 +158,6 @@ function HmPage() {
         </div>
       </section>
 
-        <div className="compact-hm-grid" aria-label="Filter kondisi HM">{stats.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={filter===id} aria-label={`${label}: ${counts[id]} unit`} onClick={()=>setFilter(filter===id?"semua":id)}><Icon size={15} aria-hidden="true"/><strong>{counts[id].toLocaleString("id-ID")}</strong><span>{id==="semua"?"Semua":id==="ada"?"Ada HM":id==="belum"?"Belum HM":"Siap hitung"}</span></button>)}</div>
-        <BentoGrid role="group" aria-label="Ringkasan HM" className="hm-kpi-full grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
-        {stats.map((stat) => {
-          const active = filter === stat.id;
-          return (
-            <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
-              icon={stat.icon} tone={stat.tone} label={stat.label} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
-          );
-        })}
-      </BentoGrid>
-
-
 
       <section aria-label="Daftar HM per unit" className="min-w-0 space-y-2">
         <div className="min-w-0">
@@ -175,7 +175,7 @@ function HmPage() {
 /** Badge singkat 1 baris; arti penuh di title/aria-label. */
 function HmBadge({ row }: { row: HmRow }) {
   const label = row.qualifies ? "Cukup" : row.hmTerakhir == null ? "Belum ada HM" : "Belum cukup";
-  const full = row.qualifies ? "Siap dihitung jadwal" : row.hmTerakhir == null ? "Belum ada HM tercatat" : row.status || "Belum cukup untuk perkiraan jadwal";
+  const full = row.qualifies ? "Cukup untuk perkiraan jadwal" : row.hmTerakhir == null ? "Belum punya HM tercatat" : row.status || "Belum cukup untuk perkiraan jadwal";
   return <Badge tone={row.qualifies ? "ok" : "warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
 }
 
@@ -280,7 +280,7 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Siap dihitung jadwal?">Perkiraan</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Siap dihitung jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Cukup untuk perkiraan jadwal?">Perkiraan</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
         <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Keterangan</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
       </dl>
@@ -308,9 +308,4 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
       </DialogContent>
     </Dialog>
   );
-}
-
-function OfflineEntry(){
-  const admin=useIsAdmin();
-  return admin?<a className="work-btn" href="/hm-offline/index.html" target="_blank" rel="noopener">Form offline ↗</a>:null;
 }

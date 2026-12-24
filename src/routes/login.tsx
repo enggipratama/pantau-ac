@@ -49,7 +49,7 @@ const AUTH_ERRORS: Record<string, string> = {
   PASSWORD_TOO_LONG: "Kata sandi terlalu panjang.",
   INVALID_EMAIL: "Format email tidak benar.",
   SIGN_UP_CLOSED: "Email ini belum terdaftar. Minta super admin menambahkan akun Anda.",
-  ACCOUNT_DISABLED: "Akun nonaktif. Hubungi admin.",
+  ACCOUNT_DISABLED: "Akun ini dinonaktifkan. Hubungi super admin.",
   INVALID_ORIGIN: "Permintaan login ditolak oleh pemeriksaan keamanan domain. Muat ulang halaman lalu coba lagi.",
   CROSS_SITE_NAVIGATION_LOGIN_BLOCKED: "Permintaan login ditolak oleh pemeriksaan keamanan. Muat ulang halaman lalu coba lagi.",
 };
@@ -147,6 +147,7 @@ function Login() {
         return;
       }
       setWelcome(true);
+      await new Promise<void>(resolve => window.setTimeout(resolve, 3000));
       window.location.href = target;
     } catch {
       submitting.current = false;
@@ -159,15 +160,15 @@ function Login() {
   if (welcome) return <LoadingScreen welcome />;
   if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
-    <AuthFrame subtitle="Pantau perawatan AC unit">
+    <AuthFrame subtitle="Masuk untuk membuka data">
       <form className="min-w-0 space-y-2" onSubmit={(event) => void submit(event)}>
         <div className="space-y-1 border-b border-line pb-2 text-center">
           <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">{firstAccount ? "Buat super admin" : "Masuk"}</h2>
           {firstAccount ? (
-            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama akan menjadi super admin.</p>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama = super admin.</p>
           ) : null}
         </div>
-        {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun nonaktif. Hubungi admin.</Alert> : null}
+        {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}
         {search.reset ? <Alert tone="success" title="Kata sandi diganti">Masuk dengan kata sandi baru.</Alert> : null}
         {firstAccount ? (
           <Field label="Nama">
@@ -193,20 +194,20 @@ function Login() {
             {message}
           </Alert>
         ) : null}
-        <div className="flex flex-col-reverse gap-1.5 border-t border-line pt-2 [&>*]:min-w-0">
+        <div className="grid grid-cols-2 gap-1.5 border-t border-line pt-2 [&>*]:min-w-0">
           {brand.emailReset && !firstAccount ? (
             <Link to="/lupa-password" className={`${btnGhost} w-full min-w-0 break-words px-2 text-center`}>
               Lupa sandi?
             </Link>
           ) : null}
-          <Button type="submit" variant="primary" full className="w-full min-w-0 px-2" loading={busy} loadingText="Sebentar…">
+          <Button type="submit" variant="primary" full className={`w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
             {firstAccount ? "Buat akun" : "Masuk"}
           </Button>
         </div>
       </form>
       {!firstAccount ? (
         <p className="mt-1.5 border-t border-line pt-2 text-center text-[13px] leading-relaxed text-pretty text-muted">
-          {brand.emailReset ? "Belum punya akun? Hubungi super admin." : "Untuk akses akun atau kata sandi baru, hubungi super admin."}
+          Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
         </p>
       ) : null}
     </AuthFrame>

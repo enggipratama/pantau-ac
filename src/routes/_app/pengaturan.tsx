@@ -105,11 +105,11 @@ function Settings() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Pengaturan"
-        description={<>Kelola tampilan, akses, dan cadangan data.</>}
+        description={<>Tampilan, akun, site, dan log.</>}
         actions={<>
           <RoleBadge role="superadmin" />
         </>} />
-<div className="settings-layout">      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
+      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
         <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-6 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5 [&>*]:col-span-2 [&>*:nth-child(n+4)]:col-span-3 sm:[&>*]:col-span-1 sm:[&>*:nth-child(n+4)]:col-span-1">
           {tabs.map((item, index) => {
             const Icon = item.icon;
@@ -123,13 +123,11 @@ function Settings() {
           })}
         </TabsList>
       </Tabs>
-<div className="space-y-3 min-w-0">      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/><DeviceLimits/></> : null}
+      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/><DeviceLimits/></> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
       {tab === "backup" ? <BackupTab maintenance={data.maintenance} maintenanceNote={data.maintenanceNote} /> : null}
-</div></div>
-
     </div>
   );
 }
@@ -451,7 +449,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       <CardActions className="-mx-2.5 -mb-2 mt-1.5 justify-start sm:-mx-3 sm:-mb-2.5 lg:justify-start [&>*]:!w-auto">
         <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih {label.toLowerCase()}
-          <input aria-label="Pilih file" tabIndex={-1} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {draft ? (
           <Button variant="primary" className="px-3" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
