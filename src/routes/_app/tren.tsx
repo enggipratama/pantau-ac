@@ -1,4 +1,4 @@
-import { UsersRound, Truck, Search, Download, Printer, X, ChevronRight } from "lucide-react";
+import { UsersRound, Truck, Search, Download, Printer, ChevronRight } from "lucide-react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -20,12 +20,12 @@ import { ChartDetailList, WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import type { PeriodSpan } from "@/components/period-picker";
-import { ChipRow, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
+import { ListRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
 import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
 import { monthLabel, addMonthsISO } from "@/lib/engine";
-import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 
 
 export const Route = createFileRoute("/_app/tren")({
@@ -131,8 +131,8 @@ function TrenPage() {
       <PageHeader icon={PageIcon} title="Tren ganti part"
         description={span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):`Tahun ${year}`} />
 
-      <section aria-label="Filter tren" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
-        <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+      <section aria-label="Filter tren" className="min-w-0 max-w-full lg:w-fit">
+        <div className="min-w-0">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
@@ -159,28 +159,7 @@ function TrenPage() {
               </button>
             }
           />
-          {komponen || span === "bulan" || selectedSections.length ? (
-            <ChipRow className="mt-1.5 border-t border-line pt-1.5">
-              <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-              <span className="inline-flex min-h-9 items-center break-words rounded-md border border-line bg-soft/50 px-1.5 py-1 text-[11px] font-semibold text-ink">{span === "bulan" ? monthLabel(picked) : span === "semua" ? "Semua tahun" : String(year)}</span>
-              {selectedSections.length ? (
-                <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])}
-                  title={sectionFilterLabel(selectedSections)}
-                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-line bg-card px-1.5 py-1 text-[11px] font-semibold text-ink hover:bg-soft">
-                  <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
-                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              ) : null}
-              {komponen ? (
-                <button type="button" aria-label={`Hapus filter Part: ${komponen}`} onClick={() => setKomponen("")}
-                  title={`Part: ${komponen}`}
-                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-line bg-card px-1.5 py-1 text-[11px] font-semibold text-ink hover:bg-soft">
-                  <span className="min-w-0 break-words text-left">Part: {komponen}</span>
-                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              ) : null}
-            </ChipRow>
-          ) : null}
+
         </div>
       </section>
 
@@ -614,8 +593,8 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
     <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
-    <div className={`grid min-w-0 gap-2 lg:grid-cols-2 ${activityRows.length||lifetimeRows.length?"items-stretch [&>*]:h-full":"items-start"}`}>
-      <Panel compact title="Catatan penggantian per nama mekanik" note={involvement+" keterlibatan · "+activityRows.filter(g=>!g.missing).length+" nama"} icon={UsersRound}>
+    <div className={`grid min-w-0 gap-2 lg:grid-cols-2 items-start`}>
+      <Panel compact naturalHeight title="Catatan penggantian per nama mekanik" note={involvement+" keterlibatan · "+activityRows.filter(g=>!g.missing).length+" nama"} icon={UsersRound}>
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
@@ -625,7 +604,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
           {!activityRows.length?<EmptyState compact message="0 aktivitas sesuai filter."/>:null}
         </div>
       </Panel>
-      <Panel compact title="Umur part saat diganti, per mekanik pemasang" note="HM valid · mekanik pada pemasangan sebelumnya" icon={BarChart3}>
+      <Panel compact naturalHeight title="Umur part saat diganti, per mekanik pemasang" note="HM valid · mekanik pada pemasangan sebelumnya" icon={BarChart3}>
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}

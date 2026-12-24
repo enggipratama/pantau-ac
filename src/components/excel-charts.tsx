@@ -295,15 +295,15 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel compact icon={History} title="5 catatan terakhir" note="Terbaru dulu.">
+    <Panel compact naturalHeight icon={History} title="5 catatan terakhir" note="Terbaru dulu.">
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col divide-y divide-line">
+        <ul className="-mx-1 flex min-h-0 min-w-0 flex-col divide-y divide-line">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             return (
-              <li key={row.id} className="flex min-w-0 flex-1">
+              <li key={row.id} className="flex min-w-0">
                 <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
@@ -336,15 +336,15 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
   const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
         <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan HM/ganti part perlu dicek</h3>
         <span className="text-xs text-muted">Pilih unit untuk memperbaikinya.</span>
       </div>
-      <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      <ul className="-mx-1 flex min-h-0 min-w-0 flex-col">
         {rows.map((row) => (
-          <li key={row.id} className="flex min-w-0 flex-1 border-b border-line last:border-b-0">
+          <li key={row.id} className="flex min-w-0 border-b border-line last:border-b-0">
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}

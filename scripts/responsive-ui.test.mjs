@@ -202,3 +202,22 @@ test("Unit per bagian menuju riwayat lengkap dan Data Master membawa filter",()=
   assert.doesNotMatch(dash,/part belum aman|Unit tersering ganti/i);
   assert.match(dash,/rankAllPartRows/);
 });
+
+test("filter tidak diulang sebagai chip di halaman; semua deep-link filter ada di dialog",()=>{
+  const routes=["index","monitoring","hm","tren","kebutuhan-part","semua-site","chat","pengaturan"];
+  for(const route of routes) assert.doesNotMatch(file(`src/routes/_app/${route}.tsx`),/<ChipRow/,route);
+  const dashboard=file("src/routes/_app/index.tsx");
+  assert.match(dashboard,/actions=\{<div aria-label="Filter bagian hari ini"/);
+  assert.doesNotMatch(dashboard,/Filter section hari ini/);
+  const monitor=file("src/routes/_app/monitoring.tsx");
+  for(const label of ["Bulan rencana ganti","Bulan pemasangan","Cakupan grafik"])assert.ok(monitor.includes(label));
+  assert.match(monitor,/month:draft.month\|\|undefined, pasang:draft.pasang\|\|undefined, scope:draft.scope\|\|undefined/);
+  assert.match(monitor,/filterTriggerLabel\(advancedLabels\)/);
+});
+
+test("card aktivitas, tindak lanjut dan form tinggi isi sendiri",()=>{
+  assert.match(file("src/routes/_app/index.tsx"),/aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start/);
+  assert.match(file("src/components/excel-charts.tsx"),/Catatan HM dan ganti part yang perlu dicek" className="flex h-auto/);
+  assert.match(file("src/routes/_app/index.tsx"),/dashboard-actions grid min-w-0 items-start/);
+  assert.match(file("src/routes/_app/input.tsx"),/title="Unit dan HM" className="h-auto"/);
+});

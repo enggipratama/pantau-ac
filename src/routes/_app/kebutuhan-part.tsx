@@ -1,3 +1,4 @@
+import { filterTriggerLabel } from "@/lib/filter-label";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench, SlidersHorizontal, RotateCcw } from "lucide-react";
@@ -7,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { Modal, Picker, ChipRow, FormGrid } from "@/components/ui";
+import { Modal, Picker, FormGrid } from "@/components/ui";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageControls } from "@/components/ui/page-controls";
@@ -40,7 +41,7 @@ function ForecastPage() {
   const [perPage,setPerPage] = useState(10);
   const [filtersOpen,setFiltersOpen] = useState(false);
   const [draft,setDraft] = useState({sections:[] as string[],model:"",part:""});
-  const filterCount = Number(sections.length>0)+Number(!!model)+Number(!!part);
+  const filterLabels = [sections.length?sectionFilterLabel(sections):"",model&&"Model: "+model,part&&"Part: "+part].filter(Boolean);
   const monthOptions = Array.from({length:120},(_,i)=>{const d=new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-1+i,1));const value=d.toISOString().slice(0,7);return {value,label:monthLabel(value)};});
   const resetFilters = ()=>{setPeriod("monthly");setMonth(today.slice(0,7));setLastMonth(today.slice(0,7));setCustomStart(today);setCustom(today);setSections([]);setModel("");setPart("");setPage(1);};
   const [busy,setBusy] = useState(false);
@@ -95,17 +96,17 @@ function ForecastPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Perkiraan penggantian part di site aktif." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
-    <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
-      <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+    <section aria-label="Filter kebutuhan part" className="min-w-0 max-w-full lg:w-fit">
+      <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap lg:items-end lg:[&>div]:w-44 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
         {period!=="custom"&&<div className="min-w-0"><Picker label={period==="range"?"Bulan awal":"Bulan"} value={month} options={monthOptions} onChange={v=>{setMonth(v);if(lastMonth<v)setLastMonth(v);setPage(1);}}/></div>}
         {period==="range"&&<div className="min-w-0"><Picker label="Bulan akhir" value={lastMonth} options={monthOptions.filter(o=>o.value>=month)} onChange={v=>{setLastMonth(v);setPage(1);}}/></div>}
         {period==="custom"&&<><div className="min-w-0"><DatePicker label="Tanggal awal" value={customStart} onChange={v=>{setCustomStart(v);if(custom<v)setCustom(v);setPage(1);}}/></div><div className="min-w-0"><DatePicker label="Tanggal akhir"  value={custom} onChange={v=>{setCustom(v);setPage(1);}}/></div></>}
-        <button type="button" className={btnSecondary+" w-full min-w-0 justify-center"} aria-label="Filter" title="Filter" onClick={()=>{setDraft({sections,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Filter{filterCount?" ("+filterCount+")":""}</span></button>
-        <button type="button" className={btnSecondary+" w-full min-w-0 justify-center"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
+        <button type="button" className={btnSecondary+" w-full lg:w-auto min-w-0 justify-center"} aria-label="Filter" title={filterLabels.join(" · ")||"Filter kebutuhan"} onClick={()=>{setDraft({sections,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">{filterTriggerLabel(filterLabels,"Filter lainnya")}</span></button>
+        <button type="button" className={btnSecondary+" w-full lg:w-auto min-w-0 justify-center"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
       </div>
       <p className="mt-2 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span> · Jadwal sebelum {formatDate(today)} yang sudah lewat tetap dihitung.</p>
-      {filterCount>0&&<ChipRow className="mt-2">{[sections.length?sectionFilterLabel(sections):"",model&&"Model: "+model,part&&"Part: "+part].filter(Boolean).map(v=><span key={v} title={v} className="inline-flex min-h-8 max-w-full items-center rounded-lg border border-steel/40 bg-soft px-2.5 text-xs font-medium text-steel"><span className="truncate">{v}</span></span>)}</ChipRow>}
+
     </section>
     <Modal open={filtersOpen} title="Filter kebutuhan part" onClose={()=>setFiltersOpen(false)}>
       <form className="space-y-2" onSubmit={e=>{e.preventDefault();setSections(draft.sections);setModel(draft.model);setPart(draft.part);setPage(1);setFiltersOpen(false);}}>
@@ -124,8 +125,8 @@ function ForecastPage() {
       <KpiCard icon={Wrench} tone="danger" label="Perkiraan ganti lewat" value={num(overdue.length)} unit="part" hint="Tanggal perkiraan lewat, cek HM aktual" onClick={()=>openDetail("__overdue")}/>
       <KpiCard icon={AlertTriangle} tone="prepare" label="Belum bisa dijadwalkan" value={num(unknown.length)} unit="part" hint="Periksa HM saat ganti, target, HM/hari" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
-    <div className="grid min-w-0 items-stretch gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:h-full">
-    <Panel title="Perkiraan kebutuhan per bulan" note="Ketuk batang = rincian bulan." compact>
+    <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <Panel naturalHeight title="Perkiraan kebutuhan per bulan" note="Ketuk batang = rincian bulan." compact>
       {months.length?<><ChartContainer key={JSON.stringify(months)+names.join("|")} config={config} touchTooltip={false} className="h-60 touch-pan-y sm:h-56"><BarChart data={months} margin={{top:20,right:8,left:0,bottom:0}}><XAxis dataKey="label" tick={({x,y,payload}: {x:number;y:number;payload:{value:string}})=>{const words=String(payload.value).split(" ");const first=words[0]??"";const second=words.slice(1).join(" ");return <text x={x} y={y+10} textAnchor="middle" fontSize={11} fill="var(--color-muted)"><title>{String(payload.value)}</title><tspan x={x}>{first}</tspan>{second?<tspan x={x} dy={12}>{second}</tspan>:null}</text>;}} interval={0} height={42} tickLine={false}/><YAxis allowDecimals={false} width={40} domain={[0,"dataMax"]} tickCount={5} tickFormatter={(value:number)=>value.toLocaleString("id-ID")} label={{value:"part",angle:-90,position:"insideLeft",fontSize:11,fill:"var(--color-muted)"}}/>{series.map((item,i)=><Bar key={item.key} dataKey={item.key} stackId="parts" className="cursor-pointer" onClick={(entry,index)=>{const key=entry?.payload?.detailKey??months[index]?.detailKey;if(typeof key==="string")openDetail(key);}} fill={item.color} stroke="var(--color-card)" strokeWidth={1} maxBarSize={44} minPointSize={(value)=>((value??0)>0?3:0)} isAnimationActive={false}>{i===series.length-1?<LabelList dataKey="total" position="top" fontSize={11} formatter={(value:number)=>num(value)+" part"}/>:null}</Bar>)}</BarChart></ChartContainer><ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna jenis part">{series.map(item=><li key={item.key} className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5" title={item.name}><span className="h-3 w-3 shrink-0 rounded-[4px]" style={{backgroundColor:item.color}} aria-hidden="true"/><span className="break-words">{item.name}</span><span className="shrink-0 font-semibold tabular-nums text-ink">{num(seriesTotal(item.name))} part · {total>0?(seriesTotal(item.name)/total*100).toLocaleString("id-ID",{maximumFractionDigits:1}):"0"}%</span></li>)}</ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">Tanggal ganti perkiraan sudah lewat; cek HM aktual.</p>
       <dl className="mt-auto grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 text-[11px]">
@@ -133,7 +134,7 @@ function ForecastPage() {
         <div className="min-w-0"><dt className="break-words text-muted">Kelompok kebutuhan terbesar</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{biggest ? (biggest.label==="Perkiraan ganti lewat" ? `perkiraan ganti lewat (${num(biggest.total)} part)` : `${biggest.label} (${num(biggest.total)} part)`) : "-"}</dd></div>
       </dl></>:<EmptyState compact message="0 part sesuai periode."/>}
     </Panel>
-    <Panel title="Perkiraan kebutuhan per jenis" note="Angka dalam part · ketuk baris = rincian." compact>
+    <Panel naturalHeight title="Perkiraan kebutuhan per jenis" note="Angka dalam part · ketuk baris = rincian." compact>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
       {groups.length ? <>
       <div className="min-w-0 overflow-x-auto lg:max-h-[24rem] lg:overflow-auto" role="region" aria-label="Tabel kebutuhan part per jenis" tabIndex={0}>

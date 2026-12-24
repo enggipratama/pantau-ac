@@ -13,8 +13,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
-import { btnSecondary, buttonClass } from "@/lib/button-style";
-import { ChipRow, Modal, RoleBadge, Toolbar } from "@/components/ui";
+import { buttonClass } from "@/lib/button-style";
+import { Modal, RoleBadge, Toolbar } from "@/components/ui";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { SelectField } from "@/components/select-field";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -472,16 +472,11 @@ function ChatPage() {
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                  <Input type="search" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru" aria-label="Cari di 60 pesan terbaru" className="h-9 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-8" />
+                  <Input type="text" value={messageSearch} onChange={(e) => setMessageSearch(e.target.value)} placeholder="Cari di 60 pesan terbaru" aria-label="Cari di 60 pesan terbaru" className="h-9 min-w-0 w-full rounded-lg border border-field bg-card pl-9 pr-16 text-sm md:h-8" />{messageSearch.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setMessageSearch("")}>{filteredMessages.length}<X className="size-4"/></button>:null}
                 </div>
                 <button type="button" aria-label="Tutup pencarian" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-muted hover:bg-soft hover:text-ink md:h-8 md:w-8" onClick={() => { setSearchOpen(false); setMessageSearch(""); }}><X className="h-4 w-4 shrink-0"/></button>
               </div>
-              {messageSearch.trim() ? (
-                <ChipRow className="mt-2" label="Filter pesan aktif">
-                  <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredMessages.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
-                </ChipRow>
-              ) : null}
+
             </div>
           ) : null}
           <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-bg px-2.5 py-2 sm:px-3" aria-live="polite" aria-label="Riwayat pesan">
@@ -708,16 +703,11 @@ function ChatPage() {
                   <div className="relative min-w-0">
                     <label className="sr-only" htmlFor="chat-contact-search">Cari orang</label>
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                    <Input id="chat-contact-search" type="search" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang" className="h-9 w-full rounded-lg border border-field bg-bg pl-9 pr-3 text-sm placeholder:text-muted md:h-8" />
+                    <Input id="chat-contact-search" type="text" value={contactFilter} onChange={(event) => setContactFilter(event.target.value)} placeholder="Cari orang" className="h-9 w-full rounded-lg border border-field bg-bg pl-9 pr-16 text-sm placeholder:text-muted md:h-8" />{contactFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setContactFilter("")}>{filteredPeople.length}<X className="size-4"/></button>:null}
                   </div>
                 )}
               />
-              {contactFilter.trim() ? (
-                <ChipRow className="mt-2" label="Filter kontak aktif">
-                  <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredPeople.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
-                </ChipRow>
-              ) : null}
+
               <ul className="mt-1.5 space-y-0.5">
                 {filteredPeople.map((person) => {
                   const activeDm = conversations.find((item) => item.peerId === person.id);
@@ -769,14 +759,9 @@ function ChatPage() {
         <div className="space-y-2">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
-            <label className="relative block min-w-0"><span className="sr-only">Cari pengguna</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="h-9 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-3 text-sm md:h-8" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} /></label>
+            <div className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="h-9 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-16 text-sm md:h-8" aria-label="Cari pengguna" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} />{onlineFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setOnlineFilter("")}>{onlineFiltered.length}<X className="size-4"/></button>:null}</div>
           )} />
-          {onlineFilter.trim() ? (
-            <ChipRow label="Filter pengguna aktif">
-              <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{onlineFiltered.length}</span>&nbsp;cocok</span>
-              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
-            </ChipRow>
-          ) : null}
+
           <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (IP).</span></label>
           <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
             {onlineFiltered.map((person) => <li key={person.id} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 hover:bg-soft">

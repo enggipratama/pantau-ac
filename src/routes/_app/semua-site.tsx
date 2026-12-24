@@ -3,11 +3,11 @@ import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { useMemo, useState } from "react";
-import { ChevronRight, Building2 as PageIcon, CircleCheck, CircleDashed, Clock, Gauge, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
+import { ChevronRight, Building2 as PageIcon, CircleCheck, CircleDashed, Clock, Gauge, Layers3, OctagonX, RotateCcw, Search, ShieldCheck, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { pageTitle } from "@/lib/page-title";
 import { Alert } from "@/components/alert";
-import { ChipRow, Modal, Picker, Toolbar } from "@/components/ui";
+import { Modal, Picker, Toolbar } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { btnSecondary } from "@/lib/button-style";
@@ -137,28 +137,7 @@ function CompareSites() {
               </button>
             </div> : null
           } />
-        {query.trim() || status !== "semua" || sort !== "tindakan" ? (
-          <ChipRow className="mt-1.5 border-t border-line pt-1.5" label="Filter semua site yang aktif">
-            {query.trim() ? (
-              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel"
-                aria-label={`Hapus pencarian ${query.trim()}`} onClick={() => { setQuery(""); setPage(1); }}>
-                <span className="truncate">Cari: {query.trim()}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </button>
-            ) : null}
-            {status !== "semua" ? (
-              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel"
-                aria-label="Hapus filter status" onClick={() => { setStatus("semua"); setPage(1); }}>
-                <span className="truncate">Status: {status === "tindakan" ? "Ada prioritas segera" : "Target HM tercapai"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </button>
-            ) : null}
-            {sort !== "tindakan" ? (
-              <button type="button" className="inline-flex min-h-9 max-w-full items-center gap-1.5 truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel"
-                aria-label="Hapus urutan" onClick={() => { setSort("tindakan"); setPage(1); }}>
-                <span className="truncate">Urut: {sort === "nama" ? "Nama" : "Unit"}</span> <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </button>
-            ) : null}
-          </ChipRow>
-        ) : null}
+
       </section>
 
       <section aria-label="Perbandingan per site" className="min-w-0 space-y-2">

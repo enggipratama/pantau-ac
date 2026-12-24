@@ -7,7 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, FileDown, Upload, ChevronRight } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Field, Modal, Toolbar, ChipRow, FormGrid, ListRow } from "@/components/ui";
+import { Field, Modal, Toolbar, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -248,7 +248,7 @@ function MasterPage() {
           />
         </div>
       </section>
-      <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
+      <details className="group max-w-full lg:w-fit open:w-full rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
         <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 md:min-h-9">
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold text-ink">Excel master</span>
