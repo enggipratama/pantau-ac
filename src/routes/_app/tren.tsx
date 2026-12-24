@@ -168,14 +168,14 @@ function TrenPage() {
           <>
             <Stat label="Catatan ganti part" value={monthStats.total.toLocaleString("id-ID")} hint={komponen ? `Part: ${komponen}` : monthLabel(picked)} icon={Layers3} tone="steel" unit="catatan" />
             <Stat label="Rata-rata catatan ganti/hari" value={formatAvg(monthStats.avgPerDay)} hint={monthStats.days ? `${monthStats.days} hari ${picked === today.slice(0, 7) ? "berjalan" : "bulan ini"}` : "Bulan belum berjalan"} icon={Activity} tone="ok" unit="catatan/hari" />
-            <Stat label="Catatan ganti terbanyak/hari" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="catatan" />
-            <Stat label="Jenis part diganti" value={monthStats.kinds.toLocaleString("id-ID")} hint={monthBars[0] ? `Terbanyak: ${monthBars[0].name}` : "Belum ada data"} icon={CalendarRange} tone="neutral" unit="jenis" />
+            <Stat label="Catatan ganti terbanyak/hari" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada catatan ganti"} icon={BarChart3} tone="prepare" unit="catatan" />
+            <Stat label="Jenis part diganti" value={monthStats.kinds.toLocaleString("id-ID")} hint={monthBars[0] ? `Terbanyak: ${monthBars[0].name}` : "Belum ada catatan ganti"} icon={CalendarRange} tone="neutral" unit="jenis" />
           </>
         ) : (
           <>
             <Stat label="Catatan ganti part" value={stats.total.toLocaleString("id-ID")} hint={komponen ? `Part: ${komponen}` : "Semua part"} icon={Layers3} tone="steel" unit="catatan" />
             <Stat label={span === "semua" ? "Rata-rata per tahun tercatat" : "Rata-rata per bulan kalender"} value={formatAvg(stats.avg)} hint={span === "semua" ? `Total ÷ ${stats.months} tahun dengan catatan` : `Total ÷ ${stats.months} bulan kalender`} icon={Activity} tone="ok" unit={span === "semua" ? "catatan/tahun" : "catatan/bulan"} />
-            <Stat label={span === "semua" ? "Terbanyak per tahun" : "Terbanyak per bulan"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="catatan" />
+            <Stat label={span === "semua" ? "Terbanyak per tahun" : "Terbanyak per bulan"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada catatan ganti"} icon={BarChart3} tone="prepare" unit="catatan" />
             <Stat label={span === "semua" ? "Catatan 3 tahun tercatat terakhir" : "Catatan 3 bulan terakhir periode"} value={comparison.last3.toLocaleString("id-ID")} hint={comparisonLabel} icon={CalendarRange} tone="neutral" unit="catatan" />
           </>
         )}
@@ -226,7 +226,7 @@ function TrenPage() {
       <CardGrid>
         <Panel
           title="Catatan ganti per jenis part"
-          note={top ? `${top.name} terbanyak · ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} ganti.` : "Belum ada data."}
+          note={top ? `${top.name} terbanyak · ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} kali ganti.` : "Belum ada catatan ganti sesuai filter."}
         >
           {ranking.length === 0 ? (
             <EmptyState compact message="Belum ada catatan ganti." />
@@ -241,7 +241,7 @@ function TrenPage() {
                   </button>
                 ) : null}
               </div>
-              <Modal open={allOpen} title="Catatan ganti per jenis part" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Catatan ganti per jenis part" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} kali ganti.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}
@@ -420,6 +420,7 @@ function YearChart({
         );
       }}
     </FitBox>
+    <p className="text-[11px] text-muted">Satuan grafik: {barName==="Catatan HM"?"catatan HM":"kali ganti"}</p>
     <LineLegend barName={barName} barColor={barColor} lineName={lineName} periodWord={periodWord} hasCurrent={currentRow != null} hasRunningLine={hasRunning} hasFuture={hasFuture} />
     {currentRow && currentRow.count === 0 ? (
       <p className="mt-1 text-[11px] leading-snug text-muted">
@@ -598,7 +599,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} kali</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
-            value={g.count} valueLabel="kali"
+            value={g.count.toLocaleString("id-ID")+" kali"} valueLabel="Pergantian"
             onOpen={!g.missing ? ()=>setSelectedMechanic(identity(g.name)) : undefined} openLabel={"Lihat detail "+g.name}
           />)}
           {!activityRows.length?<EmptyState compact message="0 aktivitas sesuai filter."/>:null}
@@ -608,7 +609,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">SPO</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
-            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}</span> : "—"} valueLabel="% SPO"
+            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{(r.lifetime.pct/r.lifetime.count).toFixed(1)}%</span> : "—"} valueLabel="Dari target"
             onOpen={()=>setSelectedMechanic(r.key)} openLabel={"Lihat detail "+r.name}
           />)}
           {!lifetimeRows.length?<EmptyState compact message="0 data umur part."/>:null}

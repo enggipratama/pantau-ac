@@ -1,3 +1,4 @@
+import { missingPartDataText, partDataAction } from "@/lib/part-data-label";
 import { formatDate, formatHm } from "@/lib/format";
 import type { EventRec, PartRow, StatusName } from "@/lib/engine";
 
@@ -9,6 +10,8 @@ export type ChartDetailRow = {
   description?: string;
   note?: string;
   status?: StatusName | null;
+  missingData?: string;
+  fixData?: string;
 };
 export type ChartDetail = {
   title: string;
@@ -20,14 +23,15 @@ export type ChartDetail = {
   groupLabel?: string;
 };
 
-export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "lifetime" = "plan"): ChartDetailRow[] {
+export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "lifetime" | "history" = "plan"): ChartDetailRow[] {
   return rows.map(p => ({
     id: p.id, group: p.komponen.trim() || "Lainnya", cn: p.cn, title: p.komponen,
     description: [p.model, p.section].filter(Boolean).join(" · "),
-    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "—" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · Perkiraan tanggal ganti: "+(p.tglPlan ? formatDate(p.tglPlan) : "—")
+    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "Belum tersedia" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · Perkiraan tanggal ganti: "+(p.tglPlan ? formatDate(p.tglPlan) : "Belum tersedia")
       : mode === "lifetime" ? "SPO: "+(p.spoHm == null ? "—" : formatHm(p.spoHm)+" HM")+" · Umur riwayat: "+(p.lifetimeRiwayat == null ? "—" : formatHm(p.lifetimeRiwayat)+" HM")+" · Umur aktual: "+(p.aktual == null ? "—" : formatHm(p.aktual)+" HM")
-      : "Pemasangan: "+formatDate(p.tglGanti)+" · HM: "+(p.hmGanti == null ? "—" : formatHm(p.hmGanti))+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
-    ...(p.aktif ? {status:p.status} : {}),
+      : (mode === "history" ? "Tanggal ganti: " : "Pemasangan: ")+formatDate(p.tglGanti)+" · HM: "+(p.hmGanti == null ? "—" : formatHm(p.hmGanti)+" HM")+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
+    ...(p.aktif && mode !== "history" ? {status:p.status} : {}),
+    ...(p.aktif && mode !== "history" && (p.status == null || (mode === "plan" && !p.tglPlan)) ? {missingData:missingPartDataText(p),fixData:partDataAction(p)} : {}),
   }));
 }
 export function eventDetailRows(rows: EventRec[], groupByUnit = false): ChartDetailRow[] {

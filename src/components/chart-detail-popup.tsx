@@ -8,17 +8,12 @@ import type { ChartDetail } from "@/lib/chart-detail";
 import type { StatusName } from "@/lib/engine";
 
 const num = (n: number) => n.toLocaleString("id-ID");
-/** Share of a total, Indonesian decimal comma, at most one decimal: "12,5%". */
-const pct = (part: number, total: number) =>
-  total > 0 ? `${((part / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "0%";
-
 /** Breakdown order, same everywhere: Aman, Siapkan, Segera, Perbarui HM, Lewat. */
 const STATUS_ORDER: StatusName[] = ["AMAN", "PREPARE PART", "URGENT PREPARE", "CEK HM", "OVERDUE"];
 
 /**
  * One dialog/drawer for every chart bar/segment tap, always in the same order:
- * title (period/category) + X in the header, total tiles, "cara baca", the
- * segment/status breakdown with count + % of total, then the part/unit list,
+ * title (period/category) + X in the header, total tiles, status counts when applicable, then the part/unit list,
  * and a symmetric two-button footer. Everything is derived from the props the
  * callers already pass (title, description, rows, unit, groupLabel, metric).
  */
@@ -41,7 +36,6 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   const summary = grouped && group === null;
   const unit = detail.unit ?? "Part";
   const groupLabel = detail.groupLabel ?? "Jenis Part";
-  const total = detail.rows.length;
 
   const groups = new Map<string, number>();
   for (const row of detail.rows) groups.set(row.group, (groups.get(row.group) ?? 0) + 1);
@@ -54,6 +48,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
 
   // Status breakdown of what is on screen (whole selection, or the opened category).
   const statusRows = selected.filter((row) => row.status != null);
+  const unclassifiedCount = selected.filter((row) => row.status === null).length;
   const statusBreakdown = STATUS_ORDER.map((status) => ({
     status,
     count: statusRows.filter((row) => row.status === status).length,
@@ -67,7 +62,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   const shownRows = summary
     ? []
     : selected.filter((r) =>
-        [r.cn, r.title, r.group, r.description, r.note].join(" ").toLocaleLowerCase("id").includes(needle),
+        [r.cn, r.title, r.group, r.description, r.note, r.missingData].join(" ").toLocaleLowerCase("id").includes(needle),
       );
 
   const backToSummary = () => {
@@ -75,20 +70,10 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
     setQuery(summaryQuery);
   };
 
-  const caraBaca = summary
-    ? `Persen dari total ${num(total)} ${unit} — ketuk kategori untuk daftarnya.`
-    : group !== null
-      ? `${num(selected.length)}/${num(total)} ${unit} (${pct(selected.length, total)}) di ${group}; 1 kartu = 1 ${unit}.`
-      : `1 kartu = 1 ${unit}; persen dari ${num(statusRows.length || total)} ${unit} berstatus.`;
-
-  const tiles: { label: string; value: string; sub?: string }[] = [
-    {
-      label: group === null ? `Total ${unit}` : `Total ${unit} kategori ini`,
-      value: `${num(selected.length)} ${unit}`,
-      sub: group === null ? undefined : `${pct(selected.length, total)} dari total ${num(total)} ${unit}`,
-    },
-    { label: "Unit terkait", value: `${num(unitCount)} Unit` },
-    { label: groupLabel, value: `${num(ordered.length)} kategori` },
+  const tiles: { label: string; value: string }[] = [
+    { label: "Total", value: `${num(selected.length)} ${unit.toLocaleLowerCase("id-ID")}` },
+    { label: "Unit terkait", value: `${num(unitCount)} unit` },
+    ...(summary ? [{ label: groupLabel, value: `${num(ordered.length)} ${groupLabel.toLocaleLowerCase("id-ID").includes("unit") ? "unit" : groupLabel.toLocaleLowerCase("id-ID").includes("jenis") ? "jenis" : "kategori"}` }] : []),
     ...(detail.metric ? [{ label: detail.metric.label, value: detail.metric.value }] : []),
   ];
 
@@ -110,35 +95,27 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
               <span className="min-w-0 break-words text-[13px] font-semibold text-ink">
                 {group}{" "}
                 <span className="font-normal tabular-nums text-muted">
-                  · {num(selected.length)} {unit} · {pct(selected.length, total)} dari total
+                  · {num(selected.length)} {unit}
                 </span>
               </span>
             </div>
           )}
 
           <div
-            className={`grid grid-cols-2 items-stretch gap-1.5 [&>*]:min-w-0 ${tiles.length > 3 ? "sm:grid-cols-4" : "max-sm:[&>*:last-child]:col-span-2 sm:grid-cols-3"}`}
+            className={`grid items-stretch gap-1.5 [&>*]:min-w-0 ${tiles.length>3?"grid-cols-2 sm:grid-cols-4":tiles.length===3?"grid-cols-3":"grid-cols-2"}`}
           >
             {tiles.map((tile, index) => (
               <div key={tile.label} className="fact-tile">
                 <p className="break-words text-[11px] text-muted">{tile.label}</p>
                 <p className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${index === 0 ? "text-steel" : ""}`}>{tile.value}</p>
-                {tile.sub ? <p className="break-words text-[11px] tabular-nums text-muted">{tile.sub}</p> : null}
               </div>
             ))}
           </div>
 
-          <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-snug text-muted">
-            {caraBaca}
-          </p>
-
-          {statusBreakdown.length > 0 && (
+          {(statusBreakdown.length > 0 || unclassifiedCount > 0) && (
             <div className="min-w-0">
               <p className="text-xs font-semibold">
-                Rincian status{" "}
-                <span className="font-normal tabular-nums text-muted">
-                  (dari {num(statusRows.length)} {unit} berstatus)
-                </span>
+                Status part terpasang
               </p>
               <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Rincian status">
                 {statusBreakdown.map((item) => (
@@ -148,10 +125,11 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                   >
                     <StatusBadge status={item.status} />
                     <span className="shrink-0 font-semibold tabular-nums">
-                      {num(item.count)} {unit} · {pct(item.count, statusRows.length)}
+                      {num(item.count)} part
                     </span>
                   </li>
                 ))}
+                {unclassifiedCount > 0 ? <li className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs text-muted">Data belum lengkap <strong className="tabular-nums text-ink">{num(unclassifiedCount)} part</strong></li> : null}
               </ul>
             </div>
           )}
@@ -171,12 +149,12 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           ) : null}
           <div className="flex flex-wrap justify-between gap-1 text-xs">
             <span className="font-semibold">
-              {summary ? `Rincian per ${groupLabel.toLocaleLowerCase("id")}` : "Daftar part / unit"}
+              {summary ? `Pilih ${groupLabel.toLocaleLowerCase("id-ID")}` : `Daftar ${unit.toLocaleLowerCase("id-ID")}`}
             </span>
             <span aria-live="polite" className="tabular-nums text-muted">
-              {summary
+              {needle ? (summary
                 ? `${num(shownGroups.length)} dari ${num(ordered.length)} kategori`
-                : `${num(shownRows.length)} dari ${num(selected.length)} ${unit}`}
+                : `${num(shownRows.length)} dari ${num(selected.length)} ${unit}`) : null}
             </span>
           </div>
         </div>
@@ -184,7 +162,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
         <div
           key={group ?? "summary"}
           role="region"
-          aria-label="Rincian grafik"
+          aria-label="Daftar rincian"
           tabIndex={0}
           className="min-h-0 min-w-0 flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
         >
@@ -195,8 +173,8 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                   <button
                     type="button"
                     title={g.name}
-                    aria-label={`${g.name}: ${num(g.count)} ${unit}, ${pct(g.count, total)} dari total. Ketuk untuk daftar part/unit.`}
-                    className="block min-h-[44px] w-full min-w-0 rounded-2xl border border-line bg-card p-2.5 text-left sm:p-3 text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+                    aria-label={`${g.name}: ${num(g.count)} ${unit}. Lihat daftar.`}
+                    className="block min-h-9 w-full min-w-0 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
                     onClick={() => {
                       setSummaryQuery(query);
                       setQuery("");
@@ -207,15 +185,8 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                       <span className="min-w-0 flex-1 break-words font-semibold">{g.name}</span>
                       <span className="shrink-0 text-right font-semibold tabular-nums">
                         {num(g.count)} {unit}
-                        <span className="block text-[11px] font-normal text-muted">{pct(g.count, total)} dari total</span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                    </span>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-md bg-soft" aria-hidden="true">
-                      <span
-                        className="block h-full rounded-md bg-steel"
-                        style={{ width: `${total > 0 ? Math.max(2, (g.count / total) * 100) : 0}%` }}
-                      />
                     </span>
                   </button>
                 </li>
@@ -234,7 +205,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     >
                       {r.cn}
                     </Link>
-                    {r.status !== undefined && <StatusBadge status={r.status} />}
+                    {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
                   <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
                     <div className="fact-tile"><dt>Part</dt><dd>{r.title}</dd>
@@ -244,6 +215,9 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     {!grouped && r.group && r.group !== r.title ? (
                       <div className="fact-tile"><dt>{groupLabel}</dt><dd>{r.group}</dd>
                       </div>
+                    ) : null}
+                    {r.missingData ? (
+                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="text-amber">{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
                     ) : null}
                     {r.note ? (
                       <div className="fact-tile col-span-2"><dt>Catatan</dt><dd>{r.note}</dd>
@@ -261,11 +235,6 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
         </div>
 
-        {grouped && summary ? (
-          <p className="shrink-0 break-words text-xs tabular-nums text-muted">
-            Total {num(total)} {unit} · {num(ordered.length)} {groupLabel.toLocaleLowerCase("id")}
-          </p>
-        ) : null}
         <DialogFooter>
           {grouped && !summary ? (
             <button type="button" className={`${btnSecondary} w-full justify-center`} onClick={backToSummary}>Ringkasan</button>

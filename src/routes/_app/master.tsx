@@ -324,7 +324,7 @@ function MasterPage() {
                   {item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Target umur part">Target umur</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatHm(item.spoHm)} HM`}>{formatHm(item.spoHm)} HM</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Target umur part">Target umur</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={item.spoHm>0?`${formatHm(item.spoHm)} HM`:"Target HM belum diisi"}>{item.spoHm>0?`${formatHm(item.spoHm)} HM`:"Belum diisi"}</dd></div>
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Merek</dt><dd className="mt-0.5 truncate" title={item.brand || undefined}>{item.brand || "-"}</dd></div>
                 </dl>
               </div>
@@ -342,7 +342,7 @@ function MasterPage() {
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan">Catatan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan dengan pekerjaan/kerusakan ini">Catatan terkait</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -359,7 +359,7 @@ function MasterPage() {
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{formatAvg(item.avgHmHari)} HM/hari</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{item.avgHmHari>0?`${formatAvg(item.avgHmHari)} HM/hari`:"Belum diisi atau 0"}</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -374,10 +374,10 @@ function MasterPage() {
           <div className="space-y-2">
             <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
               {(detail.kind === "komponen"
-                ? [["Nama part", detail.item.nama], ["Target umur", `${formatHm(detail.item.spoHm)} HM`], ["Merek", detail.item.brand || "-"], ["Status", detail.item.status]]
+                ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
                   ? [["Nama pekerjaan/kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
-                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", `${formatAvg(detail.item.avgHmHari)} HM/hari`], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
+                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Belum diisi atau 0"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
@@ -539,7 +539,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
-              meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Data belum lengkap"}
+              meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Model, kategori, dan bagian belum diisi"}
               badge={<span className="flex items-center gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}{item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
@@ -589,7 +589,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Kategori", selected.kategori || "-"],
               ["Lokasi", selected.site || "-"],
               ["Bagian", selected.section || "-"],
-              ["HM/hari khusus", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)],
+              ["HM/hari khusus", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)+" HM/hari"],
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (

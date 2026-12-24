@@ -1,3 +1,6 @@
+import { missingPartDataText } from "@/lib/part-data-label";
+import { displaySisaHm } from "@/lib/part-display";
+import { STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { filterTriggerLabel } from "@/lib/filter-label";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -75,7 +78,7 @@ function ForecastPage() {
   const seriesTotal = (name:string) => [...future,...overdue].filter(p=>p.komponen===name).length;
   const selectedMonth = detail?.startsWith("__month:") ? detail.slice(8) : null;
   const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
-  const detailTitle = detail==="__unknown" ? "Belum ada estimasi" : detail==="__overdue" ? "Perkiraan ganti lewat" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
+  const detailTitle = detail==="__unknown" ? "Data jadwal belum lengkap" : detail==="__overdue" ? "Perkiraan ganti lewat" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
   const modalDescription = "Kebutuhan part · Site "+site+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"periode belum benar")+" · dihitung dari estimasi ganti berikutnya tiap part terpasang.";
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
@@ -86,16 +89,16 @@ function ForecastPage() {
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
       append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal ganti mendatang (part)","Perkiraan ganti lewat (part)","Total part perlu disiapkan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
-      const header=["Kode unit (unit)","Model","Bagian","Part","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status"];
-      const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
+      const header=["Kode unit (unit)","Model","Bagian","Part","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status part","Data yang kurang"];
+      const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,displaySisaHm(p,today)??"",p.tglPlan??"",p.status?STATUS_SHORT_LABEL[p.status]:"Data belum lengkap",!valid(p)?missingPartDataText(p):""];
       append("Kebutuhan",[header,...future.map(row)]);
       append("Perkiraan ganti lewat",[header,...overdue.map(row)]);
-      append("Belum ada estimasi",[header,...unknown.map(row)]);
+      append("Data jadwal belum lengkap",[header,...unknown.map(row)]);
       X.writeFile(book,"MEKTEK-Kebutuhan-Part-"+site+"-"+begin+"_"+end+".xlsx");
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Perkiraan penggantian part di site aktif." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
+    <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Perkiraan satu penggantian berikutnya per part terpasang, belum dikurangi stok atau PO." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 max-w-full lg:w-fit">
       <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap lg:items-end lg:[&>div]:w-44 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
@@ -120,10 +123,10 @@ function ForecastPage() {
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
     <BentoGrid className="grid-cols-2 gap-2 sm:gap-2 lg:grid-cols-4">
-      <KpiCard icon={Layers3} tone="ok" label="Total estimasi kebutuhan" value={rangeOK?num(total):"—"} unit="part" hint="Periode dipilih + seluruh perkiraan lewat"/>
-      <KpiCard icon={CalendarRange} tone="steel" label="Perkiraan ganti mendatang" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
+      <KpiCard icon={Layers3} tone="ok" label="Total estimasi kebutuhan" value={rangeOK?num(total):"—"} unit="part" hint="Periode dipilih + semua jadwal perkiraan lewat"/>
+      <KpiCard icon={CalendarRange} tone="steel" label="Perkiraan ganti mendatang" value={rangeOK?num(future.length):"—"} unit="part" hint={rangeOK?"Dalam periode dipilih":"Periode belum valid"}/>
       <KpiCard icon={Wrench} tone="danger" label="Perkiraan ganti lewat" value={num(overdue.length)} unit="part" hint="Tanggal perkiraan lewat, cek HM aktual" onClick={()=>openDetail("__overdue")}/>
-      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum bisa dijadwalkan" value={num(unknown.length)} unit="part" hint="Periksa HM saat ganti, target, HM/hari" onClick={()=>openDetail("__unknown")}/>
+      <KpiCard icon={AlertTriangle} tone="prepare" label="Data jadwal belum lengkap" value={num(unknown.length)} unit="part" hint="HM saat ganti, target HM, atau HM/hari kurang" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
     <Panel naturalHeight title="Perkiraan kebutuhan per bulan" note="Ketuk batang = rincian bulan." compact>
@@ -148,16 +151,16 @@ function ForecastPage() {
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft" onClick={()=>openDetail(g.name)}>
           <td className="min-w-0 px-3 py-2 font-semibold"><button type="button" className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)}</td>
-          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)}</td>
-          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)}</td>
+          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} part</td>
+          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} part</td>
+          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)} part</td>
         </tr>)}
         </tbody>
         <tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
           <td className="truncate px-3 py-2" title="Total semua jenis part">Total</td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)}</td>
-          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)}</td>
-          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{num(total)}</td>
+          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)} part</td>
+          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} part</td>
+          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{num(total)} part</td>
         </tr></tfoot>
       </table>
       </div>

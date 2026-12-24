@@ -216,7 +216,7 @@ describe("UI indicator semantics and section navigation", () => {
     const labels=statusLabelsFor(4,2);
     assert.match(labels.AMAN,/>4 bulan/);
     assert.match(labels["PREPARE PART"],/>2–4 bulan/);
-    assert.match(labels["CEK HM"],/HM lama/);
+    assert.match(labels["CEK HM"],/HM >7 hari/);
     assert.match(labels.OVERDUE,/HM aktual/);
   });
 });

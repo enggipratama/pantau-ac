@@ -735,10 +735,10 @@ function ChatPage() {
             <h2 className="text-[13px] font-semibold text-ink">Ringkasan chat</h2>
             <dl className="mt-1.5 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
-                [overview ? `${totalUnread.toLocaleString("id-ID")}` : "…", !overview ? "Memuat pesan baru" : totalUnread > 0 ? "Pesan baru" : "Semua terbaca"],
-                [`${onlineOthers ?? "…"}`, "Online sekarang"],
-                ["2", "Ruang chat"],
-                [overview ? `${conversations.length.toLocaleString("id-ID")}` : "…", "Pesan langsung"],
+                [overview ? `${totalUnread.toLocaleString("id-ID")} pesan` : "…", !overview ? "Memuat pesan baru" : totalUnread > 0 ? "Pesan baru" : "Semua terbaca"],
+                [onlineOthers==null?"…":`${onlineOthers.toLocaleString("id-ID")} orang`, "Online sekarang"],
+                ["2 ruang", "Ruang chat"],
+                [overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "…", "Pesan langsung"],
               ].map(([value, label]) => (
                 <div key={label} className="fact-tile text-center">
                   <dd>{value}</dd>

@@ -582,26 +582,6 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 }
 @media (max-width: 767.98px) {
   [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button { min-height: 2.25rem; }
-/* Popup footer sticky: aksi utama selalu terlihat tanpa gulir popup
-   (temuan 20 Des 2026). Berlaku semua Modal/Drawer/AlertDialog/Sheet. */
-:is([data-slot="dialog-content"],[data-slot="drawer-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"])
-  :is([data-slot="dialog-footer"],[data-slot="form-actions"],[data-slot="drawer-footer"],[data-slot="sheet-footer"]) {
-  position: sticky;
-  bottom: calc(-0.625rem - env(safe-area-inset-bottom));
-  z-index: 10;
-  margin-inline: -0.625rem;
-  padding-inline: 0.625rem;
-  padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));
-  background: var(--color-card);
-}
-@media (min-width: 640px) {
-  :is([data-slot="dialog-content"],[data-slot="drawer-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"])
-    :is([data-slot="dialog-footer"],[data-slot="form-actions"],[data-slot="drawer-footer"],[data-slot="sheet-footer"]) {
-    margin-inline: -0.75rem;
-    padding-inline: 0.75rem;
-  }
-}
-
 }
 .app-workspace .recharts-legend-wrapper { padding-top: 0.25rem; }
 .app-workspace [data-slot="chart"] { min-width: 0; }
@@ -739,7 +719,28 @@ thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-chi
   padding: 0.44rem 0 calc(0.44rem + env(safe-area-inset-bottom));
   background: var(--color-card);
 }
-[data-slot="dialog-body"] { padding-bottom: 0; }
+/* Keep an inset even when a popup has no standard action footer.
+   The footer itself owns the bottom inset when present; never use negative
+   margins or a negative sticky bottom that clips focus rings and buttons. */
+:is([data-slot="dialog-body"], [data-slot="drawer-body"]):not(:has([data-slot="dialog-footer"], [data-slot="form-actions"])) {
+  padding-bottom: 0.625rem;
+}
+:is([data-slot="dialog-body"], [data-slot="drawer-body"]):has([data-slot="dialog-footer"], [data-slot="form-actions"]) {
+  padding-bottom: 0;
+}
+:is([data-slot="dialog-content"], [data-slot="drawer-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])
+  :is([data-slot="dialog-footer"], [data-slot="form-actions"], [data-slot="drawer-footer"], [data-slot="sheet-footer"]) {
+  position: sticky;
+  bottom: 0;
+  margin-inline: 0;
+  padding-block: 0.44rem calc(0.625rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  background: var(--color-card);
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])
+  > :is([data-slot="dialog-footer"], [data-slot="form-actions"], [data-slot="sheet-footer"]) {
+  padding-inline: 0.75rem;
+}
 
 /* Card satu shell; popover/dialog satu radius 2xl. Menu Lainnya floating
    dikecualikan (tetap rounded-xl seperti sekarang, jangan diubah). */
@@ -807,7 +808,9 @@ thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-chi
   .compact-filter-kpi>span>span:first-child>span:nth-child(2) { font-size:10.5px; line-height:1.1; }
   .compact-filter-kpi>span>span:nth-child(2) { justify-content:center; margin:0; }
   .compact-filter-kpi>span>span:nth-child(2)>strong { font-size:16px; line-height:1.15; }
-  .compact-filter-kpi>span>span:nth-child(2)>span { display:none; }
+  .compact-filter-kpi>span>span:nth-child(2) { column-gap:2px; row-gap:0; }
+  .compact-filter-kpi>span>span:nth-child(2)>span:not([data-slot="kpi-unit"]) { display:none; }
+  .compact-filter-kpi [data-slot="kpi-unit"] { font-size:10px; line-height:1.15; }
   .monitor-header[data-slot="page-header"] { flex-direction:row; align-items:center; flex-wrap:nowrap; gap:6px; }
   .monitor-header [data-slot="page-header-actions"] { width:auto; flex:0 0 auto; }
   .monitor-toolbar[data-slot="toolbar"] > div:nth-child(2) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }

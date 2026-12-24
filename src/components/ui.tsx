@@ -1,4 +1,5 @@
-import { STATUS_LABEL, STATUS_SHORT_LABEL } from "@/lib/status-label";
+import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
+import { STATUS_EXPLANATION, STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
@@ -28,10 +29,10 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
  * Perbarui HM / Lewat target HM). Band jadwal tampil di title/aria-label
  * (label penuh) dan legenda/KPI hint, bukan di badge.
  */
-export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">Belum dihitung</span></Badge>;
+export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
+  if (!status) return <Badge tone="neutral" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_EXPLANATION[status]} aria-label={`${STATUS_SHORT_LABEL[status]}: ${STATUS_EXPLANATION[status]}`}>
       <StatusIcon status={status} className="h-3 w-3" />
       <span className="min-w-0 truncate">{STATUS_SHORT_LABEL[status]}</span>
     </Badge>
@@ -48,7 +49,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 export function StatusTile({ status, size = "md", className }: { status: StatusName; size?: "sm" | "md"; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
-    <span aria-hidden="true" title={STATUS_LABEL[status]}
+    <span aria-hidden="true" title={STATUS_EXPLANATION[status]}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-6 w-6" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
       <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} strokeWidth={2.5} />
     </span>
@@ -112,7 +113,7 @@ export function Modal({
   title: string;
   onClose: () => void;
   description?: string;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
   scrollList?: boolean;
   dismissible?: boolean;
   children: ReactNode;
@@ -125,7 +126,7 @@ export function Modal({
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}`} {...describedBy}>
+        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"}`} {...describedBy}>
           <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
             <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
             {description ? <DialogDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed">{description}</DialogDescription> : null}
@@ -145,7 +146,7 @@ export function Modal({
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div data-slot="drawer-body" className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
     </Drawer>
   );

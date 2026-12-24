@@ -2,6 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
+import { partDetailRows } from "@/lib/chart-detail";
+import { rankGroups } from "@/lib/insights";
+import { missingPartData, partDataAction } from "@/lib/part-data-label";
+import { hmRows } from "@/lib/hm-summary";
+import { operationalNotices } from "@/lib/ui-notifications";
 import { applyWorstCase, avgCheck, cardNumbers, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
@@ -75,5 +80,78 @@ describe("Primary HM figure (display only)", () => {
     assert.equal(avgCheck(ev, "X", 12)?.suspect, false); // 17% off: within 25%
     assert.equal(avgCheck(ev, "X", 14)?.suspect, true); // 29% off
     assert.equal(avgCheck(ev.slice(0, 1), "X", 10), null);
+  });
+});
+
+describe("Rincian dan peringkat status", () => {
+  it("riwayat tidak menyematkan status part saat ini pada catatan penggantian", () => {
+    const p = part("DT030-0159", "AIR FILTER");
+    const history = partDetailRows([p], "history")[0];
+    assert.equal(history.status, undefined);
+    assert.match(history.note ?? "", /^Tanggal ganti:/);
+    assert.equal(partDetailRows([p], "install")[0].status, p.status);
+  });
+  it("jumlah status ditambah yang belum dihitung sama dengan total terpasang", () => {
+    const ranked = rankGroups(report.parts, p => p.section || p.site);
+    assert.ok(ranked.length > 0);
+    for (const row of ranked) {
+      assert.equal(Object.values(row.counts).reduce((a,b)=>a+b,0)+row.unclassified, row.total);
+      assert.equal(row.attention,row.counts["PREPARE PART"]+row.counts["URGENT PREPARE"]+row.counts["CEK HM"]+row.counts.OVERDUE);
+    }
+  });
+  it("contoh aktual 61%, estimasi 113%, tidak mengubah aktual atau status", () => {
+    const p = {...part("DT030-0159", "AIR FILTER"), aktual:1219, spoHm:2000, avg:15, tglDasar:"2026-10-16", tglHm:"2026-10-16"};
+    const f = hmFigure(p,"2026-12-24")!;
+    assert.equal(f.actualUsed,1219);
+    assert.equal(f.actualPercent,61);
+    assert.equal(f.actualSisaHm,781);
+    assert.equal(f.estimatedUsed,2254);
+    assert.equal(f.estimatedPercent,113);
+    assert.equal(f.estimatedSisaHm,-254);
+  });
+});
+
+describe("Keterangan data mengikuti prasyarat asli", () => {
+  const unit={cn:"QA-A",model:"Uji",eqType:"QA",kategori:"QA",site:"QA",section:"QA",status:"Aktif",avgOverride:null};
+  const event={id:1,jenis:"GANTI KOMPONEN" as const,cn:unit.cn,tanggal:"2026-12-01",hm:100,komponen:"QA PART",problem:null};
+  const component={id:1,nama:"QA PART",spoHm:100,brand:"",status:"Aktif"};
+  const category={id:1,nama:"QA",avgHmHari:10,sort:1};
+  function scenario(opts:{hm:number|null;spo:number;avg:number;actual?:number}) {
+    const events=[{...event,hm:opts.hm},...(opts.actual==null?[]:[{...event,id:2,jenis:"UPDATE HM" as const,tanggal:"2026-12-20",hm:opts.actual,komponen:null}])];
+    return buildReport({today:"2026-12-24",units:[unit],components:[{...component,spoHm:opts.spo}],categories:[{...category,avgHmHari:opts.avg}],events}).parts[0];
+  }
+  it("alasan berbeda untuk HM kosong, target 0, dan HM/hari 0", () => {
+    const absentHm=scenario({hm:null,spo:100,avg:10});
+    const absentTarget=scenario({hm:100,spo:0,avg:10});
+    const absentAvg=scenario({hm:100,spo:100,avg:0});
+    for(const p of [absentHm,absentTarget,absentAvg]) assert.equal(p.status,null);
+    assert.deepEqual(missingPartData(absentHm),["HM saat ganti belum diisi"]);
+    assert.deepEqual(missingPartData(absentTarget),["Target umur part belum diisi"]);
+    assert.deepEqual(missingPartData(absentAvg),["Rata-rata HM/hari harus lebih dari 0"]);
+    assert.equal(missingPartData(scenario({hm:null,spo:0,avg:0})).length,3);
+    assert.match(partDataAction(absentTarget),/Master Part/);
+    assert.match(partDetailRows([absentAvg],"plan")[0].missingData??"",/HM\/hari/);
+    assert.equal(partDetailRows([absentAvg],"history")[0].missingData,undefined);
+  });
+  it("target tercapai walaupun tidak ada HM/hari untuk jadwal", () => {
+    const p=scenario({hm:100,spo:100,avg:0,actual:200});
+    assert.equal(p.status,"OVERDUE");
+    assert.equal(p.tglPlan,null);
+    assert.match(partDetailRows([p],"plan")[0].fixData??"",/HM\/hari/);
+  });
+  it("status HM catatan berbeda dari status aktif unit", () => {
+    const upd={...event,jenis:"UPDATE HM" as const,komponen:null};
+    assert.match(hmRows([unit],[event],[category])[0].reason??"",/Belum ada catatan Update HM/);
+    assert.match(hmRows([unit],[upd],[category])[0].reason??"",/Baru 1/);
+    assert.match(hmRows([unit],[upd,{...upd,id:2,tanggal:"2026-12-04"}],[category])[0].reason??"",/HM tidak naik/);
+    assert.match(hmRows([unit],[upd,{...upd,id:2,tanggal:"2026-12-04",hm:150}],[category])[0].reason??"",/kurang dari 7 hari/);
+  });
+  it("notifikasi target HM tidak mengklaim tanggal jadwal lewat; data kurang sesuai status", () => {
+    const reached=scenario({hm:100,spo:100,avg:0,actual:200});
+    const missing=scenario({hm:null,spo:100,avg:10});
+    const notices=operationalNotices({parts:[reached,missing],events:[],units:[unit],today:"2026-12-24",thresholds:{prepareMonths:2,urgentMonths:0}});
+    assert.equal(notices.find(n=>n.id==="overdue")?.title,"Target HM tercapai");
+    assert.equal(notices.find(n=>n.id==="missing-data")?.count,1);
+    assert.equal(notices.find(n=>n.id==="missing-data")?.search?.status,"data");
   });
 });

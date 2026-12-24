@@ -33,10 +33,12 @@ export function hmRows(units: UnitRec[], events: EventRec[], categories: Categor
     const override = unit.avgOverride != null && unit.avgOverride > 0 ? unit.avgOverride : null;
     let reason: string | null = null;
     if (!log.qualifies) {
-      if (log.readings < 2) reason = log.readings === 0 ? "Belum ada update HM" : "Baru 1 update HM";
-      else if (log.lastDate && log.firstDate && log.lastDate === log.firstDate) reason = "Update HM di hari yang sama";
-      else if ((log.lastHm ?? 0) <= (log.firstHm ?? 0)) reason = "HM tidak naik";
-      else reason = "Jarak update HM kurang dari 7 hari";
+      if (log.readings === 0) reason = "Belum ada catatan Update HM";
+      else if (log.firstDate == null) reason = "Angka HM pada catatan Update HM belum diisi";
+      else if (log.readings < 2) reason = "Baru 1 catatan Update HM, perlu satu lagi";
+      else if (log.lastDate && log.firstDate && log.lastDate === log.firstDate) reason = "Perlu Update HM di tanggal berbeda";
+      else if ((log.lastHm ?? 0) <= (log.firstHm ?? 0)) reason = "HM tidak naik antara catatan pertama dan terakhir";
+      else reason = "Jarak Update HM kurang dari 7 hari";
     }
     return {
       cn: unit.cn,

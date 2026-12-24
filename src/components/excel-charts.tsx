@@ -83,7 +83,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.n, 0);
   const scaleMax = Math.max(1, ...shown.map((row) => row.n));
-  const unit = name.toLocaleLowerCase("id-ID");
+  const unit = name === "Catatan ganti" ? "kali ganti" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
   const top = rows[0];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -93,7 +93,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
         const height = Math.max(132, Math.max(shown.length, slots ?? 0) * 24 + lineCount * 6 + 24);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
-              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 28, left: 4, bottom: 0 }}>
+              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 62, left: 4, bottom: 0 }}>
                 <XAxis
                   type="number"
                   domain={[0, scaleMax]}
@@ -114,7 +114,7 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
                   interval={0}
                 />
                 <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number)=>value.toLocaleString("id-ID")+" "+(unit==="kali ganti"?"kali":unit)} />
                 </Bar>
               </BarChart>
           </ChartContainer>
@@ -139,8 +139,8 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
 }
 
 const LIFE_SERIES = [
-  { key: "riwayat", label: "Umur riwayat", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-steel/45" },
-  { key: "aktual", label: "Umur terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
+  { key: "riwayat", label: "Rata-rata umur hingga diganti", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-steel/45" },
+  { key: "aktual", label: "Rata-rata umur part terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
 ] as const;
 
 /**
@@ -183,10 +183,10 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
             <div className="flex items-baseline justify-between gap-2 text-xs">
               <span className="text-muted">{series.label}</span>
               <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
-                {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
+                {pct == null || value == null ? "Belum ada umur pakai valid" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
               </span>
             </div>
-            <div
+            {value != null && pct != null ? <div
               className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset"
               role="img"
               aria-label={
@@ -213,7 +213,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
               {row.spo > scaleMax ? (
                 <span className="absolute -top-2 right-0 text-[11px] font-bold leading-none text-danger" aria-hidden="true">›</span>
               ) : null}
-            </div>
+            </div> : <p className="text-[11px] text-muted">{series.key==="riwayat"?"Perlu riwayat dua penggantian dengan HM valid":"Perlu HM saat ganti dan part yang masih terpasang"}</p>}
           </button>
         );
       })}
@@ -230,9 +230,9 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   return (
     <div className="flex flex-col">
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> komponen berdata · % target tertinggi dulu.</span>
-        {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> tanpa target SPO.</span> : null}
-        {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> belum ada data umur.</span> : null}
+        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part memiliki umur pakai dan target HM · % target tertinggi dulu.</span>
+        {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> jenis part tanpa target HM.</span> : null}
+        {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> jenis part tanpa umur pakai valid.</span> : null}
       </p>
       {shown.length ? (
         <>
@@ -244,7 +244,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           <ul className="mt-0.5 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
         </>
       ) : (
-        <p className="mt-1.5 text-[13px] text-muted">0 komponen ber-SPO + data umur.</p>
+        <p className="mt-1.5 text-[13px] text-muted">Belum ada jenis part dengan target HM dan umur pakai valid.</p>
       )}
       {withData.length > shown.length ? (
         <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
@@ -252,8 +252,8 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           Lihat semua {withData.length} komponen berdata
         </button>
       ) : null}
-      {groupChips("Tanpa target SPO", noTarget)}
-      {groupChips("Belum ada data umur", noData)}
+      {groupChips("Tanpa target SPO (target HM belum diisi)", noTarget)}
+      {groupChips("Belum ada data umur pakai valid", noData)}
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan grafik umur pakai">
         {LIFE_SERIES.map((series) => (
           <li key={series.key} className="flex min-w-0 items-center gap-1.5">
@@ -309,13 +309,13 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                     <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
                     <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
-                      {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
+                      {row.hm != null ? ` · ${formatHm(row.hm)} HM` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
                   <span className="hidden whitespace-nowrap text-xs text-muted 2xl:block">{formatDate(row.tanggal)}</span>
                   <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
+                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `${formatHm(row.hm)} HM`}</span>
                   <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
                   <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? undefined : cek}>
                     {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
