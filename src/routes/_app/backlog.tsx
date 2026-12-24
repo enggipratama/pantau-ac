@@ -132,7 +132,7 @@ function BacklogPage() {
       description="Pantau part yang dibutuhkan hingga pekerjaan selesai."
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
-      <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · bagian terpilih" count={active.length}/>
+      <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · Section terpilih" count={active.length}/>
       <Summary title="Backlog menunggu part" icon={Truck} tone="prepare" hint="Status pengadaan belum lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Backlog dengan part tersedia" icon={PackageCheck} tone="ok" hint="Pengadaan ditandai tersedia" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Backlog lewat tenggat" icon={AlertTriangle} tone="danger" hint="Tanggal target pekerjaan terlewat" count={overdue.length}/>
@@ -173,14 +173,14 @@ function BacklogPage() {
         />
       </div>
       </> : null}
-      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
           <div className="pointer-events-none relative z-[1] min-w-0 flex-1 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
               <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{displayPartName(item.component)}</div>
-              <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa bagian"}`}>{item.model || "Unit"} · {item.section || "Tanpa bagian"}</div>
+              <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa Section"}`}>{item.model || "Unit"} · {item.section || "Tanpa Section"}</div>
             </div>
             <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
           </div>
@@ -201,7 +201,7 @@ function BacklogPage() {
           </dl>
           </div>
           <CardActions className="relative z-[2] items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
-            <span className="min-w-0 flex-1 break-words text-xs text-muted">PIC: {item.pic || "belum diisi"}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-muted" title={`PIC: ${item.pic||"belum diisi"}`}>PIC: {item.pic || "belum diisi"}</span>
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
         </li>)}
@@ -225,7 +225,7 @@ function BacklogPage() {
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}
     </section>
-    <Modal open={creating} title="Tambah backlog" onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti.">
+    <Modal open={creating} title="Tambah backlog" dirty={JSON.stringify(draft)!==JSON.stringify({...blank,cn:search.unit??"",component:search.part??"",kind:search.part?"preventive":"corrective"})} onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti.">
       <div className="min-w-0 space-y-2">
         {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</p>:null}
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Unit dan part</h3>
@@ -332,7 +332,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div className="fact-tile"><dt>Masalah</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
-      <div className="fact-tile"><dt>Bagian</dt><dd className="truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
+      <div className="fact-tile"><dt>Section</dt><dd className="truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div className="fact-tile"><dt>Tanggal part dibutuhkan</dt><dd className="truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div className="fact-tile"><dt>Dibuat</dt><dd className="truncate tabular-nums">{day(item.createdAt)}</dd></div>
     </dl>

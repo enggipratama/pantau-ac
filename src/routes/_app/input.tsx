@@ -3,6 +3,7 @@ import { MechanicPicker } from "@/components/mechanic-picker";
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, ChevronRight, FileSpreadsheet, Trash2 } from "lucide-react";
 import { RowAction } from "@/components/row-action";
 import { EmptyState } from "@/components/empty-state";
+import { BentoGrid } from "@/components/ui/bento-grid";
 import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
@@ -241,8 +242,8 @@ function InputForm({draftKey}:{draftKey:string}) {
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="entry-form flex min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+    <BentoGrid layout="workspace" className="entry-layout">
+      <section className="entry-form lg:col-span-6 xl:col-span-5 flex min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} title="Catat"
             description="" />
@@ -289,7 +290,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           <FormGrid className="grid-cols-2 gap-2">
             <DatePicker label="Tanggal" value={tanggal} max={data.today} onChange={setTanggal} />
             <div id="input-hm" className="min-w-0">
-              <Field label={jenis === "UPDATE HM" ? "HM meter saat dicatat *" : "HM saat ganti (opsional)"}>
+              <Field label={jenis === "UPDATE HM" ? "HM meter saat dicatat *" : "HM ganti (opsional)"}>
                 <Input
                   className={hmProblem || errors.hm ? "border-danger" : undefined}
                   inputMode="numeric"
@@ -394,7 +395,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         </div>
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi {missing.join(", ")}.</p> : null}
         <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title="Hapus draf?" description="Isian yang belum disimpan akan hilang. Riwayat catatan tetap tersimpan." confirmLabel="Hapus draf" onConfirm={()=>{discardDraft();setConfirmDiscard(false);}}/>
-        <FormActions className="entry-save-bar sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
+        <FormActions className="entry-save-bar mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 [&_button]:w-full [&_button]:justify-center">
           <Button variant="secondary" disabled={busy||!hasDraft} onClick={()=>setConfirmDiscard(true)}>
             Hapus draf
           </Button>
@@ -403,7 +404,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </Button>
         </FormActions>
       </section>
-      <section className="flex h-auto min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
+      <section className="entry-history lg:col-span-6 xl:col-span-7 flex h-auto min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
           <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Riwayat catatan ganti"}</h2>
           <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
@@ -416,7 +417,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="grid content-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
+        <ul className="entry-history-list grid content-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0 [&>article]:h-full">
               <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`} className="h-full"
@@ -439,7 +440,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <li className="sm:col-span-2 lg:col-span-1">
               {needle || selectedSections.length ? (
                 <EmptyState compact title="0 catatan sesuai filter."
-                  message="Ubah cari/bagian."
+                  message="Ubah cari/Section."
                   action={{ label: "Atur ulang filter", onClick: () => { setFind(""); setSelectedSections([]); setPage(1); } }} />
               ) : (
                 <EmptyState compact title={jenis === "UPDATE HM" ? "Belum ada catatan HM." : "Belum ada catatan ganti."}
@@ -499,6 +500,6 @@ function InputForm({draftKey}:{draftKey:string}) {
           }}
         />
       )}
-    </div>
+    </BentoGrid>
   );
 }

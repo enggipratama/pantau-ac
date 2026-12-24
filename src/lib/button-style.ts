@@ -25,9 +25,9 @@ export const buttonVariants = cva(
       variant: {
         primary: "border border-steel bg-steel text-white hover:brightness-110 active:brightness-90",
         secondary:
-          "border border-steel/45 bg-card text-steel hover:border-steel hover:bg-soft active:bg-steel/15 " +
+          "border border-steel/45 bg-card text-steel ui-interactive active:bg-steel/15 " +
           "aria-pressed:border-steel aria-pressed:bg-soft aria-pressed:font-semibold aria-pressed:text-steel",
-        ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
+        ghost: "border border-transparent text-steel ui-interactive active:bg-line",
         danger: "border border-danger bg-danger text-white hover:brightness-90 active:brightness-75",
         dangerText: "border border-transparent text-danger hover:bg-danger-bg/60 active:bg-danger-bg",
         /** Delete entry point inside a form or dialog footer: soft red button with a frame. */
@@ -70,7 +70,7 @@ export const fieldClass =
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 
 /** Trigger that looks like a field (Select, Combobox, DatePicker): text left, icon right, centred. */
-export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left");
+export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left ui-field-trigger");
 
 /** Tautan inline di kartu (kode unit): area sentuh 44px lewat padding,
  *  margin negatif menjaga posisi teks dan tinggi baris tetap. */

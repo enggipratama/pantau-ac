@@ -219,5 +219,5 @@ export function StatusGuide() {
 
 /** Panel sebaris sama tinggi/lebar; ruang sisa diisi ringkasan mt-auto oleh pemakai. */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
-  return <div className={`grid min-w-0 items-stretch [&>*]:h-full [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
+  return <div className={`grid min-w-0 items-start [&>*]:h-auto [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
 }

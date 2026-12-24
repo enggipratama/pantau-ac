@@ -40,7 +40,7 @@ function EmployeePage(){
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [selectedSections,setSelectedSections]=useState<string[]>([]);const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
- const [draft,setDraft]=useState<Draft|null>(null);const [detail,setDetail]=useState<Employee|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
+ const [draft,setDraft]=useState<Draft|null>(null);const [draftOriginal,setDraftOriginal]=useState<Draft|null>(null);const [detail,setDetail]=useState<Employee|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  const [importReview,setImportReview]=useState<ImportReview|null>(null);const [importError,setImportError]=useState("");
  async function refresh(){
@@ -74,7 +74,7 @@ function EmployeePage(){
  useEffect(()=>{setEmployeePage(1);setProductivityPage(1);},[query,statusFilter,selectedSections]);
  const unitSectionMap=new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)]));
  const pending=reviews.filter(r=>r.status!=="verified"&&matchesSections(unitSectionMap.get(r.cn_unit)??"Tanpa lokasi",selectedSections));
- function openNew(){setLookupMessage("");setDraft({id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"});}
+ function openNew(){setLookupMessage("");const next:Draft={id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"};setDraftOriginal(next);setDraft(next);}
  async function lookupEmployee(){
   const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
   setLookupBusy(true);setLookupMessage("");
@@ -89,7 +89,7 @@ function EmployeePage(){
    }else setLookupMessage("NRP belum terdaftar pada site ini. Silakan lengkapi data karyawan baru.");
   }catch(e){setLookupMessage(adminErrorMessage(e));}finally{setLookupBusy(false);}
  }
- function openEdit(e:Employee){setDraft({id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif"});}
+ function openEdit(e:Employee){const next:Draft={id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif"};setDraftOriginal(next);setDraft(next);}
  async function submitEmployee(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!draft||busy)return;setBusy(true);setNotice("");
   try{
@@ -177,15 +177,15 @@ function EmployeePage(){
    description="Profil dan verifikasi mekanik."
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="hidden min-w-0 items-center gap-1 rounded-lg bg-soft px-2 text-xs font-semibold text-muted sm:inline-flex"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
-  {(loading || employees.length>0 || pending.length>0) && <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
-   <KpiCard label="Karyawan" value={loading?"…":employees.length} unit="orang" hint="Di site ini" icon={Users} tone="steel"/>
-   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="orang" hint="Bisa dipilih sebagai mekanik" icon={UserCheck} tone="ok"/>
-   <KpiCard label="Tidak aktif" value={loading?"…":inactiveCount} unit="orang" hint="Tidak bisa dipilih" icon={UserX} tone="neutral"/>
-   <KpiCard label="Nama mekanik belum cocok" value={loading?"…":pending.length} unit="catatan" hint="Cocokkan dengan NRP karyawan" icon={ShieldCheck} tone="prepare"/>
+  {(loading || employees.length>0 || pending.length>0) && <BentoGrid>
+   <KpiCard label="Karyawan" value={loading?"…":employees.length} unit="orang" icon={Users} tone="steel"/>
+   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="orang" icon={UserCheck} tone="ok"/>
+   <KpiCard label="Tidak aktif" value={loading?"…":inactiveCount} unit="orang" icon={UserX} tone="neutral"/>
+   <KpiCard label="Nama belum cocok" value={loading?"…":pending.length} unit="catatan" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>}
 
-  <div className={`grid min-w-0 items-start gap-2 ${loading||employees.length>0||pending.length>0||scopedProductivity.length>0?"lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]":""}`}>
-  <SectionCard title="Daftar karyawan" description="" className="h-auto self-start">
+  <BentoGrid layout="workspace">
+  <SectionCard title="Daftar karyawan" description="" className="h-auto self-start lg:col-span-7">
    {(loading||employees.length>0) && <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
     filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
@@ -217,7 +217,7 @@ function EmployeePage(){
    </div>
   </SectionCard>
 
-  {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <div className="flex min-w-0 flex-col gap-2">
+  {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <div className="flex min-w-0 flex-col gap-2 lg:col-span-5">
    <SectionCard title="Verifikasi mekanik" description="Cocokkan nama pada catatan lama." className="h-auto"
     actions={<span className={`inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold tabular-nums ${pending.length ? "bg-amber-bg text-amber" : "bg-soft text-muted"}`}>{loading?"Memuat…":`${pending.length.toLocaleString("id-ID")} entri nama menunggu`}</span>}>
     <div className="divide-y divide-line/70 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
@@ -235,7 +235,7 @@ function EmployeePage(){
     </div>}
    </SectionCard>
   </div>}
-  </div>
+  </BentoGrid>
 
   <Modal open={importReview!==null} size="lg" title="Tinjau impor karyawan" description={importReview?"File: "+importReview.fileName+" · Site tujuan: "+(app.active?.nama??site)+". Belum ada data yang disimpan.":""} onClose={()=>!busy&&setImportReview(null)}>
    {importReview?<div className="space-y-2">
@@ -264,7 +264,7 @@ function EmployeePage(){
     </DialogFooter>
    </div>:null}
   </Modal>
-  <Modal open={draft!==null} title={draft?.id==null?"Tambah karyawan":"Ubah karyawan"} description="NRP: identitas utama riwayat mekanik." onClose={()=>!busy&&setDraft(null)}>
+  <Modal open={draft!==null} title={draft?.id==null?"Tambah karyawan":"Ubah karyawan"} description="NRP: identitas utama riwayat mekanik." dirty={JSON.stringify(draft)!==JSON.stringify(draftOriginal)} onClose={()=>!busy&&setDraft(null)}>
    {notice?<Alert tone="danger" title="Data belum tersimpan" className="mb-3">{notice}</Alert>:null}
    {draft?<form className="space-y-2" onSubmit={e=>void submitEmployee(e)}>
     <FormGrid>

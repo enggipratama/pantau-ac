@@ -128,10 +128,10 @@ function UnitPage() {
       ) : null}
 
       {last?.hm != null ? (
-        <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />{stale?"Perkiraan HM hari ini":"HM terakhir tercatat"}</span>}
+        <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />{stale?"HM | Estimasi hari ini":"HM | Tercatat"}</span>}
           actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
           <p className="text-2xl font-bold text-ink">
-            <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
+            <span className="tabular-nums">{formatHm(hmNow)} <span className="text-sm font-medium text-muted">HM</span></span>{" "}
             <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>
           </p>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
@@ -148,15 +148,15 @@ function UnitPage() {
               <dd className={`mt-0.5 font-semibold tabular-nums ${stale ? "text-amber" : "text-ink"}`}>{sinceLast === 0 ? "Hari ini" : `${sinceLast.toLocaleString("id-ID")} hari`}</dd>
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
-              <dt className="text-muted">Rata-rata HM/hari</dt>
+              <dt className="text-muted">HM/hari | Acuan</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatAvg(avgUsed)} HM/hari</dd>
             </div>
           </dl>
           <p className="mt-2 text-xs text-pretty text-muted">
             {stale
-              ? `Estimasi = HM terakhir + ${formatAvg(avgUsed)} HM/hari × ${sinceLast.toLocaleString("id-ID")} hari. Catatan >${STALE_HM_DAYS} hari dihitung estimasi.`
-              : sinceLast > STALE_HM_DAYS ? "Estimasi HM belum tersedia karena rata-rata HM/hari belum diisi. Perbarui HM atau lengkapi rata-rata." : `HM aktual dicatat ≤${STALE_HM_DAYS} hari lalu.`}
-            {" "}Perkiraan ini bukan pembacaan meter; status tetap memakai perhitungan jadwal dan HM aktual.
+              ? `Estimasi = HM terakhir + ${formatAvg(avgUsed)} HM/hari × ${sinceLast.toLocaleString("id-ID")} hari. `
+              : sinceLast > STALE_HM_DAYS ? "Estimasi HM belum tersedia karena rata-rata HM/hari belum diisi. Perbarui HM atau lengkapi rata-rata." : `HM aktual ≤${STALE_HM_DAYS} hari.`}
+
           </p>
           {check ? (
             <p className="mt-1.5 text-xs text-pretty text-muted">
@@ -168,11 +168,11 @@ function UnitPage() {
           ) : null}
         </SectionCard>
       ) : null}
-      <BentoGrid role="group" aria-label="Ringkasan unit" className={`grid-cols-2 gap-2 ${last?.hm!=null?"lg:grid-cols-2":"lg:grid-cols-4"}`}>
-        {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
+      <BentoGrid role="group" aria-label="Ringkasan unit" className="unit-summary">
+        {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM | Terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Rata-rata kategori" : "Isi HM/hari di Master"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari semua catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : "Ganti part + Update HM"} />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Rata-rata kategori" : "Isi HM/hari di Master"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : "Ganti part + Update HM"} />
       </BentoGrid>
       <p className="text-xs text-pretty text-muted">
         Dasar estimasi:{" "}
@@ -180,7 +180,7 @@ function UnitPage() {
           ? "HM/hari khusus unit ini"
           : hasPlanAvg && unit.kategori
             ? `rata-rata kategori ${unit.kategori}`
-            : "HM/hari untuk jadwal belum tersedia — isi di Master Unit atau Kategori"}.
+            : "HM/hari | Acuan belum tersedia — isi di Master Unit atau Kategori"}.
         {measured != null && category ? ` Catatan unit ${formatAvg(measured)} HM/hari, kategori ${formatAvg(category.avgHmHari)} HM/hari.` : ""}
       </p>
 

@@ -209,11 +209,11 @@ function MasterPage() {
         </>} />
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
-        <div className="grid min-w-0 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-2">
+        <div className="master-toolbar grid min-w-0 items-start gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
-            <TabsList aria-label="Jenis data master" className="grid h-full w-full grid-cols-4 gap-1 overflow-visible">
+            <TabsList aria-label="Jenis data master" className="master-tabs grid w-full grid-cols-4 gap-1 overflow-visible">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
-                <TabsTrigger key={id} value={id} title={`${tabMeta[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{tabMeta[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
+                <TabsTrigger key={id} value={id} title={`${tabMeta[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{id==="problem" ? "Pekerjaan" : tabMeta[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
@@ -235,7 +235,7 @@ function MasterPage() {
               <button type="button" aria-pressed={search.catatan === "belum"} title="Tampilkan unit status aktif yang belum pernah dicatat"
                 className={`${btnSecondary} w-auto min-w-0 shrink-0 justify-center justify-self-start ${search.catatan === "belum" ? "border-steel bg-soft font-semibold" : ""}`}
                 onClick={() => navigate({ search: prev=>({...prev,catatan: search.catatan === "belum" ? undefined : "belum" }), replace: true })}>
-                <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" /> Unit aktif tanpa catatan ({belumDicatat.toLocaleString("id-ID")})
+                <ListFilter className="hidden min-[380px]:block h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat ({belumDicatat.toLocaleString("id-ID")})
               </button>
             ) : null}
             {(q || selectedSections.length > 0 || (tab === "unit" && search.catatan === "belum")) ? (
@@ -248,7 +248,7 @@ function MasterPage() {
           />
         </div>
       </section>
-      <details className="group max-w-full lg:w-fit open:w-full rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
+      <details className="group w-full max-w-full rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
         <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 md:min-h-9">
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold text-ink">Excel master</span>
@@ -359,7 +359,7 @@ function MasterPage() {
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">Rata-rata HM/hari</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{item.avgHmHari>0?`${formatAvg(item.avgHmHari)} HM/hari`:"Belum diisi atau 0"}</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">HM/hari | Acuan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{item.avgHmHari>0?`${formatAvg(item.avgHmHari)} HM/hari`:"Belum diisi atau 0"}</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -377,7 +377,7 @@ function MasterPage() {
                 ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
                   ? [["Nama pekerjaan/kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
-                  : [["Nama kategori", detail.item.nama], ["Rata-rata HM/hari", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Belum diisi atau 0"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
+                  : [["Nama kategori", detail.item.nama], ["HM/hari | Acuan kategori", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Belum diisi atau 0"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
@@ -503,7 +503,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
       <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
-            <Card className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors hover:border-steel/50 focus-within:border-steel">
+            <Card className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
               <button type="button" aria-haspopup="dialog" aria-label={openLabel(item)} onClick={() => onOpen(item)}
                 className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
               <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
@@ -539,7 +539,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
-              meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Model, kategori, dan bagian belum diisi"}
+              meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Model, kategori, dan Section belum diisi"}
               badge={<span className="flex items-center gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}{item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
@@ -553,7 +553,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Kode unit</th>
                 <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Model</th>
                 <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell">Kategori</th>
-                <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold xl:table-cell">Bagian</th>
+                <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold xl:table-cell">Section</th>
                 <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Status</th>
                 <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell" title="Catatan unit">Catatan</th>
                 <th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2 font-semibold"><span className="sr-only">Detail</span></th>
@@ -588,8 +588,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ...(selected.eqType && selected.eqType!==selected.kategori ? [["Tipe alat", selected.eqType] as [string,string]] : []),
               ["Kategori", selected.kategori || "-"],
               ["Lokasi", selected.site || "-"],
-              ["Bagian", selected.section || "-"],
-              ["HM/hari khusus", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)+" HM/hari"],
+              ["Section", selected.section || "-"],
+              ["HM/hari | Acuan unit", selected.avgOverride == null ? "-" : formatAvg(selected.avgOverride)+" HM/hari"],
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
@@ -656,7 +656,7 @@ function UnitModal({
   const [fieldErrors, setFieldErrors] = useState<{ cn?: string; avg?: string }>({});
   const measuredAvg = source ? measured.find((item) => item.cn === source.cn)?.avg : null;
   return (
-    <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} onClose={onClose}>
+    <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} dirty={cn!==(source?.cn??"")||model!==(source?.model??"")||eqType!==(source?.eqType??"")||kategori!==(source?.kategori??"")||section!==(source?.section??"")||status!==(source?.status??"Aktif")||avg!==(source?.avgOverride==null?"":String(source.avgOverride))} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -705,7 +705,7 @@ function UnitModal({
           setKategori(nama);
           setKategoriManual(false);
         }} />
-        <Field label="Bagian">
+        <Field label="Section">
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={section} onChange={(event) => setSection(event.target.value)} />
         </Field>
         <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
@@ -717,7 +717,7 @@ function UnitModal({
             { value: "Nonaktif", label: "Nonaktif" },
           ]}
         />
-        <Field label="HM/hari unit ini (opsional)" error={fieldErrors.avg}>
+        <Field label="HM/hari | Acuan unit (opsional)" error={fieldErrors.avg}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan = pakai rata-rata kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
@@ -758,7 +758,7 @@ function ComponentModal({
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   const [fieldErrors, setFieldErrors] = useState<{ nama?: string; spo?: string }>({});
   return (
-    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} onClose={onClose}>
+    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} dirty={nama!==(source?.nama??"")||spo!==(source?String(source.spoHm):"")||brand!==(source?.brand??"")||status!==(source?.status??"Aktif")} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -826,7 +826,7 @@ function NameModal({
   const [nama, setNama] = useState(source?.nama ?? "");
   const [namaError, setNamaError] = useState<string | null>(null);
   return (
-    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} onClose={onClose}>
+    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} dirty={nama!==(source?.nama??"")} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -875,7 +875,7 @@ function CategoryModal({
   const [avg, setAvg] = useState(source ? String(source.avgHmHari) : "");
   const [fieldErrors, setFieldErrors] = useState<{ nama?: string; avg?: string }>({});
   return (
-    <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} onClose={onClose}>
+    <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} dirty={nama!==(source?.nama??"")||avg!==(source?String(source.avgHmHari):"")} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -895,7 +895,7 @@ function CategoryModal({
         <Field label="Nama kategori" error={fieldErrors.nama}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
-        <Field label="Rata-rata HM/hari" error={fieldErrors.avg}>
+        <Field label="HM/hari | Acuan kategori" error={fieldErrors.avg}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri.</p>

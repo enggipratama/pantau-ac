@@ -23,7 +23,7 @@ const STEPS = [
 ] as const;
 
 const MENUS = [
-  ["Hari ini", "Ringkasan prioritas part dan Unit per bagian. Pilih bagian, lalu klik unit untuk riwayat lengkap."],
+  ["Hari ini", "Ringkasan prioritas part dan Unit per Section. Pilih Section, lalu klik unit untuk riwayat lengkap."],
   ["Catat", "Tempat mengisi Ganti part dan Catat HM. Menu ini hanya untuk admin."],
   ["Daftar", "Daftar Part terpasang dan riwayatnya. Daftar awal menampilkan part terpasang; filter dapat membuka riwayat."],
   ["HM", "Angka HM terakhir tiap unit dan rata-rata pemakaian HM per hari."],
@@ -114,7 +114,7 @@ function Panduan() {
         <strong className="text-ink">HM = jam kerja mesin.</strong> CN = kode unit. Contoh: DT001, HM 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
       </p>
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.75rem] z-30 grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
+      <nav aria-label="Navigasi panduan" className="guide-nav grid min-w-0 md:sticky md:top-[3.75rem] max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5  sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -135,7 +135,7 @@ function Panduan() {
       </nav>
 
       <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Catat, Daftar, HM, Lainnya.">
-        <ol className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
+        <ol className="grid grid-cols-[minmax(0,1fr)] items-start gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`min-w-0 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
               <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl bg-soft/50 transition-colors hover:bg-soft">
