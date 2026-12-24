@@ -1,3 +1,4 @@
+import { filterTriggerLabel } from "@/lib/filter-label";
 import { DeviceLimits } from "@/components/device-sessions";
 import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest, getDatabaseStatus } from "@/lib/github-backup-api";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,13 +16,13 @@ import { Button, SegmentedControl } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
-import { btnSecondary, buttonClass } from "@/lib/button-style";
+import { buttonClass } from "@/lib/button-style";
 import { DatePicker } from "@/components/date-picker";
 import { ForbiddenPage } from "@/components/error-pages";
 import { BrandLogo } from "@/components/logo-menu";
 import { fitImage } from "@/lib/fit-image";
 import { SelectField } from "@/components/select-field";
-import { ChipRow, Field, FormActions, FormGrid, ListRow, Modal, SectionCard, Toolbar } from "@/components/ui";
+import { Field, FormActions, FormGrid, ListRow, Modal, SectionCard, Toolbar } from "@/components/ui";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ChatCustomBadgeChip } from "@/components/chat-custom-badge";
 import { CHAT_BADGE_TONES, type ChatCustomBadge } from "@/lib/chat-badge-style";
@@ -303,7 +304,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
 
 function Section({ title, note, children, action }: { title: string; note?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <SectionCard title={title} description={note} actions={action}>
+    <SectionCard title={title} description={note} actions={action} className="h-auto">
       {children}
     </SectionCard>
   );
@@ -580,22 +581,15 @@ function UsersTab({ data }: { data: Data }) {
           ]}
         />
         </>}
-        actions={
+        actions={<>
+          {query||site||role||status?<Button variant="secondary" aria-label="Atur ulang filter pengguna" title="Atur ulang filter" onClick={()=>{setQuery("");setSite("");setRole("");setStatus("");resetPage();}}><RotateCcw className="size-4 shrink-0"/>Atur ulang</Button>:null}
           <Button variant="primary" className="px-3" aria-label="Tambah pengguna" title="Tambah pengguna" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Tambah pengguna
           </Button>
-        }
+        </>}
       />
-      {query || site || role || status ? (
-        <ChipRow className="mb-1.5">
-          {query ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); resetPage(); }}>Cari: {query} ×</button> : null}
-          {site ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter site" onClick={() => { setSite(""); resetPage(); }}>Site: {data.sites.find((s) => s.kode === site)?.nama ?? site} ×</button> : null}
-          {role ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter peran" onClick={() => { setRole(""); resetPage(); }}>Peran: {role === "superadmin" ? "Super admin" : role === "admin" ? "Admin site" : role === "viewer" ? "Lihat saja" : "Lihat saja semua site"} ×</button> : null}
-          {status ? <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label="Hapus filter status" onClick={() => { setStatus(""); resetPage(); }}>Status akun: {status === "aktif" ? "Aktif" : "Nonaktif"} ×</button> : null}
-          <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setSite(""); setRole(""); setStatus(""); resetPage(); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
-        </ChipRow>
-      ) : null}
+
       <p className="mb-1.5 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna</p>
       {users.length ? (
         <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -1151,19 +1145,15 @@ function SitesTab({ data }: { data: Data }) {
             <Input className="w-full pl-9" placeholder="Nama, kode, lokasi" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
           </label>
         }
-        actions={
+        actions={<>
+          {query?<Button variant="secondary" aria-label="Hapus pencarian site" onClick={()=>{setQuery("");setPage(1);}}><RotateCcw className="size-4"/>Atur ulang</Button>:null}
           <Button variant="primary" className="px-3" aria-label="Tambah site" title="Tambah site" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Tambah site
           </Button>
-        }
+        </>}
       />
-      {query ? (
-        <ChipRow className="mb-1.5">
-          <button type="button" className="inline-flex min-h-9 max-w-full items-center truncate rounded-md border border-steel bg-soft px-1.5 text-[11px] font-semibold text-steel" aria-label={`Hapus filter cari ${query}`} onClick={() => { setQuery(""); setPage(1); }}>Cari: {query} ×</button>
-          <button type="button" className={btnSecondary} onClick={() => { setQuery(""); setPage(1); }}><RotateCcw className="size-4 shrink-0" /> Atur ulang</button>
-        </ChipRow>
-      ) : null}
+
       <p className="mb-1.5 text-xs tabular-nums text-muted">{sites.length} site</p>
       {sites.length ? (
         <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
@@ -1434,7 +1424,8 @@ function AuditTab({ data }: { data: Data }) {
   const [exporting,setExporting]=useState(false);
   const [filterOpen,setFilterOpen]=useState(false);
   const [draft,setDraft]=useState({user:"",site:"",aksi:"",entity:"",from:"",to:""});
-  const activeCount=[user,site,aksi,entity,from,to].filter(Boolean).length;
+  const logLabels=[user?("Pengguna: "+(data.users.find(u=>u.id===user)?.email??user)):"",site?("Site: "+(data.sites.find(s=>s.kode===site)?.nama??site)):"",aksi?("Aksi: "+aksiLabel(aksi)):"",entity?("Entitas: "+entity):"",from?("Dari: "+from):"",to?("Sampai: "+to):""].filter(Boolean);
+  const activeCount=logLabels.length;
   const invalidDates=Boolean(draft.from&&draft.to&&draft.from>draft.to);
   function resetFilters(){setUser("");setSite("");setAksi("");setFrom("");setTo("");setEntity("");setQuery("");}
   function openFilters(){setDraft({user,site,aksi,entity,from,to});setFilterOpen(true);}
@@ -1480,19 +1471,12 @@ function AuditTab({ data }: { data: Data }) {
         <Toolbar className="lg:"
           search={<div className="relative min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input className="pl-9" aria-label="Cari log" value={query} placeholder="Cari aktivitas" onChange={e=>setQuery(e.target.value)}/></div>}
           actions={<>
-            <Button type="button" variant="secondary" aria-pressed={activeCount>0} className={activeCount?"border-steel bg-soft font-semibold":""} onClick={openFilters}><PageIcon className="size-4 shrink-0"/> Filter{activeCount?" ("+activeCount+")":""}</Button>
+            <Button type="button" variant="secondary" aria-pressed={activeCount>0} className={activeCount?"border-steel bg-soft font-semibold":""} onClick={openFilters} title={logLabels.join(" · ")||"Filter log"} aria-label="Filter log"><PageIcon className="size-4 shrink-0"/><span className="min-w-0 max-w-[12rem] truncate">{filterTriggerLabel(logLabels,"Filter")}</span></Button>
             <Button type="button" variant="secondary" aria-label="Atur ulang filter log" disabled={!activeCount&&!query} onClick={resetFilters}><RotateCcw className="size-4 shrink-0"/> Atur ulang</Button>
             <Button type="button" variant="secondary" aria-label="Unduh log Excel" title="Unduh log Excel" loading={exporting} disabled={!visible.length||busy} onClick={()=>void exportLog()}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
           </>}
         />
-        {activeCount>0?<ChipRow>{[
-          user?["Pengguna: "+(data.users.find(u=>u.id===user)?.email??user),()=>setUser("")]:null,
-          site?["Site: "+(data.sites.find(s=>s.kode===site)?.nama??site),()=>setSite("")]:null,
-          aksi?["Aksi: "+aksiLabel(aksi),()=>setAksi("")]:null,
-          entity?["Entitas: "+entity,()=>setEntity("")]:null,
-          from?["Dari: "+from,()=>setFrom("")]:null,
-          to?["Sampai: "+to,()=>setTo("")]:null
-        ].filter((v):v is [string,()=>void]=>v!==null).map(([label,clear])=><button type="button" key={label} onClick={clear} aria-label={"Hapus filter "+label} title={label} className="inline-flex min-h-9 max-w-full items-center truncate whitespace-nowrap rounded-md border border-steel bg-soft px-1.5 text-left text-[11px] font-semibold text-steel">{label} ×</button>)}</ChipRow>:null}
+
       </div>
       <Modal open={filterOpen} title="Filter log" description="Pilih, lalu terapkan." onClose={()=>setFilterOpen(false)}>
         <div className="min-w-0 space-y-2">

@@ -5,13 +5,13 @@ import { PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert, X, ChevronRight } from "lucide-react";
+import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
 import { useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
-import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
+import { FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { btnPrimary, btnSecondary, inlineTouchLinkClass } from "@/lib/button-style";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
@@ -19,7 +19,7 @@ import { UnitSpoHistory } from "@/components/unit-spo-history";
 
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
-import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 
 
 export const Route = createFileRoute("/_app/hm")({
@@ -113,34 +113,7 @@ function HmPage() {
               <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
             </>}
           />
-          {filter !== "semua" || query.trim() || selectedSections.length ? (
-            <ChipRow className="mt-2 border-t border-line pt-2">
-              <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-              {filter !== "semua" ? (
-                <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  {filter === "ada" ? "HM tercatat" : filter === "belum" ? "Belum ada HM" : "Siap hitung HM/hari"}
-                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              ) : null}
-              {selectedSections.length ? (
-                <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])}
-                  title={sectionFilterLabel(selectedSections)}
-                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
-                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              ) : null}
-              {query.trim() ? (
-                <button type="button" aria-label={`Hapus filter Cari: ${query.trim()}`} onClick={() => setQuery("")}
-                  title={`Cari: ${query.trim()}`}
-                  className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  <span className="min-w-0 break-words text-left">Cari: {query.trim()}</span>
-                  <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-                </button>
-              ) : null}
-            </ChipRow>
-          ) : null}
+
         </div>
       </section>
       <BentoGrid role="group" aria-label="Ringkasan HM" className="hm-kpi-grid compact-filter-grid gap-2">
@@ -214,7 +187,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={th} title="Tanggal HM terakhir">Tanggal HM</TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`} title="Jumlah catatan UPDATE HM">Catat HM</TableHead>
-                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata dari kategori atau angka khusus unit untuk perkiraan ganti">HM/hari jadwal</TableHead>
+                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata dari kategori atau angka khusus unit untuk perkiraan ganti">HM/hari</TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`} title="Rata-rata dari catatan UPDATE HM">HM/hari cat.</TableHead>
                 <TableHead scope="col" className={th} title="Status data HM">Status HM</TableHead>
                 <TableHead scope="col" className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>

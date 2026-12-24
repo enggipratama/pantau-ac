@@ -40,9 +40,8 @@ import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 import { avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, rankAllPartRows } from "@/lib/analytics";
 import { ChartDetailList, CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaEstimasiHm, displaySisaHm } from "@/lib/part-display";
-import { SectionMultiPicker, matchesSections, sectionFilterLabel, sectionOf, sectionOptions } from "@/components/section-filter";
-import { RotateCcw, X } from "lucide-react";
-import { ChipRow } from "@/components/ui";
+import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
+import { RotateCcw } from "lucide-react";
 
 
 /** Urutan status konsisten di semua halaman: Aman, Siapkan, Segera, Perbarui HM, Lewat. */
@@ -178,26 +177,11 @@ function Dashboard() {
     <div className="min-w-0 space-y-2 pb-3">
       <PageHeader icon={LayoutDashboard} title="Hari ini"
         description={<>{formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang</>}
-/>
-
-      <section aria-label="Filter section hari ini" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
-        <div className="flex min-w-0 items-end gap-2 [&>*:first-child]:flex-1 md:[&>*:first-child]:max-w-[28rem] [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
-          <SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} />
-          {selectedSections.length > 0 && <button type="button" className={buttonClass("secondary") + " shrink-0"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" onClick={() => setSelectedSections([])}>
-            <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
-          </button>}
-        </div>
-        {selectedSections.length ? (
-          <ChipRow className="mt-1.5 border-t border-line pt-1.5">
-            <span className="text-xs font-semibold text-muted">Filter aktif:</span>
-            <button type="button" aria-label={`Hapus filter ${sectionFilterLabel(selectedSections)}`} onClick={() => setSelectedSections([])} title={sectionFilterLabel(selectedSections)}
-              className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-line bg-card px-1.5 py-1 text-[11px] font-semibold text-ink hover:bg-soft">
-              <span className="min-w-0 break-words text-left">{sectionFilterLabel(selectedSections)}</span>
-              <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-            </button>
-          </ChipRow>
-        ) : null}
-      </section>
+        actions={<div aria-label="Filter bagian hari ini" className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
+          <div className="min-w-0 flex-1 sm:w-56 sm:flex-none"><SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} /></div>
+          {selectedSections.length>0 ? <button type="button" className={buttonClass("secondary",{size:"iconSm"})+" shrink-0"} onClick={()=>setSelectedSections([])} title="Atur ulang bagian" aria-label="Atur ulang filter bagian"><RotateCcw className="size-4" aria-hidden="true"/></button>:null}
+        </div>}
+      />
 
       <section aria-label="Ringkasan operasional hari ini" className="dashboard-top grid min-w-0 items-stretch gap-2 lg:grid-cols-12 lg:gap-2">
         <div className="dashboard-priority min-w-0 lg:col-span-7 lg:h-full">
@@ -282,8 +266,8 @@ function Dashboard() {
         </div>
         <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
-      <section aria-label="Tindak lanjut operasional" className="dashboard-actions grid min-w-0 items-stretch gap-2 lg:col-span-12 lg:grid-cols-2 lg:gap-2">
-  <div className="h-full min-w-0">
+      <section aria-label="Tindak lanjut operasional" className="dashboard-actions grid min-w-0 items-start gap-2 lg:col-span-12 lg:grid-cols-2 lg:gap-2">
+  <div className="min-w-0">
         <PartList
           title="Prioritas segera"
           empty="Tidak ada part kategori segera atau capai target."
@@ -294,7 +278,7 @@ function Dashboard() {
           more={Math.max(0, urgent.length - 4)}
         />
   </div>
-  <div className="h-full min-w-0">
+  <div className="min-w-0">
         <PartList
           title={`Jadwal ${kpis.bulanDepanLabel}`}
           empty="0 jadwal bulan depan."
@@ -362,13 +346,13 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-2">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:gap-2">
         {perluDicek > 0 ? (
-          <div id="catatan-dicek" className="h-full min-w-0 scroll-mt-24 [&>*]:h-full">
+          <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
             <CheckList events={events} checks={checks} />
           </div>
         ) : null}
-        <div className={perluDicek > 0 ? "h-full min-w-0 [&>*]:h-full" : "h-full min-w-0 [&>*]:h-full lg:col-span-2"}>
+        <div className={perluDicek > 0 ? "min-w-0" : "min-w-0 lg:col-span-2"}>
           <RecentInputs events={events} checks={checks} />
         </div>
       </section>
@@ -725,7 +709,7 @@ function PartList({
 }) {
   const navigate = useNavigate();
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card">
+    <section className="flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold"><ListChecks className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="break-words" title={title}>{title}</span></h2>
         {more > 0 ? (
