@@ -17,10 +17,10 @@ import type { PartRow, StatusName } from "@/lib/engine";
 
 // Label status global memakai batas bulan; arti status mengulang batas itu.
 const MEANING: Record<StatusName, string> = {
-  AMAN: "Jadwal ganti masih jauh.",
+  AMAN: "Perkiraan jadwal ganti di luar batas persiapan.",
   "PREPARE PART": "Mulai siapkan/pesan part.",
   "URGENT PREPARE": "Part harus sudah siap.",
-  "CEK HM": "Perbarui HM unit.",
+  "CEK HM": "Perkiraan ganti sudah lewat dan HM lama. Perbarui HM unit.",
   OVERDUE: "Umur pakai capai target HM.",
 };
 

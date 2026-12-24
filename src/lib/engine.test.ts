@@ -1,3 +1,6 @@
+import { rankGroups } from "@/lib/insights";
+import { sectionUnitSummary } from "@/lib/section-unit-summary";
+import { statusLabelsFor } from "@/lib/status-label";
 /**
  * Parity with the Excel workbook MONITORING_AC_v6.xlsx (fixture = its data plus
  * the values Excel itself calculated, frozen at 2026-11-16).
@@ -6,7 +9,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport, hmLogSummary, isRealIsoDate, kategoriFromEqType, latestHmByUnit, type EventRec } from "@/lib/engine";
-import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
+import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits, rankAllPartRows } from "@/lib/analytics";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today: string = v6.expected.today;
@@ -169,5 +172,51 @@ describe("status split actual vs plan", () => {
   it("actual reaching SPO today = OVERDUE same day", () => {
     const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
     assert.equal(r.parts[0].status, "OVERDUE");
+  });
+});
+
+describe("UI indicator semantics and section navigation", () => {
+  it("full ranking totals count every replacement and every currently installed part", () => {
+    const all=rankAllPartRows(report.parts,p=>p.cn);
+    assert.equal(all.reduce((n,r)=>n+r.n,0),report.parts.length);
+    assert.ok(all.length>10);
+    assert.equal(rankAllPartRows(report.parts,p=>p.kategori||"Tanpa kategori",true).reduce((n,r)=>n+r.n,0),report.parts.filter(p=>p.aktif).length);
+  });
+  it("count groups include unknown status and sort by action count not weighted risk", () => {
+    const p=report.parts[0];
+    const rows=rankGroups([
+      {...p,aktif:true,status:"PREPARE PART",section:"A"},
+      {...p,aktif:true,status:"CEK HM",section:"A"},
+      {...p,aktif:true,status:null,section:"A"},
+      {...p,aktif:true,status:"OVERDUE",section:"B"},
+      {...p,aktif:false,status:"OVERDUE",section:"B"},
+    ],row=>row.section);
+    assert.equal(rows[0].name,"A");
+    assert.equal(rows[0].total,3);
+    assert.equal(rows[0].attention,2);
+    assert.equal(rows[0].unclassified,1);
+    assert.equal(rows[1].total,1);
+  });
+  it("section totals reconcile with master, all records and active parts; includes unrecorded units", () => {
+    const groups=sectionUnitSummary(v6.units,v6.events,report.parts,u=>u.section||u.site||"Tanpa lokasi");
+    assert.equal(groups.reduce((n,g)=>n+g.total,0),v6.units.length);
+    assert.ok(groups.some(g=>g.unrecorded>0));
+    for(const g of groups) {
+      assert.equal(g.recorded+g.unrecorded,g.total);
+      assert.equal(g.units.length,g.total);
+      for(const row of g.units) {
+        const events=v6.events.filter((e:EventRec)=>e.cn===row.unit.cn);
+        assert.equal(row.records,events.length);
+        assert.equal(row.replacements,events.filter((e:EventRec)=>e.jenis==="GANTI KOMPONEN").length);
+        assert.equal(row.installed,report.parts.filter(p=>p.aktif&&p.cn===row.unit.cn).length);
+      }
+    }
+  });
+  it("status legend uses chosen site limits, distinguishes actual HM and forecast", () => {
+    const labels=statusLabelsFor(4,2);
+    assert.match(labels.AMAN,/>4 bulan/);
+    assert.match(labels["PREPARE PART"],/>2–4 bulan/);
+    assert.match(labels["CEK HM"],/HM lama/);
+    assert.match(labels.OVERDUE,/HM aktual/);
   });
 });

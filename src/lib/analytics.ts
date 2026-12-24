@@ -15,6 +15,17 @@ function rank(counts: Map<string, number>, limit: number): Ranked[] {
     .slice(0, limit);
 }
 
+/** Full UI ranking. Every row belongs to exactly one group, including missing master data. */
+export function rankAllPartRows(parts: PartRow[], keyOf: (row: PartRow)=>string, activeOnly=false): Ranked[] {
+  const counts = new Map<string,number>();
+  for(const row of parts) {
+    if(activeOnly && !row.aktif) continue;
+    const key=keyOf(row).trim() || "Belum diisi";
+    counts.set(key,(counts.get(key)??0)+1);
+  }
+  return rank(counts,Infinity);
+}
+
 /** DASHBOARD!AO:AP — units with the most replacements (all rows, incl. riwayat). */
 export function topUnits(parts: PartRow[], limit = 10): Ranked[] {
   const counts = new Map<string, number>();

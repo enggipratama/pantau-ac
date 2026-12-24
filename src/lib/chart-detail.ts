@@ -24,7 +24,7 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
   return rows.map(p => ({
     id: p.id, group: p.komponen.trim() || "Lainnya", cn: p.cn, title: p.komponen,
     description: [p.model, p.section].filter(Boolean).join(" · "),
-    note: mode === "plan" ? "Sisa HM: "+(p.sisaHm == null ? "—" : formatHm(p.sisaHm)+" HM")+" · Estimasi: "+(p.tglPlan ? formatDate(p.tglPlan) : "—")
+    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "—" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · Perkiraan tanggal ganti: "+(p.tglPlan ? formatDate(p.tglPlan) : "—")
       : mode === "lifetime" ? "SPO: "+(p.spoHm == null ? "—" : formatHm(p.spoHm)+" HM")+" · Umur riwayat: "+(p.lifetimeRiwayat == null ? "—" : formatHm(p.lifetimeRiwayat)+" HM")+" · Umur aktual: "+(p.aktual == null ? "—" : formatHm(p.aktual)+" HM")
       : "Pemasangan: "+formatDate(p.tglGanti)+" · HM: "+(p.hmGanti == null ? "—" : formatHm(p.hmGanti))+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
     ...(p.aktif ? {status:p.status} : {}),

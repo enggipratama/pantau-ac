@@ -81,7 +81,7 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   assert.match(charts, /Belum ada data umur/);
   assert.match(charts, /withData\.slice\(0, 8\)/);
   const index = file("src/routes/_app/index.tsx");
-  assert.match(index, /5 teratas · semua riwayat/);
+  assert.match(index, /5 unit teratas · seluruh catatan ganti/);
   assert.match(index, /slots=\{5\}/);
 });
 
@@ -98,15 +98,15 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   const styles = file("src/styles.css");
   assert.match(styles, /--ui-control-height: 2rem;/);
   assert.match(styles, /--ui-control-height: 2\.25rem;/);
-  assert.doesNotMatch(styles, /2\.625rem|2\.75rem/);
+  assert.doesNotMatch(styles, /2\.625rem|2\.75rem|--ui-control-height:\s*44px|min-height:\s*44px/);
   const tokens = file("src/lib/button-style.ts");
-  assert.match(tokens, /min-h-\[44px\] px-3 md:min-h-\[2rem\]/);
-  assert.match(tokens, /"block h-\[44px\] .*md:h-\[2rem\] /);
+  assert.match(tokens, /min-h-\[2\.25rem\] px-3 md:min-h-\[2rem\]/);
+  assert.match(tokens, /"block h-\[2\.25rem\] .*md:h-\[2rem\] /);
   assert.doesNotMatch(tokens, /h-10|md:h-9/);
   for (const name of ["src/components/ui.tsx", "src/components/ui/dialog.tsx", "src/components/ui/drawer.tsx", "src/components/ui/sheet.tsx"]) {
     assert.doesNotMatch(file(name), /2\.625rem|2\.75rem/, name);
   }
-  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[44px\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
+  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2\.25rem\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
   assert.doesNotMatch(file("src/components/shell.tsx"), /h-10 min-h-10|md:h-9 md:min-h-9/);
 });
 
@@ -142,7 +142,7 @@ test("audit: status card grid uses five equal desktop tracks and no residual spa
   assert.match(styles,/\.status-kpi-grid\s*\{ grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(styles,/\.status-kpi-grid>\*, \.status-kpi-grid>\*:nth-child\(n\+4\) \{ grid-column:auto/);
   const site=file("src/routes/_app/semua-site.tsx");
-  assert.match(site,/part berstatus/);
+  assert.match(site,/part dengan status/);
   assert.match(site,/total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue/);
   assert.match(site,/pageCount > 1/);
 });
@@ -170,7 +170,7 @@ test("audit: form natural height and sticky save above mobile navigation", () =>
   assert.match(form,/title="Hapus draf\?"/);
   const styles=file("src/styles.css");
   assert.match(styles,/entry-save-bar[^\n]*bottom:calc\(69px/);
-  assert.match(styles,/min-height:44px!important/);
+  assert.doesNotMatch(styles,/min-height:44px!important/);
 });
 test("audit: dashboard remains the original priority and statistics flow", () => {
   const dash=file("src/routes/_app/index.tsx");
@@ -179,5 +179,26 @@ test("audit: dashboard remains the original priority and statistics flow", () =>
   assert.match(dash,/dashboard-quick/);
   assert.match(file("src/styles.css"),/\.dashboard-quick \{ order:3; \}/);
   assert.doesNotMatch(dash,/<Workbench/);
-  assert.match(file("src/routes/_app/pengaturan.tsx"),/Section title="Aset merek"/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"),/Section title="Logo dan ikon website"/);
+});
+
+
+test("Karyawan: daftar dan aktivitas mengikuti tinggi isi, bukan tinggi kolom sebelah", () => {
+  const src=file("src/routes/_app/karyawan.tsx");
+  assert.match(src, /<SectionCard title="Daftar karyawan" description="" className="h-auto self-start">/);
+  assert.match(src, /<SectionCard title="Verifikasi mekanik"[^>]*className="h-auto"/);
+  assert.match(src, /<SectionCard title="Pekerjaan mekanik"[^>]*className="h-auto"/);
+  assert.match(src, /grid min-w-0 items-start gap-2/);
+});
+
+
+test("Unit per bagian menuju riwayat lengkap dan Data Master membawa filter",()=>{
+  const dash=file("src/routes/_app/index.tsx"),panel=file("src/components/section-unit-panel.tsx"),master=file("src/routes/_app/master.tsx");
+  assert.match(dash,/<SectionUnitPanel units=\{units\} events=\{events\} parts=\{parts\}/);
+  assert.match(panel,/to="\/unit\/\$cn"/);
+  assert.match(panel,/search=\{\{ section:group.name \}\}/);
+  assert.match(master,/section: typeof search.section/);
+  assert.match(master, /Riwayat lengkap unit/);
+  assert.doesNotMatch(dash,/part belum aman|Unit tersering ganti/i);
+  assert.match(dash,/rankAllPartRows/);
 });

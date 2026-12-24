@@ -79,6 +79,7 @@ export function Panel({
   action,
   icon: Icon,
   compact = false,
+  naturalHeight = false,
   children,
 }: {
   title: string;
@@ -86,10 +87,11 @@ export function Panel({
   action?: ReactNode;
   icon?: LucideIcon;
   compact?: boolean;
+  naturalHeight?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card className="flex h-full min-w-0 flex-col rounded-2xl p-2.5 sm:p-3">
+    <Card className={`flex ${naturalHeight?"h-auto":"h-full"} min-w-0 flex-col rounded-2xl p-2.5 sm:p-3`}>
       <CardHeader className={compact ? "mb-1" : "mb-1.5"}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
@@ -180,13 +182,13 @@ export function StackMeter({
   );
 }
 
-export function StatusKey() {
+export function StatusKey({ labels = STATUS_LABEL }: { labels?: Record<StatusName,string> }) {
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Keterangan warna status">
       {SEGMENTS.map((segment) => (
         <li key={segment.key} className="inline-flex min-w-0 items-center gap-1.5">
           <StatusTile status={segment.key} size="sm" />
-          <span className="break-words">{segment.label}</span>
+          <span className="break-words">{labels[segment.key]}</span>
         </li>
       ))}
     </ul>
@@ -194,9 +196,9 @@ export function StatusKey() {
 }
 
 const GUIDE: { key: StatusName; text: string }[] = [
-  { key: "AMAN", text: "Jadwal ganti >2 bulan lagi." },
-  { key: "PREPARE PART", text: "Jadwal ganti 1–2 bulan lagi. Mulai siapkan part." },
-  { key: "URGENT PREPARE", text: "Jadwal ganti ≤1 bulan lagi. Siapkan part sekarang." },
+  { key: "AMAN", text: "Perkiraan ganti masih di luar batas persiapan site. Bukan hasil inspeksi AC." },
+  { key: "PREPARE PART", text: "Perkiraan ganti masuk batas persiapan site." },
+  { key: "URGENT PREPARE", text: "Perkiraan ganti masuk batas segera site." },
   { key: "CEK HM", text: "HM lama, jadwal terlewat. Perbarui HM unit dulu." },
   { key: "OVERDUE", text: "Umur pakai mencapai/melewati target HM. Ganti sekarang." },
 ];
