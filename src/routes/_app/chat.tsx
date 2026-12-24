@@ -741,8 +741,8 @@ function ChatPage() {
           </div>
         </aside>
         {!mobileRoomOpen ? (
-          <section className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden" aria-label="Ringkasan dan panduan chat">
-            <h2 className="text-[13px] font-semibold text-ink">Ringkasan chat</h2>
+          <details className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden" aria-label="Ringkasan dan panduan chat">
+            <summary className="cursor-pointer py-2 text-sm font-semibold text-steel">Ringkasan dan panduan chat</summary>
             <dl className="mt-1.5 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
                 [overview ? `${totalUnread.toLocaleString("id-ID")}` : "…", !overview ? "Memuat pesan baru" : totalUnread > 0 ? "Pesan baru" : "Semua terbaca"],
@@ -761,7 +761,7 @@ function ChatPage() {
               <li>Pribadi: tab <strong className="text-ink">Kontak</strong> → pilih orang.</li>
               <li>Ketik <strong className="text-ink">@</strong> = sebut orang; ikon cari = cari pesan.</li>
             </ul>
-          </section>
+          </details>
         ) : null}
       </div>
 

@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/lib/use-media";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
 import { BookOpenText as PageIcon, ArrowUpRight, ClipboardList, Calculator, ShieldCheck, ListChecks, AlertTriangle, Workflow } from "lucide-react";
@@ -90,6 +91,14 @@ const CHECKS: [string, string][] = [
 ];
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
+  const compact = useMediaQuery("(max-width: 767.98px)");
+  if (compact) return (
+    <details id={`panduan-${n}`} className="rounded-2xl border border-line bg-card px-3">
+      <summary className="cursor-pointer py-4 text-sm font-semibold text-steel">{n}. {title}</summary>
+      {description && <p className="mb-2 text-xs text-muted">{description}</p>}
+      <div className="pb-3 text-sm leading-relaxed text-ink">{children}</div>
+    </details>
+  );
   return (
     <div id={`panduan-${n}`} className="h-full min-w-0 scroll-mt-[16.5rem] sm:scroll-mt-[13.5rem] md:scroll-mt-32 lg:scroll-mt-[7.5rem]">
       <SectionCard description={description} title={
@@ -114,7 +123,7 @@ function Panduan() {
         <strong className="text-ink">HM (hour meter) = jam kerja mesin.</strong> CN = nomor unit. Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
       </p>
 
-      <nav aria-label="Navigasi panduan" className="sticky top-[6.75rem] z-30 grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
+      <nav aria-label="Navigasi panduan" className="max-md:hidden sticky top-[6.75rem] z-30 grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },

@@ -1,3 +1,4 @@
+import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck, ChevronRight } from "lucide-react";
@@ -185,12 +186,14 @@ function EmployeePage(){
 
   <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
   <SectionCard title="Daftar karyawan" description="Identitas, jabatan, status." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+   <MobileDisclosure title="Excel dan muat ulang">
    <div className={`mb-2 grid min-w-0 items-stretch gap-1.5 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1.5 [&_button]:text-[13px] ${admin?"grid-cols-2 sm:grid-cols-4":"grid-cols-3"}`}>
      <Button variant="secondary" size="sm" aria-label="Unduh Excel karyawan" title="Unduh Excel karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh Excel</Button><Button variant="secondary" size="sm" aria-label="Template Excel karyawan" title="Template Excel karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template Excel</Button>
      {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Muat ulang</Button>
    </div>
-   <Toolbar className="mb-2"
+   </MobileDisclosure>
+   <Toolbar className="mb-2 max-md:mt-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
     filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
    />

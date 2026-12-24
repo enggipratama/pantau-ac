@@ -53,6 +53,13 @@ export function displaySisaHm(part: PartRow, today: string): number | null {
   return figure?.actualSisaHm ?? cardNumbers(part, today).sisaHm;
 }
 
+/** Sort by the signed actual value shown in the list. The planning value stops at zero. */
+export function compareRemainingHm(a: PartRow, b: PartRow, today: string): number {
+  const left = displaySisaHm(a, today) ?? Infinity;
+  const right = displaySisaHm(b, today) ?? Infinity;
+  return left === right ? a.cn.localeCompare(b.cn, "id") : left - right;
+}
+
 /** Estimated remaining HM when the reading is stale; null when fresh. */
 export function displaySisaEstimasiHm(part: PartRow, today: string): number | null {
   return hmFigure(part, today)?.estimatedSisaHm ?? null;

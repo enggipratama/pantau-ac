@@ -767,3 +767,40 @@ thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-chi
   margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--color-ink);
   font-variant-numeric: tabular-nums; overflow-wrap: break-word;
 }
+
+.app-icon-rail[data-expanded="true"] {
+  width: 208px;
+}
+.app-icon-rail[data-expanded="true"] nav a {
+  width: calc(100% - 16px);
+  padding-inline: 12px;
+  gap: 12px;
+  justify-content: flex-start;
+}
+.app-icon-rail[data-expanded="true"] nav a > span[aria-hidden="true"] {
+  position: static;
+  translate: none;
+  margin: 0;
+  padding: 0;
+  opacity: 1;
+  font-size: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 767.98px) {
+  .app-workspace {
+    --ui-control-height: 44px;
+  }
+  .app-workspace :is([data-slot="toolbar"] button, button[aria-haspopup="listbox"],
+    [data-slot="field"] button, .entry-form button, [data-slot="button"], [data-slot="form-actions"] button,
+    input:not([type="checkbox"],[type="radio"],[type="file"],[type="hidden"],[aria-hidden="true"])) {
+    min-height: 44px !important;
+  }
+  .app-workspace .entry-actions[data-slot="form-actions"] {
+    position: sticky;
+    bottom: calc(69px + env(safe-area-inset-bottom));
+    z-index: 20;
+    padding: 6px;
+  }
+  .app-workspace .recharts-cartesian-axis-tick-value { font-size: 12px; }
+}

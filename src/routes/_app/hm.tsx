@@ -1,3 +1,4 @@
+import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { PageControls } from "@/components/ui/page-controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/use-media";
@@ -97,7 +98,8 @@ function HmPage() {
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
         </span>} />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
+      <MobileDisclosure title="Ringkasan HM per status">
+        <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         {stats.map((stat) => {
           const active = filter === stat.id;
           return (
@@ -106,8 +108,9 @@ function HmPage() {
           );
         })}
       </BentoGrid>
+      </MobileDisclosure>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
+      <section aria-label="Pencarian dan filter HM" className="md:sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau bagian</span>

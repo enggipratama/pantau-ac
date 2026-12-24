@@ -1,3 +1,4 @@
+import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
@@ -182,7 +183,7 @@ function Dashboard() {
       <section aria-label="Filter section hari ini" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="grid min-w-0 grid-cols-2 items-end gap-2 md:grid-cols-[minmax(0,24rem)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,28rem)_auto_minmax(0,1fr)] [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0">
           <SectionMultiPicker value={selectedSections} options={sectionOptions(allUnits)} onChange={setSelectedSections} />
-          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center md:w-auto"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
+          <button type="button" className={buttonClass("secondary") + " w-full min-w-0 justify-center max-md:!min-h-[44px] md:w-auto"} aria-label="Atur ulang filter bagian" title="Atur ulang filter bagian" disabled={selectedSections.length === 0} onClick={() => setSelectedSections([])}>
             <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
           </button>
           <p className="hidden min-w-0 self-center justify-self-end text-right text-xs leading-snug text-muted md:block">Untuk ringkasan di bawah.</p>
@@ -244,7 +245,7 @@ function Dashboard() {
       </section>
         </div>
         <div className="flex h-full min-w-0 flex-col gap-2 lg:col-span-5">
-          <SectionCard title="Selamat datang" className="h-auto shrink-0" actions={<RoleBadge role={roleName} />}>
+          <SectionCard title="Selamat datang" className="hidden h-auto shrink-0 md:block" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
               <div className="min-w-0 flex-1">
@@ -254,7 +255,7 @@ function Dashboard() {
               <WelcomeClock />
             </div>
           </SectionCard>
-          <section className="grid min-h-0 min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
+          <section className="grid min-h-0 min-w-0 flex-1 grid-cols-2 items-stretch max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3 gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
             <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi catatan perlu dicek" />
@@ -306,7 +307,8 @@ function Dashboard() {
         </div>
 </section>
 
-      <section aria-label="Kondisi aset dan statistik" className="min-w-0 space-y-2">
+      <MobileDisclosure title="Status part dan statistik">
+        <section aria-label="Kondisi aset dan statistik" className="min-w-0 space-y-2">
         <div className="min-w-0">
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
@@ -350,6 +352,7 @@ function Dashboard() {
       </div>
         </div>
       </section>
+      </MobileDisclosure>
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
@@ -369,7 +372,8 @@ function Dashboard() {
         </div>
       </section>
 
-      <section aria-label="Grafik periode" className="min-w-0 space-y-2">
+      <MobileDisclosure title="Grafik per periode">
+        <section aria-label="Grafik periode" className="min-w-0 space-y-2">
         <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-2">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Jadwal ganti dan pemasangan part</h2>
@@ -444,8 +448,10 @@ function Dashboard() {
         </Panel>
       </div>
       </section>
+      </MobileDisclosure>
 
-      <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2">
+      <MobileDisclosure title="Peringkat part dan unit">
+        <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Part belum aman terbanyak</h2>
           <p className="mt-0.5 break-words text-xs text-muted">Belum aman: 4 status selain Aman.</p>
@@ -484,13 +490,15 @@ function Dashboard() {
         </div>
       </CardGrid>
       </section>
+      </MobileDisclosure>
 
-      <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
+      <MobileDisclosure title="Analisis umur part">
+        <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
         <Panel compact icon={Timer} title="Umur pakai part vs target ganti" note="8 teratas · % target SPO.">
         <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur riwayat":"Umur terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null:p.aktif&&p.aktual!=null)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>
-
+      </MobileDisclosure>
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>

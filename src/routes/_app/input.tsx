@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MechanicPicker } from "@/components/mechanic-picker";
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, ChevronRight, FileSpreadsheet, Trash2 } from "lucide-react";
 import { RowAction } from "@/components/row-action";
@@ -128,6 +129,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       else sessionStorage.removeItem(draftKey);
     }catch{/* Draft persistence is optional; keep the current form state. */}
   },[draftReady,draftKey,jenis,cn,tanggal,hm,mechanicName,lines]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   function discardDraft(){
     try{sessionStorage.removeItem(draftKey);}catch{/* Clear the visible form even if session storage is unavailable. */}
     setRestored(false);setCn("");setTanggal(data.today);setHm("");setErrors({});setMechanicName("");setLines([{komponen:"",problem:""}]);
@@ -239,14 +241,14 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   return (
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
-      <section className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
+      <section className="entry-form flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} title="Catat"
             description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
         <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
-        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={discardDraft}>Hapus isian tersimpan</button></div> : null}
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={() => setConfirmDiscard(true)}>Hapus isian tersimpan</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-2">
             {failure.text}
@@ -390,9 +392,12 @@ function InputForm({draftKey}:{draftKey:string}) {
           </details>
         </div>
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi: {missing.join(", ")}.</p> : null}
-        <FormActions className="sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
-          <Button variant="secondary" disabled={busy} onClick={discardDraft}>
-            Hapus isian tersimpan
+        <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}
+          title="Hapus isian ini?" description="Isian yang belum disimpan akan hilang. Riwayat catatan tetap tersimpan."
+          confirmLabel="Hapus isian" onConfirm={() => { discardDraft(); setConfirmDiscard(false); }} />
+        <FormActions className="entry-actions sticky bottom-2 z-20 mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 shadow-[0_-8px_20px_-12px_rgb(0_0_0/0.35)] [&_button]:w-full [&_button]:justify-center">
+          <Button variant="secondary" disabled={busy} onClick={() => setConfirmDiscard(true)}>
+            Hapus isian
           </Button>
           <Button variant="primary" loading={busy} disabled={Boolean(hmProblem)} aria-disabled={incomplete || undefined} className={incomplete ? "opacity-50 saturate-50" : undefined} aria-label={incomplete ? `Simpan catatan, lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} title={incomplete ? `Lengkapi dulu: ${missing.join(", ")}` : "Simpan catatan"} onClick={() => void submit()}>
             Simpan catatan

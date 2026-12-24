@@ -1,3 +1,4 @@
+import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { DatePicker } from "@/components/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
@@ -25,7 +26,7 @@ import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows } from "@/lib/chart-detail";
 
 
-import { avgChecksByUnit, cardNumbers, displaySisaEstimasiHm, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
+import { avgChecksByUnit, cardNumbers, compareRemainingHm, displaySisaEstimasiHm, displaySisaHm, signedDays, signedHm } from "@/lib/part-display";
 
 import { formatDate, formatHm } from "@/lib/format";
 import { countStatus } from "@/lib/insights";
@@ -45,6 +46,26 @@ function urgentBand(urgentMonths: number): string {
 function sisaHmText(value: number | null): string {
   if (value == null) return "-";
   return value < 0 ? `Lewat ${formatHm(-value)} HM` : `Sisa ${signedHm(value)} HM`;
+}
+
+function RemainingHm({ part, today }: { part: PartRow; today: string }) {
+  const actual = displaySisaHm(part, today);
+  const estimate = displaySisaEstimasiHm(part, today);
+  if (actual == null) return <span className="text-muted">—</span>;
+  const stale = estimate != null || part.status === "CEK HM";
+  const tone = actual <= 0 ? "text-danger" : stale ? "text-ink" :
+    part.status === "AMAN" ? "text-ok" : "text-ink";
+  return (
+    <span className="block tabular-nums">
+      <span className={tone}>{sisaHmText(actual)}</span>
+      {stale && <span className="block text-[11px] font-normal text-muted">Aktual · {formatDate(part.tglDasar)}</span>}
+      {estimate != null && (
+        <span className={`block text-xs font-medium ${estimate < 0 ? "text-s-urgent" : "text-muted"}`}>
+          Estimasi {estimate < 0 ? "lewat" : "sisa"} {formatHm(Math.abs(estimate))} HM
+        </span>
+      )}
+    </span>
+  );
 }
 
 const STATUS_RANK: Record<StatusName, number> = {
@@ -167,7 +188,7 @@ function MonitoringParts() {
   });
   const ordered = [...rows].sort((a, b) => {
     if (sort === "unit") return a.cn.localeCompare(b.cn, "id") || a.komponen.localeCompare(b.komponen, "id");
-    if (sort === "sisa") return (a.sisaHm ?? Number.POSITIVE_INFINITY) - (b.sisaHm ?? Number.POSITIVE_INFINITY) || a.cn.localeCompare(b.cn, "id");
+    if (sort === "sisa") return compareRemainingHm(a, b, today);
     const rank = (part: PartRow) => (part.status ? STATUS_RANK[part.status] : 5);
     return rank(a) - rank(b) || (a.tglPlan ?? "9999").localeCompare(b.tglPlan ?? "9999") || a.cn.localeCompare(b.cn, "id");
   });
@@ -208,13 +229,14 @@ function MonitoringParts() {
           <Picker label="Siapkan part: jadwal dalam" value={prepareMonths} options={[1,2,3,4,5,6,9,12].map(n => ({value:String(n),label:`${n} bulan`}))} onChange={v=>{setPrepareMonths(v); if(Number(urgentMonths)>Number(v))setUrgentMonths(v);}} />
           <Picker label="Segera siapkan: jadwal dalam" value={urgentMonths} options={Array.from({length:Number(prepareMonths)+1},(_,n)=>({value:String(n),label:n===0?"0 bulan (jatuh tempo)":`${n} bulan`}))} onChange={setUrgentMonths} />
           </FormGrid>
-          <p className="text-xs leading-relaxed text-muted">Jadwal 1–2 bulan lagi = Siapkan part. Jadwal ≤1 bulan lagi = Segera siapkan part. Kalau HM sudah lama tidak diperbarui, statusnya Perbarui HM. Status semua part di site ini dihitung ulang.</p>
+          <p className="text-xs leading-relaxed text-muted">Siapkan part: {prepareBand(Number(prepareMonths), Number(urgentMonths))}. Segera siapkan: {urgentBand(Number(urgentMonths))}. Kalau HM sudah lama tidak diperbarui, statusnya Perbarui HM. Status semua part di site ini dihitung ulang.</p>
           {planError ? <p role="alert" className="text-xs text-danger">{planError}</p> : null}
           <DialogFooter><button type="button" disabled={planBusy} className={btnSecondary} onClick={()=>setPlanOpen(false)}>Batal</button><button type="submit" disabled={planBusy} className={btnPrimary}>{planBusy?"Menyimpan…":"Simpan jadwal ganti"}</button></DialogFooter>
         </form>
       </Modal>
 
-      <section aria-label="Ringkasan status part" className="min-w-0 space-y-1.5">
+      <MobileDisclosure title="Ringkasan dan filter status">
+        <section aria-label="Ringkasan status part" className="min-w-0 space-y-1.5">
         <BentoGrid className="grid-cols-2 gap-2 md:grid-cols-6 lg:grid-cols-5 max-md:[&>*:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1 lg:[&>*:nth-child(n+4)]:col-span-1" role="group" aria-label="Status cepat, ketuk untuk menyaring">
           {([
             { id: "AMAN", title: "Aman", value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: `Jadwal >${thresholds.prepareMonths} bulan lagi` },
@@ -232,9 +254,10 @@ function MonitoringParts() {
         </BentoGrid>
         <p className="text-xs tabular-nums text-muted">Total {berstatus.toLocaleString("id-ID")} part berstatus{tanpaStatus > 0 ? `; ${tanpaStatus.toLocaleString("id-ID")} part lain belum berstatus (HM/target kosong)` : `, sama dengan total ${scoped.length.toLocaleString("id-ID")} part sesuai filter`}. Ketuk kartu untuk menyaring, ketuk lagi untuk semua status.</p>
       </section>
+      </MobileDisclosure>
 
       {/* Sticky di bawah header HP (tinggi header ±6,5rem); z-30 di bawah header z-40 dan dialog z-50. */}
-      <section aria-label="Pencarian dan filter monitoring" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
+      <section aria-label="Pencarian dan filter monitoring" className="md:sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"
             search={<label className="relative block min-w-0">
@@ -278,7 +301,7 @@ function MonitoringParts() {
             <Picker label="Part" value={draft.komponen} placeholder="Semua part" options={[{ value: "", label: "Semua part" }, ...components.map((item) => ({ value: item.nama, label: item.nama }))]} onChange={(value) => setDraft((prev) => ({ ...prev, komponen: value }))} />
             <SectionMultiPicker value={draft.sections} options={sections} onChange={(value) => setDraft((prev) => ({ ...prev, sections: value }))} />
             <div className="col-span-2">
-              <Picker label="Urutkan" value={draft.sort} placeholder="Jadwal terdekat" options={[{ value: "jadwal", label: "Jadwal terdekat" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
+              <Picker label="Urutkan" value={draft.sort} placeholder="Prioritas status, lalu jadwal" options={[{ value: "jadwal", label: "Prioritas status, lalu jadwal" }, { value: "sisa", label: "Sisa HM terkecil" }, { value: "unit", label: "Nomor unit" }]} onChange={(value) => setDraft((prev) => ({ ...prev, sort: value as "jadwal" | "sisa" | "unit" }))} />
             </div>
           </FormGrid>
           <label className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-3 py-2">
@@ -295,9 +318,9 @@ function MonitoringParts() {
         </form>
       </Modal>
 
-      <section aria-label="Part yang dipantau part" className="min-w-0 space-y-2">
+      <section aria-label="Part yang dipantau" className="min-w-0 space-y-2">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
+          <div className="min-w-0 max-md:sr-only">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
               {view === "kartu" ? <LayoutGrid className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : <TableProperties className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />}
               Part yang dipantau
@@ -309,7 +332,8 @@ function MonitoringParts() {
               <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" /> Kartu</button>
               <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2.5 text-[13px] font-semibold ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="h-4 w-4 shrink-0" aria-hidden="true" /> Tabel</button>
             </div>
-            <ExcelBar
+            <MobileDisclosure title="Unduh Excel">
+        <ExcelBar
               mode="monitoring"
               quiet
               compactRow
@@ -318,8 +342,10 @@ function MonitoringParts() {
               all={{ parts, events }}
               today={today}
             />
+      </MobileDisclosure>
           </div>
         </div>
+        {sort !== "jadwal" && <p role="status" className="text-xs font-medium text-muted">Urutan: {sort === "sisa" ? "Sisa HM terkecil (aktual)" : "Nomor unit"}</p>}
         {view === "kartu" ? (
           <CardPages key={`${query}|${JSON.stringify(search)}|${aktifOnly}|${sort}`} rows={ordered} today={today} avgChecks={avgChecks} />
         ) : (
@@ -391,14 +417,12 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar monitoring part">
           {visible.map((part) => {
-            const sisaHm = displaySisaHm(part, today);
-            const sisaEst = displaySisaEstimasiHm(part, today);
             const sisaHari = cardNumbers(part, today).sisaHari;
             return (
             <ListRow key={part.id}
               title={part.komponen}
               meta={<><Link to="/unit/$cn" params={{ cn: part.cn }} className={`${inlineTouchLinkClass} break-all font-mono font-bold text-steel hover:underline`}>{part.cn}</Link> · {part.section || part.site || "-"} · Jadwal: <span className="whitespace-nowrap tabular-nums">{formatDate(part.tglPlan)}</span>{sisaHari != null ? <> · <span className="whitespace-nowrap tabular-nums">{sisaHari < 0 ? `lewat ${Math.abs(sisaHari).toLocaleString("id-ID")} hari` : signedDays(sisaHari)}</span></> : null}</>}
-              value={<span className={sisaHm != null && sisaHm < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisaHmText(sisaHm)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `Perkiraan lewat ${formatHm(-sisaEst)} HM` : `Perkiraan sisa ${signedHm(sisaEst)} HM`}</span> : null}</span>}
+              value={<RemainingHm part={part} today={today} />}
               badge={part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" title="Sudah diganti"><span className="truncate">Sudah diganti</span></Badge>}
               onOpen={() => setSelected(part)} openLabel={`Lihat detail ${part.cn} ${part.komponen}`}
             />
@@ -433,7 +457,7 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
                   <TableCell className={`${cell} ${wide} truncate text-muted`} title={part.section || part.site || undefined}>{part.section || part.site || "-"}</TableCell>
                   <TableCell className={`${cell} ${desktop} whitespace-nowrap text-right font-medium tabular-nums`}>{part.hmTerakhir == null ? "—" : <>{formatHm(part.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${cell} ${wide} whitespace-nowrap text-right tabular-nums`}>{part.spoHm == null ? "—" : <>{formatHm(part.spoHm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                  <TableCell className={`${cell} text-right font-semibold tabular-nums ${displaySisaHm(part, today) == null ? "text-muted" : (displaySisaHm(part, today) as number) < 0 ? "text-danger" : (displaySisaHm(part, today) as number) < 1000 ? "text-amber" : "text-ok"}`}>{displaySisaHm(part, today) == null ? "—" : <><span className="block whitespace-nowrap" title="Sisa HM aktual">{sisaHmText(displaySisaHm(part, today))}</span>{displaySisaEstimasiHm(part, today) != null ? <span className="block whitespace-nowrap text-[11px] font-normal text-muted" title="Perkiraan dari HM/hari">{(displaySisaEstimasiHm(part, today) as number) < 0 ? `Perkiraan lewat ${formatHm(-(displaySisaEstimasiHm(part, today) as number))} HM` : `Perkiraan sisa ${signedHm(displaySisaEstimasiHm(part, today))} HM`}</span> : null}</>}</TableCell>
+                  <TableCell className={`${cell} text-right font-semibold`}><RemainingHm part={part} today={today} /></TableCell>
                   <TableCell className={`${cell} min-w-0`}>{part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="info" className="whitespace-nowrap" title="Sudah diganti">Sudah diganti</Badge>}</TableCell>
                   <TableCell className={`${cell} ${desktop} tabular-nums`}><span className="block whitespace-nowrap">{formatDate(part.tglPlan)}</span><span className={`block whitespace-nowrap text-[11px] font-medium ${cardNumbers(part, today).sisaHari != null && (cardNumbers(part, today).sisaHari as number) < 0 ? "text-danger" : part.status === "URGENT PREPARE" ? "text-s-urgent" : part.status === "PREPARE PART" ? "text-s-prepare-ink" : "text-muted"}`}>{cardNumbers(part, today).sisaHari == null ? "-" : (cardNumbers(part, today).sisaHari as number) < 0 ? `lewat ${Math.abs(cardNumbers(part, today).sisaHari as number).toLocaleString("id-ID")} hari` : (cardNumbers(part, today).sisaHari as number) === 0 ? "hari ini" : `dalam ${(cardNumbers(part, today).sisaHari as number).toLocaleString("id-ID")} hari`}</span></TableCell>
                   <TableCell className={`${cell} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>

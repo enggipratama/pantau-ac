@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
-import { applyWorstCase, avgCheck, cardNumbers, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
+import { applyWorstCase, avgCheck, cardNumbers, compareRemainingHm, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today = "2026-11-17";
@@ -76,4 +76,14 @@ describe("Primary HM figure (display only)", () => {
     assert.equal(avgCheck(ev, "X", 14)?.suspect, true); // 29% off
     assert.equal(avgCheck(ev.slice(0, 1), "X", 10), null);
   });
+});
+
+it("sorts by signed actual remaining HM, with missing readings last", () => {
+  const base = part("DT030-0159", "AIR FILTER");
+  const rows = [219, null, 2251, 4757, -200].map((over, index) => ({
+    ...base, cn: String(index), spoHm: 1000, aktual: over === null ? null : 1000 + over,
+    hmGanti: over === null ? null : 100, sisaHm: over === null ? null : Math.max(0, -over),
+  }));
+  rows.sort((a, b) => compareRemainingHm(a, b, today));
+  assert.deepEqual(rows.map((row) => displaySisaHm(row, today)), [-4757, -2251, -219, 200, null]);
 });
