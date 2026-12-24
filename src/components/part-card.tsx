@@ -1,3 +1,4 @@
+import { STATUS_EXPLANATION } from "@/lib/status-label";
 import { missingPartDataText, partDataAction } from "@/lib/part-data-label";
 import { useState } from "react";
 import { ChevronRight, ClipboardPenLine } from "lucide-react";
@@ -15,14 +16,7 @@ import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
 
-// Label status global memakai batas bulan; arti status mengulang batas itu.
-const MEANING: Record<StatusName, string> = {
-  AMAN: "Perkiraan jadwal ganti di luar batas persiapan.",
-  "PREPARE PART": "Mulai siapkan/pesan part.",
-  "URGENT PREPARE": "Part harus sudah siap.",
-  "CEK HM": "Perkiraan ganti sudah lewat dan HM lama. Perbarui HM unit.",
-  OVERDUE: "Umur pakai capai target HM.",
-};
+// Penjelasan konsisten dengan badge dan legenda.
 
 const STATUS_RAIL: Record<StatusName, string> = {
   AMAN: "border-l-s-aman",
@@ -134,7 +128,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           </div>
         ) : null}
         {part.aktif ? <p className="text-xs text-muted">Perkiraan ganti: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
-        {!compact && part.aktif && part.status ? <p className="text-xs leading-snug text-muted">{MEANING[part.status]}</p> : null}
+        {!compact && part.aktif && part.status ? <p className="text-xs leading-snug text-muted">{STATUS_EXPLANATION[part.status]}</p> : null}
       </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur sampai diganti: <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
       {avgCheck?.suspect ? (
@@ -193,7 +187,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
-            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs leading-relaxed text-ink/75">{MEANING[part.status]}</span> : null}
+            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs leading-relaxed text-ink/75">{STATUS_EXPLANATION[part.status]}</span> : null}
           </div>
           {part.aktif && (part.status == null || !part.tglPlan) ? <Alert tone="warning" compact title="Data jadwal belum lengkap">{missingPartDataText(part)}. {partDataAction(part)}.</Alert> : null}
           <FactGroup

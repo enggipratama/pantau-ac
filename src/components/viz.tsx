@@ -4,7 +4,7 @@ import type { StatusCounts } from "@/lib/insights";
 import type { StatusName } from "@/lib/engine";
 import { StatusTile } from "@/components/ui";
 import { STATUS_FILL_CLASS } from "@/lib/status-style";
-import { STATUS_LABEL, STATUS_ORDER } from "@/lib/status-label";
+import { STATUS_EXPLANATION, STATUS_LABEL, STATUS_ORDER } from "@/lib/status-label";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -195,13 +195,7 @@ export function StatusKey({ labels = STATUS_LABEL }: { labels?: Record<StatusNam
   );
 }
 
-const GUIDE: { key: StatusName; text: string }[] = [
-  { key: "AMAN", text: "Perkiraan ganti masih di luar batas persiapan site. Bukan hasil inspeksi AC." },
-  { key: "PREPARE PART", text: "Perkiraan ganti masuk batas persiapan site." },
-  { key: "URGENT PREPARE", text: "Perkiraan ganti masuk batas segera site." },
-  { key: "CEK HM", text: "HM lama, jadwal terlewat. Perbarui HM unit dulu." },
-  { key: "OVERDUE", text: "Umur pakai mencapai/melewati target HM. Ganti sekarang." },
-];
+const GUIDE = STATUS_ORDER.map(key=>({key,text:STATUS_EXPLANATION[key]}));
 
 export function StatusGuide() {
   return (

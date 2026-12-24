@@ -1,5 +1,7 @@
 import { isRealIsoDate, type EventRec, type PartRow } from "@/lib/engine";
 import { displaySisaHm } from "@/lib/part-display";
+import { STATUS_LABEL, STATUS_EXPLANATION } from "@/lib/status-label";
+import { missingPartDataText } from "@/lib/part-data-label";
 
 /** SheetJS is ~400 kB; load it only when someone imports or exports Excel. */
 async function loadXlsx() {
@@ -18,7 +20,7 @@ export type ImportRow = {
 
 const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM", "NAMA_MEKANIK"] as const;
 
-const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT"] as const;
+const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT","STATUS_TINDAKAN","PENJELASAN_STATUS"] as const;
 
 function blank(value: number | string | null | undefined): string | number {
   if (value == null || value === "") return "";
@@ -68,6 +70,9 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     AKTIF: part.aktif ? "TRUE" : "FALSE",
     KET: part.ket,
     LIFETIME_RIWAYAT: blank(part.lifetimeRiwayat),
+    // Preserve legacy STATUS codes for existing Excel formulas; clarify human-readable status separately.
+    STATUS_TINDAKAN: !part.aktif ? "Sudah diganti" : part.status ? STATUS_LABEL[part.status] : "Data belum lengkap",
+    PENJELASAN_STATUS: !part.aktif ? "Riwayat part, bukan status part terpasang" : part.status ? STATUS_EXPLANATION[part.status] : missingPartDataText(part),
   }));
   const input = [...events]
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id)
@@ -85,7 +90,7 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
   const rows = report === "monitoring" ? monitoring : input;
   const sheet = XLSX.utils.aoa_to_sheet([Array.from(headers)]);
   if (rows.length) XLSX.utils.sheet_add_json(sheet, rows, { header: Array.from(headers), skipHeader: true, origin: "A2" });
-  sheet["!cols"] = headers.map((header) => ({ wch: header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
+  sheet["!cols"] = headers.map((header) => ({ wch: header === "PENJELASAN_STATUS" ? 65 : header === "STATUS_TINDAKAN" ? 26 : header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
   if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
   XLSX.utils.book_append_sheet(book, sheet, report === "monitoring" ? "MONITORING" : "RIWAYAT_AKTIVITAS");
   XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${report === "monitoring" ? "laporan-monitoring" : "riwayat-aktivitas"}-${today}.xlsx`);

@@ -1,44 +1,34 @@
 import type { StatusName } from "@/lib/engine";
 
-/** Urutan status baku di semua halaman: Aman, Siapkan, Segera, Perbarui HM, Lewat. */
+/** Urutan baku status operasional; kode engine tetap sama. */
 export const STATUS_ORDER: StatusName[] = ["AMAN", "PREPARE PART", "URGENT PREPARE", "CEK HM", "OVERDUE"];
 
-/**
- * Label penuh untuk legenda, KPI hint, title, dan aria-label.
- * Band jadwal (bulan) tampil di sini, bukan di badge.
- */
-export const STATUS_LABEL: Record<StatusName, string> = {
-  AMAN: "Jadwal masih jauh (perkiraan)",
+/** Status menyatakan tindakan berikutnya, bukan kondisi fisik atau keberhasilan target. */
+export const STATUS_SHORT_LABEL: Record<StatusName, string> = {
+  AMAN: "Pantau HM",
   "PREPARE PART": "Siapkan part",
   "URGENT PREPARE": "Segera siapkan",
-  "CEK HM": "Perbarui HM",
-  OVERDUE: "Target HM tercapai",
+  "CEK HM": "Update HM",
+  OVERDUE: "Ganti part",
 };
+
+export const STATUS_LABEL = STATUS_SHORT_LABEL;
 
 export const STATUS_EXPLANATION: Record<StatusName, string> = {
-  AMAN: "Perkiraan ganti masih di luar batas persiapan site; bukan hasil inspeksi AC.",
-  "PREPARE PART": "Perkiraan ganti masuk batas persiapan site.",
-  "URGENT PREPARE": "Perkiraan ganti masuk batas segera atau sudah lewat.",
-  "CEK HM": "Perkiraan ganti lewat dan HM terakhir lebih dari 7 hari.",
-  OVERDUE: "Umur aktual part mencapai atau melewati target HM.",
+  AMAN: "Belum masuk batas persiapan ganti. Pantau HM; bukan jaminan kondisi fisik part.",
+  "PREPARE PART": "Perkiraan ganti masuk batas persiapan.",
+  "URGENT PREPARE": "Perkiraan ganti dekat atau lewat; segera siapkan part.",
+  "CEK HM": "Perkiraan ganti lewat; catatan HM lebih dari 7 hari.",
+  OVERDUE: "Umur aktual mencapai atau melewati batas HM ganti (SPO).",
 };
 
-/** Label badge: singkat, satu baris, tanpa band jadwal. */
-export const STATUS_SHORT_LABEL: Record<StatusName, string> = {
-  AMAN: "Jadwal jauh",
-  "PREPARE PART": "Siapkan part",
-  "URGENT PREPARE": "Segera siapkan",
-  "CEK HM": "Perbarui HM",
-  OVERDUE: "Target HM tercapai",
-};
-
-/** Site-specific forecast bands; never hardcode the default limits on another site. */
+/** Batas perkiraan mengikuti pengaturan masing-masing site, bukan angka tetap. */
 export function statusLabelsFor(prepareMonths:number,urgentMonths:number): Record<StatusName,string> {
   return {
-    AMAN: `Jadwal jauh · >${prepareMonths} bulan`,
-    "PREPARE PART": urgentMonths < prepareMonths ? `Siapkan part · >${urgentMonths}–${prepareMonths} bulan` : "Siapkan part · tidak ada rentang terpisah",
-    "URGENT PREPARE": urgentMonths === 0 ? "Segera siapkan · jatuh tempo atau lewat" : `Segera siapkan · ≤${urgentMonths} bulan atau lewat`,
-    "CEK HM": "Perbarui HM · perkiraan lewat, HM >7 hari",
-    OVERDUE: "Target HM tercapai · HM aktual",
+    AMAN: `${STATUS_LABEL.AMAN} · estimasi >${prepareMonths} bulan`,
+    "PREPARE PART": urgentMonths < prepareMonths ? `${STATUS_LABEL["PREPARE PART"]} · estimasi >${urgentMonths}–${prepareMonths} bulan` : "Siapkan part · tidak ada rentang terpisah",
+    "URGENT PREPARE": urgentMonths === 0 ? "Segera siapkan · perkiraan hari ini atau lewat" : `Segera siapkan · perkiraan ≤${urgentMonths} bulan atau lewat`,
+    "CEK HM": "Update HM · perkiraan lewat, HM >7 hari",
+    OVERDUE: `${STATUS_LABEL.OVERDUE} · umur aktual ≥ batas HM`,
   };
 }
