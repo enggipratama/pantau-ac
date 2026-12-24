@@ -88,10 +88,12 @@ function UnitPage() {
   const overdue = aktif.filter((part) => part.status === "OVERDUE");
   const soon = aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
   const maxOverHm = Math.max(0,...overdue.map(part=>(part.aktual??0)-(part.spoHm??0)));
-  const avgUsed = unit.avgOverride ?? category?.avgHmHari ?? null;
+  const hasOverride = unit.avgOverride != null && unit.avgOverride > 0;
+  const avgUsed = hasOverride ? unit.avgOverride : category?.avgHmHari ?? null;
+  const hasPlanAvg = avgUsed != null && avgUsed > 0;
   const check = avgCheck(data.events, cn, avgUsed);
   const sinceLast = last ? Math.max(0, daysFrom(last.tanggal, data.today)) : 0;
-  const stale = Boolean(last && sinceLast > STALE_HM_DAYS && avgUsed);
+  const stale = Boolean(last && sinceLast > STALE_HM_DAYS && hasPlanAvg);
   const hmNow = last?.hm == null ? null : stale ? Math.round(last.hm + (avgUsed as number) * sinceLast) : last.hm;
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
@@ -104,8 +106,8 @@ function UnitPage() {
             {aktif.length === 0
               ? "Belum ada part yang tercatat pada unit ini."
               : attention > 0
-                ? `${attention} dari ${aktif.length} part perlu tindak lanjut${unknown? ` · ${unknown} belum dihitung` : ""}.`
-                : `${aktif.length} part terpasang · ${unknown ? `${unknown} status belum dihitung` : "tidak ada tindak lanjut saat ini"}.`}
+                ? `${attention} dari ${aktif.length} part perlu tindak lanjut${unknown? ` · ${unknown} part datanya belum lengkap` : ""}.`
+                : `${aktif.length} part terpasang · ${unknown ? `${unknown} part datanya belum lengkap` : "tidak ada tindak lanjut saat ini"}.`}
           </p>
         </>}
         actions={<>
@@ -142,7 +144,7 @@ function UnitPage() {
               <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatDate(last.tanggal)}</dd>
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
-              <dt className="text-muted">Umur data</dt>
+              <dt className="text-muted">Usia catatan HM</dt>
               <dd className={`mt-0.5 font-semibold tabular-nums ${stale ? "text-amber" : "text-ink"}`}>{sinceLast === 0 ? "Hari ini" : `${sinceLast.toLocaleString("id-ID")} hari`}</dd>
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
@@ -153,13 +155,13 @@ function UnitPage() {
           <p className="mt-2 text-xs text-pretty text-muted">
             {stale
               ? `Estimasi = HM terakhir + ${formatAvg(avgUsed)} HM/hari × ${sinceLast.toLocaleString("id-ID")} hari. Catatan >${STALE_HM_DAYS} hari dihitung estimasi.`
-              : `Catatan ≤${STALE_HM_DAYS} hari dipakai apa adanya.`}
+              : sinceLast > STALE_HM_DAYS ? "Estimasi HM belum tersedia karena rata-rata HM/hari belum diisi. Perbarui HM atau lengkapi rata-rata." : `HM aktual dicatat ≤${STALE_HM_DAYS} hari lalu.`}
             {" "}Perkiraan ini bukan pembacaan meter; status tetap memakai perhitungan jadwal dan HM aktual.
           </p>
           {check ? (
             <p className="mt-1.5 text-xs text-pretty text-muted">
               Uji rata-rata {formatDate(check.fromDate)}–{formatDate(check.toDate)}: naik{" "}
-              <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)}/hari),
+              <span className="tabular-nums">{formatHm(check.actual)}</span> HM ({formatAvg(check.measuredRate)} HM/hari),
               perkiraan <span className="tabular-nums">{formatHm(check.predicted)}</span> HM.
               Selisih <span className={check.suspect ? "font-semibold tabular-nums text-danger" : "tabular-nums"}>{Math.round(check.diffPct * 100).toLocaleString("id-ID")}%</span>{check.suspect ? ` (>${Math.round(AVG_CHECK_TOLERANCE * 100)}%, perlu dicek).` : "."}
             </p>
@@ -169,17 +171,17 @@ function UnitPage() {
       <BentoGrid role="group" aria-label="Ringkasan unit" className={`grid-cols-2 gap-2 ${last?.hm!=null?"lg:grid-cols-2":"lg:grid-cols-4"}`}>
         {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari semua catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Ganti part + catat HM"} />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Rata-rata kategori" : "Isi HM/hari di Master"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari semua catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : "Ganti part + Update HM"} />
       </BentoGrid>
       <p className="text-xs text-pretty text-muted">
         Dasar estimasi:{" "}
-        {unit.avgOverride != null
+        {hasOverride
           ? "HM/hari khusus unit ini"
-          : unit.kategori
+          : hasPlanAvg && unit.kategori
             ? `rata-rata kategori ${unit.kategori}`
-            : "belum ada HM/hari — isi kategori/angka khusus di Master"}.
-        {measured != null && category ? ` Catatan unit ${formatAvg(measured)} HM/hari, kategori ${formatAvg(category.avgHmHari)}.` : ""}
+            : "HM/hari untuk jadwal belum tersedia — isi di Master Unit atau Kategori"}.
+        {measured != null && category ? ` Catatan unit ${formatAvg(measured)} HM/hari, kategori ${formatAvg(category.avgHmHari)} HM/hari.` : ""}
       </p>
 
       <Panel
@@ -195,8 +197,8 @@ function UnitPage() {
         ) : (
           <>
           <FitBox>{width => {
-            const selected = adaptiveLabels(points.map(p => p.hm), width - 156, formatHm);
-            const labeled = points.map((p,i) => ({...p, hmLabel: selected.has(i) ? formatHm(p.hm) : ""}));
+            const selected = adaptiveLabels(points.map(p => p.hm), width - 156, (value)=>formatHm(value)+" HM");
+            const labeled = points.map((p,i) => ({...p, hmLabel: selected.has(i) ? formatHm(p.hm)+" HM" : ""}));
             return <ChartContainer touchTooltip={false} config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
               <LineChart data={labeled} margin={{ top: 24, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid vertical={false} />
@@ -229,7 +231,7 @@ function UnitPage() {
           <EmptyState compact message="0 part terpasang." />
         ) : (
           <div className={`grid min-w-0 grid-cols-1 items-start gap-2 ${aktif.length===1?"max-w-[36rem]":aktif.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
-            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
+            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
           </div>
         )}
       </section>
@@ -265,8 +267,8 @@ function History({ events }: { events: EventRec[] }) {
             <ListRow key={event.id}
               title={what(event)}
               meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>}
-              value={formatHm(event.hm)}
-              valueLabel="HM"
+              value={event.hm==null?"—":formatHm(event.hm)+" HM"}
+              valueLabel="Saat dicatat"
               badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
               onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
@@ -311,7 +313,7 @@ function History({ events }: { events: EventRec[] }) {
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],
-              ["HM", formatHm(selected.hm)],
+              ["HM", selected.hm==null?"—":formatHm(selected.hm)+" HM"],
               ["Part", selected.komponen || "-"],
               ["Pekerjaan/kerusakan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],

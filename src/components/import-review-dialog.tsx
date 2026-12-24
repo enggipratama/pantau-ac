@@ -54,10 +54,11 @@ export function ImportReviewDialog({
           { label: "Baris duplikat", value: duplicate },
         ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5">
           <p className="text-xs text-muted">{item.label}</p>
-          <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}</p>
+          <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">baris</small></p>
         </div>)}
       </div>
-      <div className="mt-2 min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
+      <p className="mt-1 text-xs text-muted">Semua angka tabel dalam satuan baris Excel.</p>
+      <div className="mt-1 min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         {groups.length ? <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel tinjau impor" tabIndex={0}>
         <table className="w-full min-w-[24rem] table-fixed text-left text-[13px]">
           <colgroup><col /><col className="w-20" /><col className="w-20" />{onToggleMechanics ? <col className="w-20" /> : null}<col className="w-20" /></colgroup>

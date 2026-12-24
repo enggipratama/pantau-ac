@@ -214,16 +214,16 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <div className="mb-1.5 space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><textarea id="maintenance-note" className="min-h-12 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div>
 
     <div className="mb-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
-      <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Tempat data: utama &amp; cadangan</h3>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">“Sedang dipakai” = data aktif; cadangan diperbarui 03.00 WITA, otomatis dipakai bila utama bermasalah.</p>
+      <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status database</h3>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">{dbStatus ? (dbStatus.failoverEnabled ? "Saat database utama bermasalah, aplikasi otomatis pindah ke Prisma cadangan." : "Perpindahan otomatis tidak aktif di lingkungan ini.") : "Memeriksa database utama dan cadangan."}</p>
       {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-stretch gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-full min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Data utama":"Salinan cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak dipakai</Badge>}<BackupStatusBadge status={db.state}/></span></div>
-        <p className="text-xs text-muted">{db.active?"Data aktif website.":db.role==="Utama"?"Tidak dipakai website.":"Siaga bila utama bermasalah."}</p>
-        {db.role==="Cadangan"?<p className="text-xs text-muted">Terakhir diperbarui: {success[0]?date(success[0].updated_at):"belum ada cadangan berhasil"}</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
-      </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs font-semibold">Mode cadangan aktif{dbStatus.stickyStandby?"; catatan baru perlu digabung ke utama.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status tempat data…":"Status tempat data belum dapat dimuat."}</p>}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Database utama":"Prisma cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></span></div>
+        <p className="text-xs text-muted">{db.active?"Sumber data yang dipakai aplikasi.":db.role==="Utama"?"Aplikasi tidak sedang memakai database ini.":dbStatus.failoverEnabled?"Siaga bila database utama bermasalah.":"Perpindahan otomatis nonaktif."}</p>
+        {db.role==="Cadangan"?<p className="text-xs text-muted">Jadwal sinkron cadangan: 03.00 WITA. Pencadangan berhasil terakhir: {success[0]?date(success[0].updated_at):"belum tercatat"}. Waktu sinkron aktual tidak tersedia.</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
+      </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs font-semibold">Mode cadangan aktif{dbStatus.stickyStandby?"; catatan baru perlu digabung ke utama.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status database…":"Status database belum dapat dimuat."}</p>}
     </div>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
-      {[["Cadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Cadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Terakhir berhasil",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-2.5 py-1.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
+      {[["Pencadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Pencadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Pencadangan terakhir berhasil",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-2.5 py-1.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>
     <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full [&>*]:justify-center">
       <Button className="min-w-0 justify-center px-3" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
@@ -1267,7 +1267,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
           else void save();
         }}
       >
-        <SectionCard title="Data site" description="Kode/nama/lokasi.">
+        <SectionCard title="Identitas site" description="Kode, nama, dan lokasi site.">
           <FormGrid>
             <Field label="Kode site">
               <Input required value={kode} pattern="[a-z0-9][a-z0-9\-]{1,19}" maxLength={20} onChange={(e) => setKode(e.target.value.toLowerCase())} className="font-mono" />
@@ -1292,7 +1292,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
             label="Salin master dari"
             value={copyFrom}
             onChange={setCopyFrom}
-            options={[{ value: "", label: "Mulai kosong" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
+            options={[{ value: "", label: "Tanpa menyalin data site lain" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
           />
         )}
         {site ? (

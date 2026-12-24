@@ -58,7 +58,7 @@ const COLUMNS = [
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar dan Hari ini: Jadwal jauh, Siapkan part, Segera siapkan, Perbarui HM, Target HM tercapai. Part tanpa status dihitung terpisah. Status berdasarkan HM dan perkiraan, bukan inspeksi AC. Tekan kotak untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar dan Hari ini: Jadwal jauh, Siapkan part, Segera siapkan, Perbarui HM, Target HM tercapai. Data belum lengkap berarti status belum tersedia karena HM ganti, target umur part, atau HM/hari belum diisi. Pilih part untuk melihat alasan. Status berdasarkan HM dan perkiraan, bukan inspeksi AC. Tekan kotak untuk menyaring daftar."],
 ] as const;
 
 const DO = [
@@ -250,7 +250,7 @@ function Panduan() {
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="URGENT PREPARE" />
-            <span className="min-w-0 break-words leading-relaxed">Jadwal masuk batas segera. Siapkan part dan jadwal ganti.</span>
+            <span className="min-w-0 break-words leading-relaxed">Perkiraan jadwal masuk batas segera atau sudah lewat. Siapkan part dan jadwal ganti.</span>
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="CEK HM" />
@@ -258,9 +258,10 @@ function Panduan() {
           </li>
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="OVERDUE" />
-            <span className="min-w-0 break-words leading-relaxed">Umur pakai sudah mencapai target HM. Segera ganti.</span>
+            <span className="min-w-0 break-words leading-relaxed">Umur pakai aktual mencapai atau melewati target HM. Segera ganti.</span>
           </li>
         </ul>
+        <p className="mt-1 text-xs text-muted"><strong>Data belum lengkap:</strong> isi HM saat ganti di Catat, target umur di Master Part, atau HM/hari di Master Unit/Kategori sesuai alasan pada detail part.</p>
         <div className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs leading-relaxed sm:text-sm lg:grid-cols-[repeat(4,minmax(0,1fr))]">
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
           <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>

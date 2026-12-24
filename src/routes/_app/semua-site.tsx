@@ -1,3 +1,4 @@
+import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { PageControls } from "@/components/ui/page-controls";
 import { HeaderChip, PageHeader } from "@/components/page-header";
@@ -34,12 +35,12 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
 /** Badge kartu mengikuti status terburuk yang benar-benar ada, bukan hanya Segera+Lewat.
  * Site tanpa part dengan status tampil "Belum ada data" netral, bukan Aman hijau. */
 function worstStatus(row: CompareRow) {
-  if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: "Belum ada data", title: "Site ini belum ada part terpasang yang berstatus", className: "bg-soft text-muted", Icon: CircleDashed };
-  if (row.overdue > 0) return { label: `${n(row.overdue)} capai target`, title: `${n(row.overdue)} part mencapai target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
-  if (row.urgent > 0) return { label: `${n(row.urgent)} segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
-  if (row.prepare > 0) return { label: `${n(row.prepare)} siapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} perbarui HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
-  return { label: `${n(row.aman)} jadwal jauh`, title: `${n(row.aman)} part perkiraan jadwal jauh`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
+  if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: row.partAktif===0?"Belum ada part":"Data belum lengkap", title: row.partAktif===0?"Site ini belum memiliki catatan part terpasang":DATA_INCOMPLETE_HELP, className: "bg-soft text-muted", Icon: CircleDashed };
+  if (row.overdue > 0) return { label: `${n(row.overdue)} part capai target`, title: `${n(row.overdue)} part mencapai target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.urgent > 0) return { label: `${n(row.urgent)} part segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part cek HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  return { label: `${n(row.aman)} part jadwal jauh`, title: `${n(row.aman)} part perkiraan jadwal jauh`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
 function CompareSites() {
@@ -88,7 +89,7 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description="Ringkasan kondisi part per site."
+        description="Ringkasan status part terpasang per site."
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />
@@ -102,7 +103,7 @@ function CompareSites() {
           <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="Perkiraan lewat, HM lama" icon={Gauge} tone="hm" />
           <Stat label="Target HM tercapai" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
-        <p className="text-xs tabular-nums text-ink/75">{n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)}/{n(total.partAktif)} part dengan status{total.partAktif > total.aman + total.prepare + total.urgent + total.cekHm + total.overdue ? ` · ${n(total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue)} status belum dihitung` : ""}</p>
+        <p className="text-xs tabular-nums text-ink/75">{n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)}/{n(total.partAktif)} part dengan status{total.partAktif > total.aman + total.prepare + total.urgent + total.cekHm + total.overdue ? ` · ${n(total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue)} part datanya belum lengkap` : ""}</p>
       </div>
 
       <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 md:top-[3.75rem] lg:static">
@@ -119,7 +120,7 @@ function CompareSites() {
           }
           filters={<>
             <div className="min-w-0">
-              <Picker label="Kondisi site" value={status} placeholder="Semua status"
+              <Picker label="Prioritas part per site" value={status} placeholder="Semua status"
                 options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Ada prioritas segera" }, { value: "overdue", label: "Target HM tercapai" }]}
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
@@ -168,7 +169,7 @@ function CompareSites() {
                     <Metric label="Part terpasang" value={n(row.partAktif)} />
                   </div>
                   {row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0 ? (
-                    <p className="px-2.5 py-1.5 text-xs leading-relaxed text-ink/75">Status part belum dapat dihitung.</p>
+                    <p className="px-2.5 py-1.5 text-xs leading-relaxed text-ink/75">{row.partAktif===0?"Belum ada part terpasang.":"Status belum tersedia karena data belum lengkap."}</p>
                   ) : (
                   <div className="grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label="Jadwal jauh" value={row.aman} color="text-ok" />
@@ -178,7 +179,7 @@ function CompareSites() {
                     <MetricMini label="Target HM tercapai" value={row.overdue} color="text-danger" />
                   </div>
                   )}
-                  {row.partAktif > row.aman+row.prepare+row.urgent+row.cekHm+row.overdue ? <p className="px-2.5 py-1 text-[11px] text-muted">{n(row.partAktif-row.aman-row.prepare-row.urgent-row.cekHm-row.overdue)} part status belum dihitung</p> : null}
+                  {row.partAktif > row.aman+row.prepare+row.urgent+row.cekHm+row.overdue ? <p className="px-2.5 py-1 text-[11px] text-muted">{n(row.partAktif-row.aman-row.prepare-row.urgent-row.cekHm-row.overdue)} part data belum lengkap</p> : null}
                 </dl>
               </article>
             ))}
@@ -219,7 +220,8 @@ function CompareSites() {
                 ["Segera siapkan part", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
                 ["Perbarui HM", selected.cekHm, selected.cekHm ? "text-s-cekhm" : "text-muted"],
                 ["Target HM tercapai", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
-                ["Jadwal ganti bulan depan", selected.bulanDepan, "text-ink"],
+                ["Data belum lengkap", selected.partAktif-selected.aman-selected.prepare-selected.urgent-selected.cekHm-selected.overdue, "text-amber"],
+                ["Perkiraan ganti bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (
                 <div key={label} className="fact-tile">
                   <dt>{label}</dt>
@@ -227,7 +229,7 @@ function CompareSites() {
                 </div>
               ))}
             </dl>
-            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-ink/75">Status part belum dapat dihitung.</p> : <p className="text-xs leading-relaxed text-ink/75">{n(selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue)}/{n(selected.partAktif)} part dengan status. Ubah data lewat site di header.</p>}
+            {selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue === 0 ? <p className="text-xs leading-relaxed text-ink/75">{selected.partAktif===0?"Belum ada part terpasang.":DATA_INCOMPLETE_HELP}</p> : <p className="text-xs leading-relaxed text-ink/75">{n(selected.aman + selected.prepare + selected.urgent + selected.cekHm + selected.overdue)}/{n(selected.partAktif)} part terpasang berstatus. {selected.partAktif > selected.aman+selected.prepare+selected.urgent+selected.cekHm+selected.overdue? DATA_INCOMPLETE_HELP : ""} Buka site di header untuk rincian.</p>}
           </div>
         ) : null}
       </Modal>
@@ -250,5 +252,5 @@ function Metric({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 px-2.5 py-1.5"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-[13px] font-semibold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-7 items-start justify-center hyphens-none text-[11px] leading-tight text-muted [overflow-wrap:normal] [word-break:normal]" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)}</dd></div>;
+  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-7 items-start justify-center hyphens-none text-[11px] leading-tight text-muted [overflow-wrap:normal] [word-break:normal]" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto break-words text-[13px] font-semibold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)} <small className="text-[10px] font-normal">part</small></dd></div>;
 }

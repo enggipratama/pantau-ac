@@ -133,8 +133,8 @@ function BacklogPage() {
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · bagian terpilih" count={active.length}/>
-      <Summary title="Backlog menunggu part" icon={Truck} tone="prepare" hint="Belum semua tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
-      <Summary title="Backlog dengan part lengkap" icon={PackageCheck} tone="ok" hint="Status pengadaan lengkap" count={active.filter(x=>x.procurementStatus==="available").length}/>
+      <Summary title="Backlog menunggu part" icon={Truck} tone="prepare" hint="Status pengadaan belum lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
+      <Summary title="Backlog dengan part lengkap" icon={PackageCheck} tone="ok" hint="Status pengadaan tersedia" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Backlog lewat tenggat" icon={AlertTriangle} tone="danger" hint="Tanggal target pekerjaan terlewat" count={overdue.length}/>
     </section> : null}
     <section className="min-w-0 space-y-2">
@@ -193,7 +193,7 @@ function BacklogPage() {
             <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":"text-ink"}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Tanggal target ganti</dt><dd className={item.targetDate&&item.targetDate<today&&item.workStatus!=="done"&&item.workStatus!=="cancelled"?"truncate text-danger":"truncate"} title={day(item.targetDate)}>{day(item.targetDate)}</dd></div>
-            <div className="fact-tile"><dt>PO / Minta</dt><dd className="truncate" title={item.poNumber || item.requestNumber || "-"}>{item.poNumber || item.requestNumber || "-"}</dd></div>
+            <div className="fact-tile"><dt>Nomor PO / permintaan</dt><dd className="truncate" title={item.poNumber || item.requestNumber || "-"}>{item.poNumber || item.requestNumber || "-"}</dd></div>
             {item.workStatus==="done" ? <div className="fact-tile col-span-2"><dt>Penyelesaian</dt>
               <dd className="line-clamp-2 text-ok" title={`Terhubung ke Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`}>Catat Ganti Part {item.eventId ? `#${item.eventId}` : ""}</dd>
             </div> : null}
@@ -392,7 +392,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.komponen}</p>
           <p className="mt-1 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
           <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-1 inline-flex min-h-9 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat di Catat</Link>
-        </> : <p className="mt-0.5 text-muted">Catatan ganti tidak tersedia.</p>}
+        </> : <p className="mt-0.5 text-muted">Catatan ganti terkait tidak ditemukan.</p>}
       </div> : null}
     </div>}
     {admin && item.workStatus==="done" ? <div className="border-t border-line pt-2">

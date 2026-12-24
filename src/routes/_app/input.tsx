@@ -322,8 +322,8 @@ function InputForm({draftKey}:{draftKey:string}) {
                           ? "Pilih unit, lalu isi HM meter."
                           : "Pilih unit. HM boleh kosong."
                         : lastHm
-                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`
-                          : `Belum ada HM unit ini. Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`}
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " Boleh kosong saat ganti part; jadwal belum bisa dihitung sampai HM diisi." : ""}`
+                          : `Belum ada HM unit ini. Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " Boleh kosong saat ganti part; jadwal belum bisa dihitung sampai HM diisi." : ""}`}
                 </span>
               </p>
             </div>
@@ -425,8 +425,8 @@ function InputForm({draftKey}:{draftKey:string}) {
                   <span className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</span> · {event.jenis === "UPDATE HM" ? "Catat HM" : displayPartName(event.komponen ?? "")}
                   {event.jenis === "GANTI KOMPONEN" ? <> · {(event.mechanicNameDisplay ?? event.mechanicName) || "Mekanik belum dicatat"}</> : null}
                 </span>}
-                value={event.hm == null ? undefined : formatHm(event.hm)}
-                valueLabel={event.hm == null ? undefined : "HM"}
+                value={event.hm == null ? undefined : formatHm(event.hm)+" HM"}
+                valueLabel={event.hm == null ? undefined : "Saat dicatat"}
                 badge={<span className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1">
                   <Badge className="shrink-0" tone={event.jenis === "UPDATE HM" ? "steel" : "info"} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
                   {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi">HM kosong</Badge> : null}

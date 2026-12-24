@@ -31,14 +31,14 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
         {groups.map(g=><button key={g.name} type="button" onClick={()=>open(g.name)} aria-label={`Lihat ${n(g.total)} unit di bagian ${g.name}`} className="flex min-w-0 items-center gap-2 rounded-xl border border-line px-2.5 py-2 text-left hover:bg-soft">
           <span className="min-w-0 flex-1">
             <span className="block break-words text-[13px] font-semibold text-ink">{g.name}</span>
-            <span className="block break-words text-[11px] text-muted">{n(g.active)} aktif · {n(g.total-g.active)} nonaktif · {n(g.recorded)} tercatat</span>
+            <span className="block break-words text-[11px] text-muted">{n(g.active)} unit aktif · {n(g.total-g.active)} unit nonaktif · {n(g.recorded)} unit tercatat</span>
           </span>
           <span className="shrink-0 text-right text-xs font-semibold text-steel tabular-nums">{n(g.total)} unit<ChevronRight className="ml-1 inline size-4 align-middle text-muted" aria-hidden="true"/></span>
         </button>)}
       </div>:<EmptyState compact message="Belum ada unit pada bagian yang dipilih."/>}
-      <Modal open={Boolean(group)} title={group?`Unit · ${group.name}`:"Daftar unit"} description={group?`${n(group.total)} unit terdaftar · ${n(group.active)} aktif · ${n(group.total-group.active)} nonaktif`:undefined} onClose={()=>setSelected(null)} size="lg" scrollList>
+      <Modal open={Boolean(group)} title={group?`Unit · ${group.name}`:"Daftar unit"} description={group?`${n(group.total)} unit terdaftar · ${n(group.active)} unit aktif · ${n(group.total-group.active)} unit nonaktif`:undefined} onClose={()=>setSelected(null)} size="lg" scrollList>
         {group?<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted">{n(group.recorded)} unit punya catatan · {n(group.unrecorded)} belum dicatat · {n(group.installed)} part terpasang · {n(group.followUp)} part perlu tindak lanjut{group.unknown?` · ${n(group.unknown)} status belum dihitung`:""}</p>
+          <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted">{n(group.recorded)} unit pernah dicatat · {n(group.unrecorded)} unit belum pernah dicatat · {n(group.installed)} part terpasang · {n(group.followUp)} part perlu tindak lanjut{group.unknown?` · ${n(group.unknown)} part datanya belum lengkap`:""}</p>
           <label className="relative block min-w-0"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" type="search" aria-label="Cari unit di bagian ini" placeholder="Cari kode unit, model, kategori…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
           <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-line divide-y divide-line">
             {visible.length?visible.map(row=><Link key={row.unit.cn} to="/unit/$cn" params={{cn:row.unit.cn}} onClick={()=>setSelected(null)} className="flex min-w-0 items-center gap-2 px-2.5 py-2 text-left hover:bg-soft" aria-label={`Lihat riwayat unit ${row.unit.cn}`}>

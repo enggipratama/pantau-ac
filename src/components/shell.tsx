@@ -193,7 +193,7 @@ const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; classNam
   "cek-hm": { icon: STATUS_ICON["CEK HM"], className: "bg-s-cekhm text-white" },
   urgent: { icon: STATUS_ICON["URGENT PREPARE"], className: "bg-s-urgent text-white" },
   check: { icon: ClipboardCheck, className: "bg-amber-bg text-amber" },
-  "missing-hm": { icon: Gauge, className: "bg-soft text-steel" },
+  "missing-data": { icon: Gauge, className: "bg-soft text-steel" },
 };
 function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
   const { icon: Icon, className } = NOTICE_STYLE[id];
@@ -203,12 +203,15 @@ function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
 function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
-  const actionCount = notices.reduce((sum, notice) => sum + notice.count, 0);
+  const partCount = notices.filter(n=>n.id!=="check").reduce((sum,n)=>sum+n.count,0);
+  const recordCount = notices.find(n=>n.id==="check")?.count??0;
+  const actionCount = partCount + recordCount;
+  const actionSummary = [partCount ? partCount.toLocaleString("id-ID")+" part" : "", recordCount ? recordCount.toLocaleString("id-ID")+" catatan" : ""].filter(Boolean).join(" · ");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label={actionCount ? `Notifikasi operasional, ${actionCount.toLocaleString("id-ID")} perlu tindakan` : "Notifikasi operasional, tidak ada yang perlu tindakan"}
-        title={actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan` : "Tidak ada yang perlu tindakan"}
+        aria-label={actionCount ? `Notifikasi operasional, ${actionSummary} perlu tindakan` : "Notifikasi operasional, tidak ada yang perlu tindakan"}
+        title={actionCount ? `${actionSummary} perlu tindakan` : "Tidak ada yang perlu tindakan"}
         className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-steel-ink transition-colors hover:bg-white/10 md:h-8 md:min-w-8 md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
@@ -218,7 +221,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <div className="min-w-0"><h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
-            <p className="mt-0.5 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan di site ini.` : "Data site ini, bukan chat."}</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
+            <p className="mt-0.5 text-xs text-muted">{actionCount ? `${actionSummary} perlu tindakan di site ini.` : "Data site ini, bukan chat."}</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
           </div>
           {notices.length ? (
             <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
@@ -246,7 +249,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
             </p>
           )}
           <div className="mt-1.5 border-t border-line px-1 pt-1.5 text-xs text-muted">
-            {snapshot ? `Data per ${formatDate(snapshot.today)}` : "Belum ada data site"}
+            {snapshot ? `Tanggal acuan ${formatDate(snapshot.today)}` : "Belum ada data site"}
           </div>
         </PopoverContent>
       
