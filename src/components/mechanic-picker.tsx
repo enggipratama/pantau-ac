@@ -110,7 +110,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   role="option"
                   aria-selected={false}
                   onClick={() => { toggle(employee.name); setQuery(""); }}
-                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
+                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-left outline-none ui-option hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
                     <span className="block whitespace-normal break-words text-[13px] font-medium leading-snug text-ink">{employee.name}</span>

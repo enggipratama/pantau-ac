@@ -48,7 +48,7 @@ export function EditEvent({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   return (
-    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
+    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} dirty={tanggal!==event.tanggal||hm!==(event.hm==null?"":String(event.hm))||komponen!==(event.komponen??"")||mechanicName!==(event.mechanicNameDisplay??event.mechanicName??"")||problem!==(event.problem??"")} onClose={onClose}>
       <form
         className="space-y-2"
         onSubmit={(submitEvent) => {

@@ -1,6 +1,6 @@
 import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { STATUS_SHORT_LABEL } from "@/lib/status-label";
-import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
+import { Children, cloneElement, isValidElement, useId, useState, useEffect, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
 import { type BadgeTone } from "@/lib/button-style";
@@ -12,6 +12,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, Dr
 import { Combobox, type ComboOption } from "@/components/combobox";
 import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
@@ -105,6 +106,7 @@ export function Modal({
   size,
   scrollList = false,
   dismissible = true,
+  dirty = false,
   children,
 }: {
   open: boolean;
@@ -114,16 +116,24 @@ export function Modal({
   size?: "sm" | "md" | "lg";
   scrollList?: boolean;
   dismissible?: boolean;
+  dirty?: boolean;
   children: ReactNode;
 }) {
   const wide = useMediaQuery("(min-width: 768px)");
+  const [discard, setDiscard] = useState(false);
+  useEffect(() => { if (!open) setDiscard(false); }, [open]);
   const onOpenChange = (next: boolean) => {
-    if (!next) onClose();
+    if (next || !dismissible || discard) return;
+    if (dirty) setDiscard(true);
+    else onClose();
   };
+  const discardDialog = <ConfirmDialog open={open && discard} onOpenChange={setDiscard}
+    title="Buang perubahan?" description="Isian belum disimpan." confirmLabel="Buang"
+    onConfirm={() => { setDiscard(false); onClose(); }} />;
   const describedBy = description ? {} : { "aria-describedby": undefined };
   if (wide) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <> <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"}`} {...describedBy}>
           <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
             <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
@@ -131,11 +141,11 @@ export function Modal({
           </DialogHeader>
           <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
-      </Dialog>
+      </Dialog>{discardDialog}</>
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
+    <> <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent className="max-h-[90dvh]" {...describedBy}>
         <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-2 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
@@ -146,7 +156,7 @@ export function Modal({
         </DrawerHeader>
         <div data-slot="drawer-body" className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
-    </Drawer>
+    </Drawer>{discardDialog}</>
   );
 }
 
@@ -241,8 +251,8 @@ export function SectionCard({ title, description, actions, children, className }
     <section data-slot="section-card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
-          <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
+          <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
+          {description ? <p title={typeof description==="string"?description:undefined} className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
@@ -265,19 +275,19 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   onOpen?: () => void; openLabel?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("relative flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors hover:border-steel/50 hover:bg-soft/50 focus-within:border-steel", className)}>
+    <article data-slot="list-row" data-preview={onOpen?"true":undefined} className={cn("relative flex h-full min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors ui-interactive focus-within:border-steel", className)}>
       {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
       <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 flex-1 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
         <div className="min-w-0 flex-1">
-          <div className="hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:normal] [word-break:normal]">{meta}</div> : null}
+          <div data-slot="list-row-title" className="min-w-0 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
+          {meta ? <div data-slot="list-row-meta" title={typeof meta==="string"?meta:undefined} className="mt-0.5 min-w-0 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:anywhere] [word-break:normal]">{meta}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end gap-1 text-right">
             {value != null ? (
               <span className="flex max-w-full flex-col items-end">
                 {valueLabel ? <span className="hyphens-none text-[11px] font-medium leading-tight text-muted [overflow-wrap:normal] [word-break:normal]">{valueLabel}</span> : null}
-                <span className="max-w-full hyphens-none text-lg font-bold leading-tight tabular-nums text-ink [overflow-wrap:normal] [word-break:normal]">{value}</span>
+                <span className="max-w-full min-w-0 hyphens-none text-lg font-bold leading-tight tabular-nums text-ink [overflow-wrap:anywhere] [word-break:normal]">{value}</span>
               </span>
             ) : null}
             {badge}

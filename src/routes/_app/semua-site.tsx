@@ -97,7 +97,7 @@ function CompareSites() {
 
       <div className="min-w-0 space-y-1.5">
         <p className="text-xs text-muted">Ringkasan seluruh site, sebelum filter pencarian.</p>
-        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="status-kpi-grid gap-2">
+        <BentoGrid role="group" aria-label="Ringkasan seluruh site" layout="status">
           <Stat label={STATUS_LABEL.AMAN} value={n(total.aman)} unit="part" icon={CircleCheck} tone="ok" />
           <Stat label="Siapkan part" value={n(total.prepare)} unit="part" icon={Clock} tone="prepare" />
           <Stat label={STATUS_LABEL["URGENT PREPARE"]} value={n(total.urgent)} unit="part" icon={TriangleAlert} tone="urgent" />
@@ -126,8 +126,8 @@ function CompareSites() {
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
             <div className="min-w-0">
-              <Picker label="Urutkan" value={sort} placeholder="Prioritas segera terbanyak"
-                options={[{ value: "tindakan", label: "Prioritas segera terbanyak" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
+              <Picker label="Urutkan" value={sort} placeholder="Prioritas segera"
+                options={[{ value: "tindakan", label: "Prioritas segera" }, { value: "nama", label: "Nama site" }, { value: "unit", label: "Unit terbanyak" }]}
                 onChange={(value) => { setSort(value as SiteSort); setPage(1); }} />
             </div>
           </>}
@@ -156,7 +156,7 @@ function CompareSites() {
         {visible.length ? (
           <div className={`site-comparison-grid grid min-w-0 items-stretch gap-2 ${visible.length===1?"site-single":visible.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
             {visible.map((row) => (
-              <article key={row.kode} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+              <article key={row.kode} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]">{row.nama}</h3>
@@ -172,7 +172,7 @@ function CompareSites() {
                   {row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0 ? (
                     <p className="px-2.5 py-1.5 text-xs leading-relaxed text-ink/75">{row.partAktif===0?"Belum ada part terpasang.":"Status belum tersedia karena data belum lengkap."}</p>
                   ) : (
-                  <div className="grid grid-cols-5 divide-x divide-line text-xs">
+                  <div className="site-mini-metrics grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label={STATUS_LABEL.AMAN} value={row.aman} color="text-ok" />
                     <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
                     <MetricMini label="Segera" value={row.urgent} color="text-s-urgent" />

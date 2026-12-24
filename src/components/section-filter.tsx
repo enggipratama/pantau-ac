@@ -26,8 +26,8 @@ export function matchesSections(value: string, selected: readonly string[]): boo
 }
 
 export function sectionFilterLabel(selected: readonly string[]): string {
-  if (selected.length === 0) return "Semua bagian";
-  return `Bagian: ${selected.join(", ")}`;
+  if (selected.length === 0) return "Semua Section";
+  return `Section: ${selected.join(", ")}`;
 }
 
 /**
@@ -40,7 +40,7 @@ export function SectionMultiPicker({
   value,
   options,
   onChange,
-  label = "Bagian",
+  label = "Section",
 }: {
   value: string[];
   options: string[];
@@ -57,8 +57,8 @@ export function SectionMultiPicker({
     }),
     [options],
   );
-  const triggerText = value.length === 0 ? "Semua bagian" : value.join(", ");
-  const compactText = value.length === 0 ? "Semua bagian" : value[0];
+  const triggerText = value.length === 0 ? "Semua Section" : value.join(", ");
+  const compactText = value.length === 0 ? "Semua Section" : value[0];
 
   return (
     <BaseCombobox.Root
@@ -76,7 +76,7 @@ export function SectionMultiPicker({
         <BaseCombobox.Trigger
           ref={bars.triggerRef as Ref<HTMLButtonElement>}
           id={id}
-          aria-label={`${label}: ${triggerText}. Bisa pilih lebih dari satu bagian.`}
+          aria-label={`${label}: ${triggerText}. Bisa pilih lebih dari satu Section.`}
           title={`${label}: ${triggerText}`}
           className={cn(fieldTriggerClass, "w-full")}
         >
@@ -98,14 +98,14 @@ export function SectionMultiPicker({
             <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-2.5">
               <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               <BaseCombobox.Input
-                autoFocus
+                autoFocus={options.length > 8}
                 aria-label={`Cari ${label}`}
-                placeholder="Cari bagian"
+                placeholder="Cari Section"
                 className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-8"
               />
             </div>
-            <p className="border-b border-line px-2.5 py-1.5 text-[11px] leading-snug text-muted">Centang bagian yang ingin ditampilkan. Kosong berarti semua.</p>
-            <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">0 bagian sesuai cari.</BaseCombobox.Empty>
+            <p className="border-b border-line px-2.5 py-1.5 text-[11px] leading-snug text-muted">Centang Section. Kosong = semua.</p>
+            <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">Section tidak ditemukan.</BaseCombobox.Empty>
             <BaseCombobox.List className="min-h-0 flex-1 max-h-64 overflow-y-auto overscroll-contain p-2">
               {(option: { value: string; label: string }) => {
                 const checked = value.includes(option.value);
@@ -114,7 +114,7 @@ export function SectionMultiPicker({
                     key={option.value}
                     value={option.value}
                     title={option.label}
-                    className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold"
+                    className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none ui-option data-[highlighted]:bg-soft data-[selected]:font-semibold"
                   >
                     <span
                       aria-hidden="true"

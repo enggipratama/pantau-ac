@@ -731,7 +731,7 @@ function ChatPage() {
           </div>
         </aside>
         {!mobileRoomOpen ? (
-          <section className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden" aria-label="Ringkasan dan panduan chat">
+          <section className="min-w-0 shrink-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 lg:hidden chat-summary" aria-label="Ringkasan dan panduan chat">
             <h2 className="text-[13px] font-semibold text-ink">Ringkasan chat</h2>
             <dl className="mt-1.5 grid grid-cols-2 items-stretch gap-1.5 text-center">
               {[
@@ -746,11 +746,11 @@ function ChatPage() {
                 </div>
               ))}
             </dl>
-            <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-muted">
+            <details className="mt-1.5 text-xs text-muted"><summary className="cursor-pointer font-semibold text-steel">Panduan chat</summary><ul className="mt-1.5 space-y-1 leading-relaxed">
               <li><strong className="text-ink">Umum</strong> = semua site; <strong className="text-ink">site</strong> = {overview ? overview.site.nama : "site ini"}.</li>
               <li>Pribadi: tab <strong className="text-ink">Kontak</strong> → pilih orang.</li>
               <li>Ketik <strong className="text-ink">@</strong> = sebut orang; ikon cari = cari pesan.</li>
-            </ul>
+            </ul></details>
           </section>
         ) : null}
       </div>

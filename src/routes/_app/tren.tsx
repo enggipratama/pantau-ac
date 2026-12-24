@@ -133,7 +133,7 @@ function TrenPage() {
 
       <section aria-label="Filter tren" className="min-w-0 max-w-full lg:w-fit">
         <div className="min-w-0">
-          <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
+          <Toolbar className="trend-toolbar [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[
                 { value: "semua", label: "Semua tahun" },
                 { value: "tahun", label: "Per tahun" },
@@ -163,12 +163,12 @@ function TrenPage() {
         </div>
       </section>
 
-      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4 [&>*]:h-full [&>*]:self-stretch">
+      <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="tren-summary">
         {span === "bulan" ? (
           <>
             <Stat label="Catatan ganti part" value={monthStats.total.toLocaleString("id-ID")} hint={komponen ? `Part: ${komponen}` : monthLabel(picked)} icon={Layers3} tone="steel" unit="catatan" />
-            <Stat label="Rata-rata catatan ganti/hari" value={formatAvg(monthStats.avgPerDay)} hint={monthStats.days ? `${monthStats.days} hari ${picked === today.slice(0, 7) ? "berjalan" : "bulan ini"}` : "Bulan belum berjalan"} icon={Activity} tone="ok" unit="catatan/hari" />
-            <Stat label="Catatan ganti terbanyak/hari" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada catatan ganti"} icon={BarChart3} tone="prepare" unit="catatan" />
+            <Stat label="Rata-rata per hari" value={formatAvg(monthStats.avgPerDay)} hint={monthStats.days ? `${monthStats.days} hari ${picked === today.slice(0, 7) ? "berjalan" : "bulan ini"}` : "Bulan belum berjalan"} icon={Activity} tone="ok" unit="catatan/hari" />
+            <Stat label="Terbanyak per hari" value={monthStats.peak ? String(monthStats.peak.count) : "-"} hint={monthStats.peak?.label ?? "Belum ada catatan ganti"} icon={BarChart3} tone="prepare" unit="catatan" />
             <Stat label="Jenis part diganti" value={monthStats.kinds.toLocaleString("id-ID")} hint={monthBars[0] ? `Terbanyak: ${monthBars[0].name}` : "Belum ada catatan ganti"} icon={CalendarRange} tone="neutral" unit="jenis" />
           </>
         ) : (
@@ -575,7 +575,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-2">
     <Panel compact title="Mekanik & laporan" note="Bulan laporan dipilih terpisah · nama sesuai catatan" icon={UsersRound}>
-      <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full" 
+      <Toolbar className="trend-toolbar [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>

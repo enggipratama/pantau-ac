@@ -43,12 +43,12 @@ export function Combobox({
         <BaseCombobox.Popup className="flex min-w-0 max-h-[min(24rem,var(--available-height,65dvh))] flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-2.5">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-            <BaseCombobox.Input autoFocus aria-label={`Cari ${label}`} placeholder={placeholder} className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-8 outline-none placeholder:text-muted md:text-[13px]"/>
+            <BaseCombobox.Input autoFocus={options.length > 8} aria-label={`Cari ${label}`} placeholder={placeholder} className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-8 outline-none placeholder:text-muted md:text-[13px]"/>
           </div>
           <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">0 pilihan sesuai cari.</BaseCombobox.Empty>
           <BaseCombobox.List className="min-h-0 flex-1 max-h-72 overflow-y-auto overscroll-contain p-2">
             {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
-              title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+              title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none ui-option data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
               <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
               {option.hint ? <span className="max-w-[42%] shrink-0 whitespace-normal break-words text-right text-xs leading-snug text-ink/70">{option.hint}</span> : null}
               <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
