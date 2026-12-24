@@ -131,13 +131,13 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog part"
-      description="Pantau permintaan, ketersediaan part, dan progres pekerjaan."
+      description="Pantau part dan progres perbaikan."
 
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
 
-      <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
-      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Belum semua tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
+      <Summary title="Belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
+      <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Perlu part" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Lewat target ganti" icon={AlertTriangle} tone="danger" hint="Tanggal target terlewat" count={overdue.length}/>
 </section>

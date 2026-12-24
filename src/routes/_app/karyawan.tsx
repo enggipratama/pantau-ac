@@ -175,14 +175,14 @@ function EmployeePage(){
  }
  return <div className="min-w-0 space-y-2">
   <PageHeader icon={Users} title="Karyawan"
-   description="Profil, riwayat kerja, dan verifikasi mekanik."
+   description="Profil dan riwayat kerja mekanik."
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-steel/45 bg-soft px-2.5 text-xs font-semibold text-steel sm:max-w-44 sm:flex-none md:min-h-8"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
-   <KpiCard label="Total karyawan" value={loading?"…":employees.length} unit="orang" hint="Di site ini" icon={Users} tone="steel"/>
-   <KpiCard label="Aktif di site ini" value={loading?"…":activeCount} unit="orang" hint="Bisa dipilih sebagai mekanik" icon={UserCheck} tone="ok"/>
-   <KpiCard label="Tidak aktif di site ini" value={loading?"…":inactiveCount} unit="orang" hint="Tidak bisa dipilih" icon={UserX} tone="neutral"/>
-   <KpiCard label="Nama belum terverifikasi" value={loading?"…":pending.length} unit="orang" hint="Nama di catatan lama" icon={ShieldCheck} tone="prepare"/>
+   <KpiCard label="Karyawan" value={loading?"…":employees.length} unit="orang" hint="Di site ini" icon={Users} tone="steel"/>
+   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="orang" hint="Dapat dipilih" icon={UserCheck} tone="ok"/>
+   <KpiCard label="Tidak aktif" value={loading?"…":inactiveCount} unit="orang" hint="Tidak dapat dipilih" icon={UserX} tone="neutral"/>
+   <KpiCard label="Perlu verifikasi" value={loading?"…":pending.length} unit="orang" hint="Nama di catatan lama" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>
 
   {selectedSections.length > 0 && <div className="work-actions">
@@ -193,7 +193,7 @@ function EmployeePage(){
    <MobileDisclosure title="Excel dan muat ulang">
    <div className={`mb-2 grid min-w-0 items-stretch gap-1.5 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1.5 [&_button]:text-[13px] ${admin?"grid-cols-2 sm:grid-cols-4":"grid-cols-3"}`}>
      <Button variant="secondary" size="sm" aria-label="Unduh Excel karyawan" title="Unduh Excel karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh Excel</Button><Button variant="secondary" size="sm" aria-label="Template Excel karyawan" title="Template Excel karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template Excel</Button>
-     {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button><input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
+     {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button><input aria-label="Pilih file" tabIndex={-1} ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" onChange={e=>void importFile(e.target.files?.[0])}/></>:null}
      <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Muat ulang</Button>
    </div>
    </MobileDisclosure>

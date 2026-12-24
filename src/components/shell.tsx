@@ -371,7 +371,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       setRoomy(localStorage.getItem("ac-roomy")==="1");
       const rail=localStorage.getItem("ac-rail");
       setRailOpen(rail?rail==="1":window.innerWidth>=1200);
-    } catch {}
+    } catch { /* Optional browser storage may be unavailable. */ }
     const shortcut=(e:KeyboardEvent)=>{
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!document.querySelector('[role="dialog"],[role="alertdialog"]')){
         e.preventDefault();
@@ -388,7 +388,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     root.classList.toggle("ac-roomy",roomy);
     return ()=>root.classList.remove("ac-night","ac-roomy");
   },[night,roomy]);
-  function preference(key:string,on:boolean){try{localStorage.setItem("ac-"+key,on?"1":"0")}catch{}}
+  function preference(key:string,on:boolean){try{localStorage.setItem("ac-"+key,on?"1":"0")}catch{/* Optional browser storage may be unavailable. */}}
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [mobileViewport, setMobileViewport] = useState(false);
@@ -468,7 +468,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               return (
                 <Link key={link.to} to={link.to} data-section={sections[link.to]} title={link.label} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
-                  <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
+                  <span aria-hidden="true" className="rail-menu-label pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
                 </Link>
               );

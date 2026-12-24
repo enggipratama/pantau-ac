@@ -15,7 +15,7 @@ import {
   Truck,
   ArrowUpRight,
 } from "lucide-react";
-import { useAppContext, useIsAdmin, useSnapshot } from "@/lib/role";
+import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { formatDate, formatHm } from "@/lib/format";
 import { compareRemainingHm, displaySisaHm, displaySisaEstimasiHm } from "@/lib/part-display";
 import type { PartRow } from "@/lib/engine";
@@ -23,9 +23,10 @@ import { serviceWindow, serviceFlags } from "@/lib/work-plan";
 import { Modal } from "@/components/ui";
 import { useMediaQuery } from "@/lib/use-media";
 import { HmEntry } from "./hm-entry";
+import { RemainingHm } from "./remaining-hm";
 
 const groups = [
-  { label: "Semua prioritas", status: "", icon: ClipboardList },
+  { label: "Semua", status: "", icon: ClipboardList },
   { label: "Lewat target", status: "OVERDUE", icon: CircleAlert },
   { label: "Segera siapkan", status: "URGENT PREPARE", icon: Clock3 },
   { label: "Perbarui HM", status: "CEK HM", icon: Gauge },
@@ -37,7 +38,6 @@ const remaining = (v: number | null) =>
 export function Workbench({ analysis }: { analysis: () => void }) {
   const { site, parts, events, today, role } = useSnapshot();
   const admin = useIsAdmin();
-  const user = useAppContext().user;
   const [group, setGroup] = useState(0);
   const [query, setQuery] = useState("");
   const [picked, pick] = useState<number>();
@@ -162,8 +162,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
         <div>
           <h1>Hari ini</h1>
           <p>
-            {formatDate(today)} · {site.nama} ·{" "}
-            {role === "viewer" ? "Lihat saja" : user.name || "Tim AC"}
+            {formatDate(today)} · {site.nama}{role === "viewer" ? " · Lihat saja" : ""}
           </p>
         </div>
         <div className="work-actions">
@@ -185,7 +184,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
               setLimit(10);
             }}
           >
-            <span className={"work-symbol kind" + i}>
+            <span aria-hidden="true" className={"work-symbol kind" + i}>
               <g.icon size={19} />
             </span>
             <span>
@@ -198,14 +197,14 @@ export function Workbench({ analysis }: { analysis: () => void }) {
       <div className="work-grid">
         <section className="work-card">
           <div className="work-between work-tools">
-            <h2>Prioritas kerja <span className="work-count">{rows.length}</span></h2>
+            <h2>Prioritas kerja <span role="status" className="work-count">{rows.length} part</span></h2>
             <label>
               <Search size={17} />
               <input
                 type="search"
                 value={query}
                 aria-label="Cari prioritas"
-                placeholder="Cari unit, part, atau bagian"
+                placeholder="Cari unit atau part"
                 onChange={(e) => {
                   setQuery(e.target.value);
                   pick(undefined);
@@ -234,10 +233,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
                   <small>{p.section || p.site}</small>
                 </span>
                 <span>{p.komponen}</span>
-                <span className={rank(p) === 1 ? "text-danger" : ""}>
-                  {remaining(displaySisaHm(p, today))}
-                  <small>{formatDate(p.tglDasar)}</small>
-                </span>
+                <span className="work-hm"><RemainingHm actual={displaySisaHm(p,today)} estimate={displaySisaEstimasiHm(p,today)} status={p.status} date={p.tglDasar ? formatDate(p.tglDasar) : undefined}/></span>
                 <span className={"work-tag kind" + rank(p)}>
                   <g.icon size={14} />
                   {g.label}
@@ -248,14 +244,14 @@ export function Workbench({ analysis }: { analysis: () => void }) {
           })}
           {!rows.length && (
             <p className="p-5">
-              {query ? "Tidak ada hasil. Coba kata lain." : "Tidak ada part dalam prioritas ini."}
+              {query ? "Tidak ada hasil. Coba kata lain." : "Tidak ada part yang perlu ditangani."}
             </p>
           )}
           <div className="work-between work-tools">
             {rows.length > limit && (
               <button className="work-btn" onClick={() => setLimit(limit + 10)}>
                 <Plus size={16} />
-                10 berikutnya
+                Lihat 10 lagi
               </button>
             )}
             <Link className="work-btn" to="/monitoring">
@@ -272,7 +268,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
       )}
       <div className="work-between work-tools">
         <Link to="/tren" search={{view:"pareto"}} className="work-btn">
-          Tinjau {flags.repeated.length} unit dengan indikasi BD berulang
+          Cek {flags.repeated.length} unit dengan BD berulang
         </Link>
         <button
           className="work-btn"
@@ -283,7 +279,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
           }}
         >
           <Copy size={15} />
-          Ringkasan WhatsApp
+          Ringkasan WA
         </button>
       </div>
       <Modal open={report} title="Ringkasan site" onClose={() => showReport(false)}>

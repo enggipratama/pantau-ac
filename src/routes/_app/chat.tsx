@@ -441,7 +441,7 @@ function ChatPage() {
         )}
       />
 
-      {problem ? <Alert tone="danger" title="Chat belum tersedia" compact>{problem}</Alert> : null}
+      {problem ? <Alert tone="danger" title="Pesan belum tersedia" compact>{problem}</Alert> : null}
 
       <div className={`chat-content-grid flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden ${mobileRoomOpen ? "overflow-hidden" : "overflow-y-auto overscroll-contain"} lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-stretch xl:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]`}>
         <Card className={`chat-conversation-panel !h-full !min-h-0 !min-w-0 !p-0 flex-col overflow-hidden lg:col-start-2 lg:row-start-1 lg:flex ${mobileRoomOpen ? "flex" : "hidden"}`} aria-label="Percakapan">
@@ -479,7 +479,7 @@ function ChatPage() {
               {messageSearch.trim() ? (
                 <ChipRow className="mt-2" label="Filter pesan aktif">
                   <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredMessages.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setMessageSearch("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
             </div>
@@ -715,7 +715,7 @@ function ChatPage() {
               {contactFilter.trim() ? (
                 <ChipRow className="mt-2" label="Filter kontak aktif">
                   <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{filteredPeople.length}</span>&nbsp;cocok</span>
-                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => setContactFilter("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
                 </ChipRow>
               ) : null}
               <ul className="mt-1.5 space-y-0.5">
@@ -774,7 +774,7 @@ function ChatPage() {
           {onlineFilter.trim() ? (
             <ChipRow label="Filter pengguna aktif">
               <span className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-muted md:min-h-8"><span className="font-semibold tabular-nums text-ink">{onlineFiltered.length}</span>&nbsp;cocok</span>
-              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus kata cari" title="Hapus kata cari">Atur ulang <X className="size-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setOnlineFilter("")} className={btnSecondary} aria-label="Hapus pencarian" title="Hapus pencarian">Atur ulang <X className="size-4" aria-hidden="true" /></button>
             </ChipRow>
           ) : null}
           <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (IP).</span></label>

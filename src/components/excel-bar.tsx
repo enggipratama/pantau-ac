@@ -184,7 +184,7 @@ export function ExcelBar({
               <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor Excel
             </Button>
-            <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
+            <input ref={file} type="file" accept=".xlsx,.xls" aria-label="Pilih file Excel" tabIndex={-1} className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>
         ) : null}
       </div>

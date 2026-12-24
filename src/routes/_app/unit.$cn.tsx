@@ -76,7 +76,7 @@ function UnitPage() {
     return (
       <div className="min-w-0">
         <PageHeader icon={Gauge} title="Unit tidak ditemukan"
-          description="Kode unit belum ada di master site yang dipilih."
+          description="Kode unit tidak terdaftar di site ini."
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
             <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
@@ -148,7 +148,7 @@ function UnitPage() {
       </section>
 </>},{id:"meter",label:"Jam mesin",content:<>      {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
-          actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
+          actions={check?.suspect ? <Badge tone="warning" title="Periksa rata-rata HM harian"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
           <p className="text-2xl font-bold text-ink">
             <span className="tabular-nums">{formatHm(hmNow)}</span>{" "}
             <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>

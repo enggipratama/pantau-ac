@@ -181,7 +181,7 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Analisis dan laporan"
 
-        description="Tinjau penggantian part dan kinerja mekanik." />
+        description="Tren part dan kinerja mekanik." />
       <WorkspaceTabs initial={initial} key={initial||"trend"} label="Analisis" views={[{id:"trend",label:"Tren",content:<>{trendFilters}
       <BentoGrid role="group" aria-label="Ringkasan tren ganti part" className="auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4 [&>*]:h-full [&>*]:self-stretch">
         {span === "bulan" ? (
@@ -244,7 +244,7 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
 
       <CardGrid>
         <Panel
-          title="Part tersering diganti"
+          title="Part paling sering diganti"
           note={top ? `${top.name} terbanyak · ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} ganti.` : "Belum ada data."}
         >
           {ranking.length === 0 ? (
@@ -260,7 +260,7 @@ const trendFilters=(      <section aria-label="Filter tren" className="md:sticky
                   </button>
                 ) : null}
               </div>
-              <Modal open={allOpen} title="Part tersering diganti" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti.`} onClose={() => setAllOpen(false)}>
+              <Modal open={allOpen} title="Part paling sering diganti" description={`${ranking.length} jenis · ${shareTotal.toLocaleString("id-ID")} ganti.`} onClose={() => setAllOpen(false)}>
                 <RankingList
                   rows={ranking}
                   komponen={komponen}

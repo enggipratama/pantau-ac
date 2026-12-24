@@ -88,7 +88,7 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description="Bandingkan unit dan kondisi part di tiap site."
+        description="Kondisi part di seluruh site."
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />
@@ -96,15 +96,15 @@ function CompareSites() {
       <div className="min-w-0 space-y-1.5">
 <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="site-metrics">
           <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
-          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Jadwal 1–2 bulan" icon={Clock} tone="prepare" />
-          <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Jadwal ≤1 bulan" icon={TriangleAlert} tone="prepare" />
-          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="neutral" />
+          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Sesuai batas per site" icon={Clock} tone="prepare" />
+          <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Prioritas sesuai site" icon={TriangleAlert} tone="prepare" />
+          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="hm" />
           <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
-
+        {total.partAktif > total.aman + total.prepare + total.urgent + total.overdue + total.cekHm && <p className="px-1 text-xs text-muted">{n(total.partAktif - total.aman - total.prepare - total.urgent - total.overdue - total.cekHm)} part belum berstatus (HM atau target belum lengkap).</p>}
       </div>
 
-      <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 md:top-[3.75rem] lg:static">
+      <section aria-label="Filter semua site" className="min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <Toolbar
           search={
             <label className="block min-w-0">
