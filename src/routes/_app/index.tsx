@@ -1,3 +1,4 @@
+import { Workbench } from "@/components/workbench";
 import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
 import { monthAxisProps } from "@/lib/chart-axis";
@@ -92,6 +93,14 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function Dashboard() {
+  const [analysis,setAnalysis]=useState(false);
+  const app=useAppContext();
+  const site=useSnapshot().site.kode;
+  if(!analysis) return <Workbench key={site+app.user.email} analysis={()=>setAnalysis(true)} />;
+  return <><button className="work-btn mb-3" onClick={()=>setAnalysis(false)}>← Prioritas hari ini</button><DashboardAnalysis/></>;
+}
+
+function DashboardAnalysis() {
   const app = useAppContext();
   const data = useSnapshot();
   const { kpis, parts: allParts, units: allUnits, events: allEvents, problems, categories, thresholds } = data;
@@ -176,7 +185,7 @@ function Dashboard() {
 
   return (
     <div className="min-w-0 space-y-2 pb-3">
-      <PageHeader icon={LayoutDashboard} title="Hari ini"
+      <PageHeader icon={LayoutDashboard} title="Analisis site"
         description={<>{formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang.</>}
 />
 
@@ -225,7 +234,7 @@ function Dashboard() {
           </div>
           {belum > 0 ? (
             <Link to="/master" search={{ catatan: "belum" }} className="flex h-full min-w-0 flex-col rounded-xl bg-white/10 px-2.5 py-1.5 hover:bg-white/15">
-              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Unit belum pernah dicatat</p>
+              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Belum ada riwayat</p>
               <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{belum.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">unit aktif</small></p>
             </Link>
           ) : null}
@@ -258,11 +267,11 @@ function Dashboard() {
           <section className="grid min-h-0 min-w-0 flex-1 grid-cols-2 items-stretch max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3 gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi catatan perlu dicek" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Perlu dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" hint="Isi catatan perlu dicek" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" hint="0 perlu dicek" />
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Perlu dicek" value="0" unit="catatan" hint="0 perlu dicek" />
           </div>
         )}
         <Link to="/monitoring" search={{ status: "CEK HM" }} className={kpiCardClass({ interactive: true, className: QUICK })}>

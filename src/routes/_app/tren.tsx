@@ -1,3 +1,4 @@
+import { Insights } from "@/components/work-options";
 import { UsersRound, Truck, Search, Download, Printer, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
@@ -130,7 +131,8 @@ function TrenPage() {
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> kali ganti part · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
         </>} />
 
-      <section aria-label="Filter tren" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
+      <Insights period={(span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):String(year))+" · "+(komponen||"Semua part")+" · "+(selectedSections.join(", ")||"Semua bagian")} events={span==="bulan"?monthEvents:events.filter(e=>e.jenis==="GANTI KOMPONEN"&&(!komponen||e.komponen===komponen)&&(span==="semua"||e.tanggal.startsWith(year+"-")))}/>
+      <section aria-label="Filter tren" className="md:sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"             filters={<>
               <Picker label="Periode" value={span} placeholder="Periode" options={[

@@ -1,3 +1,4 @@
+import { HmEntry } from "@/components/hm-entry";
 import { FitBox } from "@/components/fit-chart";
 import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
 import { PageControls } from "@/components/ui/page-controls";
@@ -111,6 +112,10 @@ function UnitPage() {
           <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
           <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
+      <div className="work-actions"><HmEntry key={cn} initial={cn}/></div>
+      <details className="work-card work-block"><summary>Linimasa servis · {events.length} catatan</summary>
+        <ol className="work-timeline">{newest.map(e=><li key={e.id}><b>{e.tanggal} · {e.komponen||"Catat HM"}</b><p>{e.hm==null?"HM belum diisi":e.hm.toLocaleString("id-ID")+" HM"} · {e.problem||e.mechanicName||"Pembaruan unit"}</p></li>)}</ol>
+      </details>
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
           <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>{" "}

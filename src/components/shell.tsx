@@ -7,7 +7,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { PanelLeftOpen, PanelLeftClose, ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
+import { Moon, Sun, Rows3, PanelLeftOpen, PanelLeftClose, ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { AppVersion } from "@/components/app-version";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -29,10 +29,10 @@ type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
-  { to: "/monitoring", label: "Daftar", icon: List },
+  { to: "/monitoring", label: "Part", icon: List },
   { to: "/backlog", label: "Backlog", icon: ClipboardList },
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
-  { to: "/tren", label: "Tren", icon: ChartLine },
+  { to: "/tren", label: "Analisis", icon: ChartLine },
   { to: "/hm", label: "HM", icon: Gauge },
   { to: "/master", label: "Master", icon: Database },
   { to: "/karyawan", label: "Karyawan", icon: UserRound },
@@ -41,7 +41,7 @@ const LINKS: NavLink[] = [
 ];
 
 /** Mobile bottom bar per DESIGN.md; everything else (incl. Chat) lives under Lainnya. */
-const PHONE_ADMIN: NavTo[] = ["/", "/input", "/monitoring", "/hm"];
+const PHONE_ADMIN: NavTo[] = ["/", "/monitoring", "/input", "/hm"];
 const PHONE_VIEW: NavTo[] = ["/", "/monitoring", "/tren", "/hm"];
 
 
@@ -295,6 +295,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
         <Input
           type="text"
           inputMode="search"
+          data-global-find={mobile?"mobile":"desktop"}
           autoFocus={mobile}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -359,6 +360,32 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const siteCode = app?.active?.kode ?? "";
   const [chatUnread, setChatUnread] = useState(0);
   const [railOpen, setRailOpen] = useState(false);
+  const [night,setNight]=useState(false);
+  const [roomy,setRoomy]=useState(false);
+  useEffect(()=>{
+    try {
+      setNight(localStorage.getItem("ac-night")==="1");
+      setRoomy(localStorage.getItem("ac-roomy")==="1");
+      const rail=localStorage.getItem("ac-rail");
+      setRailOpen(rail?rail==="1":window.innerWidth>=1360);
+    } catch {}
+    const shortcut=(e:KeyboardEvent)=>{
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!document.querySelector('[role="dialog"],[role="alertdialog"]')){
+        e.preventDefault();
+        if(innerWidth<768)setMobileSearchOpen(true);
+        else document.querySelector<HTMLInputElement>('[data-global-find=desktop]')?.focus();
+      }
+    };
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[]);
+  useEffect(()=>{
+    const root=document.documentElement;
+    root.classList.toggle("ac-night",night);
+    root.classList.toggle("ac-roomy",roomy);
+    return ()=>root.classList.remove("ac-night","ac-roomy");
+  },[night,roomy]);
+  function preference(key:string,on:boolean){try{localStorage.setItem("ac-"+key,on?"1":"0")}catch{}}
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [mobileViewport, setMobileViewport] = useState(false);
@@ -407,7 +434,12 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   }, [siteCode, pathname]);
 
 
-  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan mati — website berjalan normal"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Website normal, mode pemeliharaan mati"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode pemeliharaan":"Website normal"}</Badge> : null;
+  const viewActions=<>
+              <button title="Mode gelap" aria-label="Mode gelap" aria-pressed={night} className="ac-toggle" onClick={()=>{preference("night",!night);setNight(!night)}}>{night?<Sun size={17}/>:<Moon size={17}/>}</button>
+              <button title="Spasi nyaman" aria-label="Spasi nyaman" aria-pressed={roomy} className="ac-toggle" onClick={()=>{preference("roomy",!roomy);setRoomy(!roomy)}}><Rows3 size={17}/></button>
+  </>;
+  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan mati — website berjalan normal"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Sistem aktif, mode pemeliharaan mati"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode pemeliharaan":"Sistem aktif"}</Badge> : null;
+  const sections:Record<string,string>={"/":"Operasional","/kebutuhan-part":"Perencanaan","/hm":"Data","/chat":"Tim"};
   const visibleLinks = LINKS.filter((link) => canWrite || !link.admin);
   // The Catat workspace uses the viewport on desktop: each panel owns its scrolling.
   // Other pages and narrow screens keep the normal document scrolling behaviour.
@@ -422,7 +454,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </Link>
           <button type="button" aria-expanded={railOpen} aria-controls="desktop-navigation"
             aria-label={railOpen ? "Ringkas menu" : "Perluas menu"} title={railOpen ? "Ringkas menu" : "Perluas menu"}
-            onClick={() => setRailOpen((open) => !open)}
+            onClick={() => {preference("rail",!railOpen);setRailOpen(!railOpen)}}
             className="mb-1 flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/15">
             {railOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
           </button>
@@ -431,7 +463,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
               return (
-                <Link key={link.to} to={link.to} title={link.label} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
+                <Link key={link.to} to={link.to} data-section={sections[link.to]} title={link.label} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
                   {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
@@ -455,15 +487,16 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               </span>
             </Link>
             <div className="hidden shrink-0 md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            {app?.active ? <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex"><GlobalSearch snapshot={snapshot} /><kbd className="hidden whitespace-nowrap text-xs text-muted xl:block">Ctrl K</kbd></div> : null}
             {app ? <div className="hidden shrink-0 md:block">{modeBadge}</div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
+              {!mobileViewport && viewActions}
               {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-1.5 flex items-center justify-between gap-2 px-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, mekanik site ini.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-1.5 border-t border-line px-1 pt-1.5 text-[11px] text-muted">Minimal 2 karakter.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
-          {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact /></div><div className="shrink-0">{modeBadge}</div></div> : null}
+          {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact /></div>{mobileViewport&&viewActions}<div className="hidden sm:block shrink-0">{modeBadge}</div></div> : null}
         </header>
         <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
@@ -512,7 +545,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
           return (
             <li key={link.to} className="flex min-w-0">
               <Link to={link.to} aria-current={active ? "page" : undefined} aria-label={link.label}
-                className={item + " " + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
+                className={item + (link.to==="/input"?" ac-create ":" ") + (active ? "bg-soft font-bold text-steel" : "text-muted hover:bg-soft hover:text-ink")}>
                 <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                   <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.85} aria-hidden="true" />
                 </span>

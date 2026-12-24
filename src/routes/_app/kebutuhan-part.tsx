@@ -1,3 +1,4 @@
+import { Schedule } from "@/components/work-options";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench, SlidersHorizontal, RotateCcw } from "lucide-react";
@@ -84,7 +85,7 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal ganti mendatang (part)","Jadwal sudah lewat (part)","Total part perlu disiapkan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal berikutnya (part)","Jadwal sudah lewat (part)","Total part perlu disiapkan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
       const header=["Kode unit (unit)","Model","Bagian","Part","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.sisaHm??"",p.tglPlan??"",p.status??""];
       append("Kebutuhan",[header,...future.map(row)]);
@@ -118,11 +119,12 @@ function ForecastPage() {
       </form>
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
+    <Schedule parts={scoped} today={today}/>
     <BentoGrid className="grid-cols-2 gap-2 sm:gap-2 lg:grid-cols-4">
-      <KpiCard icon={Layers3} tone="ok" label="Total part perlu disiapkan" value={rangeOK?num(total):"—"} unit="part" hint="Jadwal ganti mendatang + sudah lewat"/>
-      <KpiCard icon={CalendarRange} tone="steel" label="Jadwal ganti mendatang" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
+      <KpiCard icon={Layers3} tone="ok" label="Total part perlu disiapkan" value={rangeOK?num(total):"—"} unit="part" hint="Jadwal berikutnya + sudah lewat"/>
+      <KpiCard icon={CalendarRange} tone="steel" label="Jadwal berikutnya" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
       <KpiCard icon={Wrench} tone="danger" label="Jadwal sudah lewat" value={num(overdue.length)} unit="part" hint="Cek HM aktual untuk memastikan target" onClick={()=>openDetail("__overdue")}/>
-      <KpiCard icon={AlertTriangle} tone="prepare" label="Belum ada perkiraan jadwal" value={num(unknown.length)} unit="part" hint="HM atau target umur part kosong" onClick={()=>openDetail("__unknown")}/>
+      <KpiCard icon={AlertTriangle} tone="prepare" label="Jadwal belum tersedia" value={num(unknown.length)} unit="part" hint="HM atau target umur part kosong" onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-stretch gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:h-full">
     <Panel title="Kebutuhan part per bulan" note="Ketuk batang = rincian bulan." compact>
@@ -141,7 +143,7 @@ function ForecastPage() {
       <table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-24"/><col className="w-20"/></colgroup>
         <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
           <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Part</th>
-          <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold sm:table-cell" title="Jadwal ganti mendatang (part)">Mendatang</th>
+          <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold sm:table-cell" title="Jadwal berikutnya (part)">Mendatang</th>
           <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Jadwal ganti sudah lewat (part)">Jadwal lewat</th>
           <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total part perlu disiapkan (part)">Total</th>
         </tr></thead>

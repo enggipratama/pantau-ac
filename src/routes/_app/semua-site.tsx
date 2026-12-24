@@ -88,7 +88,7 @@ function CompareSites() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Semua site"
-        description="Lihat saja."
+        description="Bandingkan unit dan kondisi part di tiap site."
         actions={<>
           <HeaderChip><strong className="font-semibold tabular-nums text-ink">{n(rows.length)}</strong> site · <strong className="font-semibold tabular-nums text-ink">{n(total.units)}</strong> unit · <strong className="font-semibold tabular-nums text-ink">{n(total.partAktif)}</strong> part terpasang</HeaderChip>
         </>} />

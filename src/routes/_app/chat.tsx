@@ -426,7 +426,7 @@ function ChatPage() {
       <PageHeader
         icon={PageIcon}
         title="Chat tim"
-        description="Umum, site, dan pribadi."
+        description="Pilih ruang atau kirim pesan pribadi."
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
           <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
@@ -484,7 +484,7 @@ function ChatPage() {
               ) : null}
             </div>
           ) : null}
-          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-bg px-2.5 py-2 sm:px-3" aria-live="polite" aria-label="Riwayat pesan">
+          <div ref={messageBox} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-soft/60 px-2.5 py-2 sm:px-3" aria-live="polite" aria-label="Riwayat pesan">
             {(loading && !overview) || messagesLoading ? (
               <div role="status" aria-label="Memuat chat" className="mx-auto grid w-full max-w-3xl gap-4 py-3 lg:max-w-4xl">
                 <p className="text-center text-xs font-medium text-muted">Memuat percakapan…</p>
@@ -624,7 +624,7 @@ function ChatPage() {
           <div className="shrink-0 border-b border-line px-2.5 py-1.5 sm:px-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
+                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Percakapan tim</h2>
                 <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Memuat…"}>{overview?.site.nama ?? "Memuat…"}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
@@ -664,7 +664,7 @@ function ChatPage() {
                   </span>
                 </button>
               </div>
-            <p className="px-3 pb-2 text-[11px] text-muted lg:hidden">Gulir ke bawah untuk pesan langsung dan kontak.</p>
+            <p className="px-3 pb-2 text-[11px] text-muted lg:hidden">Pilih Kontak untuk memulai chat.</p>
             </section>
 
             <button type="button" onClick={() => setOnlineOpen(true)} className="hidden min-h-12 w-full min-w-0 items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3 text-left hover:bg-soft lg:flex">

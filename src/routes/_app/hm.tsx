@@ -1,3 +1,5 @@
+import { useChoice } from "@/components/work-options";
+import { HmEntry } from "@/components/hm-entry";
 import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { PageControls } from "@/components/ui/page-controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +11,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Activity, CheckCircle2, Gauge as PageIcon, Layers3, RotateCcw, Search, SlidersHorizontal, TriangleAlert, X, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pageTitle } from "@/lib/page-title";
-import { useSnapshot } from "@/lib/role";
+import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { ChipRow, FormGrid, ListRow, Modal, Picker, Toolbar } from "@/components/ui";
@@ -46,7 +48,7 @@ function HmPage() {
   const data = useSnapshot();
   const rows = useMemo(() => hmRows(data.units, data.events, data.categories), [data.units, data.events, data.categories]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("semua");
+  const [filter, setFilter] = useChoice<Filter>(data.site.kode+"-hm-filter","semua",["semua","ada","belum","syarat"]);
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "cn", desc: false });
   const [filterOpen, setFilterOpen] = useState(false);
@@ -98,6 +100,7 @@ function HmPage() {
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
         </span>} />
 
+      <div className="work-actions"><HmEntry/><HmEntry batch/><OfflineEntry/></div>
       <MobileDisclosure title="Ringkasan HM per status">
         <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         {stats.map((stat) => {
@@ -311,4 +314,9 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
       </DialogContent>
     </Dialog>
   );
+}
+
+function OfflineEntry(){
+  const admin=useIsAdmin();
+  return admin?<a className="work-btn" href="/hm-offline/index.html" target="_blank" rel="noopener">Form offline ↗</a>:null;
 }

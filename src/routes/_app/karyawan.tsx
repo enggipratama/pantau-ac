@@ -173,8 +173,8 @@ function EmployeePage(){
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  return <div className="min-w-0 space-y-2">
-  <PageHeader icon={Users} title="Master Karyawan"
-   description="Karyawan dan verifikasi mekanik."
+  <PageHeader icon={Users} title="Karyawan"
+   description="Profil, riwayat kerja, dan verifikasi mekanik."
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-steel/45 bg-soft px-2.5 text-xs font-semibold text-steel sm:max-w-44 sm:flex-none md:min-h-8"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   <BentoGrid className="items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
@@ -257,6 +257,7 @@ function EmployeePage(){
     <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status karyawan",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
     </dl>
+    {productivity.filter(row=>row.employee_id===detail.id).map(row=><button key={row.employee_id} className="work-btn w-full" onClick={()=>{setDetail(null);setSelectedMechanic(row)}}>Lihat aktivitas · {row.replacement_count} part di {row.unit_count} unit</button>)}
     <DialogFooter className={admin?undefined:"hidden"}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
     </DialogFooter>

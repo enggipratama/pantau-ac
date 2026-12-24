@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMediaQuery } from "@/lib/use-media";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { PageHeader } from "@/components/page-header";
@@ -34,7 +35,7 @@ const MENUS = [
 const PAGES = [
   ["Kebutuhan Part", "Perkiraan part yang perlu disiapkan per bulan. Pilih periode dan bulan, lalu tekan Unduh Excel kalau perlu file Excel."],
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
-  ["Tren", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
+  ["Analisis", "Jumlah ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
   ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan / kerusakan (di banyak site isinya PS, servis berkala), dan kategori. Ubah di sini kalau ada unit atau part baru."],
   ["Karyawan", "Daftar karyawan dan mekanik. Kolom Part diganti dan Unit ditangani menunjukkan pekerjaan tiap mekanik. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
   ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
@@ -59,11 +60,11 @@ const COLUMNS = [
   ["Persen di atas 100%", "Part dipakai melewati target", "Contoh umur 2.119 HM dan target 1.000 HM hasilnya 212%. Itu benar, bukan salah hitung. Angkanya ditandai merah."],
   ["Rencana ganti", "Perkiraan tanggal part mencapai target", "Dihitung dari sisa HM dan rata-rata pemakaian unit per hari. Makin rutin update HM, makin tepat perkiraannya."],
   ["HM per hari", "Rata-rata unit dipakai berapa HM dalam sehari", "Kalau muncul tanda perlu dicek, rata-rata ini mungkin sudah tidak sesuai pemakaian sekarang."],
-  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di Daftar: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part · 1–2 bulan + Segera siapkan · ≤1 bulan), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
+  ["Kotak angka di atas", "Jumlah part menurut statusnya", "Di menu Part: Semua part terpasang, Aman, Perlu disiapkan (Siapkan part · 1–2 bulan + Segera siapkan · ≤1 bulan), Lewat target HM. Di Hari ini dan Semua site, Perbarui HM tampil terpisah supaya jumlah status sama dengan part terpasang. Tekan kotaknya untuk menyaring daftar."],
 ] as const;
 
 const DO = [
-  "Catat Ganti part dan Catat HM hanya lewat menu Catat.",
+  "Gunakan Catat untuk penggantian part. HM juga bisa diisi dari Hari ini dan HM.",
   "Kalau beberapa part diganti bersamaan, buat satu catatan dan isi beberapa baris part.",
   "Catat HM secara rutin, misalnya tiap minggu atau tiap akhir bulan.",
   "Sebelum Impor Excel, unduh Template Excel dulu dan isi sesuai contoh kolomnya.",
@@ -84,7 +85,7 @@ const CHECKS: [string, string][] = [
   ["Part belum ada di Master", "Pilih part dari daftar, atau tambahkan di Master dan isi target umur part-nya."],
   ["HM saat pasang belum diisi / tanggal salah", "Isi tanggal yang benar dan angka HM-nya."],
   ["Tanggal masih di depan", "Tanggalnya melebihi hari ini. Periksa lagi."],
-  ["Angka HM mundur", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
+  ["HM lebih kecil dari sebelumnya", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
   ["HM tanggal ini sudah dicatat", "Sudah ada Catat HM untuk unit dan tanggal yang sama. Hapus salah satu."],
   ["HM beda dengan HM ganti part", "Catat HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
   ["Jenis pekerjaan / kerusakan belum dipilih", "Ganti part wajib diisi jenis pekerjaan atau alasan gantinya, misalnya PS atau AC tidak dingin."],
@@ -114,11 +115,16 @@ function Section({ n, title, description, children }: { n: number; title: string
 }
 
 function Panduan() {
+  const [search,find]=useState("");
+  const help=["Offline · Buka HM lalu Form offline saat masih terhubung. Tunggu status Siap offline. Unduh daftar, lalu tempel ke site yang sesuai saat online.",...COLUMNS.map(row=>row.join(" · ")),...CHECKS.map(row=>row.join(" · ")),...PAGES.map(row=>row.join(" · ")),...ROLES.map(row=>row.join(" · ")),...DO,...DONT.map(s=>"Hindari "+s.toLowerCase()),...STEPS.map(row=>row.text),"HM massal · Buka HM, pilih Tempel dari Excel. Salin CN dan HM tanpa judul. Periksa data sebelum menyimpan.","Prioritas kerja · Pilih part di Hari ini untuk melihat HM terakhir, estimasi, dan jadwal ganti. Pilih Statistik untuk ringkasan site.","Tekan Ctrl + K untuk mencari unit, part, atau mekanik."];
+  const matches=help.filter(line=>line.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Panduan penggunaan"
         description="Menu · catat · arti angka."
       />
+      <input className="work-search" type="search" aria-label="Cari panduan" placeholder="Cari bantuan, misalnya HM atau Excel" value={search} onChange={e=>find(e.target.value)}/>
+      {search.trim()&&<section className="work-block work-card"><h2>{matches.length} hasil</h2>{matches.map((entry,i)=><p key={i} className="py-2">{entry}</p>)}</section>}
       <p className="max-w-[72ch] rounded-2xl border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-ink/80">
         <strong className="text-ink">HM (hour meter) = jam kerja mesin.</strong> CN = nomor unit. Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
       </p>
@@ -143,7 +149,7 @@ function Panduan() {
         })}
       </nav>
 
-      <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Catat, Daftar, HM, Lainnya.">
+      <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Part, Catat, HM, Lainnya (admin).">
         <ol className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`min-w-0 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>

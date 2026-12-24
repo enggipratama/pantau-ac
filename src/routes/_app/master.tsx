@@ -1,3 +1,4 @@
+import { useChoice } from "@/components/work-options";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -77,7 +78,7 @@ function MasterPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/master" });
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("unit");
+  const [tab, setTab] = useChoice<Tab>(site+"-master","unit",["unit","komponen","problem","kategori"]);
   const [query, setQuery] = useState("");
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);

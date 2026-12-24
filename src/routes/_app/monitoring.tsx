@@ -1,3 +1,4 @@
+import { useChoice } from "@/components/work-options";
 import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { DatePicker } from "@/components/date-picker";
 import { Badge } from "@/components/ui/badge";
@@ -133,8 +134,8 @@ function MonitoringParts() {
   const navigate = useNavigate({ from: "/monitoring" });
   const [query, setQuery] = useState("");
   const [aktifOnly, setAktifOnly] = useState(true);
-  const [view, setView] = useState<"kartu" | "tabel">("tabel");
-  const [sort, setSort] = useState<"jadwal" | "sisa" | "unit">("jadwal");
+  const [view, setView] = useChoice(site+"-view","tabel",["tabel","kartu"] as const);
+  const [sort, setSort] = useChoice(site+"-sort","jadwal",["jadwal","sisa","unit"] as const);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draft, setDraft] = useState({ komponen: "", sections: [] as string[], sort: "jadwal" as "jadwal" | "sisa" | "unit", aktifOnly: true });
   const sections = useMemo(() => sectionOptions(parts), [parts]);
@@ -318,12 +319,12 @@ function MonitoringParts() {
         </form>
       </Modal>
 
-      <section aria-label="Part yang dipantau" className="min-w-0 space-y-2">
+      <section aria-label="Daftar part" className="min-w-0 space-y-2">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 max-md:sr-only">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base">
               {view === "kartu" ? <LayoutGrid className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /> : <TableProperties className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" />}
-              Part yang dipantau
+              Daftar part
             </h2>
             <p className="mt-0.5 break-words text-xs text-muted">{view === "kartu" ? "Tampilan kartu" : "Ringkasan part terpasang"}</p>
           </div>
@@ -395,6 +396,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
  */
 function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
   const snapshot = useSnapshot();
+  const [columns,selectColumns]=useChoice(snapshot.site.kode+"-columns","full",["full","compact","hm"] as const);
   const isAdmin = useIsAdmin();
   const router = useRouter();
   const [selected, setSelected] = useState<PartRow | null>(null);
@@ -430,7 +432,10 @@ function FullTable({ rows, today }: { rows: PartRow[]; today: string }) {
           })}
           {!visible.length ? <EmptyState compact message="0 part sesuai filter." /> : null}
         </div>
-        <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
+        <label className="hidden lg:flex items-center justify-end gap-2 p-2 text-xs text-muted">Kolom
+          <select className="rounded-lg border border-field bg-card px-2 text-ink" value={columns} onChange={e=>selectColumns(e.target.value as typeof columns)}><option value="full">Lengkap</option><option value="compact">Ringkas</option><option value="hm">Fokus HM</option></select>
+        </label>
+        <div data-columns={columns} className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel monitoring part" tabIndex={0}>
           <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="hidden xl:table-column"/><col className="hidden w-28 lg:table-column"/><col className="hidden w-28 xl:table-column"/><col className="w-48"/><col className="w-44"/><col className="hidden w-28 lg:table-column"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
@@ -664,7 +669,7 @@ function ReplacementHistory() {
         </div> : <EmptyState compact message="0 ganti sesuai filter." />}
       </SectionCard>
       <ChartDetailPopup detail={trendMonth===null?null:(()=>{const inMonth=rows.filter(e=>monthKey(e.tanggal)===trendMonth);return {title:"Detail pergantian · "+monthLabel(trendMonth),description:inMonth.length.toLocaleString("id-ID")+" kali ganti · "+new Set(inMonth.map(e=>e.cn)).size.toLocaleString("id-ID")+" unit · "+new Set(inMonth.map(e=>e.komponen).filter(Boolean)).size.toLocaleString("id-ID")+" jenis part, sesuai filter riwayat saat ini.",rows:eventDetailRows([...inMonth].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id)),unit:"kali",groupLabel:"Jenis Part"};})()} onClose={()=>setTrendMonth(null)} />
-      <SectionCard title="Catatan data perlu diperiksa" description="Catatan mungkin kurang/salah." className="min-w-0 lg:col-span-2">
+      <SectionCard title="Perlu dicek" description="Periksa isian yang ditandai." className="min-w-0 lg:col-span-2">
         <div className="mt-1.5 grid flex-1 grid-cols-2 items-stretch gap-2 lg:grid-cols-4">{([["Mekanik kosong","Mekanik kosong"],["HM tidak wajar","HM tidak wajar"],["Potensi duplikasi","Duplikasi"],["Part tidak ada di master","Part non-master"]] as const).map(([q,label])=><button key={q} type="button" aria-pressed={quality===q} aria-label={`Filter ${q}`} title={q} className={"flex h-full min-w-0 flex-col justify-center rounded-lg border p-2 text-left text-xs "+(quality===q?"border-steel bg-soft":"border-line hover:bg-soft")} onClick={()=>{setQuality(quality===q?"":q);setSequence("");setPage(1);}}><span className={"block text-lg font-bold tabular-nums "+(scoped.filter(e=>e.issues.includes(q)).length>0?"text-danger":"text-ok")}>{scoped.filter(e=>e.issues.includes(q)).length}</span><span className="block break-words leading-snug">{label}</span></button>)}</div>
         <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk kotak untuk menyaring daftar di bawah.</span><span className="font-semibold tabular-nums text-ink">{scoped.filter(e=>e.issues.length>0).length.toLocaleString("id-ID")} catatan berindikasi · {scoped.filter(e=>e.issues.length===0).length.toLocaleString("id-ID")} bersih</span></p>
       </SectionCard>
@@ -692,7 +697,7 @@ function ReplacementHistory() {
         <fieldset className="col-span-2 min-w-0"><legend className="text-xs font-semibold">Kerusakan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Tanpa kerusakan":value}</span></label>)}</div></fieldset>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 
-      <div className="col-span-2"><Picker label="Catatan data perlu diperiksa" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
+      <div className="col-span-2"><Picker label="Perlu dicek" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>
         <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setDraft({month:"",part:"",problems:[],dateFrom:"",dateTo:"",mechanic:"",quality:"",sections:[]})}>Atur ulang</button><button type="button" className={btnPrimary} aria-label="Terapkan filter riwayat" onClick={()=>{setMonth(draft.month);setPart(draft.part);setProblems(draft.problems);setDateFrom(draft.dateFrom);setDateTo(draft.dateTo);setMechanic(draft.mechanic);setQuality(draft.quality);setSelectedSections(draft.sections);setPage(1);setFiltersOpen(false);}}>Terapkan</button></DialogFooter>
       </Modal>
     </section>

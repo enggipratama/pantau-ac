@@ -160,12 +160,12 @@ function Login() {
   if (welcome) return <LoadingScreen welcome />;
   if (intro) return <LoadingScreen welcome={!isPending} duration={1500} />;
   return (
-    <AuthFrame subtitle="Masuk untuk membuka data">
+    <AuthFrame subtitle="Pantau unit dan jadwal perawatan AC">
       <form className="min-w-0 space-y-2" onSubmit={(event) => void submit(event)}>
         <div className="space-y-1 border-b border-line pb-2 text-center">
           <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">{firstAccount ? "Buat super admin" : "Masuk"}</h2>
           {firstAccount ? (
-            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama = super admin.</p>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Akun pertama akan menjadi super admin.</p>
           ) : null}
         </div>
         {search.inactive ? <Alert tone="danger" title="Akun nonaktif">Akun ini dinonaktifkan. Hubungi super admin.</Alert> : null}

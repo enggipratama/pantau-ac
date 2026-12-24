@@ -28,9 +28,10 @@ import { displayPartName } from "@/components/part-card";
 
 
 export const Route = createFileRoute("/_app/input")({
-  validateSearch: (search: Record<string, unknown>): { edit?: number } => {
+  validateSearch: (search: Record<string, unknown>): { edit?: number; unit?: string; part?: string } => {
     const edit = typeof search.edit === "number" ? search.edit : typeof search.edit === "string" ? Number(search.edit) : NaN;
-    return Number.isInteger(edit) && edit > 0 ? { edit } : {};
+    if(Number.isInteger(edit) && edit > 0) return { edit };
+    return typeof search.unit==="string" && typeof search.part==="string" ? {unit:search.unit.slice(0,40),part:search.part.slice(0,120)}:{};
   },
   component: InputPage,
 });
@@ -69,7 +70,9 @@ function InputPage() {
   const site = useSiteKode();
   const admin = useIsAdmin();
   const key = "mektek:input:v1:"+JSON.stringify([app.user.email,site]);
-  return admin ? <InputForm key={key} draftKey={key} /> : <GuestInput />;
+  const query=Route.useSearch();
+  const scopedKey=query.unit?key+JSON.stringify([query.unit,query.part]):key;
+  return admin ? <InputForm key={scopedKey} draftKey={scopedKey} /> : <GuestInput />;
 }
 
 function GuestInput() {
@@ -91,14 +94,14 @@ function InputForm({draftKey}:{draftKey:string}) {
   const router = useRouter();
   const navigate = useNavigate({ from: "/input" });
   const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">("GANTI KOMPONEN");
-  const [cn, setCn] = useState("");
+  const [cn, setCn] = useState(data.units.find(u=>u.cn===search.unit&&u.status==="Aktif")?.cn??"");
   const [tanggal, setTanggal] = useState(data.today);
   // HM is never prefilled from the last record: a stale reading must not be
   // saved as today's. The last HM is shown as a hint below the field instead.
   // A restored draft may fill HM because that is the user's own typing.
   const [hm, setHm] = useState("");
   const [mechanicName, setMechanicName] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
+  const [lines, setLines] = useState<Line[]>([{ komponen: data.components.find(c=>c.nama===search.part&&c.status==="Aktif")?.nama??"", problem: "" }]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
@@ -247,8 +250,8 @@ function InputForm({draftKey}:{draftKey:string}) {
             description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
-        <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin, CN = nomor unit.</strong> Contoh CN DT001, HM 12.019.</p>
-        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={() => setConfirmDiscard(true)}>Hapus isian tersimpan</button></div> : null}
+        <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">CN adalah kode unit. HM menunjukkan jam kerja mesin.</strong> Contoh CN DT001, HM 12.019.</p>
+        {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={() => setConfirmDiscard(true)}>Hapus isian</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-2">
             {failure.text}
@@ -318,11 +321,11 @@ function InputForm({draftKey}:{draftKey:string}) {
                       ? `HM di bawah ${formatHm(hmDrop.hm)} (${formatDate(hmDrop.tanggal)}). Periksa.`
                       : !cn
                         ? jenis === "UPDATE HM"
-                          ? "Pilih unit, lalu isi HM meter."
+                          ? "Pilih unit lalu masukkan HM."
                           : "Pilih unit. HM boleh kosong."
                         : lastHm
-                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`
-                          : `Belum ada HM unit ini. Isi HM meter.${jenis === "GANTI KOMPONEN" ? " Boleh kosong." : ""}`}
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). ${jenis === "GANTI KOMPONEN" ? "HM opsional." : "Masukkan HM saat ini."}`
+                          : `Belum ada HM unit ini. ${jenis === "GANTI KOMPONEN" ? "HM opsional." : "Masukkan HM saat ini."}`}
                 </span>
               </p>
             </div>
@@ -330,7 +333,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </div>
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
-            <SectionCard title="Mekanik dan part" description="1 mekanik, semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+            <SectionCard title="Mekanik dan part" description="Pilih satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>
@@ -406,7 +409,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       </section>
       <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Daftar ganti part"}</h2>
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Riwayat HM" : "Daftar ganti part"}</h2>
           <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
         </div>
         <div className="shrink-0 border-b border-line px-2.5 py-2 sm:px-3">

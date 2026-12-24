@@ -1,3 +1,4 @@
+import { useChoice } from "@/components/work-options";
 import { useMemo, useState, type ReactNode } from "react";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -85,7 +86,8 @@ function BacklogPage() {
   const admin = useIsAdmin();
   const router = useRouter();
   const [query,setQuery] = useState(search.unit ?? "");
-  const [scope,setScope] = useState<"active" | "history" | "all">("active");
+  const [board,setBoard]=useState(false);
+  const [scope,setScope] = useChoice(site+"-backlog","active",["active","history","all"] as const);
   const [lateOnly,setLateOnly] = useState(false);
   const [kind,setKind] = useState("all");
   const [selectedSections,setSelectedSections] = useState<string[]>([]);
@@ -129,7 +131,7 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog Part"
-      description="Part dibutuhkan, belum selesai. Korektif = rusak, preventif = terencana."
+      description="Pantau permintaan part hingga pekerjaan selesai."
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
@@ -173,7 +175,12 @@ function BacklogPage() {
         />
       </div>
       </> : null}
-      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {items.length>0&&<div className="work-actions"><button className="work-btn" aria-pressed={!board} onClick={()=>setBoard(false)}>Daftar</button><button className="work-btn" aria-pressed={board} onClick={()=>setBoard(true)}>Papan kerja</button></div>}
+      {board&&filtered.length>0?<div className="work-board">{(["open","scheduled","done","cancelled"] as const).filter(key=>scope==="all"||(scope==="active")===(key==="open"||key==="scheduled")).map(key=>{
+        const list=filtered.filter(item=>item.workStatus===key);
+        return <section key={key}><h2>{workLabels[key]} · {list.length}</h2>
+        {list.map(item=><button key={item.id} onClick={()=>setDetail(item.id)}><b>{item.cn} · {displayPartName(item.component)}</b><span>{procurementLabels[item.procurementStatus]}</span><span>{item.pic||"Belum ada PIC"} · {item.targetDate||"Tanpa target"}</span></button>)}</section>
+      })}</div>:shown.length ? <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
           <div className="pointer-events-none relative z-[1] min-w-0 flex-1 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-start justify-between gap-2">
@@ -220,7 +227,7 @@ function BacklogPage() {
             action={{ label: "Atur ulang filter", onClick: () => { setQuery(""); setKind("all"); setLateOnly(false); setSelectedSections([]); setScope("active"); resetPage(); } }} />
         )}
       </div>}
-      {filtered.length ? <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 sm:p-3 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
+      {!board&&filtered.length ? <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 sm:p-3 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")} backlog</span>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}

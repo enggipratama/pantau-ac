@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pantau AC · HM offline</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f7f7;
+      color: #142e36;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 520px;
+      margin: auto;
+      padding: 22px;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    a {
+      color: #00685f;
+    }
+    form,
+    section {
+      display: grid;
+      gap: 12px;
+      background: white;
+      border: 1px solid #dce4e5;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    input,
+    button,
+    textarea {
+      width: 100%;
+      border: 1px solid #819396;
+      padding: 12px;
+      border-radius: 9px;
+      font: inherit;
+    }
+    button {
+      background: #00685f;
+      color: white;
+      border: none;
+      font-weight: 600;
+    }
+    p {
+      font-size: 14px;
+      color: #49606a;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    small {
+      color: #00685f;
+    }
+  </style>
+  <main>
+    <a href="/hm">← Kembali ke HM saat online</a>
+    <h1>Catat HM offline</h1>
+    <small id="state" role="status">Menyiapkan akses offline…</small>
+    <p>
+      Satu lembar untuk satu site dan tanggal. Data hanya ada di tab ini. Unduh sebelum menutup tab.
+    </p>
+    <form>
+      <label>Site<input id="site" maxlength="40" required /></label>
+      <label>Tanggal<input id="date" type="date" required /></label>
+      <label
+        >Kode unit<input
+          id="cn"
+          required
+          maxlength="40"
+          pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,39}"
+          placeholder="DT030-0219"
+      /></label>
+      <label
+        >HM<input id="meter" type="number" min="0" max="10000000" inputmode="numeric" required
+      /></label>
+      <button>Tambah unit</button>
+    </form>
+    <section>
+      <b id="count">Belum ada unit</b>
+      <textarea readonly id="rows" aria-label="Daftar CN dan HM" rows="5"></textarea>
+      <button disabled id="download">Unduh daftar TSV</button>
+      <button disabled id="undo">Batalkan baris terakhir</button>
+      <p>
+        Setelah tersambung, buka HM di site yang sama. Pilih Tempel dari Excel, atur tanggal, lalu
+        tempel isi daftar dan periksa sebelum menyimpan. Tidak ada pengiriman otomatis.
+      </p>
+    </section>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      key = "ac-manual-hm",
+      entries = new Map();
+    const wita = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    el("date").value = el("date").max = wita;
+    function render() {
+      const n = entries.size;
+      el("site").disabled = el("date").disabled = n > 0;
+      el("download").disabled = el("undo").disabled = !n;
+      el("count").textContent = n + " unit";
+      el("rows").value = Array.from(entries, (r) => r.join("\t")).join("\n");
+      try {
+        sessionStorage.setItem(
+          key,
+          JSON.stringify([el("site").value, el("date").value, [...entries]]),
+        );
+      } catch {}
+    }
+    try {
+      const [site, date, items] = JSON.parse(sessionStorage.getItem(key));
+      el("site").value = site;
+      el("date").value = date;
+      for (const [cn, hm] of items) entries.set(cn, hm);
+      render();
+    } catch {}
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      const cn = el("cn").value.toUpperCase();
+      if (entries.has(cn)) {
+        el("cn").setCustomValidity("Unit sudah ada");
+        el("cn").reportValidity();
+        return;
+      }
+      entries.set(cn, Number(el("meter").value));
+      el("cn").value = el("meter").value = "";
+      render();
+      el("cn").focus();
+    };
+    el("cn").oninput = () => el("cn").setCustomValidity("");
+    el("undo").onclick = () => {
+      entries.delete([...entries.keys()].pop());
+      el("cn").setCustomValidity("");
+      render();
+    };
+    el("rows").onfocus = () => el("rows").select();
+    el("download").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([el("rows").value], { type: "text/tab-separated-values" }),
+      );
+      a.download =
+        "HM-" + el("site").value.replace(/[^a-zA-Z0-9_-]/g, "-") + "-" + el("date").value + ".tsv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    (async () => {
+      try {
+        const registration = await navigator.serviceWorker.register("./sw.js");
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => setTimeout(reject, 12000)),
+        ]);
+        if (!registration.active) throw Error();
+        el("state").textContent = "Siap offline. Simpan halaman ini sebagai penanda.";
+      } catch {
+        el("state").textContent = "Akses offline belum siap. Tetap buka tab ini.";
+      }
+    })();
+  </script>
+</html>

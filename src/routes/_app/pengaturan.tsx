@@ -105,7 +105,7 @@ function Settings() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Pengaturan"
-        description={<>Tampilan, akun, site, dan log.</>}
+        description={<>Kelola tampilan, akses, dan cadangan data.</>}
         actions={<>
           <RoleBadge role="superadmin" />
         </>} />
