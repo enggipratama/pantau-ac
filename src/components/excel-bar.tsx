@@ -165,7 +165,7 @@ export function ExcelBar({
       <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 [&>button:last-of-type:nth-of-type(odd)]:col-span-2 sm:[&>button:last-of-type:nth-of-type(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
         <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
-          {all ? "Unduh data yang tampil" : "Unduh Excel"}
+          {all ? "Unduh hasil filter" : "Unduh Excel"}
         </button>
         {all ? (
           <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site yang dipilih" onClick={() => void download(all.parts, all.events)}>
@@ -184,7 +184,7 @@ export function ExcelBar({
               <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor Excel
             </Button>
-            <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
+            <input ref={file} type="file" accept=".xlsx,.xls" aria-label="Pilih file Excel" tabIndex={-1} className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>
         ) : null}
       </div>
@@ -210,7 +210,7 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduh data yang tampil mengikuti filter. Unduh semua data mencakup seluruh catatan site yang dipilih."
+            ? "Unduh hasil filter mengikuti filter. Unduh semua data mencakup seluruh catatan site yang dipilih."
             : isAdmin
               ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
               : "Unduhan berisi riwayat aktivitas."}

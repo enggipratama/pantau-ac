@@ -6,7 +6,7 @@ import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
-import { HeaderChip, PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Activity, CalendarRange, Layers3, RotateCcw, TrendingUp as PageIcon, BarChart3 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -123,12 +123,7 @@ function TrenPage() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Tren ganti part"
-        description={<>{span === "bulan"
-          ? `${monthStats.total.toLocaleString("id-ID")} kali ganti · ${monthLabel(picked)}${monthStats.days ? ` · rata-rata ${formatAvg(monthStats.avgPerDay)}/hari` : ""}.`
-          : trendSentence(stats, "catatan ganti part", span === "semua" ? "tahun" : "bulan")}</>}
-        actions={<>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{(span === "bulan" ? monthStats.total : stats.total).toLocaleString("id-ID")}</span> kali ganti part · {span === "semua" ? "Semua tahun" : span === "bulan" ? monthLabel(picked) : year}</HeaderChip>
-        </>} />
+        description={span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):`Tahun ${year}`} />
 
       <section aria-label="Filter tren" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
         <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
@@ -153,7 +148,7 @@ function TrenPage() {
               ) : null}
             </>}
             actions={
-              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
+              (span!=="tahun" || year!==todayYear || monthNum!==(Number(today.slice(5,7))||1) || komponen || selectedSections.length) && <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} aria-label="Atur ulang filter tren" title="Atur ulang filter tren" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
               </button>
             }
@@ -195,7 +190,7 @@ function TrenPage() {
           <>
             <Stat label="Pergantian part" value={stats.total.toLocaleString("id-ID")} hint={komponen ? `Part: ${komponen}` : "Semua part"} icon={Layers3} tone="steel" unit="kali" />
             <Stat label={span === "semua" ? "Rata-rata ganti per tahun" : "Rata-rata ganti per bulan"} value={formatAvg(stats.avg)} hint={span === "semua" ? `Total ÷ ${stats.months} tahun` : `Total ÷ ${stats.months} bulan kalender`} icon={Activity} tone="ok" unit={span === "semua" ? "kali/tahun" : "kali/bulan"} />
-            <Stat label={span === "semua" ? "Tahun tersibuk" : "Bulan tersibuk"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
+            <Stat label={span === "semua" ? "Terbanyak per tahun" : "Terbanyak per bulan"} value={stats.peak ? String(stats.peak.count) : "-"} hint={stats.peak?.label ?? "Belum ada data"} icon={BarChart3} tone="prepare" unit="kali" />
             <Stat label={span === "semua" ? "Ganti 3 tahun terakhir" : "Ganti 3 bulan terakhir"} value={stats.last3.toLocaleString("id-ID")} hint={stats.months >= 6 ? `Sebelumnya: ${stats.prev3.toLocaleString("id-ID")} kali` : "Pembanding kurang"} icon={CalendarRange} tone="neutral" unit="kali" />
           </>
         )}
@@ -461,7 +456,7 @@ function LineLegend({ barName, barColor, lineName, periodWord, hasCurrent, hasRu
     <ul className="grid w-full grid-cols-1 gap-x-4 gap-y-1 pb-1 pt-2 text-[11px] leading-4 text-muted sm:flex sm:flex-wrap sm:text-xs" aria-label="Keterangan grafik">
       <li className="inline-flex min-w-0 items-start gap-1.5">
         <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: barColor }} aria-hidden="true" />
-        <span className="break-words">Batang = {barName.toLocaleLowerCase("id-ID")} per {periodWord} (skala mulai 0)</span>
+        <span className="break-words">Batang: {barName.toLocaleLowerCase("id-ID")} per {periodWord}</span>
       </li>
       {hasCurrent ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
@@ -482,7 +477,7 @@ function LineLegend({ barName, barColor, lineName, periodWord, hasCurrent, hasRu
       {hasRunningLine ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
           <span className="mt-1.5 w-4 shrink-0 border-t-2 border-dashed border-ink" aria-hidden="true" />
-          <span className="break-words">Garis putus-putus = rata-rata bergerak termasuk {periodWord} berjalan, masih berubah</span>
+          <span className="break-words">Garis putus: rata-rata sementara ({periodWord} berjalan)</span>
         </li>
       ) : null}
     </ul>

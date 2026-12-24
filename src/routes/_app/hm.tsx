@@ -1,7 +1,7 @@
 import { PageControls } from "@/components/ui/page-controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/use-media";
-import { HeaderChip, PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -70,9 +70,9 @@ function HmPage() {
 
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
     { id: "semua", label: "Semua unit", hint: "Di site yang dipilih", icon: Layers3, tone: "steel" },
-    { id: "ada", label: "Punya HM tercatat", hint: "Termasuk yang cukup untuk perkiraan", icon: CheckCircle2, tone: "ok" },
-    { id: "belum", label: "Belum punya HM", hint: "Unit belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
-    { id: "syarat", label: "Cukup untuk perkiraan", hint: "Bagian dari yang punya HM", icon: Activity, tone: "neutral" },
+    { id: "ada", label: "HM tercatat", hint: "Termasuk yang siap hitung", icon: CheckCircle2, tone: "ok" },
+    { id: "belum", label: "Belum ada HM", hint: "Unit belum pernah dicatat", icon: TriangleAlert, tone: "prepare" },
+    { id: "syarat", label: "Siap hitung HM/hari", hint: "Subset HM tercatat", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -90,24 +90,10 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
-      <PageHeader icon={PageIcon} title="HM terakhir"
-        description="HM = jam kerja mesin."
-        actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
-        </span>} />
+      <PageHeader icon={PageIcon} title="HM terakhir" description="HM = jam kerja mesin." />
 
-      <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
-        {stats.map((stat) => {
-          const active = filter === stat.id;
-          return (
-            <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
-              icon={stat.icon} tone={stat.tone} label={stat.label} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
-          );
-        })}
-      </BentoGrid>
 
-      <section aria-label="Pencarian dan filter HM" className="sticky top-[5.95rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 space-y-2 lg:static">
+      <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2">
         <div className="rounded-2xl border border-line bg-card p-2.5">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"            search={<label className="relative block min-w-0">
               <span className="sr-only">Cari unit, kategori, atau bagian</span>
@@ -116,14 +102,14 @@ function HmPage() {
             </label>}
             filters={<><SectionMultiPicker value={selectedSections} options={sectionOptions(rows)} onChange={setSelectedSections} /><Picker label="Kondisi HM" value={filter} placeholder="Semua unit" options={[
                 { value: "semua", label: "Semua unit" },
-                { value: "ada", label: "Punya HM tercatat" },
-                { value: "belum", label: "Belum punya HM" },
-                { value: "syarat", label: "Cukup untuk perkiraan" },
+                { value: "ada", label: "HM tercatat" },
+                { value: "belum", label: "Belum ada HM" },
+                { value: "syarat", label: "Siap hitung HM/hari" },
               ]} onChange={(value) => setFilter(value as Filter)} /></>}
             actions={<>
-              <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
+              {(filter!=="semua" || query.trim() || selectedSections.length>0 || sort.key!=="cn" || sort.desc) && <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Atur ulang
-              </button>
+              </button>}
               <Picker label="Urutkan" value={`${sort.key}:${sort.desc?"desc":"asc"}`} placeholder="Nomor unit" options={sortOptions} onChange={v=>{const [k,d]=v.split(":");setSort({key:k as SortKey,desc:d==="desc"});}} />
             </>}
           />
@@ -133,7 +119,7 @@ function HmPage() {
               {filter !== "semua" ? (
                 <button type="button" aria-label="Hapus filter status HM" onClick={() => setFilter("semua")}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft">
-                  {filter === "ada" ? "Punya HM tercatat" : filter === "belum" ? "Belum punya HM" : "Cukup untuk perkiraan"}
+                  {filter === "ada" ? "HM tercatat" : filter === "belum" ? "Belum ada HM" : "Siap hitung HM/hari"}
                   <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                 </button>
               ) : null}
@@ -157,6 +143,16 @@ function HmPage() {
           ) : null}
         </div>
       </section>
+      <BentoGrid role="group" aria-label="Ringkasan HM" className="hm-kpi-grid compact-filter-grid gap-2">
+        {stats.map((stat) => {
+          const active = filter === stat.id;
+          return (
+            <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
+              className="compact-filter-kpi" icon={stat.icon} tone={stat.tone} label={<><span className="hidden md:inline">{stat.label}</span><span className="md:hidden" title={stat.label}>{stat.id==="semua"?"Semua":stat.id==="ada"?"Ada HM":stat.id==="belum"?"Belum HM":"Siap hitung"}</span></>} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
+          );
+        })}
+      </BentoGrid>
+      <p className="text-[11px] text-muted" title="Minimal dua catatan HM, selang 7 hari atau lebih, dan HM meningkat.">Siap hitung HM/hari adalah bagian dari HM tercatat. Syarat: 2 catatan, selang ≥7 hari, HM meningkat.</p>
 
 
       <section aria-label="Daftar HM per unit" className="min-w-0 space-y-2">
@@ -174,8 +170,8 @@ function HmPage() {
 
 /** Badge singkat 1 baris; arti penuh di title/aria-label. */
 function HmBadge({ row }: { row: HmRow }) {
-  const label = row.qualifies ? "Cukup" : row.hmTerakhir == null ? "Belum ada HM" : "Belum cukup";
-  const full = row.qualifies ? "Cukup untuk perkiraan jadwal" : row.hmTerakhir == null ? "Belum punya HM tercatat" : row.status || "Belum cukup untuk perkiraan jadwal";
+  const label = row.qualifies ? "Siap hitung" : row.hmTerakhir == null ? "Belum ada HM" : "Data HM kurang";
+  const full = row.qualifies ? "Siap hitung HM/hari: ≥2 catatan, selang ≥7 hari, HM meningkat" : row.hmTerakhir == null ? "Belum ada HM tercatat" : `${row.status||"Data HM kurang"} · syarat: ≥2 catatan HM, selang ≥7 hari, HM meningkat`;
   return <Badge tone={row.qualifies ? "ok" : "warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
 }
 
@@ -280,7 +276,7 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari jadwal</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgUsed)} <span className="font-normal text-muted">HM/hari</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari catatan</dt><dd className="font-semibold tabular-nums">{formatAvg(selected.avgLog)} <span className="font-normal text-muted">HM/hari</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Cukup untuk perkiraan jadwal?">Perkiraan</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Cukup untuk perkiraan jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Siap hitung HM/hari jadwal?">Perkiraan</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Siap hitung HM/hari jadwal" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Ya, cukup" : selected.hmTerakhir == null ? "Belum, belum punya HM" : selected.reason || "Belum cukup"}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Sumber jadwal</dt><dd className="break-words font-semibold">{selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
         <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Keterangan</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
       </dl>

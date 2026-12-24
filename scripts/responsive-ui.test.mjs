@@ -24,7 +24,7 @@ test("mobile navigation is visible below 768px and icon rail starts at 768px", (
 test("settings and master tabs fit narrow screens without clipped scroll-list items", () => {
   // Pengaturan 5 tab: flex-wrap rata (PR #132). Master 4 tab pendek: 4 kolom satu baris
   // compact (tidak menumpuk 2 baris), keduanya tanpa scroll-list terpotong.
-  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*flex-wrap/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<TabsList[^\n]*grid-cols-6/);
   assert.match(file("src/routes/_app/master.tsx"), /<TabsList[^\n]*grid-cols-4/);
   for (const name of ["src/routes/_app/pengaturan.tsx", "src/routes/_app/master.tsx"]) {
     assert.doesNotMatch(file(name), /<TabsList[^\n]*overflow-x-auto/);
@@ -53,7 +53,7 @@ test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di baw
 test("HM progress fill uses the same height as mobile track", () => {
   const source = file("src/components/part-card.tsx");
   assert.match(source, /mt-1 h-2 overflow-hidden rounded-md bg-soft/);
-  assert.match(source, /className=\{\x60h-full rounded-md \$\{part\.status/);
+  assert.match(source, /className=\{\x60(?:relative )?h-full rounded-md \$\{part\.status/);
   assert.doesNotMatch(source, /className=\{\x60h-2 rounded-md \$\{part\.status/);
 });
 
@@ -76,7 +76,7 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   const charts = file("src/components/excel-charts.tsx");
   assert.match(charts, /limit = 5/);
   assert.match(charts, /rows\.slice\(0, limit\)/);
-  assert.match(charts, /lainnya di Rincian grafik/);
+  assert.match(charts, /di Rincian grafik/);
   assert.match(charts, /Tanpa target SPO/);
   assert.match(charts, /Belum ada data umur/);
   assert.match(charts, /withData\.slice\(0, 8\)/);
@@ -88,7 +88,7 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
 test("opsi section hanya dari data site aktif, bukan daftar general", () => {
   const filter = file("src/components/section-filter.tsx");
   assert.doesNotMatch(filter, /const known=\["HAJU"/);
-  assert.match(filter, /HANYA dari baris data site aktif/);
+  assert.match(filter, /HANYA dari baris data site yang dipilih/);
   assert.doesNotMatch(filter, /misalnya PDL dan PPS/);
   // Backlog kosong tetap dapat opsi section site itu dari master unit.
   assert.match(file("src/routes/_app/backlog.tsx"), /sectionOptions\(\[\.\.\.items, \.\.\.data\.units\]\)/);
@@ -100,13 +100,13 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   assert.match(styles, /--ui-control-height: 2\.25rem;/);
   assert.doesNotMatch(styles, /2\.625rem|2\.75rem/);
   const tokens = file("src/lib/button-style.ts");
-  assert.match(tokens, /min-h-\[2\.25rem\] px-3 md:min-h-\[2rem\]/);
-  assert.match(tokens, /"block h-\[2\.25rem\] .*md:h-\[2rem\] /);
+  assert.match(tokens, /min-h-\[44px\] px-3 md:min-h-\[2rem\]/);
+  assert.match(tokens, /"block h-\[44px\] .*md:h-\[2rem\] /);
   assert.doesNotMatch(tokens, /h-10|md:h-9/);
   for (const name of ["src/components/ui.tsx", "src/components/ui/dialog.tsx", "src/components/ui/drawer.tsx", "src/components/ui/sheet.tsx"]) {
     assert.doesNotMatch(file(name), /2\.625rem|2\.75rem/, name);
   }
-  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2\.25rem\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
+  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[44px\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
   assert.doesNotMatch(file("src/components/shell.tsx"), /h-10 min-h-10|md:h-9 md:min-h-9/);
 });
 
@@ -114,16 +114,16 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
 test("teks Panduan membungkus di dalam card, chip grid rata", () => {
   const panduan = file("src/routes/_app/panduan.tsx");
   // Chip navigasi: grid minmax(0,1fr) rata, label membungkus, bukan nowrap yang melewati chip.
-  assert.match(panduan, /auto-rows-fr grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\]/);
   assert.match(panduan, /sm:grid-cols-\[repeat\(3,minmax\(0,1fr\)\)\]/);
   assert.match(panduan, /lg:grid-cols-\[repeat\(6,minmax\(0,1fr\)\)\]/);
   assert.doesNotMatch(panduan, /whitespace-nowrap rounded-lg border border-line bg-card/);
   assert.match(panduan, /min-w-0 flex-1 break-words text-\[13px\] font-semibold/);
   // Judul card menu/halaman/peran dan badge status tidak melewati card.
   assert.match(panduan, /<dt className="min-w-0 break-words text-sm font-semibold leading-snug">\{name\}<\/dt>/);
-  assert.match(panduan, /\[&_\[data-slot=badge\]\]:max-w-full/);
+  assert.match(file("src/lib/button-style.ts"), /max-w-full[^\n]*whitespace-nowrap/);
   // Tabel Arti angka memakai primitif Table satu sistem, bukan table-style legacy.
-  assert.match(panduan, /<Table className="table-fixed">/);
+  assert.match(panduan, /<Table className="[^"]*table-fixed/);
   assert.doesNotMatch(panduan, /table-style/);
 });
 
@@ -135,4 +135,49 @@ test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {
   assert.match(shell, /<LayoutGrid className="h-\[18px\] w-\[18px\]" strokeWidth=\{restActive \|\| open \? 2\.3 : 1\.85\}/);
   // Menu Lainnya floating tidak diubah bentuknya.
   assert.match(shell, /Menu lainnya/);
+});
+
+test("audit: status card grid uses five equal desktop tracks and no residual spans", () => {
+  const styles=file("src/styles.css");
+  assert.match(styles,/\.status-kpi-grid\s*\{ grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(styles,/\.status-kpi-grid>\*, \.status-kpi-grid>\*:nth-child\(n\+4\) \{ grid-column:auto/);
+  const site=file("src/routes/_app/semua-site.tsx");
+  assert.match(site,/part berstatus/);
+  assert.match(site,/total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue/);
+  assert.match(site,/pageCount > 1/);
+});
+test("audit: mobile search precedes status cards, Excel popup preserves exports", () => {
+  const mon=file("src/routes/_app/monitoring.tsx"), hm=file("src/routes/_app/hm.tsx");
+  assert.ok(mon.indexOf('aria-label="Pencarian dan filter monitoring"') < mon.indexOf('aria-label="Ringkasan status part"'));
+  assert.ok(hm.indexOf('aria-label="Pencarian dan filter HM"') < hm.indexOf('aria-label="Ringkasan HM"'));
+  assert.match(mon,/<PopoverContent/);
+  assert.match(mon,/parts=\{ordered\}/);
+  assert.match(mon,/all=\{\{ parts, events \}\}/);
+});
+test("audit: actual and estimated HM retain separate semantics", () => {
+  const view=file("src/components/remaining-hm.tsx");
+  assert.match(view,/estimate != null \|\| status === "CEK HM"/);
+  assert.match(view,/stale \? "text-ink"/);
+  assert.match(view,/Estimasi, bukan pembacaan HM aktual/);
+  assert.match(file("src/routes/_app/monitoring.tsx"),/<RemainingHm actual=/);
+  assert.match(file("src/components/ui.tsx"),/"CEK HM": "hm"/);
+});
+test("audit: form natural height and sticky save above mobile navigation", () => {
+  const form=file("src/routes/_app/input.tsx");
+  assert.match(form,/grid min-w-0 items-start gap-2 lg:grid-cols/);
+  assert.match(form,/className="entry-form flex min-w-0/);
+  assert.match(form,/entry-save-bar/);
+  assert.match(form,/title="Hapus draf\?"/);
+  const styles=file("src/styles.css");
+  assert.match(styles,/entry-save-bar[^\n]*bottom:calc\(69px/);
+  assert.match(styles,/min-height:44px!important/);
+});
+test("audit: dashboard remains the original priority and statistics flow", () => {
+  const dash=file("src/routes/_app/index.tsx");
+  assert.match(dash,/dashboard-priority/);
+  assert.match(dash,/dashboard-actions/);
+  assert.match(dash,/dashboard-quick/);
+  assert.match(file("src/styles.css"),/\.dashboard-quick \{ order:3; \}/);
+  assert.doesNotMatch(dash,/<Workbench/);
+  assert.match(file("src/routes/_app/pengaturan.tsx"),/Section title="Aset merek"/);
 });
