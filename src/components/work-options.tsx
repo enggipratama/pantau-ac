@@ -26,7 +26,7 @@ export function useChoice<T extends string>(
       set(value);
       try {
         localStorage.setItem(key, value);
-      } catch {}
+      } catch { /* Optional browser storage may be unavailable. */ }
     },
   ];
 }

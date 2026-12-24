@@ -90,7 +90,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
           <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-2">
             <label className={buttonClass("secondary", { className: "w-full justify-center cursor-pointer shadow-none hover:shadow-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-steel" })}>
               <Camera className="h-4 w-4" aria-hidden="true"/> Unggah foto
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
+              <input aria-label="Pilih file" tabIndex={-1} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])}/>
             </label>
             {image ? <button type="button" onClick={() => setImage(null)} className={buttonClass("dangerSoft", { className: "w-full justify-center shadow-none hover:shadow-none" })}><Trash2 className="h-4 w-4" aria-hidden="true"/>Hapus foto</button> : null}
           </div>

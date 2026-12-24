@@ -451,7 +451,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       <CardActions className="-mx-2.5 -mb-2 mt-1.5 justify-start sm:-mx-3 sm:-mb-2.5 lg:justify-start [&>*]:!w-auto">
         <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
           Pilih {label.toLowerCase()}
-          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+          <input aria-label="Pilih file" tabIndex={-1} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {draft ? (
           <Button variant="primary" className="px-3" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>

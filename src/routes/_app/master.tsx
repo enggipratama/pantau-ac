@@ -193,7 +193,7 @@ function MasterPage() {
 
   return (
     <div className="min-w-0 space-y-2">
-<PageHeader icon={PageIcon} title="Data master" description="Kelola data acuan untuk pencatatan servis."
+<PageHeader icon={PageIcon} title="Data master" description="Unit, part, dan data servis."
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {tabMeta[tab].noun}</HeaderChip>
           {isAdmin ? (
@@ -720,7 +720,7 @@ function UnitModal({
           ]}
         />
         <Field label="HM/hari unit ini (opsional)" error={fieldErrors.avg}>
-          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan = pakai rata-rata kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan untuk rata-rata kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">

@@ -108,7 +108,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {fig ? (
               <>Terpakai <span className="font-bold tabular-nums text-ink">{formatHm(fig.actualUsed)} HM</span>
               {" · Target "}<span className="font-bold tabular-nums text-ink">{fig.spo == null ? "belum diisi" : `${formatHm(fig.spo)} HM`}</span></>
-            ) : "Umur pakai belum dihitung"}
+            ) : "Umur belum dihitung"}
           </span>
           <span className={`shrink-0 font-bold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`} title={percent == null ? undefined : `${fmtNum(percent)}% dari target`}>{percentText == null ? "Belum ada target" : `${percentText} dari target`}{overTarget ? " (lewat)" : ""}</span>
         </div>
@@ -130,8 +130,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {fig?.estimatedUsed != null ? (
           <div className="mt-1 flex min-w-0 items-baseline justify-between gap-2 text-xs leading-relaxed text-ink/75">
             <span className="min-w-0 line-clamp-2 break-words" title={`Perkiraan hari ini: aktual ${formatHm(fig.actualUsed)} HM + ${fig.avg == null ? "-" : formatAvg(fig.avg)} HM/hari x ${fig.days.toLocaleString("id-ID")} hari sejak HM terakhir. Bukan angka pasti, perbarui HM unit.`}>
-              Umur perkiraan hari ini: <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
-              <span> · bukan angka pasti</span>
+              Estimasi umur: <span className="font-semibold tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</span>
+              <span> · perkiraan</span>
             </span>
             <span className={`shrink-0 font-semibold tabular-nums ${estPercent != null && estPercent > 100 ? "text-danger" : "text-muted"}`}>{estPercent == null ? "" : `${fmtNum(estPercent)}% dari target${estPercent > 100 ? " (perkiraan lewat)" : ""}`}</span>
           </div>
@@ -139,11 +139,11 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs leading-relaxed text-ink/75">{MEANING[part.status]}</p> : null}
       </div>
 
-      <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 break-words text-xs leading-relaxed text-muted sm:mx-3" title={`${sisaText(remainingHm)}${fig?.estimatedSisaHm != null ? ` · ${sisaText(fig.estimatedSisaHm, true)}` : ""} · ${nums.sisaHari == null ? "Sisa hari belum dihitung" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
+      <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 break-words text-xs leading-relaxed text-muted sm:mx-3" title={`${sisaText(remainingHm)}${fig?.estimatedSisaHm != null ? ` · ${sisaText(fig.estimatedSisaHm, true)}` : ""} · ${nums.sisaHari == null ? "Sisa hari belum ada" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
         <span className={`text-sm font-bold tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{sisaText(remainingHm)}</span>
         {fig?.estimatedSisaHm != null ? <>{" · "}<span className={`font-semibold tabular-nums ${fig.estimatedSisaHm < 0 ? "text-danger" : "text-ink"}`}>{sisaText(fig.estimatedSisaHm, true)}</span></> : null}
-        {" · "}<span className={`font-semibold tabular-nums ${late ? "text-danger" : "text-ink"}`}>{nums.sisaHari == null ? "Sisa hari belum dihitung" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`}</span>
-        {" · Jadwal perkiraan "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
+        {" · "}<span className={`font-semibold tabular-nums ${late ? "text-danger" : "text-ink"}`}>{nums.sisaHari == null ? "Sisa hari belum ada" : nums.sisaHari < 0 ? `Lewat jadwal: ${Math.abs(nums.sisaHari).toLocaleString("id-ID")} hari` : `Sisa hari: ${nums.sisaHari.toLocaleString("id-ID")} hari`}</span>
+        {" · Perkiraan ganti "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
       </p>
 
       {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (

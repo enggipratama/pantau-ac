@@ -175,7 +175,7 @@ function Panduan() {
         </dl>
       </Section>
 
-      <Section n={2} title="Dua jenis catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
+      <Section n={2} title="Dua jenis catatan" description="Catat setiap kejadian secara terpisah.">
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <h3 className="text-sm font-semibold">Ganti part</h3>
@@ -251,7 +251,7 @@ function Panduan() {
         </p>
       </Section>
 
-      <Section n={4} title="Status dan cara memakai Daftar" description="Warna status = tindakan.">
+      <Section n={4} title="Status dan cara memakai Daftar" description="Arti status dan tindakan.">
         <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
           <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="AMAN" />
@@ -326,7 +326,7 @@ function Panduan() {
         </CardGrid>
       </Section>
 
-      <Section n={6} title="Pesan cek" description="Perbaiki sesuai petunjuk di sampingnya.">
+      <Section n={6} title="Pesan cek" description="Ikuti petunjuk untuk memperbaiki data.">
         <dl className="divide-y divide-line overflow-hidden rounded-xl bg-soft/50 text-[13px] sm:text-sm">
           {CHECKS.map(([message, fix]) => (
             <div key={message} className="grid gap-0.5 px-2.5 py-1.5 even:bg-soft/50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">

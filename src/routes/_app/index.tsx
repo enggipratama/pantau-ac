@@ -1,3 +1,4 @@
+import { RemainingHm } from "@/components/remaining-hm";
 import { Workbench } from "@/components/workbench";
 import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, type LucideIcon } from "lucide-react";
@@ -103,7 +104,7 @@ function Dashboard() {
   const app=useAppContext();
   const site=useSnapshot().site.kode;
   if(!analysis) return <Workbench key={site+app.user.email} analysis={()=>setAnalysis(true)} />;
-  return <><button className="work-btn mb-3" onClick={()=>setAnalysis(false)}>← Prioritas hari ini</button><DashboardAnalysis/></>;
+  return <><button className="work-btn mb-3" onClick={()=>setAnalysis(false)}>← Kembali ke Hari ini</button><DashboardAnalysis/></>;
 }
 
 function DashboardAnalysis() {
@@ -293,15 +294,15 @@ function DashboardAnalysis() {
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Segera + lewat target, jadwal bulan depan.</p>
+          <p className="mt-0.5 break-words text-xs text-muted">Part yang perlu ditangani dan disiapkan.</p>
         </div>
         <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
       <section aria-label="Tindak lanjut operasional" className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 lg:gap-2">
   <div className="h-full min-w-0">
         <PartList
-          title="Segera + lewat target"
-          empty="0 part segera/lewat target."
+          title="Perlu tindakan"
+          empty="Tidak ada part yang mendesak."
           rows={urgent.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -312,7 +313,7 @@ function DashboardAnalysis() {
   <div className="h-full min-w-0">
         <PartList
           title={`Jadwal ${kpis.bulanDepanLabel}`}
-          empty="0 jadwal bulan depan."
+          empty="Belum ada jadwal bulan depan."
           rows={next.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
@@ -328,7 +329,7 @@ function DashboardAnalysis() {
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
           <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
-          <p className="mt-0.5 text-xs text-muted">5 status = {berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang{tanpaStatus > 0 ? ` · ${tanpaStatus.toLocaleString("id-ID")} belum berstatus` : ""} · persen dari part terpasang.</p>
+          <p className="mt-0.5 text-xs text-muted">{berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang{tanpaStatus > 0 ? ` · ${tanpaStatus.toLocaleString("id-ID")} belum berstatus` : ""} · persen dari part terpasang.</p>
         </div>
         <ul className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-6 lg:grid-cols-5">
           {STATUS_KEYS.map((status, index) => (
@@ -764,7 +765,7 @@ function PartList({
                 <ListRow onOpen={() => void navigate({ to: "/unit/$cn", params: { cn: row.cn } })} openLabel={`Lihat unit ${row.cn}`}
                   title={<Link to="/unit/$cn" params={{ cn: row.cn }} title={row.komponen} className="line-clamp-2 break-words text-ink hover:text-steel hover:underline">{row.komponen}</Link>}
                   meta={<><span className="break-all font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""} · <span className="whitespace-nowrap">{days == null ? formatDate(row.tglPlan) : relativeDay(days)}</span></>}
-                  value={sisa != null ? <span className={sisa < 0 ? "text-danger" : row.status === "URGENT PREPARE" ? "text-s-urgent" : row.status === "PREPARE PART" ? "text-s-prepare-ink" : undefined}>{sisa < 0 ? `Lewat ${formatHm(-sisa)} HM` : formatHm(sisa)}{sisaEst != null ? <span className="block text-[11px] font-normal text-muted">{sisaEst < 0 ? `Perkiraan lewat ${formatHm(-sisaEst)} HM` : `Perkiraan sisa ${formatHm(sisaEst)} HM`}</span> : null}</span> : undefined}
+                  value={<RemainingHm actual={sisa} estimate={sisaEst} status={row.status} date={row.tglDasar?formatDate(row.tglDasar):undefined}/> }
                   valueLabel={sisa != null ? (sisa < 0 ? "dari target HM" : "Sisa HM aktual") : undefined}
                   badge={<StatusBadge status={row.status} />}
                 />

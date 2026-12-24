@@ -18,7 +18,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
   AMAN: "ok",
   "PREPARE PART": "prepare",
   "URGENT PREPARE": "urgent",
-  "CEK HM": "urgent",
+  "CEK HM": "hm",
   OVERDUE: "overdue",
 };
 
@@ -182,7 +182,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-[44px] md:[&_button]:!min-h-[2rem] [&_input:not([type=checkbox])]:!h-[2.25rem] md:[&_input:not([type=checkbox])]:!h-[2rem] [&_select]:!h-[44px] md:[&_select]:!h-[2rem]", className)}>
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:min-h-[var(--control-h)] [&_input:not([type=checkbox])]:min-h-[var(--control-h)] [&_select]:min-h-[var(--control-h)]", className)}>
       {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
         <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] [&>*:only-child]:basis-full [&>*:last-child:nth-child(odd)]:basis-full lg:[&>*:last-child:nth-child(odd)]:basis-auto lg:[&>*]:flex-none lg:[&>*]:basis-auto lg:[&>*:only-child]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
@@ -243,7 +243,7 @@ export function SectionCard({ title, description, actions, children, className }
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
           <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
+          {description ? <p className="mt-0.5 break-words text-xs leading-snug text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>

@@ -68,7 +68,7 @@ function Editor({
         select(d.cn);
         setDate(d.date);
       }
-    } catch {}
+    } catch { /* Optional browser storage may be unavailable. */ }
     load(true);
     const sync = () => disconnect(!navigator.onLine);
     window.addEventListener("online", sync);
@@ -139,7 +139,7 @@ function Editor({
         say(result.added + " catatan tersimpan. " + result.skipped + " identik dilewati.");
         try {
           sessionStorage.removeItem(storage);
-        } catch {}
+        } catch { /* Optional browser storage may be unavailable. */ }
         await router
           .invalidate()
           .catch(() => say("Tersimpan. Muat ulang untuk melihat perubahan."));

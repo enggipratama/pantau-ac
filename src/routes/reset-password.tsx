@@ -45,7 +45,7 @@ function ResetPassword() {
     const result = await authClient.resetPassword({ newPassword: next, token: search.token ?? "" }).catch(() => ({ error: { status: 0 } }));
     setBusy(false);
     if (result.error) {
-      setMessage(result.error.status === 429 ? "Terlalu banyak percobaan. Tunggu beberapa menit." : "Tautan tidak berlaku atau sudah dipakai. Minta tautan baru.");
+      setMessage(result.error.status === 429 ? "Terlalu banyak percobaan. Tunggu beberapa menit." : "Tautan kedaluwarsa atau tidak valid atau sudah dipakai. Minta tautan baru.");
       return;
     }
     window.location.href = "/login?reset=1";
@@ -54,7 +54,7 @@ function ResetPassword() {
   return (
     <AuthFrame subtitle="Buat kata sandi baru">
       {!search.token || search.error ? (
-        <Alert tone="danger" title="Tautan tidak berlaku">
+        <Alert tone="danger" title="Tautan kedaluwarsa atau tidak valid">
           Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Minta tautan baru</Link>.
         </Alert>
       ) : (
