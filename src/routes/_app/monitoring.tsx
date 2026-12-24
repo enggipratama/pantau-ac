@@ -1,3 +1,4 @@
+import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
 import { useChoice } from "@/components/work-options";
 import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { DatePicker } from "@/components/date-picker";
@@ -104,8 +105,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 });
 
 function MonitoringPage() {
-  const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-2"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-96">{([["parts","Daftar Part","Daftar part"],["history","Riwayat pergantian","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+return <WorkspaceTabs label="Menu monitoring" views={[{id:"parts",label:"Daftar part",content:<><MonitoringParts/></>},{id:"history",label:"Riwayat pergantian",content:<><ReplacementHistory/></>}]}/>;
 }
 
 function MonitoringParts() {
@@ -215,7 +215,7 @@ function MonitoringParts() {
 
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={ListFilter} title="Daftar Part"
+      <PageHeader icon={ListFilter} title="Daftar part"
         description={<>{ordered.length.toLocaleString("id-ID")} part ditampilkan
             {search.month ? ` · Jadwal ${monthLabel(search.month)}` : ""}
             {search.pasang ? ` · Dipasang ${monthLabel(search.pasang)}` : ""}</>}

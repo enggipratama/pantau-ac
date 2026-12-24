@@ -1,3 +1,4 @@
+import {Input} from "@/components/ui/input";
 import { useState } from "react";
 import { useMediaQuery } from "@/lib/use-media";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -120,16 +121,13 @@ function Panduan() {
   const matches=help.filter(line=>line.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} title="Panduan penggunaan"
-        description="Menu · catat · arti angka."
-      />
-      <input className="work-search" type="search" aria-label="Cari panduan" placeholder="Cari bantuan, misalnya HM atau Excel" value={search} onChange={e=>find(e.target.value)}/>
+<PageHeader icon={PageIcon} title="Pusat bantuan" actions={<Input className="guide-search" type="search" aria-label="Cari panduan" placeholder="Cari panduan HM, part, Excel…" value={search} onChange={e=>find(e.target.value)}/>}/>
       {search.trim()&&<section className="work-block work-card"><h2>{matches.length} hasil</h2>{matches.map((entry,i)=><p key={i} className="py-2">{entry}</p>)}</section>}
       <p className="max-w-[72ch] rounded-2xl border border-line bg-card px-3 py-2.5 text-sm leading-relaxed text-ink/80">
         <strong className="text-ink">HM (hour meter) = jam kerja mesin.</strong> CN = nomor unit. Contoh: CN DT001, HM 12.019 berarti mesin unit itu sudah bekerja 12.019 jam. Kalau kartu menulis “HM 14 hari lalu — perlu diperbarui”, angka HM unit itu terakhir dicatat 14 hari lalu.
       </p>
 
-      <nav aria-label="Navigasi panduan" className="max-md:hidden sticky top-[6.75rem] z-30 grid min-w-0 max-w-full auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] sm:grid-cols-[repeat(3,minmax(0,1fr))] md:top-[3.75rem] lg:grid-cols-[repeat(6,minmax(0,1fr))]">
+<div className="guide-layout"><nav aria-label="Navigasi panduan" className="hidden md:grid">
         {([
           { n: 1, label: "Menu dan alur", icon: Workflow },
           { n: 2, label: "Jenis catatan", icon: ClipboardList },
@@ -147,7 +145,7 @@ function Panduan() {
             </a>
           );
         })}
-      </nav>
+</nav><div className="min-w-0 space-y-3">
 
       <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Part, Catat, HM, Lainnya (admin).">
         <ol className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
@@ -338,6 +336,7 @@ function Panduan() {
           ))}
         </dl>
       </Section>
+</div></div>
     </div>
   );
 }

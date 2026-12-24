@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { FileSpreadsheet } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Gauge } from "lucide-react";
@@ -15,10 +17,10 @@ export function HmEntry({ initial = "", batch = false }: { initial?: string; bat
   if (!admin) return null;
   return (
     <>
-      <button className="work-btn primary" onClick={() => setOpen(true)}>
-        <Gauge size={17} />
+      <Button variant={batch?"secondary":"primary"} onClick={() => setOpen(true)}>
+        {batch?<FileSpreadsheet size={17}/>:<Gauge size={17} />}
         {batch ? "Tempel dari Excel" : "Catat HM"}
-      </button>
+      </Button>
       {open && (
         <Editor
           key={key}
@@ -245,9 +247,9 @@ function Editor({
           </div>
         )}
         <p role="status">{notice}</p>
-        <button className="work-btn primary" disabled={busy || invalid || offline} onClick={submit}>
+        <Button variant="primary" loading={busy} disabled={invalid || offline} onClick={submit}>
           {busy ? "Memproses…" : review ? "Simpan HM" : "Periksa data"}
-        </button>
+        </Button>
       </fieldset>
     </Modal>
   );

@@ -109,7 +109,7 @@ function Settings() {
         actions={<>
           <RoleBadge role="superadmin" />
         </>} />
-      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
+<div className="settings-layout">      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as typeof tab } })}>
         <TabsList aria-label="Bagian pengaturan" className="grid w-full min-w-0 grid-cols-6 gap-1.5 overflow-visible border-0 bg-transparent p-0 sm:grid-cols-5 [&>*]:col-span-2 [&>*:nth-child(n+4)]:col-span-3 sm:[&>*]:col-span-1 sm:[&>*:nth-child(n+4)]:col-span-1">
           {tabs.map((item, index) => {
             const Icon = item.icon;
@@ -123,11 +123,13 @@ function Settings() {
           })}
         </TabsList>
       </Tabs>
-      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/><DeviceLimits/></> : null}
+<div className="space-y-3 min-w-0">      {tab === "website" ? <><WebsiteTab data={data} /><SessionSecurity data={data}/><DeviceLimits/></> : null}
       {tab === "user" ? <UsersTab data={data} /> : null}
       {tab === "site" ? <SitesTab data={data} /> : null}
       {tab === "log" ? <AuditTab data={data} /> : null}
       {tab === "backup" ? <BackupTab maintenance={data.maintenance} maintenanceNote={data.maintenanceNote} /> : null}
+</div></div>
+
     </div>
   );
 }

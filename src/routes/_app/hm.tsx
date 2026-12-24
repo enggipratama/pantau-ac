@@ -4,7 +4,7 @@ import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { PageControls } from "@/components/ui/page-controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/use-media";
-import { HeaderChip, PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -93,14 +93,7 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
-      <PageHeader icon={PageIcon} title="HM terakhir"
-        description="HM = jam kerja mesin."
-        actions={<span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{shown.length.toLocaleString("id-ID")}</span> unit ditampilkan</HeaderChip>
-          <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts.ada.toLocaleString("id-ID")}</span> punya HM · <span className="font-semibold tabular-nums text-ink">{counts.belum.toLocaleString("id-ID")}</span> belum punya HM</HeaderChip>
-        </span>} />
-
-      <div className="work-actions"><HmEntry/><HmEntry batch/><OfflineEntry/></div>
+<PageHeader icon={PageIcon} title="Jam kerja mesin" description={`${shown.length.toLocaleString("id-ID")} unit ditampilkan · ${counts.ada.toLocaleString("id-ID")} sudah punya HM · ${counts.belum.toLocaleString("id-ID")} belum`} actions={<div className="work-actions meter-controls"><HmEntry/><HmEntry batch/><OfflineEntry/></div>}/>
       <MobileDisclosure title="Ringkasan HM per status">
         <BentoGrid role="group" aria-label="Ringkasan HM" className="grid-cols-2 gap-2 lg:grid-cols-4 xl:gap-2">
         {stats.map((stat) => {

@@ -94,6 +94,12 @@ export const Route = createFileRoute("/_app/")({
 
 function Dashboard() {
   const [analysis,setAnalysis]=useState(false);
+  useEffect(()=>{
+    if(location.hash==="#catatan-dicek") setAnalysis(true);
+  },[]);
+  useEffect(()=>{
+    if(analysis && location.hash==="#catatan-dicek") document.getElementById("catatan-dicek")?.scrollIntoView();
+  },[analysis]);
   const app=useAppContext();
   const site=useSnapshot().site.kode;
   if(!analysis) return <Workbench key={site+app.user.email} analysis={()=>setAnalysis(true)} />;
@@ -185,7 +191,7 @@ function DashboardAnalysis() {
 
   return (
     <div className="min-w-0 space-y-2 pb-3">
-      <PageHeader icon={LayoutDashboard} title="Analisis site"
+      <PageHeader icon={LayoutDashboard} title="Statistik site"
         description={<>{formatDate(kpis.today)} · {aktif.length.toLocaleString("id-ID")} part terpasang.</>}
 />
 

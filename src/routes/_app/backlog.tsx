@@ -130,15 +130,17 @@ function BacklogPage() {
     finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={ClipboardList} title="Backlog Part"
-      description="Pantau permintaan part hingga pekerjaan selesai."
+    <PageHeader icon={ClipboardList} title="Backlog part"
+      description="Pantau permintaan, ketersediaan part, dan progres pekerjaan."
+
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
-    {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
+    <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
+
       <Summary title="Backlog belum selesai" icon={ClipboardList} hint="Di site ini" count={active.length}/>
       <Summary title="Part belum lengkap" icon={Truck} tone="prepare" hint="Belum semua tersedia" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Part lengkap" icon={PackageCheck} tone="ok" hint="Siap dikerjakan" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Lewat target ganti" icon={AlertTriangle} tone="danger" hint="Tanggal target terlewat" count={overdue.length}/>
-    </section> : null}
+</section>
     <section className="min-w-0 space-y-2">
       {items.length ? <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -175,7 +177,7 @@ function BacklogPage() {
         />
       </div>
       </> : null}
-      {items.length>0&&<div className="work-actions"><button className="work-btn" aria-pressed={!board} onClick={()=>setBoard(false)}>Daftar</button><button className="work-btn" aria-pressed={board} onClick={()=>setBoard(true)}>Papan kerja</button></div>}
+{items.length>0&&<Tabs value={board?"board":"list"} onValueChange={v=>setBoard(v==="board")}><TabsList aria-label="Tampilan backlog" className="view-choices"><TabsTrigger value="list">Daftar</TabsTrigger><TabsTrigger value="board">Papan kerja</TabsTrigger></TabsList></Tabs>}
       {board&&filtered.length>0?<div className="work-board">{(["open","scheduled","done","cancelled"] as const).filter(key=>scope==="all"||(scope==="active")===(key==="open"||key==="scheduled")).map(key=>{
         const list=filtered.filter(item=>item.workStatus===key);
         return <section key={key}><h2>{workLabels[key]} · {list.length}</h2>
@@ -215,8 +217,7 @@ function BacklogPage() {
       </ul>:
       <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         {items.length === 0 ? (
-          <EmptyState compact icon={ClipboardList} title="Belum ada backlog."
-            message="Part dibutuhkan, dari diminta sampai selesai."
+<EmptyState compact icon={ClipboardList} title="Belum ada permintaan part" message="Tambahkan unit dan part yang dibutuhkan untuk mulai memantau pekerjaan."
             action={admin ? { label: "Tambah backlog", onClick: () => { setDraft(blank); setError(""); setCreating(true); } } : undefined} />
         ) : scope === "history" && !query && kind === "all" && !selectedSections.length ? (
           <EmptyState compact icon={ClipboardList} title="Belum ada riwayat backlog."

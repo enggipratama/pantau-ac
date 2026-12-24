@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
 import { NavigationProgress } from "@/components/app-loading";
@@ -202,6 +203,7 @@ function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
 
 function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
   const [open, setOpen] = useState(false);
+  const [noticeFilter,showNotices]=useState("all");
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
   const actionCount = notices.reduce((sum, notice) => sum + notice.count, 0);
   return (
@@ -218,12 +220,12 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <div className="min-w-0"><h2 className="text-[15px] font-semibold">Notifikasi operasional</h2>
-            <p className="mt-0.5 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan di site ini.` : "Data site ini, bukan chat."}</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
+            <p className="mt-0.5 text-xs text-muted">{actionCount ? `${actionCount.toLocaleString("id-ID")} perlu tindakan di site ini.` : "Tidak ada tindakan tertunda."}</p></div><button type="button" aria-label="Tutup notifikasi" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button>
           </div>
           {notices.length ? (
-            <ScrollArea className="max-h-[min(65dvh,26rem)]"><ul className="space-y-1.5">
+            <><Tabs value={noticeFilter} onValueChange={value=>showNotices(String(value))}><TabsList className="view-choices mb-2" aria-label="Kategori notifikasi"><TabsTrigger value="all">Semua</TabsTrigger><TabsTrigger value="parts">Jadwal</TabsTrigger><TabsTrigger value="data">Data & HM</TabsTrigger></TabsList></Tabs><ScrollArea className="max-h-[min(50dvh,26rem)]"><ul className="notice-list space-y-1.5" data-filter={noticeFilter}>
               {notices.map((notice) => (
-                <li key={notice.id}>
+                <li key={notice.id} data-kind={notice.id==="urgent"||notice.id==="overdue"?"parts":"data"}>
                   {notice.hash ? (
                     <a href="/#catatan-dicek" onClick={() => setOpen(false)} className="flex min-h-14 items-start gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 hover:bg-soft">
                       <NoticeIcon id={notice.id} />
@@ -239,7 +241,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
                   )}
                 </li>
               ))}
-            </ul></ScrollArea>
+            </ul></ScrollArea></>
           ) : (
             <p role="status" className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-[13px] text-muted">
               {snapshot ? "0 perlu tindakan di site ini." : "Pilih site dulu."}
@@ -340,12 +342,13 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
 
 /** Jam operasional site (WITA), selalu berlabel supaya tidak dikira jam HP pengguna. */
 function SiteClock() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date|null>(null);
   useEffect(() => {
+    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(":", ".");
+  const time = !now ? "—" : new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(":", ".");
   return (
     <span className="shrink-0 whitespace-nowrap tabular-nums" title="Tanggal dan jam operasional mengikuti waktu site (WITA), bukan jam HP Anda">
       Waktu site <span className="font-semibold text-ink">{time} WITA</span>
@@ -367,7 +370,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
       setNight(localStorage.getItem("ac-night")==="1");
       setRoomy(localStorage.getItem("ac-roomy")==="1");
       const rail=localStorage.getItem("ac-rail");
-      setRailOpen(rail?rail==="1":window.innerWidth>=1360);
+      setRailOpen(rail?rail==="1":window.innerWidth>=1200);
     } catch {}
     const shortcut=(e:KeyboardEvent)=>{
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!document.querySelector('[role="dialog"],[role="alertdialog"]')){
@@ -449,16 +452,16 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
         <aside data-expanded={railOpen} className="app-icon-rail sticky top-0 z-40 hidden h-dvh w-[68px] shrink-0 flex-col items-center self-start bg-steel py-3 text-steel-ink md:flex" aria-label="Navigasi utama">
-          <Link to="/" className="group relative mb-2 flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
+          <div className="rail-brand"><Link to="/" className="group relative mb-2 flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl bg-white p-1" aria-label={`${brand.name} — Hari ini`}>
             <BrandLogo logo={brand.logo} name={brand.name} size="sm" className="!h-9 !max-w-9 !border-0 !p-0" /><span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">Hari ini</span>
           </Link>
-          <button type="button" aria-expanded={railOpen} aria-controls="desktop-navigation"
+          {railOpen && <span className="rail-name">{brand.name}</span>}<button type="button" aria-expanded={railOpen} aria-controls="desktop-navigation"
             aria-label={railOpen ? "Ringkas menu" : "Perluas menu"} title={railOpen ? "Ringkas menu" : "Perluas menu"}
             onClick={() => {preference("rail",!railOpen);setRailOpen(!railOpen)}}
             className="mb-1 flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-white/15">
             {railOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
           </button>
-          <nav id="desktop-navigation" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Menu utama">
+          </div><nav id="desktop-navigation" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Menu utama">
             {visibleLinks.map((link) => {
               const Icon = link.icon;
               const active = isActive(pathname, link.to);
@@ -472,7 +475,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
             })}
           </nav>
           <div className="mt-2 flex w-full shrink-0 flex-col items-center gap-1 border-t border-white/20 pt-2.5">
-            <AccountMenu app={app} rail />
+            <div className="rail-user"><AccountMenu app={app} rail />{railOpen&&<div className="min-w-0"><b className="block truncate">{app.user.name}</b><span className="block truncate text-xs">{app.active?.nama}</span></div>}</div>
           </div>
         </aside>
       ) : null}
@@ -498,7 +501,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           </div>
           {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact /></div>{mobileViewport&&viewActions}<div className="hidden sm:block shrink-0">{modeBadge}</div></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <main data-page={pathname} className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "md:truncate md:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>

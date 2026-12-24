@@ -193,8 +193,7 @@ function MasterPage() {
 
   return (
     <div className="min-w-0 space-y-2">
-      <PageHeader icon={PageIcon} title="Data Master"
-        description={<>Unit, part, {tabMeta.problem.noun}, dan kategori.</>}
+<PageHeader icon={PageIcon} title="Data master" description="Kelola data acuan untuk pencatatan servis."
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{counts[tab].toLocaleString("id-ID")}</span> {tabMeta[tab].noun}</HeaderChip>
           {isAdmin ? (
@@ -210,6 +209,33 @@ function MasterPage() {
           ) : null}
         </>} />
 
+<div className="master-layout"><div className="min-w-0 space-y-2">      <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 md:min-h-9">
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold text-ink">Excel</span>
+            <span className="hidden">Unit, part, {tabMeta.problem.noun}, kategori.</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
+        </summary>
+        <p role="note" className="border-t border-line bg-soft/50 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
+        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
+          <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
+            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
+            <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh Excel
+          </button>
+          <button type="button" aria-label="Template Excel data master" title="Template Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
+            onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
+            <FileDown className="size-4 shrink-0" aria-hidden="true" /> Template Excel
+          </button>
+          {isAdmin ? <button type="button" aria-label="Impor Excel" title="Impor Excel" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
+            disabled={masterBusy} onClick={() => masterFile.current?.click()}>
+            <Upload className="size-4 shrink-0" aria-hidden="true" /> {masterBusy ? "Memproses…" : "Impor Excel"}
+          </button> : null}
+          <input ref={masterFile} type="file" accept=".xlsx,.xls" className="hidden"
+            onChange={(event) => void pickMaster(event.target.files)}/>
+        </div>
+      </details>
+</div>
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="grid min-w-0 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-2">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
@@ -249,33 +275,8 @@ function MasterPage() {
             </>}
           />
         </div>
-      </section>
-      <details className="group rounded-2xl border border-line bg-card" aria-label="Kelola Excel Data Master">
-        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 md:min-h-9">
-          <span className="min-w-0">
-            <span className="block text-[15px] font-semibold text-ink">Excel master</span>
-            <span className="ml-2 hidden text-xs text-muted sm:inline">Unit, part, {tabMeta.problem.noun}, kategori.</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
-        </summary>
-        <p role="note" className="border-t border-line bg-soft/50 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
-        <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
-          <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
-            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
-            <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh Excel
-          </button>
-          <button type="button" aria-label="Template Excel data master" title="Template Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
-            onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
-            <FileDown className="size-4 shrink-0" aria-hidden="true" /> Template Excel
-          </button>
-          {isAdmin ? <button type="button" aria-label="Impor Excel master" title="Impor Excel master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
-            disabled={masterBusy} onClick={() => masterFile.current?.click()}>
-            <Upload className="size-4 shrink-0" aria-hidden="true" /> {masterBusy ? "Memproses…" : "Impor Excel"}
-          </button> : null}
-          <input ref={masterFile} type="file" accept=".xlsx,.xls" className="hidden"
-            onChange={(event) => void pickMaster(event.target.files)}/>
-        </div>
-      </details>
+</section></div>
+
       {masterError ? <Alert tone="danger" title="Impor data master belum berhasil">{masterError}</Alert> : null}
       <ImportReviewDialog
         open={pendingMaster !== null}

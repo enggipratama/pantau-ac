@@ -8,7 +8,7 @@ export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: 
       <span className="text-[clamp(1.5rem,4vw,1.75rem)] font-bold tracking-[0.14em]">
         {"MEKTEK".split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * (duration === 1500 ? 60 : 90)}ms`}}>{letter}</span>)}
       </span>
-      <span className="text-xs font-medium tracking-wide text-muted">Monitoring Komponen Ac</span><div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-md bg-steel " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
+      <span className="text-xs font-medium tracking-wide text-muted">Memuat data perawatan AC…</span><div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-md bg-steel " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
     </div>
     <footer className="row-start-3 self-end pb-[env(safe-area-inset-bottom)]"><AppVersion interactive={false} className="text-muted"/></footer>
     <span className="sr-only">Memuat aplikasi</span>

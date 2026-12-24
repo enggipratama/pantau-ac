@@ -94,14 +94,14 @@ function CompareSites() {
         </>} />
 
       <div className="min-w-0 space-y-1.5">
-        <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="gap-2 md:grid-cols-6 lg:grid-cols-5 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 lg:[&>*]:col-span-1">
+<BentoGrid role="group" aria-label="Ringkasan seluruh site" className="site-metrics">
           <Stat label="Aman" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
           <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Jadwal 1–2 bulan" icon={Clock} tone="prepare" />
           <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Jadwal ≤1 bulan" icon={TriangleAlert} tone="prepare" />
           <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="HM lama" icon={Gauge} tone="neutral" />
           <Stat label="Lewat target HM" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
         </BentoGrid>
-        <p className="text-xs tabular-nums text-ink/75">5 status = {n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)} part terpasang.</p>
+
       </div>
 
       <section aria-label="Filter semua site" className="sticky top-[6.75rem] shadow-[0_8px_16px_-12px_rgb(0_0_0/0.35)] z-30 min-w-0 rounded-2xl border border-line bg-card p-2.5 sm:p-3 md:top-[3.75rem] lg:static">
@@ -182,6 +182,7 @@ function CompareSites() {
                   </div>
                   <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
                 </header>
+                <div className="site-share" aria-hidden="true">{[row.aman,row.prepare,row.urgent,row.cekHm,row.overdue].map((value,index)=><span key={index} style={{flexGrow:value}}/>)}</div>
                 <dl className="pointer-events-none relative z-[1] mx-2.5 mb-2.5 mt-auto min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/50 sm:mx-3 sm:mb-3">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />

@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { ChartColumn } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -165,9 +167,9 @@ export function Workbench({ analysis }: { analysis: () => void }) {
           </p>
         </div>
         <div className="work-actions">
-          <button className="work-btn" onClick={analysis}>
+          <Button variant="secondary" onClick={analysis}><ChartColumn size={16}/>
             Statistik
-          </button>
+          </Button>
           {admin && <HmEntry />}
         </div>
       </div>
@@ -196,7 +198,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
       <div className="work-grid">
         <section className="work-card">
           <div className="work-between work-tools">
-            <h2>Prioritas kerja · {rows.length}</h2>
+            <h2>Prioritas kerja <span className="work-count">{rows.length}</span></h2>
             <label>
               <Search size={17} />
               <input
@@ -269,7 +271,7 @@ export function Workbench({ analysis }: { analysis: () => void }) {
         </Modal>
       )}
       <div className="work-between work-tools">
-        <Link to="/tren" className="work-btn">
+        <Link to="/tren" search={{view:"pareto"}} className="work-btn">
           Tinjau {flags.repeated.length} unit dengan indikasi BD berulang
         </Link>
         <button

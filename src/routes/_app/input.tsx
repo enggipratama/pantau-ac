@@ -246,11 +246,12 @@ function InputForm({draftKey}:{draftKey:string}) {
     <div className="grid min-w-0 items-stretch gap-2 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:gap-4">
       <section className="entry-form flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
-          <PageHeader icon={PageIcon} title="Catat"
+          <PageHeader icon={PageIcon} title="Catat servis"
+
             description="" />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
-        <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">CN adalah kode unit. HM menunjukkan jam kerja mesin.</strong> Contoh CN DT001, HM 12.019.</p>
+<div className="entry-progress"><div><b>{cn || "Pilih unit"}</b><span>{incomplete ? missing.length+" isian lagi" : hmProblem ? "Periksa HM" : "Isian lengkap"}</span></div><progress aria-label="Kelengkapan catatan" max={jenis==="UPDATE HM"?2:4} value={(jenis==="UPDATE HM"?2:4)-missing.length}/></div>
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Isian tersimpan dipulihkan — periksa dulu.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={() => setConfirmDiscard(true)}>Hapus isian</button></div> : null}
         {failure ? (
           <Alert tone="danger" title={failure.title} className="mt-2">
@@ -267,7 +268,8 @@ function InputForm({draftKey}:{draftKey:string}) {
           onChange={(value) => { setJenis(value); setErrors({}); setPage(1); }}
         />
         <div className="grid min-w-0 items-stretch gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
-        <SectionCard title="Unit dan HM" className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+        <SectionCard title="1. Unit dan jam mesin" className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+
           <div className="flex min-h-0 flex-1 flex-col space-y-2">
           <div id="input-cn" className="min-w-0">
             <Picker
@@ -333,7 +335,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </div>
         </SectionCard>
           {jenis === "GANTI KOMPONEN" && (
-            <SectionCard title="Mekanik dan part" description="Pilih satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+            <SectionCard title="2. Mekanik dan part" description="Pilih satu mekanik untuk semua part." className="flex h-full min-w-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
                 <span className="mb-1 block text-[13px] font-medium leading-snug text-ink">Nama mekanik *</span>

@@ -194,20 +194,20 @@ function Login() {
             {message}
           </Alert>
         ) : null}
-        <div className="grid grid-cols-2 gap-1.5 border-t border-line pt-2 [&>*]:min-w-0">
+        <div className="flex flex-col-reverse gap-1.5 border-t border-line pt-2 [&>*]:min-w-0">
           {brand.emailReset && !firstAccount ? (
             <Link to="/lupa-password" className={`${btnGhost} w-full min-w-0 break-words px-2 text-center`}>
               Lupa sandi?
             </Link>
           ) : null}
-          <Button type="submit" variant="primary" full className={`w-full min-w-0 px-2 ${brand.emailReset && !firstAccount ? "" : "col-start-2"}`} loading={busy} loadingText="Sebentar…">
+          <Button type="submit" variant="primary" full className="w-full min-w-0 px-2" loading={busy} loadingText="Sebentar…">
             {firstAccount ? "Buat akun" : "Masuk"}
           </Button>
         </div>
       </form>
       {!firstAccount ? (
         <p className="mt-1.5 border-t border-line pt-2 text-center text-[13px] leading-relaxed text-pretty text-muted">
-          Akun dibuat oleh super admin. {brand.emailReset ? "" : "Lupa kata sandi? Minta super admin membuat kata sandi sementara."}
+          {brand.emailReset ? "Belum punya akun? Hubungi super admin." : "Untuk akses akun atau kata sandi baru, hubungi super admin."}
         </p>
       ) : null}
     </AuthFrame>

@@ -425,8 +425,8 @@ function ChatPage() {
     <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
-        title="Chat tim"
-        description="Pilih ruang atau kirim pesan pribadi."
+        title="Pesan tim"
+        description=""
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
           <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
@@ -624,7 +624,7 @@ function ChatPage() {
           <div className="shrink-0 border-b border-line px-2.5 py-1.5 sm:px-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Percakapan tim</h2>
+                <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Percakapan</h2>
                 <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Memuat…"}>{overview?.site.nama ?? "Memuat…"}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
@@ -677,7 +677,7 @@ function ChatPage() {
               </span>
               <span className="flex h-[20px] shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-ok-bg px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-ok" aria-hidden="true"><ChevronDown className="h-3 w-3"/></span>
             </button>
-            <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
+            <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan pribadi">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
                 <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</span>

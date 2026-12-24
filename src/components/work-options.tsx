@@ -41,7 +41,7 @@ export function Schedule({ parts, today }: { parts: PartRow[]; today: string }) 
   const calendar = new Map<string, PartRow[]>();
   upcoming.forEach((p) => calendar.set(p.tglPlan!, [...(calendar.get(p.tglPlan!) || []), p]));
   return (
-    <details className="work-card work-block">
+    <details open className="work-card work-block">
       <summary>Kalender ganti · 30, 60, atau 90 hari</summary>
       <div className="work-actions">
         {[30, 60, 90].map((d) => (
@@ -115,7 +115,7 @@ export function Insights({ events, period }: { events: EventRec[]; period: strin
     }
   }
   return (
-    <details className="work-card work-block">
+    <details open className="work-card work-block">
       <summary>Pareto dan KPI · {events.length} penggantian</summary>
       <div className="work-between">
         <p>

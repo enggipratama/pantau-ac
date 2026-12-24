@@ -1,3 +1,4 @@
+import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
 import { HmEntry } from "@/components/hm-entry";
 import { FitBox } from "@/components/fit-chart";
 import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
@@ -109,13 +110,11 @@ function UnitPage() {
           </p>
         </>}
         actions={<>
+<HmEntry key={cn} initial={cn}/>
           <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
           <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
-      <div className="work-actions"><HmEntry key={cn} initial={cn}/></div>
-      <details className="work-card work-block"><summary>Linimasa servis · {events.length} catatan</summary>
-        <ol className="work-timeline">{newest.map(e=><li key={e.id}><b>{e.tanggal} · {e.komponen||"Catat HM"}</b><p>{e.hm==null?"HM belum diisi":e.hm.toLocaleString("id-ID")+" HM"} · {e.problem||e.mechanicName||"Pembaruan unit"}</p></li>)}</ol>
-      </details>
+
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part lewat jadwal`}>
           <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>{" "}
@@ -134,7 +133,20 @@ function UnitPage() {
         <Info icon={TrendingUp} tone="prepare" label="HM/hari jadwal" value={`${formatAvg(avgUsed)} HM/hari`} hint={unit.avgOverride != null ? "Khusus unit" : "Kategori"} />
         <Info icon={Layers3} tone="neutral" label="HM/hari catatan" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Data kurang" : "Riwayat"} />
       </BentoGrid>
-      {last?.hm != null ? (
+<WorkspaceTabs label="Detail unit" views={[{id:"parts",label:"Part aktif",content:<>      <section className="min-w-0 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
+          <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
+        </div>
+        {aktif.length === 0 ? (
+          <EmptyState compact message="0 part terpasang." />
+        ) : (
+          <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
+          </div>
+        )}
+      </section>
+</>},{id:"meter",label:"Jam mesin",content:<>      {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />HM unit hari ini</span>}
           actions={check?.suspect ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">Cek rata-rata</span></Badge> : undefined}>
           <p className="text-2xl font-bold text-ink">
@@ -222,20 +234,9 @@ function UnitPage() {
         )}
       </Panel>
 
-      <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
-      <section className="min-w-0 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
-          <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
-        </div>
-        {aktif.length === 0 ? (
-          <EmptyState compact message="0 part terpasang." />
-        ) : (
-          <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact denseMobile />)}
-          </div>
-        )}
-      </section>
+</>},{id:"history",label:"Riwayat",content:<>      <details className="work-card work-block"><summary>Linimasa servis · {events.length} catatan</summary>
+        <ol className="work-timeline">{newest.map(e=><li key={e.id}><b>{e.tanggal} · {e.komponen||"Catat HM"}</b><p>{e.hm==null?"HM belum diisi":e.hm.toLocaleString("id-ID")+" HM"} · {e.problem||e.mechanicName||"Pembaruan unit"}</p></li>)}</ol>
+      </details>
       <UnitSpoHistory cn={unit.cn} />
       <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -244,6 +245,8 @@ function UnitPage() {
         </div>
         <History key={unit.cn} events={newest} />
       </section>
+</>}]}/>      <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
+
     </div>
   );
 }

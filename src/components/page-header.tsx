@@ -17,7 +17,9 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
 }) {
   return (
     <header data-slot="page-header" className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {Icon && !eyebrow && <span className="page-mark"><Icon size={21} aria-hidden="true"/></span>}
+        <div className="min-w-0">
         {eyebrow ? (
           <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-steel">
             {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null} {eyebrow}
@@ -25,6 +27,7 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
         ) : null}
         <h1 className={cn("text-[22px] font-bold leading-[1.15] tracking-[-0.02em] text-balance text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
         {description ? <div className="mt-1 max-w-[68ch] break-words text-[13px] leading-relaxed text-pretty text-muted">{description}</div> : null}
+      </div>
       </div>
       {actions ? <div data-slot="page-header-actions" className="flex w-full min-w-0 flex-wrap items-stretch justify-start gap-1.5 sm:w-auto sm:items-center sm:justify-end [&>*]:min-w-0 [&>button]:w-full sm:[&>button]:w-auto [&>a]:w-full sm:[&>a]:w-auto [&_button]:min-h-9 md:[&_button]:min-h-8">{actions}</div> : null}
     </header>

@@ -1,3 +1,4 @@
+import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
 import { Schedule } from "@/components/work-options";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -95,7 +96,10 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Ganti berikutnya · site aktif." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
+    <PageHeader icon={PackageSearch} title="Kebutuhan part" description="Rencanakan stok sesuai jadwal ganti."/>
+
+<WorkspaceTabs label="Rencana part" views={[{id:"summary",label:"Kebutuhan bulanan",content:<>
+    <div className="flex justify-end"><button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button></div>
     <section aria-label="Filter kebutuhan part" className="min-w-0 rounded-2xl border border-line bg-card p-2.5">
       <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
@@ -119,7 +123,6 @@ function ForecastPage() {
       </form>
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
-    <Schedule parts={scoped} today={today}/>
     <BentoGrid className="grid-cols-2 gap-2 sm:gap-2 lg:grid-cols-4">
       <KpiCard icon={Layers3} tone="ok" label="Total part perlu disiapkan" value={rangeOK?num(total):"—"} unit="part" hint="Jadwal berikutnya + sudah lewat"/>
       <KpiCard icon={CalendarRange} tone="steel" label="Jadwal berikutnya" value={num(future.length)} unit="part" hint="Dalam periode dipilih"/>
@@ -176,6 +179,13 @@ function ForecastPage() {
       <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Bukan</dt><dd className="mt-0.5 font-semibold text-ink">Pengadaan bersih</dd></div>
       <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Tanpa estimasi</dt><dd className="mt-0.5 font-semibold text-ink">Bukan kebutuhan nol</dd></div>
     </dl>
+</>},{id:"calendar",label:"Kalender ganti",content:<>
+    {filterCount>0 && <div className="work-actions">
+      <span className="text-sm text-muted">{[sections.length?sectionFilterLabel(sections):"",model,part].filter(Boolean).join(" · ")}</span>
+      <button type="button" className={btnSecondary} onClick={()=>{setSections([]);setModel("");setPart("");setPage(1)}}>Hapus filter</button>
+    </div>}
+    <Schedule parts={scoped} today={today}/>
+</>}]}/>
     <ChartDetailPopup detail={detail===null?null:{title:detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),unit:"part",groupLabel:"Jenis Part",grouped:true}} onClose={()=>setDetail(null)}/>
   </div>;
 }
