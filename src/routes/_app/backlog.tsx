@@ -42,11 +42,11 @@ type DraftCreate = {
 };
 const blank: DraftCreate = {cn:"",component:"",kind:"corrective",problem:"",note:"",qtyNeeded:1,unitName:"pcs",priority:"normal",targetDate:"",requiredDate:"",pic:""};
 const procurementLabels: Record<Item["procurementStatus"], string> = {
-  new:"Baru", requested:"Diminta", ordered:"Dipesan",
-  shipping:"Dikirim", partial:"Sebagian", available:"Tersedia",
+  new:"Belum diproses", requested:"Part diminta", ordered:"Part dipesan",
+  shipping:"Dalam pengiriman", partial:"Diterima sebagian", available:"Part tersedia",
 };
 const procurementFull: Record<Item["procurementStatus"], string> = {
-  new:"Belum diproses", requested:"Menunggu permintaan", ordered:"Menunggu part / PO",
+  new:"Belum diproses", requested:"Permintaan part sudah dicatat", ordered:"Part sudah dipesan",
   shipping:"Dalam pengiriman", partial:"Diterima sebagian", available:"Part tersedia",
 };
 const workLabels: Record<Item["workStatus"], string> = {
@@ -134,7 +134,7 @@ function BacklogPage() {
     {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · bagian terpilih" count={active.length}/>
       <Summary title="Backlog menunggu part" icon={Truck} tone="prepare" hint="Status pengadaan belum lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
-      <Summary title="Backlog dengan part lengkap" icon={PackageCheck} tone="ok" hint="Status pengadaan tersedia" count={active.filter(x=>x.procurementStatus==="available").length}/>
+      <Summary title="Backlog dengan part tersedia" icon={PackageCheck} tone="ok" hint="Pengadaan ditandai tersedia" count={active.filter(x=>x.procurementStatus==="available").length}/>
       <Summary title="Backlog lewat tenggat" icon={AlertTriangle} tone="danger" hint="Tanggal target pekerjaan terlewat" count={overdue.length}/>
     </section> : null}
     <section className="min-w-0 space-y-2">

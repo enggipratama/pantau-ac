@@ -173,7 +173,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
     <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span title={row.komponen} className="min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
-        <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">Batas {formatHm(row.spo)} HM</span>
       </div>
       {LIFE_SERIES.map((series) => {
         const value = row[series.key];
@@ -213,7 +213,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
               {row.spo > scaleMax ? (
                 <span className="absolute -top-2 right-0 text-[11px] font-bold leading-none text-danger" aria-hidden="true">›</span>
               ) : null}
-            </div> : <p className="text-[11px] text-muted">{series.key==="riwayat"?"Perlu riwayat dua penggantian dengan HM valid":"Perlu HM saat ganti dan part yang masih terpasang"}</p>}
+            </div> : <p className="text-[11px] text-muted">{series.key==="riwayat"?"Perlu dua catatan ganti part di unit yang sama dengan HM valid":"Perlu umur aktual dari HM pasang dan HM terakhir"}</p>}
           </button>
         );
       })}
@@ -221,7 +221,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   );
   const groupChips = (label: string, group: LifetimeRow[]) => group.length === 0 ? null : (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-      <span className="font-semibold text-ink">{label} ({group.length}):</span>
+      <span className="font-semibold text-ink">{label} ({group.length} jenis):</span>
       {group.map((row) => (
         <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 py-0 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
       ))}
@@ -230,7 +230,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   return (
     <div className="flex flex-col">
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part memiliki umur pakai dan target HM · % target tertinggi dulu.</span>
+        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part dengan umur dan batas HM valid · rasio tertinggi dulu.</span>
         {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> jenis part tanpa target HM.</span> : null}
         {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> jenis part tanpa umur pakai valid.</span> : null}
       </p>
@@ -265,16 +265,16 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         ))}
         <li className="flex min-w-0 items-center gap-1.5">
           <span className="inline-block h-3 w-0.5 shrink-0 bg-danger" aria-hidden="true" />
-          <span className="break-words">Garis merah = target SPO{capped ? "; › = di luar skala" : ""}</span>
+          <span className="break-words">Garis merah = batas HM penggantian{capped ? "; › = di luar skala" : ""}</span>
         </li>
       </ul>
       <p className="mt-1 text-[11px] leading-snug text-muted">
-        Batang = umur HM, skala 0–{formatHm(scaleMax)} HM{capped ? " (› = lewat skala)" : ""}; % = umur ÷ SPO.
+        Batang = umur HM, skala 0–{formatHm(scaleMax)} HM{capped ? " (› = lewat skala)" : ""}; % = umur ÷ batas HM Master.
       </p>
       <Modal
         open={openAll}
         title="Umur pakai vs target — semua komponen"
-        description={`Batang = umur HM, skala 0–${formatHm(scaleMax)} HM; % = umur ÷ SPO.`}
+        description={`Batang = umur HM, skala 0–${formatHm(scaleMax)} HM; % = umur ÷ batas HM Master.`}
         onClose={() => setOpenAll(false)}
         size="lg"
         scrollList

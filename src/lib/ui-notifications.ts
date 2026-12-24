@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from "@/lib/status-label";
 import type { Snapshot } from "@/lib/api";
 import { DEFAULT_PLAN_THRESHOLDS } from "@/lib/engine";
 import { eventChecks } from "@/lib/analytics";
@@ -29,11 +30,11 @@ export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" |
   const fmt = (n: number) => n.toLocaleString("id-ID");
   const result: OperationalNotice[] = [];
   if (overdue) result.push({
-    id: "overdue", title: "Target HM tercapai", detail: `${fmt(overdue)} part mencapai atau melewati target HM aktual.`,
+    id: "overdue", title: STATUS_LABEL.OVERDUE, detail: `${fmt(overdue)} part sudah mencapai atau melewati batas HM penggantian. Prioritaskan ganti part.`,
     count: overdue, destination: "/monitoring", search: { status: "OVERDUE" },
   });
   if (cekHm) result.push({
-    id: "cek-hm", title: "Perbarui HM", detail: `${fmt(cekHm)} part: perkiraan ganti lewat dan HM terakhir >7 hari.`,
+    id: "cek-hm", title: "Update HM", detail: `${fmt(cekHm)} part: perkiraan ganti lewat dan HM terakhir >7 hari.`,
     count: cekHm, destination: "/monitoring", search: { status: "CEK HM" },
   });
   if (urgent) result.push({

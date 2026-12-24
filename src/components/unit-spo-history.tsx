@@ -7,7 +7,7 @@ import { formatDate, formatHm } from "@/lib/format";
 import { useSnapshot } from "@/lib/role";
 
 /**
- * Histori SPO pergantian part satu unit, urut terbaru.
+ * Riwayat umur pakai saat diganti satu unit, urut terbaru.
  * Hitungan sama persis dengan Riwayat pergantian (monitoring.tsx):
  * lifetime = HM ganti ini - HM ganti sebelumnya untuk unit+part yang sama
  * (null bila tanggal sama / HM kosong / HM mundur), SPO = SPO master saat
@@ -39,9 +39,9 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
   const mechanic = (row: (typeof rows)[number]) => (row.mechanicNameDisplay ?? row.mechanicName)?.trim() || "Belum diisi";
 
   return (
-    <section className="min-w-0 space-y-1.5" aria-label={`Histori SPO pergantian part unit ${cn}`}>
+    <section className="min-w-0 space-y-1.5" aria-label={`Riwayat umur pakai saat diganti unit ${cn}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <h3 className="text-[13px] font-semibold text-ink">Histori SPO pergantian part</h3>
+        <h3 className="text-[13px] font-semibold text-ink">Riwayat umur pakai saat diganti</h3>
         <span className="text-[11px] tabular-nums text-muted">{rows.length.toLocaleString("id-ID")} kali ganti · terbaru di atas</span>
       </div>
       {rows.length === 0 ? (
@@ -52,9 +52,9 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
             {rows.map((row) => (
               <ListRow key={row.id}
                 title={<span className="block truncate" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
-                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "—" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>SPO {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
+                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "—" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
                 value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
-                valueLabel="Capaian SPO"
+                valueLabel="Dari batas HM"
                 badge={<Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
               />
             ))}
@@ -68,8 +68,8 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                   <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="HM saat ganti">HM ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti">Umur</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right" title="SPO master kini">SPO</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Pencapaian SPO">Capaian</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Batas HM</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti dibagi batas HM saat ini">Umur/batas</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>
                 </TableRow>
               </TableHeader>

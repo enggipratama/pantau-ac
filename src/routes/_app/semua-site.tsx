@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from "@/lib/status-label";
 import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { PageControls } from "@/components/ui/page-controls";
@@ -36,11 +37,11 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
  * Site tanpa part dengan status tampil "Belum ada data" netral, bukan Aman hijau. */
 function worstStatus(row: CompareRow) {
   if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: row.partAktif===0?"Belum ada part":"Data belum lengkap", title: row.partAktif===0?"Site ini belum memiliki catatan part terpasang":DATA_INCOMPLETE_HELP, className: "bg-soft text-muted", Icon: CircleDashed };
-  if (row.overdue > 0) return { label: `${n(row.overdue)} part capai target`, title: `${n(row.overdue)} part mencapai target HM`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.overdue > 0) return { label: `${n(row.overdue)} part perlu ganti`, title: `${n(row.overdue)} part perlu diganti: umur aktual mencapai atau melewati batas HM penggantian`, className: "bg-danger-bg text-danger", Icon: OctagonX };
   if (row.urgent > 0) return { label: `${n(row.urgent)} part segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
   if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
   if (row.cekHm > 0) return { label: `${n(row.cekHm)} part cek HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
-  return { label: `${n(row.aman)} part jadwal jauh`, title: `${n(row.aman)} part perkiraan jadwal jauh`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
+  return { label: STATUS_LABEL.AMAN, title: `${n(row.aman)} part belum masuk batas persiapan site`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
 function CompareSites() {
@@ -97,11 +98,11 @@ function CompareSites() {
       <div className="min-w-0 space-y-1.5">
         <p className="text-xs text-muted">Ringkasan seluruh site, sebelum filter pencarian.</p>
         <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="status-kpi-grid gap-2">
-          <Stat label="Jadwal jauh" value={n(total.aman)} unit="part" hint="Jadwal ganti masih jauh" icon={CircleCheck} tone="ok" />
+          <Stat label={STATUS_LABEL.AMAN} value={n(total.aman)} unit="part" hint="Belum masuk batas persiapan" icon={CircleCheck} tone="ok" />
           <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Sesuai aturan site" icon={Clock} tone="prepare" />
           <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Sesuai aturan site" icon={TriangleAlert} tone="urgent" />
-          <Stat label="Perbarui HM" value={n(total.cekHm)} unit="part" hint="Perkiraan lewat, HM lama" icon={Gauge} tone="hm" />
-          <Stat label="Target HM tercapai" value={n(total.overdue)} unit="part" hint="Umur mencapai target" icon={OctagonX} tone="danger" />
+          <Stat label="Update HM" value={n(total.cekHm)} unit="part" hint="Perkiraan lewat, HM lama" icon={Gauge} tone="hm" />
+          <Stat label={STATUS_LABEL.OVERDUE} value={n(total.overdue)} unit="part" hint="Umur aktual ≥ batas HM" icon={OctagonX} tone="danger" />
         </BentoGrid>
         <p className="text-xs tabular-nums text-ink/75">{n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)}/{n(total.partAktif)} part dengan status{total.partAktif > total.aman + total.prepare + total.urgent + total.cekHm + total.overdue ? ` · ${n(total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue)} part datanya belum lengkap` : ""}</p>
       </div>
@@ -121,7 +122,7 @@ function CompareSites() {
           filters={<>
             <div className="min-w-0">
               <Picker label="Prioritas part per site" value={status} placeholder="Semua status"
-                options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Ada prioritas segera" }, { value: "overdue", label: "Target HM tercapai" }]}
+                options={[{ value: "semua", label: "Semua status" }, { value: "tindakan", label: "Ada prioritas segera" }, { value: "overdue", label: STATUS_LABEL.OVERDUE }]}
                 onChange={(value) => { setStatus(value as SiteStatus); setPage(1); }} />
             </div>
             <div className="min-w-0">
@@ -172,11 +173,11 @@ function CompareSites() {
                     <p className="px-2.5 py-1.5 text-xs leading-relaxed text-ink/75">{row.partAktif===0?"Belum ada part terpasang.":"Status belum tersedia karena data belum lengkap."}</p>
                   ) : (
                   <div className="grid grid-cols-5 divide-x divide-line text-xs">
-                    <MetricMini label="Jadwal jauh" value={row.aman} color="text-ok" />
+                    <MetricMini label={STATUS_LABEL.AMAN} value={row.aman} color="text-ok" />
                     <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
                     <MetricMini label="Segera" value={row.urgent} color="text-s-urgent" />
-                    <MetricMini label="Perbarui HM" value={row.cekHm} color="text-s-cekhm" />
-                    <MetricMini label="Target HM tercapai" value={row.overdue} color="text-danger" />
+                    <MetricMini label="Update HM" value={row.cekHm} color="text-s-cekhm" />
+                    <MetricMini label={STATUS_LABEL.OVERDUE} value={row.overdue} color="text-danger" />
                   </div>
                   )}
                   {row.partAktif > row.aman+row.prepare+row.urgent+row.cekHm+row.overdue ? <p className="px-2.5 py-1 text-[11px] text-muted">{n(row.partAktif-row.aman-row.prepare-row.urgent-row.cekHm-row.overdue)} part data belum lengkap</p> : null}
@@ -215,11 +216,11 @@ function CompareSites() {
               {([
                 ["Unit", selected.units, "text-ink"],
                 ["Part terpasang", selected.partAktif, "text-steel"],
-                ["Jadwal jauh", selected.aman, selected.aman ? "text-ok" : "text-muted"],
+                [STATUS_LABEL.AMAN, selected.aman, selected.aman ? "text-ok" : "text-muted"],
                 ["Siapkan part", selected.prepare, selected.prepare ? "text-prepare" : "text-muted"],
                 ["Segera siapkan part", selected.urgent, selected.urgent ? "text-s-urgent" : "text-muted"],
-                ["Perbarui HM", selected.cekHm, selected.cekHm ? "text-s-cekhm" : "text-muted"],
-                ["Target HM tercapai", selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
+                ["Update HM", selected.cekHm, selected.cekHm ? "text-s-cekhm" : "text-muted"],
+                [STATUS_LABEL.OVERDUE, selected.overdue, selected.overdue ? "text-danger" : "text-muted"],
                 ["Data belum lengkap", selected.partAktif-selected.aman-selected.prepare-selected.urgent-selected.cekHm-selected.overdue, "text-amber"],
                 ["Perkiraan ganti bulan depan", selected.bulanDepan, "text-ink"],
               ] as [string, number, string][]).map(([label, value, color]) => (

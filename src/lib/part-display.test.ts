@@ -7,6 +7,7 @@ import { rankGroups } from "@/lib/insights";
 import { missingPartData, partDataAction } from "@/lib/part-data-label";
 import { hmRows } from "@/lib/hm-summary";
 import { operationalNotices } from "@/lib/ui-notifications";
+import { STATUS_LABEL, STATUS_EXPLANATION, statusLabelsFor } from "@/lib/status-label";
 import { applyWorstCase, avgCheck, cardNumbers, displaySisaEstimasiHm, displaySisaHm, hmFigure, signedDays, signedHm, STATUS_USES_WORST_CASE } from "@/lib/part-display";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
@@ -150,8 +151,21 @@ describe("Keterangan data mengikuti prasyarat asli", () => {
     const reached=scenario({hm:100,spo:100,avg:0,actual:200});
     const missing=scenario({hm:null,spo:100,avg:10});
     const notices=operationalNotices({parts:[reached,missing],events:[],units:[unit],today:"2026-12-24",thresholds:{prepareMonths:2,urgentMonths:0}});
-    assert.equal(notices.find(n=>n.id==="overdue")?.title,"Target HM tercapai");
+    assert.equal(notices.find(n=>n.id==="overdue")?.title,"Ganti part");
     assert.equal(notices.find(n=>n.id==="missing-data")?.count,1);
     assert.equal(notices.find(n=>n.id==="missing-data")?.search?.status,"data");
+  });
+});
+
+
+describe("Operational status wording", () => {
+  it("states actions instead of implying a physical inspection or success", () => {
+    assert.equal(STATUS_LABEL.AMAN,"Pantau HM");
+    assert.equal(STATUS_LABEL.OVERDUE,"Ganti part");
+    assert.match(STATUS_EXPLANATION.AMAN,/bukan jaminan kondisi fisik/);
+    assert.match(STATUS_EXPLANATION.OVERDUE,/mencapai atau melewati batas HM/);
+    assert.match(STATUS_EXPLANATION["CEK HM"],/lebih dari 7 hari/);
+    assert.match(statusLabelsFor(4,2).AMAN,/>4 bulan/);
+    assert.match(statusLabelsFor(4,2).OVERDUE,/umur aktual ≥ batas HM/);
   });
 });

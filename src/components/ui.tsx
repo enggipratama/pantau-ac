@@ -25,8 +25,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 
 
 /**
- * Badge status: label singkat satu baris (Aman / Siapkan part / Segera siapkan /
- * Perbarui HM / Lewat target HM). Band jadwal tampil di title/aria-label
+ * Badge status: tindakan berdasarkan catatan HM dan perkiraan penggantian. Band jadwal tampil di title/aria-label
  * (label penuh) dan legenda/KPI hint, bukan di badge.
  */
 export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {

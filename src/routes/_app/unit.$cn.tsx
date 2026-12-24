@@ -115,9 +115,9 @@ function UnitPage() {
           <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
       {overdue.length > 0 ? (
-        <Alert tone="danger" live="off" title={`${overdue.length} part mencapai target HM`}>
+        <Alert tone="danger" live="off" title={`${overdue.length} part perlu diganti`}>
           <span className="break-words" title={overdue.map((part) => part.komponen).join(", ")}>{overdue.map((part) => part.komponen).join(", ")}</span>{" "}
-          {maxOverHm>0?<>Terlampaui hingga <strong className="tabular-nums text-danger">{formatHm(maxOverHm)} HM</strong>.</>:"HM aktual tepat mencapai target."}
+          {maxOverHm>0?<>Batas HM penggantian terlampaui hingga <strong className="tabular-nums text-danger">{formatHm(maxOverHm)} HM</strong>.</>:"Umur pakai aktual tepat di batas HM penggantian."}
         </Alert>
       ) : null}
       {soon.length > 0 ? (

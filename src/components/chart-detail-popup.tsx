@@ -208,7 +208,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
                   <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
-                    <div className="fact-tile"><dt>Part</dt><dd>{r.title}</dd>
+                    <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd>{r.title}</dd>
                     </div>
                     <div className="fact-tile"><dt>Keterangan</dt><dd>{r.description || "-"}</dd>
                     </div>
