@@ -1,6 +1,5 @@
 import { STATUS_LABEL } from "@/lib/status-label";
 import type { Snapshot } from "@/lib/api";
-import { DEFAULT_PLAN_THRESHOLDS } from "@/lib/engine";
 import { eventChecks } from "@/lib/analytics";
 
 export type OperationalNotice = {
@@ -30,15 +29,15 @@ export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" |
   const fmt = (n: number) => n.toLocaleString("id-ID");
   const result: OperationalNotice[] = [];
   if (overdue) result.push({
-    id: "overdue", title: STATUS_LABEL.OVERDUE, detail: `${fmt(overdue)} part sudah mencapai atau melewati batas HM penggantian. Prioritaskan ganti part.`,
+    id: "overdue", title: STATUS_LABEL.OVERDUE, detail: `${fmt(overdue)} part perlu diganti.`,
     count: overdue, destination: "/monitoring", search: { status: "OVERDUE" },
   });
   if (cekHm) result.push({
-    id: "cek-hm", title: "Update HM", detail: `${fmt(cekHm)} part: perkiraan ganti lewat dan HM terakhir >7 hari.`,
+    id: "cek-hm", title: "Update HM", detail: `${fmt(cekHm)} part perlu update HM.`,
     count: cekHm, destination: "/monitoring", search: { status: "CEK HM" },
   });
   if (urgent) result.push({
-    id: "urgent", title: "Segera siapkan part", detail: `${fmt(urgent)} part: perkiraan ${snapshot.thresholds?.urgentMonths===0?"jatuh tempo atau lewat":`≤${snapshot.thresholds?.urgentMonths??DEFAULT_PLAN_THRESHOLDS.urgentMonths} bulan atau lewat`}.`,
+    id: "urgent", title: STATUS_LABEL["URGENT PREPARE"], detail: `${fmt(urgent)} part perlu segera disiapkan.`,
     count: urgent, destination: "/monitoring", search: { status: "URGENT PREPARE" },
   });
   if (invalid) result.push({
@@ -46,7 +45,7 @@ export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" |
     count: invalid, destination: "/", hash: "catatan-dicek",
   });
   if (missingData) result.push({
-    id: "missing-data", title: "Data belum lengkap", detail: `${fmt(missingData)} part belum memiliki status. Lihat data yang perlu dilengkapi.`,
+    id: "missing-data", title: "Data belum lengkap", detail: `${fmt(missingData)} part belum lengkap.`,
     count: missingData, destination: "/monitoring", search: { status: "data" },
   });
   return result;

@@ -1,5 +1,5 @@
 import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
-import { STATUS_EXPLANATION, STATUS_SHORT_LABEL } from "@/lib/status-label";
+import { STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
@@ -25,13 +25,12 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 
 
 /**
- * Badge status: tindakan berdasarkan catatan HM dan perkiraan penggantian. Band jadwal tampil di title/aria-label
- * (label penuh) dan legenda/KPI hint, bukan di badge.
+ * Badge status: label tindakan singkat.
  */
 export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
   if (!status) return <Badge tone="neutral" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_EXPLANATION[status]} aria-label={`${STATUS_SHORT_LABEL[status]}: ${STATUS_EXPLANATION[status]}`}>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_SHORT_LABEL[status]} aria-label={STATUS_SHORT_LABEL[status]}>
       <StatusIcon status={status} className="h-3 w-3" />
       <span className="min-w-0 truncate">{STATUS_SHORT_LABEL[status]}</span>
     </Badge>
@@ -48,7 +47,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 export function StatusTile({ status, size = "md", className }: { status: StatusName; size?: "sm" | "md"; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
-    <span aria-hidden="true" title={STATUS_EXPLANATION[status]}
+    <span aria-hidden="true" title={STATUS_SHORT_LABEL[status]}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-6 w-6" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
       <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} strokeWidth={2.5} />
     </span>

@@ -187,8 +187,8 @@ function MonitoringParts() {
       data: "Data belum lengkap",
       OVERDUE: STATUS_LABEL.OVERDUE,
       "CEK HM": "Update HM",
-      "URGENT PREPARE": `Segera siapkan part (${urgentBand(thresholds.urgentMonths)})`,
-      "PREPARE PART": `Siapkan part (${prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)})`,
+      "URGENT PREPARE": STATUS_LABEL["URGENT PREPARE"],
+      "PREPARE PART": STATUS_LABEL["PREPARE PART"],
       AMAN: STATUS_LABEL.AMAN,
     } satisfies Record<NonNullable<MonitoringSearch["status"]>, string>)[search.status] } : null,
     search.komponen ? { key: "komponen" as const, label: `Part: ${search.komponen}` } : null,
@@ -233,7 +233,7 @@ function MonitoringParts() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
               <Input className="w-full pl-9" type="search" placeholder="Cari unit, part, mekanik…" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>}
-            filters={<Picker label="Status part terpasang" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:STATUS_LABEL.AMAN},{value:"PREPARE PART",label:`Siapkan part (${prepareBand(thresholds.prepareMonths, thresholds.urgentMonths)})`},{value:"URGENT PREPARE",label:`Segera siapkan part (${urgentBand(thresholds.urgentMonths)})`},{value:"CEK HM",label:"Update HM"},{value:"OVERDUE",label:STATUS_LABEL.OVERDUE},{value:"aksi",label:"Prioritas segera (siapkan/ganti)"},{value:"perawatan",label:"Siapkan part + segera siapkan part"},{value:"hm",label:"HM saat ganti belum diisi"},{value:"belum",label:"Jadwal belum tersedia (HM ganti ada)"},{value:"data",label:"Data belum lengkap"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined, ...(value==="data"||value==="hm"||value==="belum"?{scope:undefined,month:undefined}:{}) })} />}
+            filters={<Picker label="Status part terpasang" value={search.status ?? ""} placeholder="Semua status" options={[{value:"",label:"Semua status"},{value:"AMAN",label:STATUS_LABEL.AMAN},{value:"PREPARE PART",label:STATUS_LABEL["PREPARE PART"]},{value:"URGENT PREPARE",label:STATUS_LABEL["URGENT PREPARE"]},{value:"CEK HM",label:"Update HM"},{value:"OVERDUE",label:STATUS_LABEL.OVERDUE},{value:"aksi",label:"Prioritas segera (siapkan/ganti)"},{value:"perawatan",label:"Siapkan part + segera siapkan part"},{value:"hm",label:"HM saat ganti belum diisi"},{value:"belum",label:"Jadwal belum tersedia (HM ganti ada)"},{value:"data",label:"Data belum lengkap"}]} onChange={(value) => patch({ status: value ? value as MonitoringSearch["status"] : undefined, ...(value==="data"||value==="hm"||value==="belum"?{scope:undefined,month:undefined}:{}) })} />}
             actions={<>
               {(activeFilters.length > 0 || sort !== "jadwal" || !aktifOnly) && <button type="button" className={`${btnSecondary} min-w-0`} aria-label="Atur ulang filter monitoring" title="Atur ulang semua filter"
                 onClick={() => { patch({ status: undefined, komponen: undefined, section: undefined, month: undefined, pasang: undefined, scope: undefined }); setQuery(""); setSort("jadwal"); setAktifOnly(true); }}>
@@ -250,16 +250,16 @@ function MonitoringParts() {
       <section aria-label="Ringkasan status part" className="min-w-0 space-y-1.5">
         <BentoGrid className="status-kpi-grid compact-filter-grid gap-2" role="group" aria-label="Status cepat, ketuk untuk menyaring">
           {([
-            { id: "AMAN", title: STATUS_LABEL.AMAN, short: STATUS_LABEL.AMAN, value: counts.AMAN, icon: ShieldCheck, tone: "ok", change: `Estimasi ganti >${thresholds.prepareMonths} bulan` },
-            { id: "PREPARE PART", title: STATUS_LABEL["PREPARE PART"], short: STATUS_LABEL["PREPARE PART"], value: counts["PREPARE PART"], icon: Clock, tone: "prepare", change: prepareBand(thresholds.prepareMonths, thresholds.urgentMonths) },
-            { id: "URGENT PREPARE", title: STATUS_LABEL["URGENT PREPARE"], short: STATUS_LABEL["URGENT PREPARE"], value: counts["URGENT PREPARE"], icon: AlertTriangle, tone: "urgent", change: urgentBand(thresholds.urgentMonths) },
-            { id: "CEK HM", title: STATUS_LABEL["CEK HM"], short: STATUS_LABEL["CEK HM"], value: counts["CEK HM"], icon: Gauge, tone: "hm", change: "Perkiraan lewat, HM lama" },
-            { id: "OVERDUE", title: STATUS_LABEL.OVERDUE, short: STATUS_LABEL.OVERDUE, value: counts.OVERDUE, icon: Wrench, tone: "danger", change: "Umur aktual ≥ batas HM" },
+            { id: "AMAN", title: STATUS_LABEL.AMAN, value: counts.AMAN, icon: ShieldCheck, tone: "ok" },
+            { id: "PREPARE PART", title: STATUS_LABEL["PREPARE PART"], value: counts["PREPARE PART"], icon: Clock, tone: "prepare" },
+            { id: "URGENT PREPARE", title: STATUS_LABEL["URGENT PREPARE"], value: counts["URGENT PREPARE"], icon: AlertTriangle, tone: "urgent" },
+            { id: "CEK HM", title: STATUS_LABEL["CEK HM"], value: counts["CEK HM"], icon: Gauge, tone: "hm" },
+            { id: "OVERDUE", title: STATUS_LABEL.OVERDUE, value: counts.OVERDUE, icon: Wrench, tone: "danger" },
           ] as const).map((card) => {
             const active = search.status === card.id;
             return (
               <KpiCard key={card.id} pressed={active} onClick={() => patch({ status: active ? undefined : card.id })}
-                className="compact-filter-kpi" icon={card.icon} tone={card.tone} label={<><span className="hidden md:inline">{card.title}</span><span className="md:hidden" title={`${card.title}: ${card.change}`}>{card.short}</span></>} value={card.value.toLocaleString("id-ID")} unit="part" hint={card.change} />
+                className="compact-filter-kpi" icon={card.icon} tone={card.tone} label={card.title} value={card.value.toLocaleString("id-ID")} unit="part" />
             );
           })}
         </BentoGrid>
@@ -545,7 +545,7 @@ function ReplacementHistory() {
   const openAnalysis=(name:string)=>{setAnalysisPart(name);setUnitQuery("");setUnitStatus("");};
   function analysisBar(g:Analysis) {
     const p=pct(g);
-    return <div className="min-w-0 space-y-1"><div className="flex min-w-0 justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold" title={g.cn||g.part}>{g.cn||g.part}</span><span className={"shrink-0 whitespace-nowrap font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"Umur belum valid":p.toFixed(1)+"% dari batas"}</span></div><div className="relative h-3 overflow-hidden rounded-md bg-soft/50 ring-1 ring-line ring-inset"><div className={"h-full rounded-md "+(p==null?"bg-soft":p<50?"bg-danger":p<100?"bg-s-prepare":"bg-ok")} style={{width:(barFraction(p??0,100)*100)+"%",minWidth:p!=null&&p>0?3:0}}/>{p!=null&&p>100?<span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>:null}</div><div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted"><span>Rata-rata umur {g.valid?formatHm(g.sum/g.valid)+" HM":"-"}</span><span>Batas HM {g.spo==null?"-":formatHm(g.spo)+" HM"}</span></div><p className="break-words text-xs tabular-nums text-muted" title={`${g.units.size} unit · ${g.valid} catatan umur pakai valid`}>{g.units.size} unit · {g.valid} catatan umur valid · {g.valid?(g.hit/g.valid*100).toFixed(1)+"% catatan dengan umur ≥ batas HM":"Rasio belum tersedia"}</p></div>;
+    return <div className="min-w-0 space-y-1"><div className="flex min-w-0 justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold" title={g.cn||g.part}>{g.cn||g.part}</span><span className={"shrink-0 whitespace-nowrap font-semibold tabular-nums "+(p==null?"text-muted":p<50?"text-danger":p<100?"text-amber":"text-ok")}>{p==null?"Umur belum valid":p.toFixed(1)+"% dari batas"}</span></div><div className="relative h-3 overflow-hidden rounded-md bg-soft/50 ring-1 ring-line ring-inset"><div className={"h-full rounded-md "+(p==null?"bg-soft":p<50?"bg-danger":p<100?"bg-s-prepare":"bg-ok")} style={{width:(barFraction(p??0,100)*100)+"%",minWidth:p!=null&&p>0?3:0}}/>{p!=null&&p>100?<span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>:null}</div><div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted"><span>Rata-rata umur {g.valid?formatHm(g.sum/g.valid)+" HM":"-"}</span><span>Batas HM {g.spo==null?"-":formatHm(g.spo)+" HM"}</span></div><p className="break-words text-xs tabular-nums text-muted" title={`${g.units.size} unit · ${g.valid} catatan umur pakai valid`}>{g.units.size} unit · {g.valid} catatan umur valid · {g.valid?(g.hit/g.valid*100).toFixed(1)+"% catatan ≥ batas HM":"Rasio belum tersedia"}</p></div>;
   }
   const pageCount = Math.max(1,Math.ceil(rows.length/perPage));
   const current = Math.min(page,pageCount);
@@ -592,12 +592,11 @@ function ReplacementHistory() {
     <BentoGrid className="grid-cols-2 gap-2 md:grid-cols-4">
       {([{label:"Pergantian part",value:scoped.length,unit:"kali",filter:"",icon:Wrench,tone:"steel"},{label:"Unit pernah ganti part",value:new Set(scoped.map(e=>e.cn)).size,unit:"unit",filter:"",icon:Layers3,tone:"steel"},{label:"Ganti pertama",value:scoped.filter(e=>e.sequence===1).length,unit:"kali",filter:"1",icon:ShieldCheck,tone:"ok"},{label:"Ganti ke-2+",value:scoped.filter(e=>e.sequence>=2).length,unit:"kali",filter:"repeat",icon:RotateCcw,tone:"prepare"}] as const).map(c=><KpiCard key={c.label} label={c.label} value={c.value.toLocaleString("id-ID")} unit={c.unit} icon={c.icon} tone={c.tone} pressed={sequence===c.filter && c.label!=="Unit pernah ganti part"} onClick={()=>{setSequence(c.filter);setPage(1);}} hint="Sesuai filter dipilih" />)}
     </BentoGrid>
-    <p className="text-xs leading-relaxed text-muted">Riwayat: % = umur saat diganti ÷ batas HM di Master saat ini. Bukan nilai keberhasilan atau kondisi AC.</p>
     <section className="grid min-w-0 items-stretch gap-2 lg:grid-cols-2 [&>*]:h-full">
-      <SectionCard title="Umur saat diganti vs batas HM" description="Rata-rata dari catatan ganti dengan umur dan batas HM valid." className="min-w-0">
+      <SectionCard title="Rata-rata umur / batas HM" description="Batas HM Master saat ini" className="min-w-0">
         <div className="mt-1.5 flex-1 space-y-1.5">{(showAllSpo?partAnalysis:partAnalysis.slice(0,8)).map(g=><button key={g.part} type="button" className="block min-h-11 w-full rounded-lg px-1 py-0.5 text-left hover:bg-soft/50" onClick={()=>openAnalysis(g.part)}>{analysisBar(g)}</button>)}{!partAnalysis.length?<EmptyState compact message="0 jenis part sesuai filter."/>:null}</div>
         {partAnalysis.length>8?<button type="button" aria-expanded={showAllSpo} className="mt-1 flex min-h-9 w-full items-center gap-1.5 text-left text-[13px] font-semibold text-steel" onClick={()=>setShowAllSpo(v=>!v)}><ChevronRight className={"size-4 shrink-0 transition-transform "+(showAllSpo?"rotate-90":"")} aria-hidden="true"/>{showAllSpo?"Tampilkan 8 teratas":`Lihat semua ${partAnalysis.length.toLocaleString("id-ID")} jenis part`}</button>:null}
-        <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Skala batang 0–100% batas HM. Warna hanya kelompok rasio umur: merah &lt;50%, kuning 50–&lt;100%, hijau ≥100%.</span><span className="font-semibold tabular-nums text-ink">{partAnalysis.length.toLocaleString("id-ID")} jenis part · {partAnalysis.reduce((n,g)=>n+g.valid,0).toLocaleString("id-ID")} catatan umur pakai valid</span></p>
+        <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Merah &lt;50% · Kuning 50–&lt;100% · Hijau ≥100%</span><span className="font-semibold tabular-nums text-ink">{partAnalysis.length.toLocaleString("id-ID")} jenis part · {partAnalysis.reduce((n,g)=>n+g.valid,0).toLocaleString("id-ID")} catatan umur pakai valid</span></p>
       </SectionCard>
       <SectionCard title="Part paling sering diganti ulang" description="Ganti ke-2 dan seterusnya." className="min-w-0">
         <div className="mt-1.5 flex-1 space-y-0.5">
@@ -693,7 +692,7 @@ function ReplacementHistory() {
       <div className="grid grid-cols-3 items-stretch gap-2 text-xs">{[["≥100% batas HM",activeAnalysis.hit],["50–<100% batas HM",activeAnalysis.valid-activeAnalysis.hit-activeAnalysis.critical],["<50% batas HM",activeAnalysis.critical]].map(([label,n])=><div key={label} className="min-w-0 rounded-lg border border-line p-2.5"><p className="break-words leading-snug text-muted" title={String(label)}>{label}</p><p className={"font-bold tabular-nums "+(label==="<50% batas HM"&&Number(n)>0?"text-danger":label==="≥100% batas HM"?"text-ok":"text-ink")}>{n} kali</p></div>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full">
       <Input type="search" placeholder="Cari unit" value={unitQuery} onChange={e=>setUnitQuery(e.target.value)}/>
-      <Picker label="Rata-rata umur vs batas HM" value={unitStatus} options={[{value:"",label:"Semua unit"},{value:"below",label:"Rata-rata <100% batas HM"},{value:"hit",label:"Rata-rata ≥100% batas HM"},{value:"unknown",label:"Umur belum valid"}]} onChange={setUnitStatus}/>
+      <Picker label="Rata-rata umur vs batas HM" value={unitStatus} options={[{value:"",label:"Semua unit"},{value:"below",label:"<100% batas HM"},{value:"hit",label:"≥100% batas HM"},{value:"unknown",label:"Umur belum valid"}]} onChange={setUnitStatus}/>
       </div>
       <div className="max-h-80 space-y-2 overflow-y-auto">{unitAnalysis.filter(g=>g.part===analysisPart&&g.cn.toLowerCase().includes(unitQuery.toLowerCase())&&(!unitStatus||(unitStatus==="unknown"?pct(g)==null:unitStatus==="hit"?(pct(g)??-1)>=100:pct(g)!=null&&(pct(g)??100)<100))).map(g=><button key={g.cn} type="button" aria-label={`Lihat analisis unit ${g.cn}`} className="block min-h-9 w-full rounded-lg border border-line p-2.5 text-left hover:bg-soft" onClick={()=>{const e=rows.find(e=>e.cn===g.cn&&e.komponen===g.part);if(e){setAnalysisPart(null);setSelected(e);}}}>{analysisBar(g)}</button>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
@@ -713,7 +712,7 @@ function ReplacementHistory() {
         </dl>
       </div>
       <dl className="divide-y divide-line rounded-2xl border border-line text-[13px]">
-        {[["Batas HM di Master saat ini",selected.spo == null ? "-" : `${formatHm(selected.spo)} HM`],["Masalah",selected.problem || "-"],["Mekanik",(selected.mechanicNameDisplay ?? selected.mechanicName) || "Belum diisi"]].map(([label,value])=>(
+        {[["Batas HM saat ini",selected.spo == null ? "-" : `${formatHm(selected.spo)} HM`],["Masalah",selected.problem || "-"],["Mekanik",(selected.mechanicNameDisplay ?? selected.mechanicName) || "Belum diisi"]].map(([label,value])=>(
           <div key={label} className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2"><dt className="shrink-0 text-xs text-muted">{label}</dt><dd className="min-w-0 break-words text-right font-medium tabular-nums text-ink" title={value}>{value}</dd></div>
         ))}
       </dl>

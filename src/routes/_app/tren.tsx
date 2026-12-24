@@ -589,7 +589,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
       <KpiCard label="Nama mekanik tercatat" value={knownMechanics.length} unit="orang" hint={monthLabel(month)} icon={UsersRound}/>
       <KpiCard label="Catatan ganti part" value={replacements.length} unit="catatan" hint={monthLabel(month)} icon={Activity}/>
       <KpiCard label="Unit dengan catatan ganti" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Bulan laporan" icon={Truck}/>
-      <KpiCard label="Rata-rata umur saat diganti / batas HM" value={avg==null?"-":avg.toFixed(1)} unit="%" hint={lifetimes.length+" catatan umur valid"} icon={BarChart3} compact/>
+      <KpiCard label="Rata-rata umur / batas HM" value={avg==null?"-":avg.toFixed(1)} unit="%" hint={lifetimes.length+" catatan umur valid"} icon={BarChart3} compact/>
     </div>
     <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
@@ -605,7 +605,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
           {!activityRows.length?<EmptyState compact message="0 aktivitas sesuai filter."/>:null}
         </div>
       </Panel>
-      <Panel compact naturalHeight title="Umur part saat diganti, per mekanik pemasang" note="Umur saat diganti, dikaitkan dengan mekanik pemasang sebelumnya; bukan nilai kinerja." icon={BarChart3}>
+      <Panel compact naturalHeight title="Umur part per mekanik pemasang" note="Mekanik pemasang sebelumnya." icon={BarChart3}>
         <div className="grid max-h-60 min-w-0 flex-1 content-start items-stretch gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?(r.lifetime.hm/r.lifetime.count).toFixed(0)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Umur / batas HM</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?(r.lifetime.pct/r.lifetime.count).toFixed(1)+"%":"—"}</strong></span></span>}
@@ -622,6 +622,6 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
         <Panel compact title="Umur pakai part" note={selectedLifetime.length+" umur ganti valid"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-1.5 text-xs"><strong className="block line-clamp-2 break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${r.pct.toFixed(1)}% SPO`}><span className="truncate">{r.pct.toFixed(1)}% SPO</span></Badge><p className="line-clamp-2 break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada umur ganti valid."/>:null}</div></Panel>
       </div>
     </Modal>
-    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO memakai master kini.">Satu catatan ganti bisa melibatkan beberapa mekanik; total ganti dihitung sekali · Rasio umur terhadap batas HM Master saat ini dari {lifetimes.length} catatan valid, bukan penilaian kinerja mekanik.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO memakai master kini.">{lifetimes.length} catatan umur valid · Batas HM Master saat ini.</p>
   </section>;
 }

@@ -21,14 +21,3 @@ export const STATUS_EXPLANATION: Record<StatusName, string> = {
   "CEK HM": "Perkiraan ganti lewat; catatan HM lebih dari 7 hari.",
   OVERDUE: "Umur aktual mencapai atau melewati batas HM ganti (SPO).",
 };
-
-/** Batas perkiraan mengikuti pengaturan masing-masing site, bukan angka tetap. */
-export function statusLabelsFor(prepareMonths:number,urgentMonths:number): Record<StatusName,string> {
-  return {
-    AMAN: `${STATUS_LABEL.AMAN} · estimasi >${prepareMonths} bulan`,
-    "PREPARE PART": urgentMonths < prepareMonths ? `${STATUS_LABEL["PREPARE PART"]} · estimasi >${urgentMonths}–${prepareMonths} bulan` : "Siapkan part · tidak ada rentang terpisah",
-    "URGENT PREPARE": urgentMonths === 0 ? "Segera siapkan · perkiraan hari ini atau lewat" : `Segera siapkan · perkiraan ≤${urgentMonths} bulan atau lewat`,
-    "CEK HM": "Update HM · perkiraan lewat, HM >7 hari",
-    OVERDUE: `${STATUS_LABEL.OVERDUE} · umur aktual ≥ batas HM`,
-  };
-}

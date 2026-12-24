@@ -37,11 +37,11 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
  * Site tanpa part dengan status tampil "Belum ada data" netral, bukan Aman hijau. */
 function worstStatus(row: CompareRow) {
   if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: row.partAktif===0?"Belum ada part":"Data belum lengkap", title: row.partAktif===0?"Site ini belum memiliki catatan part terpasang":DATA_INCOMPLETE_HELP, className: "bg-soft text-muted", Icon: CircleDashed };
-  if (row.overdue > 0) return { label: `${n(row.overdue)} part perlu ganti`, title: `${n(row.overdue)} part perlu diganti: umur aktual mencapai atau melewati batas HM penggantian`, className: "bg-danger-bg text-danger", Icon: OctagonX };
+  if (row.overdue > 0) return { label: `${n(row.overdue)} part perlu ganti`, title: `${n(row.overdue)} part perlu diganti`, className: "bg-danger-bg text-danger", Icon: OctagonX };
   if (row.urgent > 0) return { label: `${n(row.urgent)} part segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
   if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
   if (row.cekHm > 0) return { label: `${n(row.cekHm)} part cek HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
-  return { label: STATUS_LABEL.AMAN, title: `${n(row.aman)} part belum masuk batas persiapan site`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
+  return { label: STATUS_LABEL.AMAN, title: `${n(row.aman)} part · ${STATUS_LABEL.AMAN}`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
 function CompareSites() {
@@ -98,11 +98,11 @@ function CompareSites() {
       <div className="min-w-0 space-y-1.5">
         <p className="text-xs text-muted">Ringkasan seluruh site, sebelum filter pencarian.</p>
         <BentoGrid role="group" aria-label="Ringkasan seluruh site" className="status-kpi-grid gap-2">
-          <Stat label={STATUS_LABEL.AMAN} value={n(total.aman)} unit="part" hint="Belum masuk batas persiapan" icon={CircleCheck} tone="ok" />
-          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" hint="Sesuai aturan site" icon={Clock} tone="prepare" />
-          <Stat label="Segera siapkan part" value={n(total.urgent)} unit="part" hint="Sesuai aturan site" icon={TriangleAlert} tone="urgent" />
-          <Stat label="Update HM" value={n(total.cekHm)} unit="part" hint="Perkiraan lewat, HM lama" icon={Gauge} tone="hm" />
-          <Stat label={STATUS_LABEL.OVERDUE} value={n(total.overdue)} unit="part" hint="Umur aktual ≥ batas HM" icon={OctagonX} tone="danger" />
+          <Stat label={STATUS_LABEL.AMAN} value={n(total.aman)} unit="part" icon={CircleCheck} tone="ok" />
+          <Stat label="Siapkan part" value={n(total.prepare)} unit="part" icon={Clock} tone="prepare" />
+          <Stat label={STATUS_LABEL["URGENT PREPARE"]} value={n(total.urgent)} unit="part" icon={TriangleAlert} tone="urgent" />
+          <Stat label="Update HM" value={n(total.cekHm)} unit="part" icon={Gauge} tone="hm" />
+          <Stat label={STATUS_LABEL.OVERDUE} value={n(total.overdue)} unit="part" icon={OctagonX} tone="danger" />
         </BentoGrid>
         <p className="text-xs tabular-nums text-ink/75">{n(total.aman + total.prepare + total.urgent + total.cekHm + total.overdue)}/{n(total.partAktif)} part dengan status{total.partAktif > total.aman + total.prepare + total.urgent + total.cekHm + total.overdue ? ` · ${n(total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue)} part datanya belum lengkap` : ""}</p>
       </div>
@@ -246,8 +246,8 @@ function SiteBadge({ row }: { row: CompareRow }) {
     </span>
   );
 }
-function Stat({ label, value, unit, hint, icon, tone }: { label: string; value: string; unit: string; hint: string; icon: typeof Layers3; tone: KpiTone }) {
-  return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone={tone} />;
+function Stat({ label, value, unit, icon, tone }: { label: string; value: string; unit: string; icon: typeof Layers3; tone: KpiTone }) {
+  return <KpiCard label={label} value={value} unit={unit} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 px-2.5 py-1.5"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-[13px] font-semibold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
