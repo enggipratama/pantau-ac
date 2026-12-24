@@ -100,13 +100,13 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   assert.match(styles, /--ui-control-height: 2\.25rem;/);
   assert.doesNotMatch(styles, /2\.625rem|2\.75rem/);
   const tokens = file("src/lib/button-style.ts");
-  assert.match(tokens, /min-h-\[44px\] px-3 md:min-h-\[2rem\]/);
-  assert.match(tokens, /"block h-\[44px\] .*md:h-\[2rem\] /);
+  assert.match(tokens, /min-h-\[2\.25rem\] px-3 md:min-h-\[2rem\]/);
+  assert.match(tokens, /"block h-\[2\.25rem\] .*md:h-\[2rem\] /);
   assert.doesNotMatch(tokens, /h-10|md:h-9/);
   for (const name of ["src/components/ui.tsx", "src/components/ui/dialog.tsx", "src/components/ui/drawer.tsx", "src/components/ui/sheet.tsx"]) {
     assert.doesNotMatch(file(name), /2\.625rem|2\.75rem/, name);
   }
-  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[44px\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
+  assert.match(file("src/components/ui.tsx"), /\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2\.25rem\] md:\[&_input:not\(\[type=checkbox\]\)\]:!h-\[2rem\]/);
   assert.doesNotMatch(file("src/components/shell.tsx"), /h-10 min-h-10|md:h-9 md:min-h-9/);
 });
 

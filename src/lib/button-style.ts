@@ -34,10 +34,10 @@ export const buttonVariants = cva(
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-[44px] px-3 md:min-h-[2rem]",
-        sm: "min-h-[44px] px-3 md:min-h-[2rem]",
-        icon: "min-h-[44px] min-w-[44px] px-0 md:min-h-[2rem] md:min-w-[2rem]",
-        iconSm: "min-h-[44px] min-w-[44px] px-0 md:min-h-[2rem] md:min-w-[2rem]",
+        default: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
+        sm: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
+        icon: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
+        iconSm: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -60,12 +60,12 @@ export const btnDangerText = buttonClass("dangerText");
 
 /**
  * Field token shared by Input, Select, Combobox and the DatePicker trigger, mengikuti
- * ukuran tombol toolbar/popup yang lebih kecil (Enggi, 21 Des 2026): height 44px
+ * ukuran tombol toolbar/popup yang lebih kecil (Enggi, 21 Des 2026): height 2.25rem
  * on phones, 2rem from md,
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-[44px] min-h-[44px] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-1 font-sans text-[13px] font-medium leading-5 tabular-nums text-ink md:h-[2rem] md:min-h-[2rem] " +
+  "block h-[2.25rem] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-1 font-sans text-[13px] font-medium leading-5 tabular-nums text-ink md:h-[2rem] " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 
