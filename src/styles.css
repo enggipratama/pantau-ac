@@ -825,3 +825,9 @@ thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-chi
 }
 
 .app-workspace [data-slot="header-chip"] { border-color:transparent; background:var(--color-soft); }
+
+@media (max-width:767.98px) {
+  .monitor-toolbar[data-slot="toolbar"]>div:nth-child(2):not(:has([aria-label="Atur ulang filter monitoring"]))>button[aria-label="Filter lainnya monitoring"] { grid-column:2!important; grid-row:1!important; }
+  .monitor-toolbar[data-slot="toolbar"]>div:nth-child(2):not(:has([aria-label="Atur ulang filter monitoring"]))>:first-child { grid-column:1!important; grid-row:1!important; }
+  .app-workspace :is([data-slot="input"],[data-slot="select-trigger"],[data-slot="combobox-trigger"]) { min-height:44px!important; }
+}
