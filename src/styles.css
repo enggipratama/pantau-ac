@@ -215,14 +215,14 @@ body {
   .app-workspace button {
     -webkit-tap-highlight-color: transparent;
   }
-  .app-workspace table {
+  .app-workspace table:where(:not(.app-calendar-grid)) {
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
-  .app-workspace table th {
+  .app-workspace table:where(:not(.app-calendar-grid)) th {
     font-size: 0.6875rem;
   }
-  .app-workspace table tbody tr:hover {
+  .app-workspace table:where(:not(.app-calendar-grid)) tbody tr:hover {
     background: var(--color-soft);
   }
   .app-workspace input:not([type="checkbox"]):not([type="radio"]),
@@ -660,8 +660,8 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
 .app-workspace :is(h1,h2,h3) { text-wrap: balance; }
 .app-workspace [data-slot="card-title"] { font-size: var(--text-section); line-height: 1.3; }
 .app-workspace [data-slot="card-description"] { font-size: var(--text-meta); line-height: 1.45; }
-.app-workspace table { font-size: var(--text-body); }
-.app-workspace table th { font-size: var(--text-micro); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.app-workspace table:where(:not(.app-calendar-grid)) { font-size: var(--text-body); }
+.app-workspace table:where(:not(.app-calendar-grid)) th { font-size: var(--text-micro); font-weight: 600; letter-spacing: 0; text-transform: none; }
 [data-slot="dialog-title"], [data-slot="drawer-title"] { font-size: var(--text-section); line-height: 1.3; text-wrap: balance; }
 [data-slot="dialog-description"], [data-slot="drawer-description"] { font-size: var(--text-meta); line-height: 1.45; text-wrap: pretty; }
 .app-workspace .recharts-cartesian-axis-tick-value,
@@ -690,29 +690,29 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
 [data-slot="badge"] > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-slot="badge"] svg { width: 12px; height: 12px; flex-shrink: 0; }
 
-/* Tabel satu gaya: header satu baris, tinggi dan padding sel sama semua halaman. */
-table { font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
-thead th {
+/* Tabel data satu gaya; kalender memiliki grid tanggal sendiri. */
+table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+:where(table:not(.app-calendar-grid)) thead th {
   height: 2.2rem; padding: 0.44rem 0.66rem; font-size: 11px; font-weight: 600;
   line-height: 1.25; color: var(--color-muted); background: var(--color-soft);
   text-align: left; vertical-align: middle; white-space: nowrap;
 }
-thead th.text-right { text-align: right; }
-thead th.text-center { text-align: center; }
-tbody td, tfoot td, tfoot th { padding: 0.44rem 0.66rem; vertical-align: middle; }
+:where(table:not(.app-calendar-grid)) thead th.text-right { text-align: right; }
+:where(table:not(.app-calendar-grid)) thead th.text-center { text-align: center; }
+:where(table:not(.app-calendar-grid)) tbody td, :where(table:not(.app-calendar-grid)) tfoot td, :where(table:not(.app-calendar-grid)) tfoot th { padding: 0.44rem 0.66rem; vertical-align: middle; }
 /* Header baris (Panduan, scope="row"): gaya sel sama, rata atas. */
-tbody th {
+:where(table:not(.app-calendar-grid)) tbody th {
   padding: 0.44rem 0.66rem; font-size: 13px; font-weight: 600; line-height: 1.35;
   color: var(--color-ink); text-align: left; vertical-align: top;
 }
-tbody tr { border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
-tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-soft) 30%, transparent); }
-tbody tr:hover { background: var(--color-soft); }
-thead tr { border-top: 0; background: var(--color-soft); }
-thead tr:hover { background: var(--color-soft); }
-tfoot tr { border-top: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-soft) 50%, transparent); font-weight: 700; }
+:where(table:not(.app-calendar-grid)) tbody tr { border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+:where(table:not(.app-calendar-grid)) tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-soft) 30%, transparent); }
+:where(table:not(.app-calendar-grid)) tbody tr:hover { background: var(--color-soft); }
+:where(table:not(.app-calendar-grid)) thead tr { border-top: 0; background: var(--color-soft); }
+:where(table:not(.app-calendar-grid)) thead tr:hover { background: var(--color-soft); }
+:where(table:not(.app-calendar-grid)) tfoot tr { border-top: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-soft) 50%, transparent); font-weight: 700; }
 /* Kolom terakhir (termasuk chevron/aksi): padding-inline sama kolom lain. */
-thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-child, tfoot th:last-child {
+:where(table:not(.app-calendar-grid)) thead th:last-child, :where(table:not(.app-calendar-grid)) tbody td:last-child, :where(table:not(.app-calendar-grid)) tbody th:last-child, :where(table:not(.app-calendar-grid)) tfoot td:last-child, :where(table:not(.app-calendar-grid)) tfoot th:last-child {
   padding-inline: 0.66rem;
 }
 
@@ -877,8 +877,8 @@ thead th:last-child, tbody td:last-child, tbody th:last-child, tfoot td:last-chi
   .app-workspace :is(button,a)[class*="hover:bg-soft"]:not(:disabled):hover {
     background-color:var(--ui-hover);border-color:var(--ui-hover-border);
   }
-  .app-workspace table tbody tr:is(.cursor-pointer,:has(button,a)):hover > :is(td,th) {background-color:var(--ui-hover);}
-  .app-workspace table tbody tr:is(.cursor-pointer,:has(button,a)):hover {background-color:var(--ui-hover);}
+  .app-workspace table:where(:not(.app-calendar-grid)) tbody tr:is(.cursor-pointer,:has(button,a)):hover > :is(td,th) {background-color:var(--ui-hover);}
+  .app-workspace table:where(:not(.app-calendar-grid)) tbody tr:is(.cursor-pointer,:has(button,a)):hover {background-color:var(--ui-hover);}
 }
 :is(.ui-option,[role="option"])[data-highlighted],
 :is(.ui-option,[role="option"]):focus-visible {background-color:var(--ui-hover);border-color:var(--ui-hover-border);}
@@ -1059,3 +1059,24 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 
 /* Keep secondary copy legible on selected control surfaces. */
 .app-workspace :is([aria-pressed="true"],[data-slot="tabs-trigger"][data-active],.ui-selected,.ui-option[data-selected],[role="option"][aria-selected="true"]) .text-muted {color:var(--color-steel);}
+
+/* Chat metadata is smaller than form controls; keep touch targets usable and
+   reaction selected states clear without a second inset border. */
+.app-workspace .chat-reaction-pill {
+  min-height: 26px;
+}
+.app-workspace .chat-reaction-pill[aria-pressed="true"]:not(:disabled) {
+  box-shadow: none;
+  border-color: var(--color-steel);
+  background-color: var(--ui-selected);
+  color: var(--color-steel);
+}
+.app-workspace .chat-message-action {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+}
+@media (max-width: 767.98px) {
+  .app-workspace .chat-reaction-pill { min-height: 32px; }
+  .app-workspace .chat-message-action { width: 32px; min-height: 32px; height: 32px; }
+}

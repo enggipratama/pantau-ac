@@ -11,7 +11,7 @@ const MAX_VISIBLE = 4;
 
 function pillClass(mine: boolean) {
   return cn(
-    "inline-flex min-h-8 max-w-full items-center gap-1 rounded-md border px-1.5 text-[11px] font-semibold leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
+    "chat-reaction-pill inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 text-[11px] font-semibold leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
     mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink",
   );
 }
@@ -38,7 +38,7 @@ export function ReactionRow({ reactions, align, disabled, onToggle }: {
   const rest = reactions.length - visible.length;
   const total = reactions.reduce((sum, reaction) => sum + reaction.count, 0);
   return (
-    <BubbleReactions align={align} aria-label="Reaksi pesan" className="max-w-[min(88%,34rem)]">
+    <BubbleReactions align={align} aria-label="Reaksi pesan" className="min-w-0 max-w-full">
       {visible.map((reaction) => <Pill key={reaction.emoji} reaction={reaction} disabled={disabled} onToggle={onToggle} />)}
       {rest > 0 ? (
         <Popover open={open} onOpenChange={setOpen}>
