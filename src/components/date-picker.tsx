@@ -35,7 +35,7 @@ export function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Field>
-        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1.5">
+        <FieldLabel id={labelId} htmlFor={`${labelId}-trigger`} className="mb-1">
           {label}
         </FieldLabel>
         <PopoverTrigger id={`${labelId}-trigger`} aria-labelledby={`${labelId} ${labelId}-v`} aria-invalid={invalid || undefined} className={cn(fieldTriggerClass, "w-full")}>
@@ -45,8 +45,8 @@ export function DatePicker({
           <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </PopoverTrigger>
       </Field>
-      <PopoverContent className="w-auto p-0">
-        <Calendar
+      <PopoverContent className="w-auto p-2">
+        <Calendar className="p-0"
           mode="single"
           required
           selected={selected ?? undefined}

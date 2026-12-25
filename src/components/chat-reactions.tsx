@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BubbleReactions } from "@/components/ui/bubble";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, ActionPopoverContent, ActionPopoverItem, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 
 export type ReactionEmoji = "👍" | "❤️" | "👏" | "✅" | "😂";
@@ -11,7 +11,7 @@ const MAX_VISIBLE = 4;
 
 function pillClass(mine: boolean) {
   return cn(
-    "inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border px-2 text-xs leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
+    "inline-flex min-h-8 max-w-full items-center gap-1 rounded-md border px-1.5 text-[11px] font-semibold leading-none transition-colors hover:border-steel/50 disabled:opacity-60",
     mine ? "border-steel bg-soft text-ink" : "border-line bg-card text-ink",
   );
 }
@@ -47,22 +47,21 @@ export function ReactionRow({ reactions, align, disabled, onToggle }: {
               <span className="text-[11px] font-semibold tabular-nums">+{rest}</span>
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align={align} sideOffset={6} className="w-52 max-w-[calc(100vw-2rem)] p-2">
-            <p className="px-2 pb-1 pt-0.5 text-[11px] font-semibold text-muted">{total.toLocaleString("id-ID")} reaksi</p>
-            <ul className="space-y-0.5">
+          <ActionPopoverContent side="top" align={align} sideOffset={6}>
+            <p className="px-1 pb-1.5 text-[11px] font-semibold text-muted">{total.toLocaleString("id-ID")} reaksi</p>
+            <ul className="grid min-w-0 gap-0.5">
               {reactions.map((reaction) => (
                 <li key={reaction.emoji}>
-                  <button type="button" disabled={disabled} aria-pressed={reaction.mine}
-                    onClick={() => { onToggle(reaction.emoji as ReactionEmoji); setOpen(false); }}
-                    className={cn("flex h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-[13px] hover:bg-soft", reaction.mine && "bg-soft")}>
-                    <span className="text-base leading-none">{reaction.emoji}</span>
-                    <span className="flex-1 text-xs text-muted">{reaction.mine ? "Termasuk kamu" : "Ketuk untuk ikut"}</span>
-                    <span className="text-xs font-semibold tabular-nums text-ink">{reaction.count}</span>
-                  </button>
+                  <ActionPopoverItem disabled={disabled} aria-pressed={reaction.mine}
+                    icon={<span className="text-base leading-none">{reaction.emoji}</span>}
+                    end={reaction.count}
+                    onClick={() => { onToggle(reaction.emoji as ReactionEmoji); setOpen(false); }}>
+                    {reaction.mine ? "Termasuk kamu" : "Ketuk untuk ikut"}
+                  </ActionPopoverItem>
                 </li>
               ))}
             </ul>
-          </PopoverContent>
+          </ActionPopoverContent>
         </Popover>
       ) : null}
     </BubbleReactions>

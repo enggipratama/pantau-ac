@@ -23,8 +23,8 @@ export function PageHeader({ icon: Icon, eyebrow, title, description, actions, t
             {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null} {eyebrow}
           </div>
         ) : null}
-        <h1 className={cn("text-[22px] font-bold leading-tight tracking-tight text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
-        {description ? <div className="mt-1 max-w-2xl break-words text-xs leading-relaxed text-muted sm:text-[13px]">{description}</div> : null}
+        <h1 className={cn("text-[22px] font-bold leading-[1.15] tracking-[-0.02em] text-balance text-ink sm:text-[26px]", titleClassName)}>{title}</h1>
+        {description ? <div className="mt-1 max-w-[68ch] break-words text-[13px] leading-relaxed text-pretty text-muted">{description}</div> : null}
       </div>
       {actions ? <div data-slot="page-header-actions" className="flex w-full min-w-0 flex-wrap items-stretch justify-start gap-1.5 sm:w-auto sm:items-center sm:justify-end [&>*]:min-w-0 [&>button]:w-full sm:[&>button]:w-auto [&>a]:w-full sm:[&>a]:w-auto [&_button]:min-h-9 md:[&_button]:min-h-8">{actions}</div> : null}
     </header>
@@ -44,5 +44,5 @@ function textLength(node: ReactNode): number {
 
 export function HeaderChip({ children, className }: { children: ReactNode; className?: string }) {
   const long = textLength(children) > 28;
-  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 min-w-0 max-w-full flex-1 basis-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted sm:min-h-8 sm:flex-none sm:basis-auto", "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
+  return <span data-slot="header-chip" data-long={long || undefined} className={cn("inline-flex min-h-9 min-w-0 max-w-full flex-1 basis-0 items-center justify-center rounded-md border border-line bg-card px-1.5 py-1 text-[11px] font-semibold text-muted sm:min-h-8 sm:flex-none sm:basis-auto", "", className)}><span className="min-w-0 break-words text-center">{children}</span></span>;
 }

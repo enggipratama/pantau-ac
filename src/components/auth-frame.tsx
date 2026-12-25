@@ -11,7 +11,7 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
   return (
     <main className="grid min-h-dvh place-items-center bg-bg px-4 py-6 sm:py-8">
       <div className="w-full max-w-sm">
-        <div className="mb-5 flex flex-col items-center gap-2.5 text-center">
+        <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <BrandLogo logo={brand.logo} name={brand.name} size="lg" className="!h-16 sm:!h-20 !max-w-[14rem] !rounded-xl" />
           <div className="min-w-0">
             <h1 className="text-[22px] font-bold sm:text-[26px] text-steel leading-tight text-pretty [overflow-wrap:anywhere]">{brand.name}</h1>
@@ -19,8 +19,8 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
             <p className="mt-1 text-xs text-muted">{subtitle}</p>
           </div>
         </div>
-        <Card className="rounded-2xl p-4 shadow-none">{children}</Card>
-        <footer className="mt-3 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></footer>
+        <Card className="rounded-2xl p-2.5 shadow-none sm:p-3">{children}</Card>
+        <footer className="mt-2 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-xs text-muted">{brand.footer ? <span className="min-w-0 break-words text-pretty">{brand.footer}</span> : null}<AppVersion className="text-muted" /></footer>
       </div>
     </main>
   );

@@ -1,0 +1,31 @@
+import type { PartRow } from "@/lib/engine";
+
+type PlanInputs = Pick<PartRow, "hmGanti" | "aktual" | "spoHm" | "avg"> & Partial<Pick<PartRow,"hmTerakhir">>;
+
+/** The actual prerequisites used by buildReport, not a guess from a blank cell. */
+export function missingPartData(part: PlanInputs): string[] {
+  const reasons: string[] = [];
+  if (part.hmGanti == null) reasons.push("HM saat ganti belum diisi");
+  else if (part.aktual == null) reasons.push("HM terbaru perlu dicek");
+  if (part.spoHm == null || part.spoHm <= 0) reasons.push("Target umur part belum diisi");
+  if (part.avg == null) reasons.push("Rata-rata HM/hari belum diisi");
+  else if (part.avg <= 0) reasons.push("Rata-rata HM/hari harus lebih dari 0");
+  return reasons;
+}
+
+export function missingPartDataText(part: PlanInputs): string {
+  const reasons = missingPartData(part);
+  return reasons.length ? reasons.join(" · ") : "Periksa catatan dan target HM";
+}
+
+export function partDataAction(part: PlanInputs): string {
+  const actions: string[] = [];
+  if (part.hmGanti == null) actions.push("Isi HM ganti di Catat");
+  else if (part.aktual == null) actions.push("Periksa HM terbaru di Catat");
+  if (part.spoHm == null || part.spoHm <= 0) actions.push("Isi target HM di Master Part");
+  if (part.avg == null || part.avg <= 0) actions.push("Isi HM/hari di Master Unit atau Kategori");
+  return actions.length ? actions.join(" · ") : "Periksa catatan dan target HM";
+}
+
+export const DATA_INCOMPLETE_LABEL = "Data belum lengkap";
+export const DATA_INCOMPLETE_HELP = "Status belum bisa ditentukan: periksa HM saat ganti, target umur part, dan rata-rata HM/hari.";

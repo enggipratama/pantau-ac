@@ -347,7 +347,7 @@ export const startDirectChat = createServerFn({ method: "POST" })
           select 1 from user_sites us where us.user_id = u.id and us.site_id = ${access.site.id}
         ))
       limit 1`;
-    if (!peers.length) throw new Error("Pengguna ini tidak tersedia di site aktif.");
+    if (!peers.length) throw new Error("Pengguna ini tidak tersedia di site yang dipilih.");
     const roomId = await withTransaction((tx) => ensureDmRoom(tx, context.userId, data.targetUserId));
     return { roomId };
   });

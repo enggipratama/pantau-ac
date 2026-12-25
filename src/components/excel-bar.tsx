@@ -7,6 +7,7 @@ import { buttonClass } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
+import { ExcelDownloadMenu } from "@/components/excel-download-menu";
 import { importEvents, previewImportEvents } from "@/lib/api";
 import { downloadWorkbook, downloadActivityTemplate, parseImport } from "@/lib/excel";
 import { useBranding } from "@/lib/brand-hooks";
@@ -23,7 +24,7 @@ export function ExcelBar({
   today,
   all,
   quiet = false,
-  compactRow: _compactRow = false,
+  compactRow = false,
   mode = "activity",
 }: {
   parts: PartRow[];
@@ -31,7 +32,7 @@ export function ExcelBar({
   today: string;
   all?: { parts: PartRow[]; events: EventRec[] };
   quiet?: boolean;
-  /** Keep three action buttons aligned on one row in compact Monitoring headers. */
+  /** Use a compact vertical action list inside the Monitoring popover. */
   compactRow?: boolean;
   mode?: "activity" | "monitoring";
   /** Kept for callers; every Excel button is secondary now (DESIGN.md, Tombol). */
@@ -145,7 +146,7 @@ export function ExcelBar({
   }
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className={compactRow ? "min-w-0 max-w-full space-y-1" : "min-w-0 w-full space-y-2 sm:w-auto"}>
       <ImportReviewDialog
         open={pending !== null}
         title="Tinjau Impor"
@@ -162,32 +163,34 @@ export function ExcelBar({
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
         onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
       />
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
-        <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
+      {compactRow && mode === "monitoring" ? (
+        <ExcelDownloadMenu onDownload={() => void download(parts, events)} onDownloadAll={all ? () => void download(all.parts, all.events) : undefined} />
+      ) : <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 [&>button:last-of-type:nth-of-type(odd)]:col-span-2 sm:[&>button:last-of-type:nth-of-type(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
+        <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
-          {all ? "Unduh data yang tampil" : "Unduh Excel"}
+          {all ? "Unduh hasil filter" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site aktif" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site yang dipilih" onClick={() => void download(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
             Unduh semua data
           </button>
         ) : null}
-        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full justify-center px-2 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:whitespace-nowrap sm:px-3" })}
+        {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })}
           aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
           Template Excel
         </button> : null}
         {mode === "activity" && isAdmin ? (
           <>
-            <Button className="w-full justify-center px-2 text-center leading-snug sm:w-auto sm:whitespace-nowrap sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
+            <Button className="w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" loading={busy} loadingText="Mengimpor…" onClick={() => file.current?.click()}>
               <Upload className="size-4 shrink-0" aria-hidden="true" />
               Impor Excel
             </Button>
-            <input ref={file} type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => void onFile(event.target.files)} />
+            <input ref={file} type="file" accept=".xlsx,.xls" aria-label="Pilih file Excel" tabIndex={-1} className="sr-only" onChange={(event) => void onFile(event.target.files)} />
           </>
         ) : null}
-      </div>
+      </div>}
       {message ? (
         <Alert tone="danger" title="Excel belum terunduh">
           {message}
@@ -210,7 +213,7 @@ export function ExcelBar({
           {mode === "monitoring"
             ? "Laporan monitoring otomatis menghitung sisa HM dan status. Kolom hasil tidak perlu diisi manual."
             : all
-            ? "Unduh data yang tampil mengikuti filter. Unduh semua data mencakup seluruh catatan site aktif."
+            ? "Unduh hasil filter mengikuti filter. Unduh semua data mencakup seluruh catatan site yang dipilih."
             : isAdmin
               ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
               : "Unduhan berisi riwayat aktivitas."}

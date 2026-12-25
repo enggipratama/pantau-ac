@@ -137,3 +137,45 @@ Redesign total dan rombak layout dikerjakan sekaligus dalam satu PR ke developme
 - Berlaku di komponen bersama (`KpiCard`, `PageHeader`/`HeaderChip`, `SectionCard`, `FormActions`, `CardActions`, `CardFooter`, `ListRow`, footer Dialog/Drawer/Sheet, `ExcelBar`, `EmptyState`), jadi semua halaman ikut tanpa ubah route/logika.
 - Tombol tunggal: HP/tablet mengisi penuh; mulai lg maks 8rem di tengah baris footer/aksi (kiri-kanan sama), grup 2+ tetap rata kanan sama besar. Empty state aksi di tengah mulai lg. Header/SectionCard/Toolbar tunggal tetap grup kanan karena judul/search di kiri menyeimbangkannya.
 - Card/empty padat: KPI padding vertikal 10px, empty state py 16px HP/20px desktop, ikon 36px, footer card/ListRow pt 8px. Tidak ada tinggi kosong tambahan; teks tidak terpotong (wrap/clamp-2 hint KPI).
+
+## Rombak tipografi dan teks 23 Des 2026 (menggantikan ukuran lama di atas)
+
+- Navigasi desktop: rail ikon saja 68px, target persegi 48px, tooltip tertunda 500ms. Menu Lainnya tetap floating. Kontrol satu tinggi mengikuti tombol toolbar/popup yang lebih kecil: 2,25rem di HP, 2rem mulai md.
+- Satu skala huruf px tetap di `src/styles.css`: judul halaman 22-26px/700, judul section/popup 15px/600, isi 13px/1,5, isi panjang (chat, Panduan) 14px, meta/deskripsi 12px, mikro/legenda/sumbu 11px sebagai lantai mutlak. Label penting tidak di bawah 12px dan tidak terpotong diam-diam; teks penuh tampil, bukan hanya di tooltip.
+- Tanpa eyebrow yang mengulang judul. Judul menyebut apa, deskripsi satu kalimat menyebut cakupan atau periode, catatan panel menyebut cara baca, legenda menyebut label dan angka. Setiap angka menyebut benda yang dihitung, satuan, dan periode bila memengaruhi arti.
+- Kartu sebaris sama tinggi dan lebar, isi mengisi ruang, footer simetris. Popup: header judul + ikon X, footer sama lebar dan tinggi. Legenda grafik di bawah grafik, skala absolut kecuali dilabeli proporsi.
+- Gerak hanya untuk perubahan keadaan (popup, fokus, hover warna). Data, grafik, dan angka tidak dianimasikan. `prefers-reduced-motion` mematikan animasi.
+
+## Satu sistem komponen 23 Des 2026 (sore)
+
+- Tabel satu gaya Master Daftar unit di semua halaman: header 11px/600 latar soft sticky, sel 13px padding sama, zebra+hover sama, chevron sempit w-10, pagination "Baris", empty satu pola. Aturan bersama di `src/styles.css` (Satu sistem komponen) menang atas utility per halaman; Panduan tidak lagi memakai `lib/table-style.ts`.
+- Popup satu pola: header judul 15px + X, body satu-satunya scroll, footer sticky di dasar body selalu terlihat, tombol sama lebar/tinggi, overlay satu tingkat, tinggi maks 90dvh. Lainnya floating dan sidebar icon-only tidak berubah.
+- Card satu shell rounded-2xl border-line bg-card, padding rapat px-2.5/py-2 (sm:px-3), tile dalam `fact-tile` rounded-xl border-line bg-soft/50 px-2.5 py-1.5, gap antar-card 2, tanpa spacer/min-height kosong, empty state py-2.5. Compact: tanpa area kosong di dalam/luar card.
+- Teks singkat jelas, bukan kalimat panjang: label menyebut objek+satuan, keterangan satu frasa, tanpa mengulang judul/tile.
+
+## Badge, tabel, popup seragam 23 Des 2026 (malam, menggantikan aturan badge/popover lama)
+
+- Badge satu ukuran di mana pun (status, peran termasuk `RoleBadge size="sm"`, chat, tabel, popup): tinggi tetap 20px, px-1.5, py-0, huruf 11px/600 leading-none, rounded-md, satu baris nowrap + truncate, ikon 12px. Ditegakkan CSS global `[data-slot="badge"]` tanpa layer di `src/styles.css`; utility lokal tidak boleh mengubah ukuran badge. Lebar mengikuti teks singkatnya.
+- Label badge status singkat: Aman / Siapkan part / Segera siapkan / Perbarui HM / Lewat target HM. Band jadwal tidak di badge; tampil di legenda, KPI hint, title, dan aria-label dengan format label penuh `Aman · >2 bulan`, `Siapkan part · 1–2 bulan`, `Segera siapkan · ≤1 bulan`, Perbarui HM, Lewat target HM. Sumber tunggal `src/lib/status-label.ts` (`STATUS_SHORT_LABEL`, `STATUS_LABEL`, urutan baku `STATUS_ORDER`); legenda viz memakai label penuh yang sama.
+- Tabel: header `thead th` satu baris nowrap, tinggi tetap 2,2rem, padding sama; sel `tbody td` padding sama, zebra/hover/border sama; header baris `tbody th` (Panduan) 13px semibold rata atas padding sama sel; kolom terakhir termasuk chevron padding-inline sama kolom lain. Badge di tabel nowrap satu baris.
+- Popup/card: card satu shell rounded-2xl border-line bg-card; popover/dialog/select rounded-2xl border-line bg-card. Tile fakta popup/card satu pola class `fact-tile` (atau `data-slot="fact-tile"`) pada pembungkus `dt`+`dd`: rounded-xl border-line bg-soft/50 px-2.5 py-1.5, `dt` 11px muted, `dd` 13px semibold tabular. Tanpa utility tile tambahan per halaman.
+- Sidebar icon-only dan menu Lainnya floating tidak berubah (Lainnya tetap rounded-xl); pengecualian itu eksplisit di CSS popover. Teks tetap singkat jelas, bukan kalimat panjang; compact tanpa area kosong.
+
+### Penyempurnaan audit 24 Desember (snapshot PR #166)
+Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua site lima kolom desktop; satu site menjadi ringkasan horizontal; form Catat mengikuti isi dan aksi simpan di atas nav ponsel; dashboard HP menampilkan tindak lanjut sebelum rekap sekunder; Daftar Part dan HM mencari lebih awal, status memakai card ringkas, Excel tersedia dari satu menu. Aktual dan estimasi HM diberi konteks waktu berbeda tanpa mengubah engine. Label, count part belum berstatus, keterangan kebutuhan serta aset merek diperjelas; tidak mengubah role, database, rumus, ekspor atau main.
+
+### Bento Grid responsif — audit development 24 Desember 2026
+- Gunakan `BentoGrid` (`metrics`, `status`, `split`, `workspace`, `collection`) untuk kelompok sejenis. Gap satu token; workspace 12 kolom desktop; kelompok status lima kartu 3+2 di layar <520px, 5 kolom jika cukup lebar. KPI biasa 2 kolom mobile dan 4 desktop, dengan 2/3 mengikuti isi. Panel yang berbeda jumlah data menggunakan tinggi natural, tidak dipaksa tinggi kartu tetangga.
+- Gunakan token interaktif `--ui-hover`, `--ui-selected` dan `--ui-hover-border` yang diturunkan dari aksen site. Selected punya outline inset tetap (tanpa perubahan ukuran); hover dan selected berbeda. Status, peran, dan ikon tetap memakai warna semantiknya, bukan latar selected.
+- Jangan potong label filter, angka dan satuan. Mobile sempit: kurangi jumlah kolom, pendekkan label tanpa mengubah artinya, hindari chip yang mengulang isi dropdown. Kontrol tetap 36px di mobile dan 32px desktop. Kartu daftar/popup mengikuti isi. Bar simpan Catat berada di alur form, tidak menutupi data. Popup drawer/dialog punya satu scroll body dan footer terlihat; konfirmasi hanya ketika penutupan tidak disengaja akan membuang draf yang berubah.
+
+## Menu aksi ringkas (25 Des 2026)
+
+- Popup aksi singkat (Excel, aksi chat, reaksi) memakai `ActionPopoverContent` / `ActionPopoverItem`: lebar mengikuti item terpanjang, dibatasi layar; baris 36px HP / 32px desktop, lebar sama, ikon dan teks rata kiri. Tidak ada grid tombol layout halaman di dalam popup, panel kosong di kiri, atau border kartu di setiap aksi. Popup profil memakai baris aksi yang sama; panel informasi/search/tanggal tetap mengikuti kebutuhan isi.
+- Select pendek mengikuti lebar trigger atau pilihan terpanjang, tanpa lebar minimum 15rem yang membuat menu angka terlalu lebar. Pilihan panjang dapat membungkus di dalam batas viewport; scroll internal tetap tersedia.
+
+## Tinggi card independen (25 Des 2026)
+
+- Card, SectionCard, Panel, ListRow, kartu part, backlog, master dan site selalu mengikuti tinggi isi (`h-auto`); grid konten `items-start`. Dilarang aturan global `height:100%` pada anak BentoGrid, termasuk jika utility `h-auto` ada. Kartu tetangga yang lebih tinggi tidak boleh meregangkan card pendek.
+- Hanya KPI/status yang sejenis, kontrol satu baris, atau workspace terikat viewport (mis. percakapan chat) boleh rata tinggi. Jangan pakai `flex-1`, `mt-auto`, `auto-rows-fr` untuk mengisi ruang kosong di kartu data/list; footer mengikuti konten, chart punya tinggi plot sendiri.
+- Uji kondisi jumlah data tidak sama, kosong, halaman terakhir, dan teks panjang; ukur gap dari konten terakhir ke footer dan batas kartu di desktop serta mobile.

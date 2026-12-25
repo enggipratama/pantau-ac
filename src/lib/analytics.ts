@@ -15,6 +15,17 @@ function rank(counts: Map<string, number>, limit: number): Ranked[] {
     .slice(0, limit);
 }
 
+/** Full UI ranking. Every row belongs to exactly one group, including missing master data. */
+export function rankAllPartRows(parts: PartRow[], keyOf: (row: PartRow)=>string, activeOnly=false): Ranked[] {
+  const counts = new Map<string,number>();
+  for(const row of parts) {
+    if(activeOnly && !row.aktif) continue;
+    const key=keyOf(row).trim() || "Belum diisi";
+    counts.set(key,(counts.get(key)??0)+1);
+  }
+  return rank(counts,Infinity);
+}
+
 /** DASHBOARD!AO:AP — units with the most replacements (all rows, incl. riwayat). */
 export function topUnits(parts: PartRow[], limit = 10): Ranked[] {
   const counts = new Map<string, number>();
@@ -45,18 +56,19 @@ export type LifetimeRow = {
   aktual: number | null;
 };
 
-function avgRounded(values: number[]): number | null {
+function avgRounded(values: number[], precise = false): number | null {
   if (!values.length) return null;
-  return Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
+  const avg=values.reduce((sum, v) => sum + v, 0) / values.length;
+  return precise ? avg : Math.round(avg);
 }
 
 /** DASHBOARD!BA:BD — SPO vs average lifetime per component. */
-export function lifetimeVsSpo(parts: PartRow[], components: ComponentRec[]): LifetimeRow[] {
+export function lifetimeVsSpo(parts: PartRow[], components: ComponentRec[], precise = false): LifetimeRow[] {
   return components.map((c) => ({
     komponen: c.nama,
     spo: c.spoHm,
-    riwayat: avgRounded(parts.filter((p) => p.komponen === c.nama && p.lifetimeRiwayat != null && p.lifetimeRiwayat >= 0).map((p) => p.lifetimeRiwayat!)),
-    aktual: avgRounded(parts.filter((p) => p.komponen === c.nama && p.aktif && p.aktual != null && p.aktual >= 0).map((p) => p.aktual!)),
+    riwayat: avgRounded(parts.filter((p) => p.komponen === c.nama && p.lifetimeRiwayat != null && p.lifetimeRiwayat >= 0).map((p) => p.lifetimeRiwayat!),precise),
+    aktual: avgRounded(parts.filter((p) => p.komponen === c.nama && p.aktif && p.aktual != null && p.aktual >= 0).map((p) => p.aktual!),precise),
   }));
 }
 
@@ -89,7 +101,7 @@ export function eventChecks(
     if (e.jenis === "GANTI KOMPONEN") {
       const part = partById.get(e.id);
       const cek = part?.cek ?? "OK";
-      out.set(e.id, cek !== "OK" ? cek : e.problem ? "OK" : "Kerusakan (problem) belum dipilih.");
+      out.set(e.id, cek !== "OK" ? cek : e.problem ? "OK" : "Jenis pekerjaan belum dipilih.");
       continue;
     }
     const same = byUnit.get(e.cn) ?? [];

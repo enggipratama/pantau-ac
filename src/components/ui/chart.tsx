@@ -26,6 +26,7 @@ export function ChartContainer({
   touchTooltip = true,
   ...props
 }: React.ComponentProps<"div"> & { config: ChartConfig; touchTooltip?: boolean; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
+  const [chartReady, setChartReady] = React.useState(false);
   const [selection, setSelection] = React.useState<{label: string; payload: TipItem[]} | null>(null);
   const root = React.useRef<HTMLDivElement>(null);
   const start = React.useRef<{x:number;y:number}|null>(null);
@@ -81,9 +82,10 @@ export function ChartContainer({
         onPointerUp={e => { props.onPointerUp?.(e); select(e); }}
         onPointerCancel={e => { props.onPointerCancel?.(e); start.current=null; }}
       >
-        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
+        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%" onResize={(width, height) => setChartReady(width > 0 && height > 0)}>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
+        {!chartReady ? <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center rounded-lg bg-soft/40 text-xs text-muted">Memuat grafik…</div> : null}
         {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute -right-2 -top-2 flex size-9 items-center justify-center rounded-lg border border-line bg-card text-base leading-none text-muted shadow-lg hover:bg-soft hover:text-ink" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
       </div>
     </ChartContext.Provider>
@@ -125,7 +127,7 @@ export function ChartTooltipContent({
   if (!rows.length) return null;
   const heading = labelFormatter ? labelFormatter(label, payload) : label;
   return (
-    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
+    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-2xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
       {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-semibold">{heading}</p> : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {

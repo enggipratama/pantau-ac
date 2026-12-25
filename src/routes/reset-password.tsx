@@ -58,7 +58,7 @@ function ResetPassword() {
           Tautan atur ulang salah atau sudah kedaluwarsa. <Link to="/lupa-password" className="break-words font-semibold underline underline-offset-4">Minta tautan baru</Link>.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+        <form className="min-w-0 space-y-2" onSubmit={(event) => void submit(event)}>
           <div className="space-y-1 border-b border-line pb-2.5 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Kata sandi baru</h2>
             <p className="text-[13px] leading-relaxed text-pretty text-muted">Setelah disimpan, masuk lagi dengan kata sandi baru.</p>

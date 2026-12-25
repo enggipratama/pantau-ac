@@ -48,9 +48,9 @@ export function EditEvent({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   return (
-    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} onClose={onClose}>
+    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} dirty={tanggal!==event.tanggal||hm!==(event.hm==null?"":String(event.hm))||komponen!==(event.komponen??"")||mechanicName!==(event.mechanicNameDisplay??event.mechanicName??"")||problem!==(event.problem??"")} onClose={onClose}>
       <form
-        className="space-y-2.5"
+        className="space-y-2"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
           if (saving) return;
@@ -106,9 +106,9 @@ export function EditEvent({
               onChange={setKomponen}
             />
             <Picker
-              label="Kerusakan"
+              label="Jenis pekerjaan"
               value={problem}
-              placeholder="Pilih kerusakan"
+              placeholder="Pilih jenis pekerjaan"
               options={problems.map((name) => ({ value: name, label: name }))}
               onChange={setProblem}
             />
@@ -130,7 +130,7 @@ export function EditEvent({
         open={confirming}
         busy={deleting}
         title={`Hapus catatan ${event.cn} tanggal ${formatDate(event.tanggal).replace(/ /g, "\u00a0")}?`}
-        description="Catatan yang dihapus tidak bisa dikembalikan."
+        description="Tidak bisa dikembalikan."
         onOpenChange={setConfirming}
         onConfirm={() => {
           setDeleting(true);

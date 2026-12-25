@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Empty({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-card px-3 py-3 text-center", className)} {...props} />;
+  return <div data-slot="empty" className={cn("flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-card p-2.5 text-center sm:p-3", className)} {...props} />;
 }
 export function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="empty-header" className={cn("flex max-w-md flex-col items-center gap-1", className)} {...props} />;

@@ -25,19 +25,19 @@ export const buttonVariants = cva(
       variant: {
         primary: "border border-steel bg-steel text-white hover:brightness-110 active:brightness-90",
         secondary:
-          "border border-steel/45 bg-card text-steel hover:border-steel hover:bg-soft active:bg-steel/15 " +
+          "border border-steel/45 bg-card text-steel ui-interactive active:bg-steel/15 " +
           "aria-pressed:border-steel aria-pressed:bg-soft aria-pressed:font-semibold aria-pressed:text-steel",
-        ghost: "border border-transparent text-steel hover:bg-soft active:bg-line",
+        ghost: "border border-transparent text-steel ui-interactive active:bg-line",
         danger: "border border-danger bg-danger text-white hover:brightness-90 active:brightness-75",
         dangerText: "border border-transparent text-danger hover:bg-danger-bg/60 active:bg-danger-bg",
         /** Delete entry point inside a form or dialog footer: soft red button with a frame. */
         dangerSoft: "border border-danger/30 bg-danger-bg/60 text-danger hover:border-danger/60 hover:bg-danger-bg active:brightness-95",
       },
       size: {
-        default: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
-        sm: "min-h-[2.25rem] px-3 md:min-h-[2rem]",
-        icon: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
-        iconSm: "min-h-[2.25rem] min-w-[2.25rem] px-0 md:min-h-[2rem] md:min-w-[2rem]",
+        default: "min-h-[var(--control-h)] px-3",
+        sm: "min-h-[var(--control-h)] px-3",
+        icon: "min-h-[var(--control-h)] min-w-[var(--control-h)] px-0",
+        iconSm: "min-h-[var(--control-h)] min-w-[var(--control-h)] px-0",
       },
     },
     defaultVariants: { variant: "secondary", size: "default" },
@@ -65,21 +65,31 @@ export const btnDangerText = buttonClass("dangerText");
  * (never from min-height alone, so text sits centred in every engine), rounded-lg, border-field (>=3:1), sans + tabular-nums.
  */
 export const fieldClass =
-  "block h-[2.25rem] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-1 font-sans text-[13px] font-medium leading-5 tabular-nums text-ink md:h-[2rem] " +
+  "block h-[var(--control-h)] w-full min-w-0 rounded-lg border border-field bg-card px-2.5 py-1 font-sans text-[13px] font-medium leading-5 tabular-nums text-ink " +
   "placeholder:text-muted focus:border-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 
 /** Trigger that looks like a field (Select, Combobox, DatePicker): text left, icon right, centred. */
-export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left");
+export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left ui-field-trigger");
 
-/** Badges: one size, rounded-md, icon and text centred. */
-export const badgeVariants = cva("inline-flex min-h-5 w-fit max-w-full shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold leading-tight [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:shrink-0", {
+/** Tautan inline di kartu (kode unit): area sentuh 44px lewat padding,
+ *  margin negatif menjaga posisi teks dan tinggi baris tetap. */
+export const inlineTouchLinkClass = "relative inline-block px-2 py-3.5 -mx-2 -my-3.5";
+
+/**
+ * Badges: SATU ukuran di mana pun (DESIGN.md, Badge seragam): tinggi tetap 20px
+ * (bukan h-5, token spacing app lebih kecil), px-1.5, py-0, 11px/600, leading-none,
+ * rounded-md, nowrap + truncate, ikon 12px. Ditegakkan juga oleh CSS global
+ * [data-slot="badge"] tanpa layer di styles.css, jadi varian lokal kalah.
+ */
+export const badgeVariants = cva("inline-flex h-[20px] min-h-[20px] max-h-[20px] w-fit max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-md px-1.5 py-0 align-middle text-center text-[11px] font-semibold leading-none whitespace-nowrap [&>*]:min-w-0 [&_svg]:h-3 [&_svg]:w-3 [&_svg]:shrink-0", {
   variants: {
     tone: {
       neutral: "bg-soft text-muted",
       ok: "bg-ok-bg text-ok",
       prepare: "bg-s-prepare-bg text-s-prepare-ink",
       urgent: "bg-s-urgent text-white",
+      hm: "bg-hm-bg text-hm-ink",
       overdue: "bg-s-overdue text-white",
       warning: "bg-amber-bg text-amber",
       danger: "bg-danger-bg text-danger",

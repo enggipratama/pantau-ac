@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** shadcn/ui Alert shell; tone colours come from the app Alert wrapper. */
 export function Alert({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="alert" className={cn("flex min-w-0 gap-2 rounded-xl border-l-4 px-3 py-2 text-ink sm:px-3.5", className)} {...props} />;
+  return <div data-slot="alert" className={cn("flex min-w-0 gap-2 rounded-xl border-l-4 px-2.5 py-1.5 text-ink", className)} {...props} />;
 }
 
 export function AlertTitle({ className, ...props }: React.ComponentProps<"p">) {

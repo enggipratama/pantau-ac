@@ -162,18 +162,18 @@ export const saveProblem = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
     const nama = clean(data.nama);
-    if (!nama) return fail("Nama kerusakan wajib diisi.");
+    if (!nama) return fail("Nama jenis pekerjaan wajib diisi.");
     try {
       await withTransaction(async (tx) => {
         if (data.id == null) {
           await tx`insert into problems (site_id, nama) values (${a.site.id}, ${nama})`;
-          await writeAudit(tx, a, "tambah", "kerusakan", nama, `Tambah kerusakan ${nama}`, undefined, { nama });
+          await writeAudit(tx, a, "tambah", "kerusakan", nama, `Tambah jenis pekerjaan ${nama}`, undefined, { nama });
           return;
         }
         const before = await tx<{ nama: string }>`select nama from problems where site_id = ${a.site.id} and id = ${data.id}`;
-        if (!before.length) throw new Reject("Kerusakan tidak ditemukan.");
+        if (!before.length) throw new Reject("Jenis pekerjaan tidak ditemukan.");
         await tx`update problems set nama = ${nama} where site_id = ${a.site.id} and id = ${data.id}`;
-        await writeAudit(tx, a, "ubah", "kerusakan", data.id, `Ubah kerusakan ${before[0].nama} → ${nama}`, before[0], { nama });
+        await writeAudit(tx, a, "ubah", "kerusakan", data.id, `Ubah jenis pekerjaan ${before[0].nama} → ${nama}`, before[0], { nama });
       });
       return { ok: true as const };
     } catch (err) {
@@ -190,8 +190,8 @@ export const deleteProblem = createServerFn({ method: "POST" })
     try {
       await withTransaction(async (tx) => {
         const removed = await tx<{ nama: string }>`delete from problems where site_id = ${a.site.id} and id = ${data.id} returning nama`;
-        if (!removed.length) throw new Reject("Kerusakan tidak ditemukan.");
-        await writeAudit(tx, a, "hapus", "kerusakan", data.id, `Hapus kerusakan ${removed[0].nama}`, removed[0]);
+        if (!removed.length) throw new Reject("Jenis pekerjaan tidak ditemukan.");
+        await writeAudit(tx, a, "hapus", "kerusakan", data.id, `Hapus jenis pekerjaan ${removed[0].nama}`, removed[0]);
       });
       return { ok: true as const };
     } catch (err) {
@@ -320,13 +320,13 @@ export const saveInput = createServerFn({ method: "POST" })
         const problems = await tx<{ nama: string }>`select nama from problems where site_id = ${siteId}`;
         const seen = new Set<string>();
         for (const line of lines) {
-          if (!line.komponen || !line.problem) throw new Reject("Komponen dan kerusakan wajib diisi.");
+          if (!line.komponen || !line.problem) throw new Reject("Part dan jenis pekerjaan wajib diisi.");
           if (seen.has(line.komponen)) throw new Reject("Komponen yang sama tidak perlu dua baris.");
           seen.add(line.komponen);
           const comp = components.find((c) => c.nama === line.komponen);
           if (!comp) throw new Reject(`Komponen "${line.komponen}" belum ada di data master.`);
           if (comp.status !== "Aktif") throw new Reject(`Komponen "${line.komponen}" nonaktif.`);
-          if (!problems.some((p) => p.nama === line.problem)) throw new Reject(`Kerusakan "${line.problem}" belum ada di data master.`);
+          if (!problems.some((p) => p.nama === line.problem)) throw new Reject(`Jenis pekerjaan "${line.problem}" belum ada di Data Master.`);
           if (unitEvents.some((e) => e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === line.komponen)) {
             throw new Reject(`${line.komponen} sudah dicatat di tanggal ini.`);
           }
@@ -398,7 +398,7 @@ export const updateEvent = createServerFn({ method: "POST" })
         const comp = await tx`select 1 from components where site_id = ${siteId} and nama = ${komponen}`;
         if (!comp.length) throw new Reject("Komponen belum ada di data master.");
         const prob = await tx`select 1 from problems where site_id = ${siteId} and nama = ${problem}`;
-        if (!prob.length) throw new Reject("Kerusakan belum ada di data master.");
+        if (!prob.length) throw new Reject("Jenis pekerjaan belum ada di Data Master.");
         if (unitEvents.some((e) => e.id !== data.id && e.jenis === "GANTI KOMPONEN" && e.tanggal === data.tanggal && e.komponen === komponen)) {
           throw new Reject("Komponen itu sudah dicatat di tanggal yang sama.");
         }
@@ -426,7 +426,7 @@ export const updateEvent = createServerFn({ method: "POST" })
       return { ok: true as const };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
-      if (typeof err === "object" && err && "code" in err && err.code === "23503") return fail("Perubahan tidak dapat disimpan karena relasi unit, part, atau kerusakan tidak valid. Periksa Data Master.");
+      if (typeof err === "object" && err && "code" in err && err.code === "23503") return fail("Perubahan tidak dapat disimpan karena relasi unit, part, atau jenis pekerjaan tidak valid. Periksa Data Master.");
       return fail(dbMessage(err));
     }
   });
@@ -468,7 +468,7 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const partNew = plan.pending.length - hmNew;
     return {
       groups: [
-        { label: "Update HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
+        { label: "Catat HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
         { label: "Ganti Part", total: partTotal, added: partNew, updated: plan.updates.length, duplicate: plan.skippedByKind.part },
       ],
       updates: plan.updates.slice(0, 20).map((c) => ({ id: c.id, cn: c.cn, tanggal: c.tanggal, hm: c.hm,
@@ -777,8 +777,9 @@ export const getMechanicProductivity=createServerFn({method:"GET"})
   .handler(async({data,context})=>{
     const a=await access(context.userId,data.site,"read");
     const sql=await getSql();
-    const rows=await sql<{employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null}>`
+    const rows=await sql<{employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null;event_ids:number[]}>`
       select e.id as employee_id,e.nrp,e.full_name,e.job_title,
+        array_agg(distinct ev.id)::int[] as event_ids,
         count(distinct ev.id)::int as replacement_count,
         count(distinct ev.cn_unit)::int as unit_count,
         max(ev.tanggal)::text as last_activity
@@ -788,7 +789,7 @@ export const getMechanicProductivity=createServerFn({method:"GET"})
       where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN'
       group by e.id,e.nrp,e.full_name,e.job_title
       order by replacement_count desc,e.full_name`;
-    return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
+    return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),event_ids:r.event_ids.map(Number),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
   });
 
 const verifyMechanicSchema=z.object({

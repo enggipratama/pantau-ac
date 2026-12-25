@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui";
+import { DialogFooter } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
-import { Panel } from "@/components/viz";
-import { formatDate, formatHm } from "@/lib/format";
+import { Panel, barFraction } from "@/components/viz";
+import { btnPrimary } from "@/lib/button-style";
+import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
-import { percentOfTarget, wrapAxis, wrapLabel } from "@/lib/wrap-label";
+import { targetPercent, wrapAxis, wrapLabel } from "@/lib/wrap-label";
 
 type TickProps = { x?: number; y?: number; payload?: { value: string | number } };
 
@@ -41,20 +44,31 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
   if (items.length === 0) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+      <button type="button" onClick={() => setOpen(true)} className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         Rincian grafik
       </button>
-      <Modal open={open} title="Rincian grafik" onClose={() => setOpen(false)} size="lg" scrollList>
-        <ul className="grid gap-2 sm:grid-cols-2">
+      <Modal
+        open={open}
+        title="Rincian grafik"
+        description="Pilih periode/kategori untuk rinciannya."
+        onClose={() => setOpen(false)}
+        size="lg"
+        scrollList
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+        <ul className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.key} className="min-w-0">
-              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
+              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
                 {item.label}
               </button>
             </li>
           ))}
         </ul>
+        <p className="shrink-0 break-words text-xs tabular-nums text-muted">{items.length.toLocaleString("id-ID")} periode/kategori</p>
+        <DialogFooter><button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpen(false)}>Tutup</button></DialogFooter>
+        </div>
       </Modal>
     </>
   );
@@ -62,23 +76,33 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts), summarised:
  * the card shows the top `limit` rows compactly, the full list stays one tap away in
- * the "Rincian grafik" popup, and a summary line fills the card bottom so side-by-side
- * cards stay equal height and filled. `slots` reserves one shared plot height. */
-export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; limit?: number; onPick: (row: Ranked) => void }) {
+ * the "Rincian grafik" popup. Chart height follows the number of actual rows. */
+export function RankBars({ rows, name, empty, mono = false, limit = 5, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; limit?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.n, 0);
+  const scaleMax = Math.max(1, ...shown.map((row) => row.n));
+  const unit = name === "Catatan ganti" ? "catatan" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
   const top = rows[0];
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-    <FitBox>
+    <div className="flex min-h-0 flex-col">
+    <FitBox placeholderHeight={Math.max(80, shown.length * 30 + 24)}>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, shown.map((row) => row.name), mono);
-        const height = Math.max(132, Math.max(shown.length, slots ?? 0) * 24 + lineCount * 6 + 24);
+        const height = Math.max(80, shown.length * 24 + lineCount * 6 + 24);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
-              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 28, left: 4, bottom: 0 }}>
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} axisLine={false} tickLine={false} />
+              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 36, left: 4, bottom: 0 }}>
+                <XAxis
+                  type="number"
+                  domain={[0, scaleMax]}
+                  tickCount={5}
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                  tickFormatter={(value: number) => value.toLocaleString("id-ID")}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
                   type="category"
                   dataKey="name"
@@ -88,72 +112,76 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
                   tickLine={false}
                   interval={0}
                 />
-                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" />
+                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} isAnimationActive={false}>
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number)=>value.toLocaleString("id-ID")} />
                 </Bar>
               </BarChart>
           </ChartContainer>
         );
       }}
     </FitBox>
-    <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
-      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {name.toLocaleLowerCase("id-ID")}</span>
-      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")}</span>
-      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} lainnya di Rincian grafik.</span> : null}
+    <p className="flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
+      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
+      <span className="w-full">Skala 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
+      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} di Rincian grafik.</span> : null}
     </p>
-    <ChartDetailList items={rows.map((row) => ({ key: row.name, label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${name.toLocaleLowerCase("id-ID")}`, onPick: () => onPick(row) }))} />
+    <ChartDetailList
+      items={rows.map((row) => ({
+        key: row.name,
+        label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${unit} (${total > 0 ? ((row.n / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "0"}% dari total ${total.toLocaleString("id-ID")} ${unit})`,
+        onPick: () => onPick(row),
+      }))}
+    />
     </div>
   );
 }
 
 const LIFE_SERIES = [
-  { key: "riwayat", label: "Umur riwayat", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-steel/45" },
-  { key: "aktual", label: "Umur terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
+  { key: "riwayat", label: "Umur hingga diganti", fill: "bg-steel/45" },
+  { key: "aktual", label: "Umur terpasang", fill: "bg-steel" },
 ] as const;
 
-/**
- * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)", shown as % of each component's own SPO target
- * so a 12.000 HM target does not dwarf the real lifetimes. Same numbers as the Excel chart.
- * Summarised: only components with a target and data get bars (highest % of target first,
- * top 8 on the card, the rest in a popup); SPO 0 and no-data components are grouped into
- * named chips instead of long empty bar rows. Counts themselves are unchanged.
+const formatTargetPercent = (percent: number) => percent.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+
+/** Each track represents 100% of that part's own HM target, not a shared HM scale.
+ * Values above target retain the real percentage and HM in text; the bar stops at 100%.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
-  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen di data master.</p>;
-  const pctOf = (row: LifetimeRow) => Math.max(percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0);
-  const withData = rows
-    .filter((row) => row.spo > 0 && (row.riwayat != null || row.aktual != null))
+  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen master.</p>;
+  const hasTarget = (row: LifetimeRow) => Number.isFinite(row.spo) && row.spo > 0;
+  const hasAge = (row: LifetimeRow) => LIFE_SERIES.some(({key}) => targetPercent(row[key], row.spo) != null);
+  const pctOf = (row: LifetimeRow) => Math.max(targetPercent(row.riwayat, row.spo) ?? 0, targetPercent(row.aktual, row.spo) ?? 0);
+  const withData = rows.filter((row) => hasTarget(row) && hasAge(row))
     .sort((a, b) => pctOf(b) - pctOf(a) || a.komponen.localeCompare(b.komponen));
-  const noTarget = rows.filter((row) => row.spo <= 0);
-  const noData = rows.filter((row) => row.spo > 0 && row.riwayat == null && row.aktual == null);
+  const noTarget = rows.filter((row) => !hasTarget(row));
+  const noData = rows.filter((row) => hasTarget(row) && !hasAge(row));
   const shown = withData.slice(0, 8);
-  const shares = withData.flatMap((row) => [percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0]);
-  const scale = Math.min(200, Math.max(100, Math.ceil(Math.max(0, ...shares) / 25) * 25));
-  const at = (pct: number) => `${(Math.min(pct, scale) / scale) * 100}%`;
   const renderRow = (row: LifetimeRow) => (
     <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span title={row.komponen} className="min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
-        <span className="shrink-0 text-xs text-muted tabular-nums">SPO {formatHm(row.spo)} HM</span>
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+        <span title={row.komponen} className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] font-medium">{row.komponen}</span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">Target {formatHm(row.spo)} HM</span>
       </div>
       {LIFE_SERIES.map((series) => {
         const value = row[series.key];
-        const pct = percentOfTarget(value, row.spo);
+        const pct = targetPercent(value, row.spo);
         return (
-          <button type="button" key={series.key} disabled={value==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/60 disabled:cursor-default">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
+          <button type="button" key={series.key} disabled={pct==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full min-w-0 rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/50 disabled:cursor-default">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
               <span className="text-muted">{series.label}</span>
-              <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
-                {pct == null || value == null ? "belum ada data" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
+              <span className="min-w-0 break-words text-right tabular-nums text-ink">
+                {pct == null || value == null ? "Belum ada data" : <><span className="font-semibold">{formatTargetPercent(pct)}</span> · {formatAvg(value)} HM</>}
               </span>
             </div>
-            <div className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset" aria-hidden="true">
-              {pct != null && pct > 0 ? (
-                <div className={`h-full rounded-md ${series.fill}`} style={{ width: at(pct), minWidth: 3 }} />
-              ) : null}
-              <span className="absolute -top-0.5 -bottom-0.5 w-0.5 -translate-x-1/2 bg-danger" style={{ left: at(100) }} />
-            </div>
+            {value != null && pct != null ? <div
+              className="mt-0.5 h-2 overflow-hidden rounded-md bg-soft ring-1 ring-line ring-inset"
+              role="img"
+              aria-label={`${series.label}: ${formatAvg(value)} HM, ${formatTargetPercent(pct)} dari target ${formatHm(row.spo)} HM${pct > 100 ? "; melebihi target, bar penuh" : ""}.`}
+            >
+              <div className={`h-full rounded-md ${series.fill}`} style={{ width: `${barFraction(pct, 100) * 100}%` }} />
+            </div> : null}
           </button>
         );
       })}
@@ -161,46 +189,43 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
   );
   const groupChips = (label: string, group: LifetimeRow[]) => group.length === 0 ? null : (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-      <span className="font-semibold text-ink">{label} ({group.length}):</span>
+      <span className="font-semibold text-ink">{label} ({group.length} jenis):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="min-w-0 break-words rounded-md border border-line bg-soft/60 px-1.5 py-0.5 text-[11px] text-ink">{row.komponen}</span>
+        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
       ))}
     </p>
   );
   return (
-    <div className="flex flex-col">
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> komponen berdata, % target tertinggi dulu.</span>
-        {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> tanpa target SPO.</span> : null}
-        {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> belum ada data umur.</span> : null}
-      </p>
+    <div className="flex min-w-0 flex-col">
+      <p className="text-xs text-muted"><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part dengan data · persentase tertinggi dulu</p>
       {shown.length ? (
-        <ul className="mt-1 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
+        <ul className="mt-0.5 grid min-w-0 gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
       ) : (
-        <p className="mt-2 text-[13px] text-muted">Belum ada komponen dengan target SPO dan data umur.</p>
+        <p className="mt-1.5 text-[13px] text-muted">Belum ada umur dan target HM valid.</p>
       )}
       {withData.length > shown.length ? (
-        <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-2 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-2 text-left text-[13px] font-semibold text-steel">
+        <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
           <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-          Lihat semua {withData.length} komponen berdata
+          Lihat semua {withData.length} jenis part
         </button>
       ) : null}
-      {groupChips("Tanpa target SPO", noTarget)}
-      {groupChips("Belum ada data umur", noData)}
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan">
-        {LIFE_SERIES.map((series) => (
-          <li key={series.key} className="flex items-center gap-1.5">
-            <span className={`inline-block h-3 w-3 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
-            {series.label}
-          </li>
-        ))}
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-0.5 bg-danger" aria-hidden="true" />
-          {scale > 100 ? `100% = target SPO (skala sampai ${scale}%)` : "100% = target SPO"}
-        </li>
-      </ul>
-      <Modal open={openAll} title="Umur pakai vs target SPO — semua komponen berdata" onClose={() => setOpenAll(false)} size="lg" scrollList>
-        <ul className="grid gap-x-8 lg:grid-cols-2">{withData.map(renderRow)}</ul>
+      {groupChips("Target HM belum diisi", noTarget)}
+      {groupChips("Belum ada umur pakai", noData)}
+      <Modal
+        open={openAll}
+        title="Rata-rata umur part vs target"
+        description="100% = target HM tiap part."
+        onClose={() => setOpenAll(false)}
+        size="lg"
+        scrollList
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+          <ul className="grid min-h-0 min-w-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
+            {withData.map(renderRow)}
+          </ul>
+          <p className="shrink-0 break-words text-xs tabular-nums text-muted">{withData.length.toLocaleString("id-ID")} jenis part dengan data</p>
+          <DialogFooter><button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>Tutup</button></DialogFooter>
+        </div>
       </Modal>
     </div>
   );
@@ -210,32 +235,32 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel compact icon={History} title="5 catatan terakhir" note="Urut dari yang paling baru dicatat.">
+    <Panel compact naturalHeight icon={History} title="5 input terakhir" note="Urutan input, bukan tanggal pekerjaan.">
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col divide-y divide-line">
+        <ul className="-mx-1 flex min-h-0 min-w-0 flex-col divide-y divide-line">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             return (
-              <li key={row.id} className="flex min-w-0 flex-1">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+              <li key={row.id} className="flex min-w-0">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft lg:grid lg:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] lg:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
+                    <span className="mt-0.5 block text-[11px] text-muted lg:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
-                      {row.hm != null ? ` · HM ${formatHm(row.hm)}` : ""}
+                      {row.hm != null ? ` · ${formatHm(row.hm)} HM` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
-                  <span className="hidden whitespace-nowrap text-xs text-muted 2xl:block">{formatDate(row.tanggal)}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `HM ${formatHm(row.hm)}`}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
-                  <span className={`inline-flex shrink-0 items-center gap-1 justify-self-end rounded-md px-2 py-1 text-xs font-medium ${cek === "OK" ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"}`} title={cek === "OK" ? undefined : cek}>
-                    {cek === "OK" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {cek === "OK" ? "OK" : "Cek"}
-                  </span>
+                  <span className="hidden whitespace-nowrap text-xs text-muted lg:block">{formatDate(row.tanggal)}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-ink lg:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
+                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted lg:block">{row.hm == null ? "HM -" : `${formatHm(row.hm)} HM`}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-muted lg:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
+                  <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? "HM, part dan data inti valid; mekanik diperiksa terpisah" : cek}>
+                    {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
+                    {cek === "OK" ? "Data inti OK" : "Cek data inti"}
+                  </Badge>
                 </Link>
               </li>
             );
@@ -248,18 +273,19 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
 
 /** Rows whose CEK is not OK (Excel DASHBOARD "BARIS PERLU DICEK"). */
 export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
-  const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
+  const flagged = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK");
+  const rows = flagged.slice(0, 20);
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Catatan yang perlu dicek" className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card p-3 sm:p-4">
+    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
-        <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan perlu dicek</h3>
-        <span className="text-xs text-muted">Pilih unit untuk melihat dan memperbaiki catatan.</span>
+        <h3 className="text-[15px] font-semibold text-ink">{flagged.length} catatan data inti perlu dicek</h3>
+        <span className="text-xs text-muted">{flagged.length>rows.length ? `Menampilkan ${rows.length} catatan pertama.` : "Pilih unit untuk memperbaikinya."}</span>
       </div>
-      <ul className="-mx-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      <ul className="-mx-1 flex min-h-0 min-w-0 flex-col">
         {rows.map((row) => (
-          <li key={row.id} className="flex min-w-0 flex-1 border-b border-line last:border-b-0">
+          <li key={row.id} className="flex min-w-0 border-b border-line last:border-b-0">
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}
@@ -270,7 +296,7 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>
-              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-bg px-2 py-1 text-xs font-semibold text-danger"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />Cek</span>
+              <Badge tone="danger" className="mt-0.5"><TriangleAlert aria-hidden="true" />Cek</Badge>
             </Link>
           </li>
         ))}

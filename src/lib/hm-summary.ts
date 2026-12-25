@@ -29,19 +29,23 @@ export function hmRows(units: UnitRec[], events: EventRec[], categories: Categor
   return units.map((unit) => {
     const last = latest.get(unit.cn);
     const log = hmLogSummary(events, unit.cn);
-    const avgCategory = catMap.get(unit.kategori) ?? null;
-    const override = unit.avgOverride != null && unit.avgOverride > 0 ? unit.avgOverride : null;
+    const categoryRaw = catMap.get(unit.kategori) ?? null;
+    const avgCategory = categoryRaw != null && categoryRaw <= 24 ? categoryRaw : null;
+    const override = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24 ? unit.avgOverride : null;
     let reason: string | null = null;
-    if (!log.qualifies) {
-      if (log.readings < 2) reason = log.readings === 0 ? "Belum ada update HM" : "Baru 1 update HM";
-      else if (log.lastDate && log.firstDate && log.lastDate === log.firstDate) reason = "Update HM di hari yang sama";
-      else if ((log.lastHm ?? 0) <= (log.firstHm ?? 0)) reason = "HM tidak naik";
-      else reason = "Jarak update HM kurang dari 7 hari";
+    if (log.avg != null && log.avg > 24) reason = "HM/hari tidak wajar";
+    else if (!log.qualifies) {
+      if (log.readings === 0) reason = "Belum ada catatan Update HM";
+      else if (log.firstDate == null) reason = "Angka HM pada catatan Update HM belum diisi";
+      else if (log.readings < 2) reason = "Baru 1 catatan Update HM, perlu satu lagi";
+      else if (log.lastDate && log.firstDate && log.lastDate === log.firstDate) reason = "Perlu Update HM di tanggal berbeda";
+      else if ((log.lastHm ?? 0) <= (log.firstHm ?? 0)) reason = "HM tidak naik antara catatan pertama dan terakhir";
+      else reason = "Jarak Update HM kurang dari 7 hari";
     }
     return {
       cn: unit.cn,
       kategori: unit.kategori,
-      section: unit.section || unit.site,
+      section: unit.section?.trim() || "Section belum diisi",
       status: unit.status,
       hmTerakhir: last?.hm ?? null,
       tglTerakhir: last?.tanggal ?? null,
@@ -51,7 +55,7 @@ export function hmRows(units: UnitRec[], events: EventRec[], categories: Categor
       lastDate: log.lastDate,
       lastHm: log.lastHm,
       avgLog: log.avg,
-      qualifies: log.qualifies,
+      qualifies: log.qualifies && (log.avg ?? 0) <= 24,
       reason,
       avgCategory,
       avgUsed: override ?? avgCategory,

@@ -55,18 +55,18 @@ function ForgotPassword() {
   return (
     <AuthFrame subtitle="Atur ulang kata sandi">
       {!brand.emailReset ? (
-        <Alert tone="info" title="Email belum aktif">
-          Minta super admin membuat kata sandi sementara untuk akun Anda.
+        <Alert tone="info" title="Reset lewat email belum tersedia">
+          Minta admin membuat kata sandi sementara.
         </Alert>
       ) : sent ? (
-        <Alert tone="success" title="Email terdaftar">
-          Permintaan reset diterima. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
+        <Alert tone="success" title="Permintaan diterima">
+          Jika email terdaftar, tautan dikirim. Periksa kotak masuk atau spam. Tautan berlaku selama 30 menit.
         </Alert>
       ) : (
-        <form className="min-w-0 space-y-3" onSubmit={(event) => void submit(event)}>
+        <form className="min-w-0 space-y-2" onSubmit={(event) => void submit(event)}>
           <div className="space-y-1 border-b border-line pb-2.5 text-center">
             <h2 className="text-[22px] font-bold leading-tight text-ink sm:text-2xl">Lupa kata sandi</h2>
-            <p className="text-[13px] leading-relaxed text-pretty text-muted">Tautan atur ulang dikirim ke email akun dan berlaku 30 menit.</p>
+            <p className="text-[13px] leading-relaxed text-pretty text-muted">Tautan ke email, berlaku 30 menit.</p>
           </div>
           <Field label="Email" error={emailError}>
             <Input id="lupa-email" type="email" required autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setEmailError(null); }} />
@@ -83,7 +83,7 @@ function ForgotPassword() {
         </form>
       )}
       {!brand.emailReset || sent ? (
-        <div className="mt-3 flex justify-center border-t border-line pt-2.5">
+        <div className="mt-2 flex justify-center border-t border-line pt-2.5">
           <Link to="/login" aria-label="Kembali ke Masuk" className={`${btnGhost} px-4`}>
             Kembali
           </Link>

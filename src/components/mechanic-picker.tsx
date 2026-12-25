@@ -59,7 +59,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selected.map((name) => (
-            <span key={name.toLocaleLowerCase("id-ID")} title={name} className="inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg border border-line bg-soft pl-2.5 pr-0.5 text-xs font-medium text-ink">
+            <span key={name.toLocaleLowerCase("id-ID")} title={name} className="inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-md border border-line bg-soft pl-1.5 pr-0.5 text-[11px] font-semibold text-ink">
               <span className="truncate">{name}</span>
               <button type="button" aria-label={"Hapus " + name} onClick={() => toggle(name)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink">
                 <X className="size-3.5" />
@@ -84,7 +84,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
         </button>
 
         {open && (
-          <div className="absolute left-0 top-full z-[80] mt-1 w-[min(max(100%,18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+          <div className="absolute left-0 top-full z-[80] mt-1 w-[min(max(100%,18rem),calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-line bg-card shadow-lg">
             <div className="border-b border-line p-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
 
             <div role="listbox" aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain p-2">
               {loading ? (
-                <p className="p-3 text-xs text-muted">Memuat master karyawan…</p>
+                <p className="px-2.5 py-1.5 text-xs text-muted">Memuat karyawan…</p>
               ) : filtered.length ? filtered.map((employee) => (
                 <button
                   key={employee.id}
@@ -110,7 +110,7 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   role="option"
                   aria-selected={false}
                   onClick={() => { toggle(employee.name); setQuery(""); }}
-                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-soft focus:bg-soft"
+                  title={`${employee.name} · ${employee.nrp}${employee.jobTitle ? " · " + employee.jobTitle : ""}`} className="flex min-h-9 md:min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-left outline-none ui-option hover:bg-soft focus:bg-soft"
                 >
                   <span className="min-w-0">
                     <span className="block whitespace-normal break-words text-[13px] font-medium leading-snug text-ink">{employee.name}</span>
@@ -121,19 +121,19 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
                   </span>
                 </button>
               )) : (
-                <p className="p-3 text-xs text-muted">
-                  {employees.length ? "Tidak ada karyawan yang cocok." : "Belum ada master karyawan aktif untuk site ini."}
+                <p className="px-2.5 py-1.5 text-xs text-muted">
+                  {employees.length ? "0 karyawan sesuai cari." : "Belum ada karyawan aktif di site ini."}
                 </p>
               )}
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
+            <div className="flex items-center justify-between gap-2 border-t border-line p-2">
               <span className="text-xs tabular-nums text-muted">{selected.length} dipilih</span>
               <button type="button" onClick={() => setOpen(false)} className="min-h-9 md:min-h-8 rounded-lg px-2.5 text-[13px] font-semibold text-steel hover:bg-soft">Selesai</button>
             </div>
           </div>
         )}
       </div>
-      <p className="text-xs text-muted">Hanya karyawan aktif yang terdaftar pada site ini.</p>
+      <p className="text-xs text-muted">Karyawan aktif site ini saja.</p>
     </div>
   );
 }

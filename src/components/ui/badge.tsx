@@ -18,15 +18,18 @@ const ROLE_BADGE: Record<AppRole, { label: string; full: string; tone: BadgeTone
   viewer: { label: "Lihat saja", full: "Lihat saja", tone: "info", icon: Eye },
 };
 
-export function RoleBadge({ role, className, size = "default" }: { role: AppRole | string; className?: string; size?: "default" | "sm" }) {
-  const small = size === "sm" ? "min-h-4 px-1 py-0 text-[10px] leading-tight [&_svg]:h-3 [&_svg]:w-3" : undefined;
+/**
+ * Satu ukuran badge di mana pun: `size="sm"` dipertahankan untuk kompatibilitas
+ * pemanggil, tetapi ukurannya sama persis dengan default (20px, ikon 12px).
+ */
+export function RoleBadge({ role, className }: { role: AppRole | string; className?: string; size?: "default" | "sm" }) {
   const meta = ROLE_BADGE[role as AppRole];
-  if (!meta) return <Badge tone="info" className={cn(small, className)} title={role} aria-label={role}><Eye aria-hidden="true" /><span className="truncate">{role}</span></Badge>;
+  if (!meta) return <Badge tone="info" className={className} title={role} aria-label={role}><Eye className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{role}</span></Badge>;
   const Icon = meta.icon;
   return (
-    <Badge tone={meta.tone} className={cn("shrink-0", small, className)} title={meta.full} aria-label={meta.full}>
-      <Icon aria-hidden="true" />
-      <span className="truncate">{meta.label}</span>
+    <Badge tone={meta.tone} className={cn("shrink-0", className)} title={meta.full} aria-label={meta.full}>
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      <span className="min-w-0 truncate">{meta.label}</span>
     </Badge>
   );
 }

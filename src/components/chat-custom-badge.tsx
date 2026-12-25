@@ -14,5 +14,5 @@ const TONE: Record<ChatCustomBadge["tone"], string> = {
 
 /** Decoration only; never implies account privileges. Warna pilihan pengguna: pengecualian eksplisit dari palet token. */
 export function ChatCustomBadgeChip({ badge }: { badge: ChatCustomBadge }) {
-  return <Badge title={badge.label} className={`max-w-[8rem] min-w-0 rounded-md border px-1.5 py-0.5 text-[11px] ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
+  return <Badge title={badge.label} className={`h-[20px] max-w-[8rem] min-w-0 whitespace-nowrap rounded-md border px-1.5 py-0 text-[11px] ${TONE[badge.tone] || TONE.steel}`}><span className="truncate">{badge.label}</span></Badge>;
 }

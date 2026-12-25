@@ -1,5 +1,6 @@
-import { STATUS_LABEL } from "@/lib/status-label";
-import { Children, cloneElement, isValidElement, useId, type ReactNode, type ReactElement } from "react";
+import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
+import { STATUS_SHORT_LABEL } from "@/lib/status-label";
+import { Children, cloneElement, isValidElement, useId, useState, useEffect, type ReactNode, type ReactElement } from "react";
 import type { StatusName } from "@/lib/engine";
 import { STATUS_FILL_CLASS, STATUS_ICON } from "@/lib/status-style";
 import { type BadgeTone } from "@/lib/button-style";
@@ -11,6 +12,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, Dr
 import { Combobox, type ComboOption } from "@/components/combobox";
 import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 
 /** Badge tones climb from light to dark with urgency, and each carries an icon, so status never rides on hue alone. */
@@ -18,24 +20,20 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
   AMAN: "ok",
   "PREPARE PART": "prepare",
   "URGENT PREPARE": "urgent",
+  "CEK HM": "hm",
   OVERDUE: "overdue",
 };
 
 
-/** Short badge text (RESPONSIVE-BRIEF): full status stays in title/aria-label. */
-const STATUS_SHORT: Record<StatusName, string> = {
-  AMAN: "Aman",
-  "PREPARE PART": "Siapkan part",
-  "URGENT PREPARE": "Segera siapkan",
-  OVERDUE: "Lewat jadwal",
-};
-
-export function StatusBadge({ status }: { status: StatusName | null }) {
-  if (!status) return <Badge tone="neutral" title="Belum dihitung" aria-label="Belum dihitung"><CircleHelp aria-hidden="true" /><span>Belum dihitung</span></Badge>;
+/**
+ * Badge status: label tindakan singkat.
+ */
+export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
+  if (!status) return <Badge tone="neutral" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]}>
-      <StatusIcon status={status} />
-      <span>{STATUS_SHORT[status]}</span>
+    <Badge tone={STATUS_TONE[status]} title={STATUS_SHORT_LABEL[status]} aria-label={STATUS_SHORT_LABEL[status]}>
+      <StatusIcon status={status} className="h-3 w-3" />
+      <span className="min-w-0 truncate">{STATUS_SHORT_LABEL[status]}</span>
     </Badge>
   );
 }
@@ -50,7 +48,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Stat
 export function StatusTile({ status, size = "md", className }: { status: StatusName; size?: "sm" | "md"; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
-    <span aria-hidden="true" title={STATUS_LABEL[status]}
+    <span aria-hidden="true" title={STATUS_SHORT_LABEL[status]}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-lg text-white", size === "sm" ? "h-6 w-6" : "h-8 w-8", STATUS_FILL_CLASS[status], className)}>
       <Icon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} strokeWidth={2.5} />
     </span>
@@ -91,8 +89,8 @@ export function Field({ label, children, error, helper, group = false }: { label
   return (
     <div className="block min-w-0" role={labelable ? undefined : "group"} aria-labelledby={labelable ? undefined : id + "-label"}>
       {labelable
-        ? <label htmlFor={controlId} className="mb-1 block text-[13px] font-medium leading-snug text-ink">{label}</label>
-        : <span id={id + "-label"} className="mb-1 block text-[13px] font-medium leading-snug text-ink">{label}</span>}
+        ? <label htmlFor={controlId} className="mb-1 block min-w-0 max-w-full break-words text-[13px] font-medium leading-snug text-ink">{label}</label>
+        : <span id={id + "-label"} className="mb-1 block min-w-0 max-w-full break-words text-[13px] font-medium leading-snug text-ink">{label}</span>}
       {content}
       {helper ? <p id={helperId} className="mt-1 text-xs leading-relaxed text-muted">{helper}</p> : null}
       {error ? <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">{error}</p> : null}
@@ -108,48 +106,57 @@ export function Modal({
   size,
   scrollList = false,
   dismissible = true,
+  dirty = false,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   description?: string;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
   scrollList?: boolean;
   dismissible?: boolean;
+  dirty?: boolean;
   children: ReactNode;
 }) {
   const wide = useMediaQuery("(min-width: 768px)");
+  const [discard, setDiscard] = useState(false);
+  useEffect(() => { if (!open) setDiscard(false); }, [open]);
   const onOpenChange = (next: boolean) => {
-    if (!next) onClose();
+    if (next || !dismissible || discard) return;
+    if (dirty) setDiscard(true);
+    else onClose();
   };
+  const discardDialog = <ConfirmDialog open={open && discard} onOpenChange={setDiscard}
+    title="Buang perubahan?" description="Isian belum disimpan." confirmLabel="Buang"
+    onConfirm={() => { setDiscard(false); onClose(); }} />;
   const describedBy = description ? {} : { "aria-describedby": undefined };
   if (wide) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"}${scrollList ? " max-h-[85dvh]" : ""}`} {...describedBy}>
+      <> <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"}`} {...describedBy}>
           <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
-            <DialogTitle className="line-clamp-2 text-[15px] font-semibold leading-snug">{title}</DialogTitle>
-            {description ? <DialogDescription className="mt-0.5 line-clamp-3 text-xs">{description}</DialogDescription> : null}
+            <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
+            {description ? <DialogDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={`px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
+          <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
         </DialogContent>
-      </Dialog>
+      </Dialog>{discardDialog}</>
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <DrawerContent className={scrollList ? "max-h-[88dvh]" : "max-h-[90dvh]"} {...describedBy}>
-        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-3 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
+    <> <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
+      <DrawerContent className="max-h-[90dvh]" {...describedBy}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-2 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
           <div className="min-w-0">
-            <DrawerTitle className="line-clamp-2 text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
-            {description ? <DrawerDescription className="mt-0.5 line-clamp-3 text-xs text-muted">{description}</DrawerDescription> : null}
+            <DrawerTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
+            {description ? <DrawerDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed text-muted">{description}</DrawerDescription> : null}
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
-        <div className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2.5 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <div data-slot="drawer-body" className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
       </DrawerContent>
-    </Drawer>
+    </Drawer>{discardDialog}</>
   );
 }
 
@@ -184,10 +191,10 @@ export function Toolbar({ search, filters, actions, children, className }: {
   search?: ReactNode; filters?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:items-center [&_button]:!min-h-[2.25rem] md:[&_button]:!min-h-[2rem] [&_input:not([type=checkbox])]:!h-[2.25rem] md:[&_input:not([type=checkbox])]:!h-[2rem] [&_select]:!h-[2.25rem] md:[&_select]:!h-[2rem]", className)}>
+    <div data-slot="toolbar" className={cn("flex w-full min-w-0 max-w-full flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-center [&_button]:!min-h-[2.25rem] md:[&_button]:!min-h-[2rem] [&_input:not([type=checkbox])]:!h-[2.25rem] md:[&_input:not([type=checkbox])]:!h-[2rem] [&_select]:!h-[2.25rem] md:[&_select]:!h-[2rem]", className)}>
       {search ? <div className="w-full min-w-0 lg:min-w-56 lg:flex-1 [&_input:not([type=checkbox])]:w-full">{search}</div> : null}
       {filters || actions ? (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-nowrap [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] [&>*:only-child]:basis-full lg:[&>*]:flex-none lg:[&>*]:basis-auto lg:[&>*:only-child]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto lg:flex-wrap lg:max-w-full [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-[calc(50%_-_0.1875rem)] [&>*:only-child]:basis-full [&>*:last-child:nth-child(odd)]:basis-full lg:[&>*:last-child:nth-child(odd)]:basis-auto lg:[&>*]:flex-none lg:[&>*]:basis-auto lg:[&>*:only-child]:basis-auto [&_[data-slot=button]]:w-full lg:[&_[data-slot=button]]:w-auto [&_a[data-slot=button]]:justify-center [&_button]:w-full lg:[&_button]:w-auto [&_button]:justify-center [&_button]:whitespace-nowrap [&_input:not([type=checkbox])]:w-full [&_select]:w-full lg:[&_select]:w-auto">
           {filters}
           {actions}
         </div>
@@ -201,7 +208,7 @@ export function Toolbar({ search, filters, actions, children, className }: {
 export function ChipRow({ children, className, label = "Filter aktif" }: { children: ReactNode; className?: string; label?: string }) {
   return (
     <div data-slot="chip-row" role="group" aria-label={label}
-      className={cn("flex min-w-0 flex-wrap items-center gap-1.5 [&>*]:min-w-0", className)}>
+      className={cn("flex min-w-0 flex-wrap items-center gap-1.5 [&>*]:min-h-9 [&>*]:min-w-0 md:[&>*]:min-h-8", className)}>
       {children}
     </div>
   );
@@ -213,7 +220,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "mt-2 grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card pt-2.5 [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
+        "grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
         className,
       )}>
       {children}
@@ -227,7 +234,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
+        "flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
         "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]",
         className,
       )}>
@@ -241,15 +248,15 @@ export function SectionCard({ title, description, actions, children, className }
   title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
-    <section data-slot="section-card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
+    <section data-slot="section-card" className={cn("flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
-          <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{description}</p> : null}
+          <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
+          {description ? <p title={typeof description==="string"?description:undefined} className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
-      <div className="flex min-w-0 flex-1 flex-col p-2 sm:p-2.5">{children}</div>
+      <div className="flex min-w-0 flex-col px-2.5 py-2 sm:px-3">{children}</div>
     </section>
   );
 }
@@ -268,18 +275,19 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   onOpen?: () => void; openLabel?: string;
 }) {
   return (
-    <article data-slot="list-row" className={cn("relative flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors hover:border-steel/50 hover:bg-soft/40 focus-within:border-steel", className)}>
+    <article data-slot="list-row" data-preview={onOpen?"true":undefined} className={cn("relative flex h-auto min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors ui-interactive focus-within:border-steel", className)}>
       {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
-      <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 flex-1 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
+      <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
         <div className="min-w-0 flex-1">
-          <div className="break-words text-[15px] font-semibold leading-snug text-ink" title={typeof title === "string" ? title : undefined}>{title}</div>
-          {meta ? <div className="mt-0.5 break-words text-xs leading-relaxed text-muted">{meta}</div> : null}
+          <div data-slot="list-row-title" className="min-w-0 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
+          {meta ? <div data-slot="list-row-meta" title={typeof meta==="string"?meta:undefined} className="mt-0.5 min-w-0 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:anywhere] [word-break:normal]">{meta}</div> : null}
         </div>
         {value != null || badge ? (
-          <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+          <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end gap-1 text-right">
             {value != null ? (
-              <span className="max-w-full break-words text-lg font-bold leading-none tabular-nums text-ink">{value}
-                {valueLabel ? <span className="ml-1 text-[11px] font-medium text-muted">{valueLabel}</span> : null}
+              <span className="flex max-w-full flex-col items-end">
+                {valueLabel ? <span className="hyphens-none text-[11px] font-medium leading-tight text-muted [overflow-wrap:normal] [word-break:normal]">{valueLabel}</span> : null}
+                <span className="max-w-full min-w-0 hyphens-none text-lg font-bold leading-tight tabular-nums text-ink [overflow-wrap:anywhere] [word-break:normal]">{value}</span>
               </span>
             ) : null}
             {badge}
@@ -288,7 +296,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
+        <div className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
           {actions}
         </div>
       ) : null}

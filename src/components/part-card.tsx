@@ -1,3 +1,4 @@
+import { missingPartDataText, partDataAction } from "@/lib/part-data-label";
 import { useState } from "react";
 import { ChevronRight, ClipboardPenLine } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -5,32 +6,51 @@ import { Modal, StatusBadge } from "@/components/ui";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
-import { buttonClass } from "@/lib/button-style";
+import { buttonClass, inlineTouchLinkClass } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
-import { STATUS_FILL_CLASS } from "@/lib/status-style";
-import { cardNumbers, displaySisaHm, hmFigure, signedDays, signedHm, type AvgCheck } from "@/lib/part-display";
+import { cardNumbers, displaySisaHm, hmFigure, STALE_HM_DAYS, type AvgCheck } from "@/lib/part-display";
 import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
 import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
 
-// Ambang Siapkan/Segera bisa diubah per site, jadi arti status tanpa angka bulan.
-const MEANING: Record<StatusName, string> = {
-  AMAN: "Jadwal ganti masih jauh, belum perlu disiapkan.",
-  "PREPARE PART": "Siapkan part-nya, jadwal ganti sudah mendekat.",
-  "URGENT PREPARE": "Segera: jadwal sudah dekat, siapkan part-nya.",
-  OVERDUE: "Jadwal ganti sudah lewat.",
-};
 
 const STATUS_RAIL: Record<StatusName, string> = {
   AMAN: "border-l-s-aman",
   "PREPARE PART": "border-l-s-prepare",
   "URGENT PREPARE": "border-l-s-urgent",
+  "CEK HM": "border-l-s-cekhm",
   OVERDUE: "border-l-s-overdue",
 };
 
-export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false, denseMobile = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean; denseMobile?: boolean }) {
+/** Sisa negatif dibaca sebagai lewat target, bukan angka minus. */
+/** Arti dulu, angka sesudahnya: label menyebut aktual atau perkiraan sebelum nilai HM. */
+function sisaText(value: number | null, perkiraan = false): string {
+  if (value == null) return perkiraan ? "Estimasi sisa HM belum ada" : "Sisa HM belum tersedia";
+  if (value < 0) return `${perkiraan ? "Estimasi melewati target" : "Aktual melewati target"}: ${formatHm(Math.abs(value))} HM`;
+  return `${perkiraan ? "Estimasi sisa" : "Sisa aktual"}: ${formatHm(value)} HM`;
+}
+const fmtNum = (value: number) => value.toLocaleString("id-ID");
+
+const KEEP_UPPER = new Set(["AC", "DC", "HM", "ECU", "LED", "UV", "PO", "PS", "SPO", "CN", "NRP", "PIC", "TXV", "VVT", "EGR", "DPF", "SCR", "ABS", "SRS", "CVT", "PCM", "TCM", "BCM", "HID", "DRL", "PTO", "RPM"]);
+/**
+ * Nama part di data sering KAPITAL SEMUA dan sulit dibaca di kartu padat.
+ * Tampilan saja yang diubah (data asli tetap): kata kapital semua menjadi
+ * Title Case, kecuali singkatan dikenal dan token berisi angka/simbol
+ * (kode unit, part number, ukuran seperti R134A atau 1/2 tetap apa adanya).
+ * Nama yang sudah bercampur huruf besar-kecil tidak disentuh.
+ */
+export function displayPartName(name: string): string {
+  const letters = name.replace(/[^A-Za-z]/g, "");
+  if (!letters || letters !== letters.toUpperCase()) return name;
+  return name.replace(/[A-Za-z]+(?:'[A-Za-z]+)?/g, (word) => {
+    if (KEEP_UPPER.has(word) || word.length <= 2) return word;
+    return word.charAt(0) + word.slice(1).toLowerCase();
+  });
+}
+
+export function PartCard({ part, today, showUnit = true, avgCheck = null, compact = false }: { part: PartRow; today: string; showUnit?: boolean; avgCheck?: AvgCheck | null; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const isAdmin = useIsAdmin();
@@ -41,69 +61,73 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const nums = cardNumbers(part, today);
   const fig = hmFigure(part, today);
   const remainingHm = displaySisaHm(part, today);
-  const percent = fig ? fig.percent : nums.percent;
+  const percent = fig ? fig.actualPercent : nums.percent;
   const overTarget = percent != null && percent > 100;
+  const estPercent = fig?.estimatedPercent ?? null;
   const hmMundur = part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti;
-  const percentText = hmMundur ? "perlu dicek" : percent == null ? null : `${percent.toLocaleString("id-ID")}%`;
   const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article className={`group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card transition-colors hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
-      <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${part.komponen}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+    <article data-preview="true" className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+      <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
-        <div className="flex min-w-0 items-center gap-2">
-          <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-ink" title={showUnit ? `${part.cn} · ${part.komponen}` : part.komponen}>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <h3 className="w-full min-w-0 line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={showUnit ? `${part.cn} · ${part.komponen}` : part.komponen}>
             {showUnit ? (
-              <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className="pointer-events-auto relative z-[2] font-mono text-[13px] font-semibold text-steel">
-                {part.cn}
+              <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className={"pointer-events-auto relative z-[2] font-mono text-[13px] font-semibold text-steel "+inlineTouchLinkClass}>
+                <span className="whitespace-nowrap">{part.cn}</span>
               </Link>
             ) : null}
             {showUnit ? <span className="text-muted"> · </span> : null}
-            {part.komponen}
+            {displayPartName(part.komponen)}
           </h3>
-          <div className="flex shrink-0 justify-end">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
+          <div className="flex min-w-0 max-w-full justify-start">
+            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 truncate text-xs leading-snug text-muted" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Lokasi belum diisi"}>
-          {[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Lokasi belum diisi"}
+        <p className="mt-0.5 line-clamp-2 hyphens-none text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+          {[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
       </div>
 
-      <div className="pointer-events-none relative z-[1] min-w-0 px-2.5 pt-1.5 sm:px-3">
-        <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
-          <span className="min-w-0 truncate" title={fig ? (fig.kind === "estimasi" ? `Estimasi · dicatat ${formatHm(fig.actualUsed)} HM (${formatDate(fig.actualDate)}), data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : `Aktual per ${formatDate(fig.actualDate)}`) : undefined}>
-            {fig ? (
-              <>Umur pakai <span className="font-bold tabular-nums text-ink">{formatHm(fig.used)} / {fig.spo == null ? "-" : formatHm(fig.spo)} HM</span>
-              <span> · {fig.kind === "estimasi" ? `Estimasi, data HM ${fig.days.toLocaleString("id-ID")} hari lalu` : "Aktual"}</span></>
-            ) : "Umur pakai belum dihitung"}
+      {part.aktif ? <div className="pointer-events-none relative z-[1] min-w-0 space-y-1 px-2.5 pt-1.5 sm:px-3">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted">
+          <span className="min-w-0 break-words">
+            Umur | Aktual <span className="font-bold tabular-nums text-ink">{fig && !hmMundur ? `${formatHm(fig.actualUsed)} HM` : "—"}</span>
           </span>
-          <span className={`shrink-0 font-bold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`}>{percentText ?? "Belum ada target"}{overTarget ? " lewat target" : ""}</span>
+          <span className={`font-semibold tabular-nums ${overTarget || hmMundur ? "text-danger" : "text-ink"}`}>
+            {hmMundur ? "HM tidak valid" : percent == null ? "" : `${fmtNum(percent)}% dari target`}
+          </span>
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-md bg-soft" aria-hidden="true">
-          <div className={`h-full rounded-md ${part.status ? STATUS_FILL_CLASS[part.status] : "bg-steel"}`} style={{ width: `${width}%` }} />
+        {percent != null && !hmMundur ? (
+          <div className="mt-1 h-2 overflow-hidden rounded-md bg-soft" role="img" aria-label={`Umur aktual ${fmtNum(percent)}% dari target HM`}>
+            <div className={`h-full rounded-md ${overTarget ? "bg-danger" : "bg-steel"}`} style={{ width: `${width}%` }} />
+          </div>
+        ) : null}
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted">
+          <span>Target <strong className="tabular-nums text-ink">{part.spoHm == null || part.spoHm<=0 ? "belum diisi" : `${formatHm(part.spoHm)} HM`}</strong></span>
+          <span className={`font-semibold tabular-nums ${(remainingHm ?? 0)<0?"text-danger":"text-ink"}`}>{hmMundur?"Cek data HM":sisaText(remainingHm)}</span>
         </div>
-        {!compact && part.aktif && part.status && part.status !== "OVERDUE" && part.status !== "URGENT PREPARE" ? <p className="mt-1.5 text-xs text-muted">{MEANING[part.status]}</p> : null}
-      </div>
+        {fig ? (
+          <p className={`text-xs ${fig.days > STALE_HM_DAYS ? "font-semibold text-danger" : "text-muted"}`}>
+            HM tercatat {formatDate(fig.actualDate)}{fig.days > STALE_HM_DAYS ? ` · ${fmtNum(fig.days)} hari lalu, perbarui HM` : ""}
+          </p>
+        ) : null}
+        {fig?.estimatedUsed != null && !hmMundur ? (
+          <div className="rounded-lg bg-soft/50 px-2 py-1.5 text-xs leading-snug">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+              <span className="text-muted">Umur | Estimasi <strong className="tabular-nums text-ink">{formatHm(fig.estimatedUsed)} HM</strong></span>
+              {estPercent != null ? <strong className={`tabular-nums ${estPercent>100?"text-danger":"text-ink"}`}>{fmtNum(estPercent)}% dari target</strong> : null}
+            </div>
+            {fig.estimatedSisaHm != null ? <p className={`mt-0.5 font-semibold tabular-nums ${fig.estimatedSisaHm<0?"text-danger":"text-muted"}`}>{sisaText(fig.estimatedSisaHm,true)}</p> : null}
+            <p className="mt-0.5 text-[11px] text-muted">Berdasarkan rata-rata HM/hari, bukan HM aktual.</p>
+          </div>
+        ) : null}
+        {part.aktif ? <p className="text-xs text-muted">Perkiraan ganti: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
+      </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur sampai diganti: <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
-      <p className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 truncate text-xs text-muted sm:mx-3" title={`Sisa ${signedHm(remainingHm)} HM · Sisa hari ${signedDays(nums.sisaHari)} · Jadwal ${days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} (${formatDate(part.tglPlan)})`}`}>
-        Sisa <span className={`text-sm font-bold tabular-nums ${(remainingHm ?? 0) < 0 ? "text-danger" : "text-ink"}`}>{signedHm(remainingHm)} HM</span>
-        {" · "}<span className={`font-semibold tabular-nums ${late ? "text-danger" : "text-ink"}`}>{signedDays(nums.sisaHari)}</span>
-        {" · Jadwal "}<span className="font-semibold tabular-nums text-ink">{days == null ? formatDate(part.tglPlan) : `${relativeDay(days)} · ${formatDate(part.tglPlan)}`}</span>
-      </p>
-
-      {denseMobile && part.aktif && (part.status === "OVERDUE" || part.status === "URGENT PREPARE") ? (
-        <p className="mx-3 mt-2 lg:hidden">
-          <Badge tone={part.status === "OVERDUE" ? "danger" : "warning"}>
-            {part.status === "OVERDUE" ? `Lewat ${Math.max(1, -(days ?? 0))} hari` : days == null ? "Segera disiapkan" : `Ganti dalam ${Math.max(0, days)} hari`}
-          </Badge>
-        </p>
-      ) : null}
-      <div className={denseMobile ? "hidden lg:block" : ""}>
-        <DueAlert part={part} days={days} className="mx-2.5 mt-1.5 sm:mx-3" />
-      </div>
       {avgCheck?.suspect ? (
         <p className="mx-2.5 mt-1.5 sm:mx-3">
           <Badge
@@ -111,27 +135,27 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
             title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
           >
-            <span>Rata-rata HM/hari perlu dicek</span>
+            <span>Cek rata-rata HM/hari</span>
           </Badge>
         </p>
       ) : null}
-      {part.hmGanti == null ? (
-        <Alert tone="warning" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Angka HM belum diisi">
-          Jadwal ganti belum bisa dihitung.
+      {part.aktif && (part.status == null || !part.tglPlan) ? (
+        <Alert tone="warning" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="Data jadwal belum lengkap">
+          {partDataAction(part)}.
         </Alert>
       ) : null}
       {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-2.5 mt-2 sm:mx-3" title="Catatan perlu dicek">
+        <Alert tone="danger" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="Data catatan bermasalah">
           {part.cek}
         </Alert>
       ) : null}
 
-      <div className="mt-auto h-2.5 shrink-0" aria-hidden="true" />
+      
       <Modal
         open={open}
         size="lg"
-        title={`${showUnit ? `${part.cn} · ` : ""}${part.komponen}`}
-        description={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || undefined}
+        title={`${showUnit ? `${part.cn} · ` : ""}${displayPartName(part.komponen)}`}
+        description={[part.problem, part.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || undefined}
         onClose={() => setOpen(false)}
       >
         <PartDetailContent part={part} today={today} isAdmin={isAdmin} canEdit={Boolean(editRecord)} onEdit={() => { setOpen(false); setEditing(true); }} />
@@ -154,13 +178,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   );
 }
 
-export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+  const figure = hmFigure(part, today);
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} /> : <Badge tone="neutral" title="Sudah diganti"><span className="truncate">Diganti</span></Badge>}
-            {part.aktif && part.status ? <span className="min-w-0 break-words text-xs text-muted">{MEANING[part.status]}</span> : null}
+            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
+          {part.aktif && (part.status == null || !part.tglPlan) ? <Alert tone="warning" compact title="Data jadwal belum lengkap">{missingPartDataText(part)}. {partDataAction(part)}.</Alert> : null}
           <FactGroup
             title="Unit"
             rows={[
@@ -172,30 +197,36 @@ export function PartDetailContent({ part, isAdmin, canEdit = true, onEdit }: { p
               ["Kategori", part.kategori || "-"],
             ]}
           />
+          {part.aktif ? <>
           <FactGroup
             title="Angka HM"
             rows={[
-              ["Target", part.spoHm == null ? "-" : `${formatHm(part.spoHm)} HM`],
+              ["Target umur part", part.spoHm == null ? "Belum diisi" : `${formatHm(part.spoHm)} HM`],
+              ["Terpakai (aktual)", part.aktual == null ? "-" : `${formatHm(part.aktual)} HM`],
+              ["Umur aktual (% target)", part.aktual == null || !part.spoHm ? "-" : `${fmtNum(Math.round((part.aktual / part.spoHm) * 100))}%`],
               ["Tanggal pasang", formatDate(part.tglGanti)],
-              ["HM saat pasang", part.hmGanti == null ? "-" : `${formatHm(part.hmGanti)} HM`],
-              ["HM terakhir", part.hmTerakhir == null ? "-" : `${formatHm(part.hmTerakhir)} HM`],
-              ["Tanggal HM", formatDate(part.tglHm)],
-              ["Perkiraan umur", part.estimasi == null ? "-" : `${formatHm(part.estimasi)} HM`],
-              ["HM saat ganti", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
-              ["HM per hari", part.avg == null ? "-" : `${formatAvg(part.avg)} HM/hari`],
-              ["Angka dari", formatAvgSource(part.avgSumber)],
+              ["HM saat pasang", part.hmGanti == null ? "Belum diisi" : `${formatHm(part.hmGanti)} HM`],
+              ["HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : `${formatHm(part.hmTerakhir)} HM`],
+              ["Tanggal HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : formatDate(part.tglHm)],
+              ["Usia catatan HM", hmFigure(part, today) == null ? "-" : hmFigure(part, today)!.days > 7 ? `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu, perlu diperbarui` : `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu`],
+              ["Sisa HM | Aktual", sisaText(displaySisaHm(part, today))],
+              ["Umur | Estimasi", figure?.estimatedUsed == null ? (figure == null ? (part.hmGanti==null?"HM saat ganti belum ada":"HM terbaru perlu dicek") : figure.days <= STALE_HM_DAYS ? "HM aktual masih baru" : "HM/hari belum tersedia") : `${formatHm(figure.estimatedUsed)} HM`],
+              ["Sisa HM | Estimasi", figure?.estimatedSisaHm == null ? (figure?.estimatedUsed != null ? "Target umur belum diisi" : "Tidak ada estimasi umur") : sisaText(figure.estimatedSisaHm, true)],
+              ["Target HM penggantian berikutnya", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
+              ["HM/hari | Acuan", part.avg == null || part.avg <= 0 ? "Belum diisi" : `${formatAvg(part.avg)} HM/hari`],
+              ["Sumber acuan", part.avg != null && part.avg > 0 ? formatAvgSource(part.avgSumber) : "Belum tersedia"],
             ]}
           />
           <FactGroup
             title="Jadwal"
             rows={[
-              ["Dihitung sejak", formatDate(part.tglDasar)],
-              ["Jadwal ganti", formatDate(part.tglPlan)],
+              ["Tanggal dasar perhitungan", part.hmGanti == null ? "HM ganti belum diisi" : formatDate(part.tglDasar)],
+              ["Perkiraan tanggal ganti", part.tglPlan ? formatDate(part.tglPlan) : part.aktif ? "Data jadwal belum lengkap" : "Sudah diganti"],
               ["Masih terpasang", part.aktif ? "Ya" : "Sudah diganti"],
-              ["Umur sampai diganti", part.lifetimeRiwayat == null ? "-" : `${formatHm(part.lifetimeRiwayat)} HM`],
-              ["Hasil cek", part.cek],
+              ["Pemeriksaan data", part.cek === "OK" ? "Tidak ada masalah catatan terdeteksi" : part.cek],
             ]}
           />
+          </> : <FactGroup title="Riwayat part" rows={[["Tanggal pasang",formatDate(part.tglGanti)],["HM saat pasang",part.hmGanti==null?"Belum diisi":`${formatHm(part.hmGanti)} HM`],["Umur sampai diganti",part.lifetimeRiwayat==null?"HM penggantian belum lengkap atau tidak valid":`${formatHm(part.lifetimeRiwayat)} HM`],["Pemeriksaan data",part.cek==="OK"?"Tidak ada masalah catatan terdeteksi":part.cek]]}/>}
           {isAdmin ? (
             <DialogFooter>
               {part.aktif ? (
@@ -230,35 +261,12 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg border border-line bg-soft/50 px-2.5 py-1.5 last:col-span-2 sm:last:col-span-1 [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
-            <dt className="break-words text-[11px] text-muted" title={label}>{label}</dt>
-            <dd title={value} className="break-words text-[13px] font-medium leading-snug text-pretty">{value}</dd>
+          <div key={label} className="fact-tile [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+            <dt title={label}>{label}</dt>
+            <dd title={value}>{value}</dd>
           </div>
         ))}
       </dl>
     </section>
   );
-}
-
-/** Overdue: red with the real days late. Due within a month: orange with days left. */
-export function DueAlert({ part, days, className = "mx-2.5 mt-2 sm:mx-3" }: { part: PartRow; days: number | null; className?: string }) {
-  if (!part.aktif || days == null || !part.tglPlan) return null;
-  if (part.status === "OVERDUE") {
-    const late = Math.max(1, -days);
-    return (
-      <p className={className}>
-        <Badge tone="danger" title={`Jadwal ganti ${formatDate(part.tglPlan)} sudah lewat.`}>Lewat {late.toLocaleString("id-ID")} hari</Badge>
-        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
-      </p>
-    );
-  }
-  if (part.status === "URGENT PREPARE") {
-    return (
-      <p className={className}>
-        <Badge tone="warning" title={`Siapkan part sebelum ${formatDate(part.tglPlan)}.`}>{days <= 0 ? "Jatuh tempo hari ini" : `Ganti dalam ${days.toLocaleString("id-ID")} hari`}</Badge>
-        <span className="ml-1.5 text-xs text-muted">jadwal {formatDate(part.tglPlan)}</span>
-      </p>
-    );
-  }
-  return null;
 }

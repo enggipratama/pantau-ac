@@ -1,6 +1,6 @@
 import { addMonthsISO, monthKey, monthLabel, type PartRow, type StatusName } from "@/lib/engine";
 
-export const STATUS_ORDER: StatusName[] = ["OVERDUE", "URGENT PREPARE", "PREPARE PART", "AMAN"];
+export const STATUS_ORDER: StatusName[] = ["OVERDUE", "CEK HM", "URGENT PREPARE", "PREPARE PART", "AMAN"];
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -9,7 +9,7 @@ export const MONTH_SHORT = SHORT;
 export type StatusCounts = Record<StatusName, number>;
 
 export function emptyCounts(): StatusCounts {
-  return { AMAN: 0, "PREPARE PART": 0, "URGENT PREPARE": 0, OVERDUE: 0 };
+  return { AMAN: 0, "PREPARE PART": 0, "URGENT PREPARE": 0, "CEK HM": 0, OVERDUE: 0 };
 }
 
 export function countStatus(parts: PartRow[]): StatusCounts {
@@ -193,29 +193,27 @@ export type RankRow = {
   total: number;
   risk: number;
   attention: number;
+  unclassified: number;
 };
 
 export function rankGroups(parts: PartRow[], keyOf: (part: PartRow) => string): RankRow[] {
-  const map = new Map<string, StatusCounts>();
+  const map = new Map<string, { counts: StatusCounts; total: number }>();
   for (const part of parts) {
     if (!part.aktif) continue;
-    const name = keyOf(part).trim() || "Tanpa lokasi";
-    const counts = map.get(name) ?? emptyCounts();
-    if (part.status) counts[part.status] += 1;
-    map.set(name, counts);
+    const name = keyOf(part).trim() || "Belum diisi";
+    const row = map.get(name) ?? { counts: emptyCounts(), total: 0 };
+    row.total++;
+    if (part.status) row.counts[part.status] += 1;
+    map.set(name, row);
   }
   return [...map.entries()]
-    .map(([name, counts]) => {
-      const attention = counts.OVERDUE + counts["URGENT PREPARE"] + counts["PREPARE PART"];
-      return {
-        name,
-        counts,
-        total: sumCounts(counts),
-        attention,
-        risk: counts.OVERDUE * 3 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
-      };
-    })
-    .sort((a, b) => b.risk - a.risk || b.attention - a.attention || b.total - a.total || a.name.localeCompare(b.name, "id"));
+    .map(([name, {counts,total}]) => ({
+      name, counts, total,
+      attention: counts.OVERDUE + counts["CEK HM"] + counts["URGENT PREPARE"] + counts["PREPARE PART"],
+      unclassified: total - sumCounts(counts),
+      risk: counts.OVERDUE * 3 + counts["CEK HM"] * 2 + counts["URGENT PREPARE"] * 2 + counts["PREPARE PART"],
+    }))
+    .sort((a, b) => b.attention - a.attention || b.unclassified - a.unclassified || b.total - a.total || a.name.localeCompare(b.name, "id"));
 }
 
 export type MonthPoint = { month: string; label: string; short: string; count: number };
@@ -249,7 +247,7 @@ export function trendStats(rows: { label: string; count: number }[]) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   const months = rows.length;
   const peak = rows.reduce<{ label: string; count: number } | null>((best, row) => {
-    if (!best || row.count > best.count) return { label: row.label, count: row.count };
+    if (row.count > 0 && (!best || row.count > best.count)) return { label: row.label, count: row.count };
     return best;
   }, null);
   return {
@@ -265,12 +263,6 @@ export function trendStats(rows: { label: string; count: number }[]) {
 export function trendSentence(stats: ReturnType<typeof trendStats>, noun: string, unit: "bulan" | "tahun" = "bulan"): string {
   if (stats.months === 0) return `Belum ada ${noun} pada filter ini.`;
   const avg = Number.isInteger(stats.avg) ? String(stats.avg) : stats.avg.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-  let text = `${stats.total.toLocaleString("id-ID")} ${noun} dalam ${stats.months} ${unit}, rata-rata ${avg} per ${unit}.`;
-  if (stats.peak) text += ` Puncak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")}).`;
-  if (stats.months < 6) return text;
-  const delta = stats.last3 - stats.prev3;
-  const arah = delta === 0 ? "sama dengan" : delta > 0 ? `naik ${delta.toLocaleString("id-ID")} dari` : `turun ${Math.abs(delta).toLocaleString("id-ID")} dari`;
-  const recent = unit === "tahun" ? "Tiga tahun terakhir" : "Tiga bulan terakhir";
-  const previous = unit === "tahun" ? "tiga tahun sebelumnya" : "tiga bulan sebelumnya";
-  return `${text} ${recent} ${stats.last3.toLocaleString("id-ID")}, ${arah} ${previous} (${stats.prev3.toLocaleString("id-ID")}).`;
+  const peak = stats.peak ? ` · terbanyak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")})` : "";
+  return `${stats.total.toLocaleString("id-ID")} ${noun} / ${stats.months} ${unit} · rata-rata ${avg}/${unit}${peak}.`;
 }

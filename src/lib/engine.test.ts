@@ -1,3 +1,6 @@
+import { scopedMechanicEvents } from "@/lib/mechanic-scope";
+import { rankGroups } from "@/lib/insights";
+import { sectionUnitSummary } from "@/lib/section-unit-summary";
 /**
  * Parity with the Excel workbook MONITORING_AC_v6.xlsx (fixture = its data plus
  * the values Excel itself calculated, frozen at 2026-11-16).
@@ -6,7 +9,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildReport, hmLogSummary, isRealIsoDate, kategoriFromEqType, latestHmByUnit, type EventRec } from "@/lib/engine";
-import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits } from "@/lib/analytics";
+import { aktifPerKategori, avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, topProblems, topUnits, rankAllPartRows } from "@/lib/analytics";
 
 const v6 = JSON.parse(readFileSync(new URL("./fixtures/excel-v6.json", import.meta.url), "utf8"));
 const today: string = v6.expected.today;
@@ -28,7 +31,13 @@ describe("engine parity with Excel v6 MONITORING", () => {
     report.parts.forEach((p, i) => {
       const m = v6.mon[i];
       const at = `${p.cn} ${p.komponen} (row ${i})`;
-      assert.equal(p.status, m.status, at);
+      // Status split 2026-12-22: Excel OVERDUE from plan date alone becomes
+      // CEK HM/URGENT when actual wear is still below SPO.
+      if (m.status === "OVERDUE" && p.aktual != null && p.spoHm != null && p.aktual < p.spoHm) {
+        assert.ok(p.status === "CEK HM" || p.status === "URGENT PREPARE", at);
+      } else {
+        assert.equal(p.status, m.status, at);
+      }
       assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
       assert.equal(p.aktual, m.aktual, at);
       assert.equal(p.sisaHm, m.sisa, at);
@@ -50,7 +59,11 @@ describe("engine parity with Excel v6 MONITORING", () => {
   it("matches the dashboard KPIs", () => {
     const k = report.kpis;
     const e = v6.expected.kpis;
-    for (const key of Object.keys(e)) assert.equal((k as Record<string, unknown>)[key], e[key], key);
+    for (const key of Object.keys(e)) {
+      if (key === "overdue" || key === "urgent") continue; // status split moves plan-only OVERDUE to CEK HM
+      assert.equal((k as Record<string, unknown>)[key], e[key], key);
+    }
+    assert.equal(k.overdue + k.cekHm + k.urgent, e.overdue + e.urgent);
   });
 });
 
@@ -64,6 +77,13 @@ describe("dashboard analytics parity", () => {
       lifetimeVsSpo(report.parts, v6.components).map((r) => [r.komponen, r.spo, r.riwayat, r.aktual]),
       v6.expected.lifetime,
     ));
+  it("persentase grafik memakai umur rata-rata sebelum pembulatan",()=>{
+    const rows=lifetimeVsSpo(report.parts,v6.components,true);
+    for(const row of rows){
+      const values=report.parts.filter(p=>p.komponen===row.komponen&&p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0).map(p=>p.lifetimeRiwayat!);
+      if(values.length) assert.equal(row.riwayat,values.reduce((a,b)=>a+b,0)/values.length);
+    }
+  });
   it("rata-rata lifetime riwayat = 309", () => assert.equal(avgLifetimeRiwayat(report.parts), v6.expected.avgLifetimeRiwayat));
   it("baris perlu dicek = 1", () => {
     const checks = eventChecks(v6.events, report.parts, v6.units, today);
@@ -129,5 +149,98 @@ describe("per-site plan thresholds", () => {
     for (let i = 0; i < short.parts.length; i++) {
       if (report.parts[i].status === "OVERDUE") assert.equal(short.parts[i].status, "OVERDUE");
     }
+  });
+});
+
+describe("status split actual vs plan", () => {
+  const base = {
+    units: [{ cn: "A", model: "M", eqType: "DUMP TRUCK", kategori: "DUMP TRUCK", site: "S", section: "PDL", status: "Aktif", avgOverride: 20 }],
+    components: [{ id: 1, nama: "Filter", spoHm: 600, brand: "", status: "Aktif" }],
+    categories: [{ id: 1, nama: "DUMP TRUCK", avgHmHari: 20, sort: 1 }],
+  };
+  const ganti: EventRec = { id: 1, jenis: "GANTI KOMPONEN", cn: "A", tanggal: "2026-12-01", hm: 1000, komponen: "Filter", problem: "P" };
+  const upd = (tanggal: string, hm: number): EventRec => ({ id: 2, jenis: "UPDATE HM", cn: "A", tanggal, hm, komponen: null, problem: null });
+
+  it("idle unit, stale HM, plan past but actual below SPO = CEK HM", () => {
+    const r = buildReport({ ...base, today: "2027-01-15", events: [ganti, upd("2026-12-11", 1300)] });
+    assert.equal(r.parts[0].aktual, 300);
+    assert.equal(r.parts[0].status, "CEK HM");
+    assert.equal(r.kpis.cekHm, 1);
+    assert.equal(r.kpis.overdue, 0);
+  });
+
+  it("HM updated while idle shifts plan, not overdue", () => {
+    const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1300)] });
+    assert.equal(r.parts[0].tglPlan, "2027-01-15");
+    assert.notEqual(r.parts[0].status, "OVERDUE");
+    assert.notEqual(r.parts[0].status, "CEK HM");
+  });
+
+  it("legacy HM mundur tidak menjadi umur nol atau Pantau HM", () => {
+    const result=buildReport({...base,today:"2026-12-31",events:[ganti,upd("2026-12-15",900)]});
+    const part=result.parts[0];
+    assert.equal(part.aktual,null);
+    assert.equal(part.estimasi,null);
+    assert.equal(part.sisaHm,null);
+    assert.equal(part.tglPlan,null);
+    assert.equal(part.status,"CEK HM");
+    assert.match(part.cek,/lebih kecil/);
+  });
+
+  it("actual reaching SPO today = OVERDUE same day", () => {
+    const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
+    assert.equal(r.parts[0].status, "OVERDUE");
+  });
+});
+
+describe("UI indicator semantics and section navigation", () => {
+  it("full ranking totals count every replacement and every currently installed part", () => {
+    const all=rankAllPartRows(report.parts,p=>p.cn);
+    assert.equal(all.reduce((n,r)=>n+r.n,0),report.parts.length);
+    assert.ok(all.length>10);
+    assert.equal(rankAllPartRows(report.parts,p=>p.kategori||"Tanpa kategori",true).reduce((n,r)=>n+r.n,0),report.parts.filter(p=>p.aktif).length);
+  });
+  it("count groups include unknown status and sort by action count not weighted risk", () => {
+    const p=report.parts[0];
+    const rows=rankGroups([
+      {...p,aktif:true,status:"PREPARE PART",section:"A"},
+      {...p,aktif:true,status:"CEK HM",section:"A"},
+      {...p,aktif:true,status:null,section:"A"},
+      {...p,aktif:true,status:"OVERDUE",section:"B"},
+      {...p,aktif:false,status:"OVERDUE",section:"B"},
+    ],row=>row.section);
+    assert.equal(rows[0].name,"A");
+    assert.equal(rows[0].total,3);
+    assert.equal(rows[0].attention,2);
+    assert.equal(rows[0].unclassified,1);
+    assert.equal(rows[1].total,1);
+  });
+  it("section totals reconcile with master, all records and active parts; includes unrecorded units", () => {
+    const groups=sectionUnitSummary(v6.units,v6.events,report.parts,u=>u.section||u.site||"Tanpa lokasi");
+    assert.equal(groups.reduce((n,g)=>n+g.total,0),v6.units.length);
+    assert.ok(groups.some(g=>g.unrecorded>0));
+    for(const g of groups) {
+      assert.equal(g.recorded+g.unrecorded,g.total);
+      assert.equal(g.units.length,g.total);
+      for(const row of g.units) {
+        const events=v6.events.filter((e:EventRec)=>e.cn===row.unit.cn);
+        assert.equal(row.records,events.length);
+        assert.equal(row.replacements,events.filter((e:EventRec)=>e.jenis==="GANTI KOMPONEN").length);
+        assert.equal(row.installed,report.parts.filter(p=>p.aktif&&p.cn===row.unit.cn).length);
+      }
+    }
+  });
+});
+
+
+describe("Verified mechanic activity scope",()=>{
+  it("same name, different identity and Section stay separate",()=>{
+    const base:EventRec={id:1,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-12-01",hm:100,komponen:"Filter",problem:"P",mechanicName:"Nama Sama"};
+    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const}];
+    const eventMap=new Map(rows.map(row=>[row.id,row]));
+    const sectionMap=new Map([["A","HAJU"],["B","PDL"],["C","HAJU"]]);
+    assert.deepEqual(scopedMechanicEvents([1,2,1,4],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[1]);
+    assert.deepEqual(scopedMechanicEvents([1,2],eventMap,sectionMap,["PDL"]).map(e=>e.id),[2]);
+    assert.deepEqual(scopedMechanicEvents([3],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[3]);
   });
 });

@@ -20,8 +20,9 @@ test("daily backup syncs Neon dump to Prisma standby only", () => {
 test("backup page shows database status indicator without leaking hosts", () => {
   const ui = read("src/routes/_app/pengaturan.tsx");
   assert.match(ui, /Status database/);
-  assert.match(ui, /Prisma cadangan sinkron harian/);
-  assert.match(ui, /Sinkron terakhir/);
+  assert.match(ui, /Jadwal sinkron cadangan: 03.00 WITA/);
+  assert.match(ui, /Waktu sinkron aktual tidak tersedia/);
+  assert.match(ui, /dbStatus.failoverEnabled/);
   const api = read("src/lib/github-backup-api.ts");
   assert.match(api, /getDatabaseStatus/);
   assert.match(api, /TEMPDB2_DATABASE_URL/);
