@@ -463,7 +463,7 @@ function Dashboard() {
       </section>
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
-        <Panel compact icon={Timer} title="Umur pakai part vs target ganti" note="8 jenis part dengan rasio umur pakai terhadap batas HM tertinggi; riwayat dan part terpasang dipisah.">
+        <Panel compact icon={Timer} title="Rata-rata umur part vs target" note="100% = target HM tiap part.">
         <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur hingga diganti":"Umur part terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0:p.aktif&&p.aktual!=null&&p.aktual>=0)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
       </Panel>
       </section>

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { percentOfTarget, wrapLabel } from "@/lib/wrap-label";
+import { percentOfTarget, targetPercent, wrapLabel } from "@/lib/wrap-label";
 
 describe("wrapLabel", () => {
   it("keeps short labels on one line", () => assert.deepEqual(wrapLabel("V-BELT", 20), ["V-BELT"]));
@@ -26,4 +26,28 @@ describe("percentOfTarget", () => {
     assert.equal(percentOfTarget(100, 0), null);
   });
   it("can exceed 100", () => assert.equal(percentOfTarget(2500, 2000), 125));
+});
+
+
+describe("targetPercent", () => {
+  it("compares lifetime to each part target, not a common HM scale", () => {
+    assert.equal(targetPercent(273, 1000), 27.3);
+    assert.equal(targetPercent(475, 2000), 23.75);
+    assert.equal(targetPercent(585, 8000), 7.3125);
+    assert.equal(targetPercent(128, 1000), 12.8);
+    assert.equal(targetPercent(250, 1000), targetPercent(1500, 6000));
+  });
+  it("preserves zero and over-target percentages", () => {
+    assert.equal(targetPercent(0, 2000), 0);
+    assert.equal(targetPercent(2000, 2000), 100);
+    assert.equal(targetPercent(2500, 2000), 125);
+  });
+  it("rejects missing or invalid readings and targets", () => {
+    assert.equal(targetPercent(null, 1000), null);
+    assert.equal(targetPercent(-1, 1000), null);
+    assert.equal(targetPercent(NaN, 1000), null);
+    assert.equal(targetPercent(100, -1), null);
+    assert.equal(targetPercent(100, Infinity), null);
+    assert.equal(targetPercent(100, 0), null);
+  });
 });
