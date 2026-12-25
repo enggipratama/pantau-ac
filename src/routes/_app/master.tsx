@@ -566,7 +566,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="min-w-0 px-3 py-2 font-mono font-bold text-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat detail unit ${item.cn}`} title={item.cn} onClick={(event) => { event.stopPropagation(); setSelected(item); }} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{item.cn}</button></td>
                   <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
-                  <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi" || undefined}>{item.section?.trim() || "Section belum diisi" || "-"}</td>
+                  <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi"}>{item.section?.trim() || "Section belum diisi"}</td>
                   <td className="px-3 py-2">{item.status === "Aktif" ? <span className="text-muted">Aktif</span> : <Badge tone="danger" className="whitespace-nowrap">{item.status}</Badge>}</td>
                   <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <span className="text-muted">Sudah dicatat</span>}</td>
                   <td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></td>
