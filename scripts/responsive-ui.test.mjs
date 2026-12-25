@@ -325,3 +325,9 @@ test("calendar keeps a compact native seven-column grid isolated from data table
   assert.match(css, /:where\(table:not\(\.app-calendar-grid\)\) tbody tr:nth-child\(even\)/);
   assert.doesNotMatch(css, /^\s*(?:thead|tbody|tfoot)\s+(?:tr|td|th)/m);
 });
+
+test("calendar day state fills have a three pixel visual gap without shrinking hit areas", () => {
+  const calendar = file("src/components/ui/calendar.tsx");
+  assert.match(calendar, /app-calendar-day inline-flex h-9 w-full[^"]*bg-clip-content p-\[1\.5px\]/);
+  assert.match(calendar, /today: "[^"]*outline-offset-\[-2px\]/);
+});
