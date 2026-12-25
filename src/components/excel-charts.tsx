@@ -8,12 +8,12 @@ import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "luci
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
-import { Panel, barFraction, zoomScaleMax } from "@/components/viz";
+import { Panel, barFraction } from "@/components/viz";
 import { btnPrimary } from "@/lib/button-style";
 import { formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
-import { percentOfTarget, wrapAxis, wrapLabel } from "@/lib/wrap-label";
+import { targetPercent, wrapAxis, wrapLabel } from "@/lib/wrap-label";
 
 type TickProps = { x?: number; y?: number; payload?: { value: string | number } };
 
@@ -139,81 +139,50 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
 }
 
 const LIFE_SERIES = [
-  { key: "riwayat", label: "Rata-rata umur hingga diganti", hint: "rata-rata part yang sudah diganti lagi", fill: "bg-steel/45" },
-  { key: "aktual", label: "Rata-rata umur part terpasang", hint: "rata-rata part yang masih terpasang", fill: "bg-steel" },
+  { key: "riwayat", label: "Umur hingga diganti", fill: "bg-steel/45" },
+  { key: "aktual", label: "Umur terpasang", fill: "bg-steel" },
 ] as const;
 
-/**
- * Excel DASHBOARD "Lifetime vs SPO per Komponen (HM)". Bar length is age in HM on one
- * shared ZOOMED 0–scaleMax HM scale (90th percentile of ages, see zoomScaleMax): on a
- * full 0–12.000 HM scale the typical <500 HM bars were unreadable slivers. Equal lengths
- * still mean equal HM inside the scale; an age or SPO target beyond the scale is capped
- * at the right edge with a "›" cut marker and its real HM value stays printed in text,
- * so the zoom never hides a number. The % at the right is age ÷ that component's SPO.
- * Summarised: top 8 by % of target on the card, the rest in a popup; SPO 0 and no-data
- * components are grouped into named chips.
+const formatTargetPercent = (percent: number) => percent.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+
+/** Each track represents 100% of that part's own HM target, not a shared HM scale.
+ * Values above target retain the real percentage and HM in text; the bar stops at 100%.
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
   if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen master.</p>;
-  const pctOf = (row: LifetimeRow) => Math.max(percentOfTarget(row.riwayat, row.spo) ?? 0, percentOfTarget(row.aktual, row.spo) ?? 0);
-  const withData = rows
-    .filter((row) => row.spo > 0 && (row.riwayat != null || row.aktual != null))
+  const hasTarget = (row: LifetimeRow) => Number.isFinite(row.spo) && row.spo > 0;
+  const hasAge = (row: LifetimeRow) => LIFE_SERIES.some(({key}) => targetPercent(row[key], row.spo) != null);
+  const pctOf = (row: LifetimeRow) => Math.max(targetPercent(row.riwayat, row.spo) ?? 0, targetPercent(row.aktual, row.spo) ?? 0);
+  const withData = rows.filter((row) => hasTarget(row) && hasAge(row))
     .sort((a, b) => pctOf(b) - pctOf(a) || a.komponen.localeCompare(b.komponen));
-  const noTarget = rows.filter((row) => row.spo <= 0);
-  const noData = rows.filter((row) => row.spo > 0 && row.riwayat == null && row.aktual == null);
+  const noTarget = rows.filter((row) => !hasTarget(row));
+  const noData = rows.filter((row) => hasTarget(row) && !hasAge(row));
   const shown = withData.slice(0, 8);
-  // Zoomed HM scale from the ages themselves (not the largest SPO target, which
-  // flattened every typical bar). Values past the scale are capped + marked "›".
-  const ages = withData.flatMap((row) => [row.riwayat, row.aktual]).filter((value): value is number => value != null && value > 0);
-  const scaleMax = zoomScaleMax(ages);
-  const capped = withData.some((row) => row.spo > scaleMax || (row.riwayat ?? 0) > scaleMax || (row.aktual ?? 0) > scaleMax);
-  const atHm = (hm: number) => `${barFraction(hm, scaleMax) * 100}%`;
   const renderRow = (row: LifetimeRow) => (
     <li key={row.komponen} className="min-w-0 border-b border-line py-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span title={row.komponen} className="min-w-0 break-words text-[13px] font-medium">{row.komponen}</span>
-        <span className="shrink-0 text-xs text-muted tabular-nums">Batas {formatHm(row.spo)} HM</span>
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+        <span title={row.komponen} className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] font-medium">{row.komponen}</span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">Target {formatHm(row.spo)} HM</span>
       </div>
       {LIFE_SERIES.map((series) => {
         const value = row[series.key];
-        const pct = percentOfTarget(value, row.spo);
+        const pct = targetPercent(value, row.spo);
         return (
-          <button type="button" key={series.key} disabled={value==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/50 disabled:cursor-default">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
+          <button type="button" key={series.key} disabled={pct==null} onClick={()=>{setOpenAll(false);onPick(row,series.key);}} className="mt-0.5 block min-h-8 w-full min-w-0 rounded-lg px-1 py-0.5 text-left enabled:cursor-pointer enabled:hover:bg-soft/50 disabled:cursor-default">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
               <span className="text-muted">{series.label}</span>
-              <span className={`tabular-nums ${pct != null && pct > 100 ? "font-semibold text-danger" : "text-ink"}`}>
-                {pct == null || value == null ? "Belum ada umur pakai valid" : `${pct}% · ${formatHm(value)} / ${formatHm(row.spo)} HM`}
+              <span className="min-w-0 break-words text-right tabular-nums text-ink">
+                {pct == null || value == null ? "Belum ada data" : <><span className="font-semibold">{formatTargetPercent(pct)}</span> · {formatHm(value)} HM</>}
               </span>
             </div>
             {value != null && pct != null ? <div
-              className="relative mt-0.5 h-2 rounded-md bg-soft ring-1 ring-line ring-inset"
+              className="mt-0.5 h-2 overflow-hidden rounded-md bg-soft ring-1 ring-line ring-inset"
               role="img"
-              aria-label={
-                value == null || pct == null
-                  ? `${series.label}: belum ada data. Target SPO ${formatHm(row.spo)} HM.`
-                  : `${series.label}: ${formatHm(value)} HM, ${pct}% dari target SPO ${formatHm(row.spo)} HM. Skala zoom batang 0–${formatHm(scaleMax)} HM, sama untuk semua komponen${value > scaleMax ? "; batang dipotong di tepi skala, nilai aslinya tertulis" : ""}${row.spo > scaleMax ? "; target SPO di luar skala, ditandai di tepi kanan" : ""}.`
-              }
+              aria-label={`${series.label}: ${formatHm(value)} HM, ${formatTargetPercent(pct)} dari target ${formatHm(row.spo)} HM${pct > 100 ? "; melebihi target, bar penuh" : ""}.`}
             >
-              {value != null && value > 0 ? (
-                <div className={`relative h-full rounded-md ${series.fill}`} style={{ width: atHm(value), minWidth: 3 }}>
-                  {value > scaleMax ? (
-                    <span className="absolute inset-y-0 right-0 w-2.5 rounded-r-md" style={{ backgroundImage: "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.55) 0 2px, transparent 2px 5px)" }} aria-hidden="true" />
-                  ) : null}
-                </div>
-              ) : null}
-              {value != null && value > scaleMax ? (
-                <span className="absolute right-0.5 top-1/2 -translate-y-1/2 text-[11px] font-bold leading-none text-ink" aria-hidden="true">›</span>
-              ) : null}
-              <span
-                className={`absolute -top-0.5 -bottom-0.5 w-0.5 bg-danger ${row.spo > scaleMax ? "-translate-x-full border-r border-dashed border-danger" : "-translate-x-1/2"}`}
-                style={{ left: atHm(row.spo) }}
-                aria-hidden="true"
-              />
-              {row.spo > scaleMax ? (
-                <span className="absolute -top-2 right-0 text-[11px] font-bold leading-none text-danger" aria-hidden="true">›</span>
-              ) : null}
-            </div> : <p className="text-[11px] text-muted">{series.key==="riwayat"?"Perlu dua catatan ganti part di unit yang sama dengan HM valid":"Perlu umur aktual dari HM pasang dan HM terakhir"}</p>}
+              <div className={`h-full rounded-md ${series.fill}`} style={{ width: `${barFraction(pct, 100) * 100}%` }} />
+            </div> : null}
           </button>
         );
       })}
@@ -223,67 +192,39 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <span className="font-semibold text-ink">{label} ({group.length} jenis):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 py-0 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
+        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
       ))}
     </p>
   );
   return (
-    <div className="flex flex-col">
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part dengan umur dan batas HM valid · rasio tertinggi dulu.</span>
-        {noTarget.length ? <span><span className="font-semibold tabular-nums text-ink">{noTarget.length}</span> jenis part tanpa target HM.</span> : null}
-        {noData.length ? <span><span className="font-semibold tabular-nums text-ink">{noData.length}</span> jenis part tanpa umur pakai valid.</span> : null}
-      </p>
+    <div className="flex min-w-0 flex-col">
+      <p className="text-xs text-muted"><span className="font-semibold tabular-nums text-ink">{withData.length}</span> jenis part dengan data · persentase tertinggi dulu</p>
       {shown.length ? (
-        <>
-          <p className="mt-1.5 flex justify-between gap-2 text-[11px] tabular-nums text-muted" aria-hidden="true">
-            <span>0 HM</span>
-            <span>{formatHm(scaleMax / 2)} HM</span>
-            <span>{formatHm(scaleMax)} HM{capped ? " ›" : ""}</span>
-          </p>
-          <ul className="mt-0.5 grid gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
-        </>
+        <ul className="mt-0.5 grid min-w-0 gap-x-8 lg:grid-cols-2">{shown.map(renderRow)}</ul>
       ) : (
-        <p className="mt-1.5 text-[13px] text-muted">Belum ada jenis part dengan target HM dan umur pakai valid.</p>
+        <p className="mt-1.5 text-[13px] text-muted">Belum ada umur dan target HM valid.</p>
       )}
       {withData.length > shown.length ? (
         <button type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog" className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 border-t border-line pt-1.5 text-left text-[13px] font-semibold text-steel">
           <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-          Lihat semua {withData.length} komponen berdata
+          Lihat semua {withData.length} jenis part
         </button>
       ) : null}
-      {groupChips("Tanpa target SPO (target HM belum diisi)", noTarget)}
-      {groupChips("Belum ada data umur pakai valid", noData)}
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Keterangan grafik umur pakai">
-        {LIFE_SERIES.map((series) => (
-          <li key={series.key} className="flex min-w-0 items-center gap-1.5">
-            <span className={`inline-block h-3 w-3 shrink-0 rounded-[4px] border border-ink/40 ${series.fill}`} aria-hidden="true" />
-            <span className="break-words">
-              {series.label} <span className="text-muted">({series.hint})</span>
-            </span>
-          </li>
-        ))}
-        <li className="flex min-w-0 items-center gap-1.5">
-          <span className="inline-block h-3 w-0.5 shrink-0 bg-danger" aria-hidden="true" />
-          <span className="break-words">Garis merah = batas HM penggantian{capped ? "; › = di luar skala" : ""}</span>
-        </li>
-      </ul>
-      <p className="mt-1 text-[11px] leading-snug text-muted">
-        Batang = umur HM, skala 0–{formatHm(scaleMax)} HM{capped ? " (› = lewat skala)" : ""}; % = umur ÷ batas HM Master.
-      </p>
+      {groupChips("Target HM belum diisi", noTarget)}
+      {groupChips("Belum ada umur pakai", noData)}
       <Modal
         open={openAll}
-        title="Umur pakai vs target — semua komponen"
-        description={`Batang = umur HM, skala 0–${formatHm(scaleMax)} HM; % = umur ÷ batas HM Master.`}
+        title="Rata-rata umur part vs target"
+        description="100% = target HM tiap part."
         onClose={() => setOpenAll(false)}
         size="lg"
         scrollList
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-          <ul className="grid min-h-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
+          <ul className="grid min-h-0 min-w-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
             {withData.map(renderRow)}
           </ul>
-          <p className="shrink-0 break-words text-xs tabular-nums text-muted">{withData.length.toLocaleString("id-ID")} komponen berdata · skala 0–{formatHm(scaleMax)} HM</p>
+          <p className="shrink-0 break-words text-xs tabular-nums text-muted">{withData.length.toLocaleString("id-ID")} jenis part dengan data</p>
           <DialogFooter><button type="button" className={`${btnPrimary} w-full justify-center`} onClick={() => setOpenAll(false)}>Tutup</button></DialogFooter>
         </div>
       </Modal>

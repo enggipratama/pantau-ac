@@ -26,10 +26,17 @@ export function wrapLabel(text: string, max: number): string[] {
   return lines.length ? lines : [""];
 }
 
+/** Exact percentage of a positive target, including values over 100%. */
+export function targetPercent(value: number | null, target: number): number | null {
+  if (value == null || !Number.isFinite(value) || value < 0 || !Number.isFinite(target) || target <= 0) return null;
+  const percent = (value / target) * 100;
+  return Number.isFinite(percent) ? percent : null;
+}
+
 /** Share of a target as a whole percent, or null when there is nothing to compare. */
 export function percentOfTarget(value: number | null, target: number): number | null {
-  if (value == null || !Number.isFinite(value) || !target) return null;
-  return Math.round((value / target) * 100);
+  const percent = targetPercent(value, target);
+  return percent == null ? null : Math.round(percent);
 }
 
 /**
