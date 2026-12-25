@@ -331,3 +331,19 @@ test("calendar day state fills have a three pixel visual gap without shrinking h
   assert.match(calendar, /app-calendar-day inline-flex h-9 w-full[^"]*bg-clip-content p-\[1\.5px\]/);
   assert.match(calendar, /today: "[^"]*outline-offset-\[-2px\]/);
 });
+
+test("daftar pendek mengikuti ruang tersedia dan tidak melebar satu baris penuh",()=>{
+  const dashboard=file("src/routes/_app/index.tsx");
+  const charts=file("src/components/excel-charts.tsx");
+  const input=file("src/routes/_app/input.tsx");
+  const settings=file("src/routes/_app/pengaturan.tsx");
+  const trends=file("src/routes/_app/tren.tsx");
+  assert.match(dashboard,/xl:grid-cols-\[minmax\(0,1fr\)_minmax\(0,2fr\)\] xl:\[&>\*:only-child\]:col-span-full/);
+  for(const [source,size] of [[charts,19],[input,22],[settings,28],[trends,22]]) {
+    assert.ok(source.includes(`grid-cols-[repeat(auto-fill,minmax(min(100%,${size}rem),1fr))]`));
+  }
+  assert.match(input,/entry-history-list grid min-w-0 grid-cols-/);
+  assert.doesNotMatch(input,/entry-history-list[^"]*lg:grid-cols-1/);
+  assert.match(settings,/<SessionSecurity data=\{data\}\/>\s*<DeviceLimits\/>/);
+  assert.match(trends,/aria-label="Mekanik dan laporan"/);
+});

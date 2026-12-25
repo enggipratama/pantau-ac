@@ -571,46 +571,51 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
   const lifetimeRows=individualRows.filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="min-w-0 space-y-2">
-    <Panel compact title="Mekanik & laporan" note="Bulan laporan dipilih terpisah · nama sesuai catatan" icon={UsersRound}>
-      <Toolbar className="trend-toolbar [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"
+    <section className="min-w-0 space-y-1.5 rounded-2xl border border-line bg-card p-2.5 sm:p-3" aria-label="Mekanik dan laporan">
+      <div className="flex min-w-0 flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><UsersRound className="size-4 shrink-0 text-steel" aria-hidden="true"/>Mekanik & laporan</h2><p className="mt-0.5 text-xs text-muted">Bulan laporan dipilih terpisah · nama sesuai catatan</p></div>
+        <div className="min-w-0 lg:shrink-0">
+      <Toolbar className="trend-toolbar lg:w-auto [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"
         filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
           <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Cetak PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak PDF</Button>
         </>}
       />
+        </div>
+      </div>
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-1.5 rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</div>:null}
-    </Panel>
-    <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 md:grid-cols-4 [&>*]:h-full">
+    <div className="grid min-w-0 grid-cols-2 items-stretch gap-1.5 md:grid-cols-4 [&>*]:h-full">
       <KpiCard label="Nama mekanik tercatat" value={knownMechanics.length} unit="orang" hint={monthLabel(month)} icon={UsersRound}/>
       <KpiCard label="Catatan ganti part" value={replacements.length} unit="catatan" hint={monthLabel(month)} icon={Activity}/>
       <KpiCard label="Unit dengan catatan ganti" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Bulan laporan" icon={Truck}/>
       <KpiCard label="Rata-rata umur / batas HM" value={avg==null?"Belum ada":formatAvg(avg)} unit={avg==null?undefined:"%"} hint={lifetimes.length+" catatan umur valid"} icon={BarChart3} compact/>
     </div>
+    </section>
     {replacements.length||lifetimes.length ? <>
     <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <Toolbar search={<label className="relative block min-w-0"><span className="sr-only">Cari mekanik</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" aria-label="Cari mekanik" placeholder="Cari mekanik" value={query} onChange={e=>setQuery(e.target.value)}/></label>} />
     </div>
     <div className={`grid min-w-0 gap-2 lg:grid-cols-2 items-start`}>
       <Panel compact naturalHeight title="Catatan penggantian per nama mekanik" note={involvement+" keterlibatan · "+activityRows.filter(g=>!g.missing).length+" nama"} icon={UsersRound}>
-        <div className="grid max-h-60 min-w-0 content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
+        <div className="grid max-h-60 min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
-            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Pergantian</span><strong className="tabular-nums text-ink">{g.count} catatan</strong></span><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
+            meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
             value={g.count.toLocaleString("id-ID")+" catatan"} valueLabel="Pergantian"
             onOpen={!g.missing ? ()=>setSelectedMechanic(identity(g.name)) : undefined} openLabel={"Lihat detail "+g.name}
           />)}
-          {!activityRows.length?<EmptyState compact message="0 aktivitas sesuai filter."/>:null}
+          {!activityRows.length?<EmptyState compact className="col-span-full" message="0 aktivitas sesuai filter."/>:null}
         </div>
       </Panel>
       <Panel compact naturalHeight title="Umur part per mekanik pemasang" note="Mekanik pemasang sebelumnya." icon={BarChart3}>
-        <div className="grid max-h-60 min-w-0 content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5 sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
+        <div className="grid max-h-60 min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
-            meta={<span className="grid min-w-0 grid-cols-3 gap-2 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?formatHm(r.lifetime.hm/r.lifetime.count)+" HM":"—"}</strong></span><span className="min-w-0"><span className="block break-words text-muted">Umur / batas HM</span><strong className={"tabular-nums "+(!r.lifetime?"text-muted":r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok")}>{r.lifetime?formatAvg(r.lifetime.pct/r.lifetime.count)+"%":"—"}</strong></span></span>}
-            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.count)}%</span> : "—"} valueLabel="Dari target"
+            meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?formatHm(r.lifetime.hm/r.lifetime.count)+" HM":"—"}</strong></span></span>}
+            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.count)}%</span> : "—"} valueLabel="Umur / batas HM"
             onOpen={()=>setSelectedMechanic(r.key)} openLabel={"Lihat detail "+r.name}
           />)}
-          {!lifetimeRows.length?<EmptyState compact message="0 data umur part."/>:null}
+          {!lifetimeRows.length?<EmptyState compact className="col-span-full" message="0 data umur part."/>:null}
         </div>
       </Panel>
     </div>

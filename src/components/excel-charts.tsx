@@ -239,28 +239,27 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="-mx-1 flex min-h-0 min-w-0 flex-col divide-y divide-line">
+        <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
+            const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;
+            const mechanic = row.mechanicName || "Belum dicatat";
             return (
-              <li key={row.id} className="flex min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft lg:grid lg:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] lg:gap-3">
-                  <span className="min-w-0 flex-1 lg:flex-none">
-                    <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted lg:hidden">
-                      {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
-                      {row.hm != null ? ` · ${formatHm(row.hm)} HM` : ""}
-                      {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
-                    </span>
+              <li key={row.id} className="min-w-0">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="ui-interactive block min-w-0 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span title={row.cn} className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
+                    <Badge tone={cek === "OK" ? "ok" : "danger"} className="shrink-0" title={cek === "OK" ? "HM, part dan data inti valid; mekanik diperiksa terpisah" : cek}>
+                      {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
+                      {cek === "OK" ? "Data inti OK" : "Cek data inti"}
+                    </Badge>
                   </span>
-                  <span className="hidden whitespace-nowrap text-xs text-muted lg:block">{formatDate(row.tanggal)}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-ink lg:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted lg:block">{row.hm == null ? "HM -" : `${formatHm(row.hm)} HM`}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-muted lg:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
-                  <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? "HM, part dan data inti valid; mekanik diperiksa terpisah" : cek}>
-                    {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
-                    {cek === "OK" ? "Data inti OK" : "Cek data inti"}
-                  </Badge>
+                  <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                    <span className="whitespace-nowrap text-muted">{formatDate(row.tanggal)}</span>
+                    <span title={subject ?? undefined} className="min-w-0 truncate font-medium text-ink">{subject}</span>
+                    <span className="ml-auto whitespace-nowrap font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
+                  </span>
+                  {row.jenis === "GANTI KOMPONEN" ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
                 </Link>
               </li>
             );
@@ -283,16 +282,16 @@ export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<
         <h3 className="text-[15px] font-semibold text-ink">{flagged.length} catatan data inti perlu dicek</h3>
         <span className="text-xs text-muted">{flagged.length>rows.length ? `Menampilkan ${rows.length} catatan pertama.` : "Pilih unit untuk memperbaikinya."}</span>
       </div>
-      <ul className="-mx-1 flex min-h-0 min-w-0 flex-col">
+      <ul className="relative grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-1.5 xl:max-h-[22rem] xl:overflow-y-auto xl:overscroll-contain">
         {rows.map((row) => (
-          <li key={row.id} className="flex min-w-0 border-b border-line last:border-b-0">
+          <li key={row.id} className="min-w-0">
             <Link
               to="/unit/$cn"
               params={{ cn: row.cn }}
-              className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
+                <span className="block break-words font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
                 <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
                 {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
               </span>

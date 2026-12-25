@@ -333,7 +333,7 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 ">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:[&>*:only-child]:col-span-full">
         {perluDicek > 0 ? (
           <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
             <CheckList events={events} checks={checks} />
