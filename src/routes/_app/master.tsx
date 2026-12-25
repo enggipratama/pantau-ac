@@ -4,7 +4,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, FileDown, Upload, ChevronRight } from "lucide-react";
+import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, FileDown, Upload, ChevronRight, ChevronDown } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, FormGrid, ListRow } from "@/components/ui";
@@ -15,10 +15,12 @@ import { SelectField } from "@/components/select-field";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
 import { DeleteButton } from "@/components/confirm-dialog";
+import { Popover, PopoverTrigger, ActionPopoverContent, ActionPopoverItem } from "@/components/ui/popover";
 import { ImportReviewDialog } from "@/components/import-review-dialog";
 import { Button } from "@/components/button";
 import { showToast } from "@/lib/toast";
-import { downloadMasterTemplate, downloadMasterWorkbook, parseMasterWorkbook, type MasterUpload } from "@/lib/master-excel";
+import { downloadMasterTemplate, downloadMasterWorkbook, parseMasterWorkbook, type MasterUpload, type MasterSheet } from "@/lib/master-excel";
+import type { MasterChangePreview, MasterGroup, MasterImportMode } from "@/lib/master-import-plan";
 import { importMasters, previewMasters } from "@/lib/master-import-api";
 import {
   deleteCategory,
@@ -97,50 +99,49 @@ function MasterPage() {
   const isAdmin = useIsAdmin();
   const [busy, setBusy] = useState(false);
   const masterFile = useRef<HTMLInputElement>(null);
-  const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number; errors: string[] } | null>(null);
+  const [pendingMaster, setPendingMaster] = useState<{ fileName: string; data: MasterUpload; count: number; errors: string[]; sourceSite: string | null; targetSite: string } | null>(null);
   const [masterError, setMasterError] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
-  const [masterReview, setMasterReview] = useState<{ groups: { label: string; total: number; added: number; duplicate: number }[]; errors: string[]; canImport: boolean } | null>(null);
-  async function pickMaster(list: FileList | null) {
-    const f = list?.[0];
-    if (!f) return;
-    setMasterError(null);
+  const [masterMode,setMasterMode] = useState<MasterImportMode>("upsert");
+  const [exportOpen,setExportOpen] = useState(false);
+  const reviewSeq=useRef(0);
+  type MasterReview={groups:MasterGroup[];changes:MasterChangePreview[];errors:string[];canImport:boolean;reviewToken:string};
+  const [masterReview,setMasterReview]=useState<MasterReview|null>(null);
+  async function reviewMaster(pending: NonNullable<typeof pendingMaster>,mode:MasterImportMode) {
+    const seq=++reviewSeq.current;
     setMasterReview(null);
-    setMasterBusy(true);
     try {
-      if (f.size > 20_000_000) throw new Error("File Excel terlalu besar (maksimal 20 MB).");
-      const result = await parseMasterWorkbook(await f.arrayBuffer());
-      setPendingMaster({ fileName: f.name, data: result.data, count: result.count, errors: result.errors });
-      if (!result.errors.length && result.count) {
-        try {
-          setMasterReview(await previewMasters({ data: { site, data: result.data } }));
-        } catch (error) {
-          setMasterReview({ groups: [], errors: [adminErrorMessage(error) || "Tinjauan server gagal. Coba lagi."], canImport: false });
-        }
-      }
-    } catch (error) {
-      setPendingMaster({ fileName: f.name, data: { units: [], components: [], problems: [], categories: [] }, count: 0, errors: [error instanceof Error ? error.message : "File Excel tidak bisa dibaca."] });
-    } finally {
-      setMasterBusy(false);
-      if (masterFile.current) masterFile.current.value = "";
+      const result=await previewMasters({data:{site:pending.targetSite,sourceSite:pending.sourceSite,data:pending.data,mode}});
+      if(seq===reviewSeq.current)setMasterReview(result);
+    } catch(error) {
+      if(seq===reviewSeq.current)setMasterReview({groups:[],changes:[],errors:[adminErrorMessage(error)||"Tinjau ulang gagal."],canImport:false,reviewToken:""});
     }
   }
+  async function pickMaster(list: FileList | null) {
+    const f=list?.[0];if(!f)return;
+    setMasterError(null);setMasterReview(null);setMasterMode("upsert");setMasterBusy(true);
+    try {
+      if(f.size>20_000_000)throw new Error("File Excel terlalu besar (maksimal 20 MB).");
+      const parsed=await parseMasterWorkbook(await f.arrayBuffer());
+      const pending={...parsed,fileName:f.name,targetSite:site};
+      if(parsed.sourceSite&&parsed.sourceSite!==site)pending.errors.push(`File berasal dari site ${parsed.sourceSite}, bukan ${site}.`);
+      setPendingMaster(pending);
+      if(!pending.errors.length&&pending.count)await reviewMaster(pending,"upsert");
+    } catch(error) {
+      setPendingMaster({fileName:f.name,data:{units:[],components:[],problems:[],categories:[]},count:0,sourceSite:null,targetSite:site,errors:[error instanceof Error?error.message:"File Excel tidak bisa dibaca."]});
+    } finally {setMasterBusy(false);if(masterFile.current)masterFile.current.value="";}
+  }
   async function submitMaster() {
-    if (!pendingMaster || pendingMaster.errors.length || !masterReview?.canImport || masterBusy) return;
+    if(!pendingMaster || pendingMaster.errors.length || !masterReview?.canImport || masterBusy || !masterReview.reviewToken)return;
+    if(pendingMaster.targetSite!==site){setMasterError("Site tujuan berubah. Pilih file lagi.");setPendingMaster(null);return;}
     setMasterBusy(true);
     try {
-      const result = await importMasters({ data: { site, data: pendingMaster.data } });
+      const result=await importMasters({data:{site,sourceSite:pendingMaster.sourceSite,data:pendingMaster.data,mode:masterMode,reviewToken:masterReview.reviewToken}});
       setPendingMaster(null);
-      if (!result.ok) { setMasterError(result.message); return; }
-      setMasterError(null);
-      showToast(result.message);
-      await router.invalidate();
-    } catch (error) {
-      setPendingMaster(null);
-      setMasterError(adminErrorMessage(error));
-    } finally {
-      setMasterBusy(false);
-    }
+      if(!result.ok){setMasterError(result.message);return;}
+      setMasterError(null);showToast(result.message);await router.invalidate();
+    } catch(error){setPendingMaster(null);setMasterError(adminErrorMessage(error));}
+    finally{setMasterBusy(false);}
   }
   const run = (call: Promise<{ ok: boolean; message?: string }>, okText = "Tersimpan.") => {
     setBusy(true);
@@ -188,6 +189,20 @@ function MasterPage() {
   const tabMeta = TAB_META;
   const belumDicatat = data.units.filter((item) => matchesSections(sectionOf(item),selectedSections) && item.status === "Aktif" && !noted.has(item.cn)).length;
   const currentCount = tab === "unit" ? units.length : tab === "komponen" ? components.length : tab === "problem" ? problems.length : categories.length;
+  const filteredKeys=new Set(tab==="unit"?units.map(v=>v.cn):tab==="komponen"?components.map(v=>v.nama):tab==="problem"?problems.map(v=>v.nama):categories.map(v=>v.nama));
+  const filteredMaster: MasterUpload = {
+    units:tab==="unit"?masterData.units.filter(v=>filteredKeys.has(v.cn)):[],
+    components:tab==="komponen"?masterData.components.filter(v=>filteredKeys.has(v.nama)):[],
+    problems:tab==="problem"?masterData.problems.filter(v=>filteredKeys.has(v.nama)):[],
+    categories:tab==="kategori"?masterData.categories.filter(v=>filteredKeys.has(v.nama)):[],
+  };
+  const sheet:MasterSheet=tab==="unit"?"UNIT":tab==="komponen"?"KOMPONEN":tab==="problem"?"JENIS_PEKERJAAN":"KATEGORI";
+  function exportMaster(filtered:boolean){
+    setExportOpen(false);setMasterError(null);
+    void downloadMasterWorkbook(filtered?filteredMaster:masterData,site,filtered?sheet:undefined,filtered?`${tabMeta[tab].label} · ${currentCount} data`:undefined)
+      .catch(()=>setMasterError("Unduhan Data Master gagal dibuat."));
+  }
+
 
   return (
     <div className="min-w-0 space-y-2">
@@ -256,12 +271,17 @@ function MasterPage() {
           </span>
           <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted">Impor maks. 2.000 baris <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
         </summary>
-        <p role="note" className="border-t border-line bg-soft/50 px-2.5 py-2 text-xs leading-relaxed text-muted"><strong className="text-ink">Peringatan impor:</strong> periksa file dan site tujuannya dulu. Sesudah memilih file, cek popup Tinjau impor — data yang sudah ada bisa berubah mengikuti isi file. Jangan impor file dari site lain, dan tekan Impor hanya kalau isinya sudah benar.</p>
+        <p role="note" className="border-t border-line bg-soft/50 px-2.5 py-2 text-xs text-muted">Unduh hasil filter atau seluruh master. Periksa perubahan dan site sebelum impor.</p>
         <div className={`grid min-w-0 items-stretch gap-1.5 border-t border-line p-2 [&_button]:h-full [&_button]:w-full [&_button]:justify-center [&_button]:whitespace-normal [&_button]:leading-tight [&_button]:px-1 [&_button]:text-xs sm:[&_button]:text-[13px] ${isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
-          <button type="button" aria-label="Unduh Excel data master" title="Unduh Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
-            onClick={() => void downloadMasterWorkbook(masterData, site).catch(() => setMasterError("Unduhan Data Master gagal dibuat."))}>
-            <Download className="size-4 shrink-0" aria-hidden="true" /> Unduh Excel
-          </button>
+          <Popover open={exportOpen} onOpenChange={setExportOpen}>
+            <PopoverTrigger className={`${btnSecondary} min-w-0 justify-center gap-1.5`} aria-label="Unduh Excel data master">
+              <Download className="size-4 shrink-0" aria-hidden="true"/> Unduh Excel <ChevronDown className="size-3 shrink-0"/>
+            </PopoverTrigger>
+            <ActionPopoverContent>
+              <ActionPopoverItem icon={<Download/>} disabled={!currentCount} onClick={()=>exportMaster(true)}>Unduh hasil filter · {currentCount.toLocaleString("id-ID")} {tabMeta[tab].noun}</ActionPopoverItem>
+              <ActionPopoverItem icon={<Download/>} onClick={()=>exportMaster(false)}>Unduh semua master</ActionPopoverItem>
+            </ActionPopoverContent>
+          </Popover>
           <button type="button" aria-label="Template Excel data master" title="Template Excel data master" className={`${btnSecondary} min-w-0 justify-center gap-1.5`}
             onClick={() => void downloadMasterTemplate().catch(() => setMasterError("Template Master Data gagal dibuat."))}>
             <FileDown className="size-4 shrink-0" aria-hidden="true" /> Template Excel
@@ -275,22 +295,26 @@ function MasterPage() {
         </div>
       </details>
       {masterError ? <Alert tone="danger" title="Impor data master belum berhasil">{masterError}</Alert> : null}
-      <ImportReviewDialog
+      <ImportReviewDialog key={pendingMaster?.fileName ?? "master-review"}
         open={pendingMaster !== null}
         title="Tinjau impor data master"
         fileName={pendingMaster?.fileName ?? ""}
-        siteName={site}
+        siteName={pendingMaster?.targetSite ?? site}
+        masterMode={masterMode}
+        onMasterMode={(mode)=>{if(pendingMaster&&!masterBusy&&!pendingMaster.errors.length){setMasterMode(mode);void reviewMaster(pendingMaster,mode);}}}
+        masterChanges={masterReview?.changes ?? []}
+        sourceSite={pendingMaster?.sourceSite}
         groups={masterReview?.groups ?? []}
         samples={pendingMaster ? [
-          ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
-          ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${formatHm(v.spoHm)} HM`),
+          ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${[v.cn,v.model,v.section].filter(Boolean).join(" · ")}`),
+          ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${v.spoHm==null?"(tidak diubah)":formatHm(v.spoHm)+" HM"}`),
           ...pendingMaster.data.problems.slice(0, 2).map((v) => `Jenis pekerjaan: ${v.nama}`),
-          ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${formatAvg(v.avgHmHari)} HM/hari`),
+          ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${v.avgHmHari==null?"(tidak diubah)":formatAvg(v.avgHmHari)+" HM/hari"}`),
         ] : []}
         errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
         busy={masterBusy}
         reviewing={Boolean(pendingMaster?.count) && !pendingMaster?.errors.length && masterReview === null}
-        onClose={() => { setPendingMaster(null); setMasterReview(null); }}
+        onClose={() => { ++reviewSeq.current; setPendingMaster(null); setMasterReview(null); }}
         onConfirm={() => void submitMaster()}
       />
       <div className="flex min-w-0 items-center justify-between gap-2">

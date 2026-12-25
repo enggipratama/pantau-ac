@@ -44,7 +44,7 @@ export function ExcelBar({
   const site = useSiteKode();
   const siteName = useSiteName();
   const brand = useBranding();
-  const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[] } | null>(null);
+  const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[]; sourceSite?:string; targetSite?:string } | null>(null);
   type Review = {
     groups: { label: string; total: number; added: number; updated: number; duplicate: number }[];
     updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
@@ -83,10 +83,11 @@ export function ExcelBar({
       const parsed = await parseImport(await picked.arrayBuffer());
       // Always open a review, including when Excel validation fails.
       const errors = parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [];
-      setPending({ name, rows: parsed.rows, errors });
+      if(parsed.sourceSite&&parsed.sourceSite!==site) errors.push(`File berasal dari site ${parsed.sourceSite}, bukan ${site}.`);
+      setPending({ name, rows: parsed.rows, errors, sourceSite:parsed.sourceSite,targetSite:site });
       if (!errors.length && parsed.rows.length) {
         try {
-          const review = await previewImportEvents({ data: { site, rows: parsed.rows, updateMechanics: true } });
+          const review = await previewImportEvents({ data: { site, sourceSite:parsed.sourceSite, rows: parsed.rows, updateMechanics: true } });
           if (token === reviewToken.current) setServerReview(review);
         } catch (error) {
           if (token === reviewToken.current) setServerReview({ groups: [], updates: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba kembali."], canImport: false });
@@ -106,7 +107,7 @@ export function ExcelBar({
     setServerReview(null);
     const token = ++reviewToken.current;
     try {
-      const result = await previewImportEvents({ data: { site, rows: pending.rows, updateMechanics: enabled } });
+      const result = await previewImportEvents({ data: { site, sourceSite:pending.sourceSite, rows: pending.rows, updateMechanics: enabled } });
       if (token === reviewToken.current) setServerReview(result);
     } catch(error) {
       if (token === reviewToken.current) setServerReview({
@@ -116,10 +117,10 @@ export function ExcelBar({
   }
 
   async function runImport(name: string, rows: ImportRow[]) {
-    if (!rows.length) return;
+    if (!rows.length || pending?.targetSite!==site) return;
     setBusy(true);
     try {
-      const result = await importEvents({ data: { site, rows, updateMechanics } });
+      const result = await importEvents({ data: { site, sourceSite:pending?.sourceSite, rows, updateMechanics } });
       setPending(null);
       if (result.ok) {
         setServerReview(null);
