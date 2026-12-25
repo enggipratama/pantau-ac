@@ -27,9 +27,9 @@ export function Calendar({ className, classNames, ...props }: React.ComponentPro
         week: "",
         day: "h-9 p-0 text-center align-middle",
         day_button:
-          "app-calendar-day inline-flex h-9 w-full min-w-0 items-center justify-center rounded-lg p-0 text-[13px] tabular-nums leading-none hover:bg-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-steel disabled:pointer-events-none",
+          "app-calendar-day inline-flex h-9 w-full min-w-0 items-center justify-center rounded-lg bg-clip-content p-[1.5px] text-[13px] tabular-nums leading-none hover:bg-[var(--ui-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-steel disabled:pointer-events-none",
         selected: "[&>button]:bg-steel [&>button]:font-semibold [&>button]:text-white [&>button]:hover:bg-steel",
-        today: "[&>button]:font-bold [&>button]:ring-2 [&>button]:ring-steel [&>button]:ring-inset",
+        today: "[&>button]:font-bold [&>button]:outline [&>button]:outline-1 [&>button]:outline-offset-[-2px] [&>button]:outline-steel",
         outside: "[&>button]:text-muted",
         disabled: "[&>button]:text-muted/50",
         hidden: "invisible",
