@@ -3,12 +3,14 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { EmptyState } from "@/components/empty-state";
+import { useState } from "react";
+import type { MasterChangePreview, MasterImportMode } from "@/lib/master-import-plan";
 
 type ReviewGroup = { label: string; total: number; added: number; updated?: number; duplicate: number };
 type ChangePreview = { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string };
 export function ImportReviewDialog({
   open, title, fileName, siteName, groups, samples, updates = [], errors, busy,
-  reviewing = false, updateMechanics = false, onToggleMechanics, onClose, onConfirm,
+  reviewing = false, updateMechanics = false, onToggleMechanics, masterMode, onMasterMode, masterChanges = [], sourceSite, onClose, onConfirm,
 }: {
   open: boolean;
   title: string;
@@ -22,9 +24,18 @@ export function ImportReviewDialog({
   reviewing?: boolean;
   updateMechanics?: boolean;
   onToggleMechanics?: (enabled: boolean) => void;
+  masterMode?: MasterImportMode;
+  onMasterMode?: (mode: MasterImportMode) => void;
+  masterChanges?: MasterChangePreview[];
+  sourceSite?: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const [changePage, setChangePage] = useState(0);
+  const master = Boolean(onMasterMode);
+  const showUpdated = Boolean(onToggleMechanics || master);
+  const pages = Math.max(1,Math.ceil(masterChanges.length/20));
+  const page = Math.min(changePage,pages-1);
   const total = groups.reduce((sum, v) => sum + v.total, 0);
   const added = groups.reduce((sum, v) => sum + v.added, 0);
   const updated = groups.reduce((sum, v) => sum + (v.updated ?? 0), 0);
@@ -37,6 +48,15 @@ export function ImportReviewDialog({
         <AlertDialogDescription>Berkas: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogBody>
+      {onMasterMode ? <div className="rounded-xl border border-line bg-soft/50 p-2.5">
+        <label className="flex min-h-9 cursor-pointer items-start gap-2 text-[13px]">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-steel" checked={masterMode === "upsert"} disabled={busy || reviewing}
+            onChange={e=>{setChangePage(0);onMasterMode(e.target.checked?"upsert":"add-only");}} />
+          <span><strong className="block leading-snug text-ink">Perbarui data yang sudah ada</strong>
+            <span className="mt-0.5 block text-xs text-muted">Cocokkan CN/nama. Kolom kosong tidak menimpa data lama.</span></span>
+        </label>
+        <p className="mt-1 text-xs text-muted">{sourceSite ? `Site file: ${sourceSite}` : "File tanpa identitas site. Pastikan site tujuan benar."}</p>
+      </div> : null}
       {onToggleMechanics ? <div className="rounded-xl border border-line bg-soft/50 p-2.5">
         <label className="flex min-h-9 cursor-pointer items-start gap-2 text-[13px]">
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-steel" checked={updateMechanics}
@@ -46,12 +66,12 @@ export function ImportReviewDialog({
           </span>
         </label>
       </div> : null}
-      <div className={`mt-2 grid grid-cols-2 items-stretch gap-2 ${onToggleMechanics ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div className={`mt-2 grid grid-cols-2 items-stretch gap-2 ${showUpdated ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {[
           { label: "Total baris Excel", value: total },
           { label: "Data baru", value: added },
-          ...(onToggleMechanics ? [{ label: "Nama mekanik diubah", value: updated }] : []),
-          { label: "Baris duplikat", value: duplicate },
+          ...(showUpdated ? [{ label: master ? "Data diubah" : "Nama mekanik diubah", value: updated }] : []),
+          { label: master ? "Dilewati" : "Baris duplikat", value: duplicate },
         ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5">
           <p className="text-xs text-muted">{item.label}</p>
           <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{item.value.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">baris</small></p>
@@ -61,23 +81,35 @@ export function ImportReviewDialog({
       <div className="mt-1 min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         {groups.length ? <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel tinjau impor" tabIndex={0}>
         <table className="w-full min-w-[24rem] table-fixed text-left text-[13px]">
-          <colgroup><col /><col className="w-20" /><col className="w-20" />{onToggleMechanics ? <col className="w-20" /> : null}<col className="w-20" /></colgroup>
+          <colgroup><col /><col className="w-20" /><col className="w-20" />{showUpdated ? <col className="w-20" /> : null}<col className="w-20" /></colgroup>
           <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
             <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-left font-semibold">Jenis</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total baris">Total</th>
-            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris baru">Baru</th>{onToggleMechanics ? <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris diubah">Diubah</th> : null}<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris duplikat">Duplikat</th>
+            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris baru">Baru</th>{showUpdated ? <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris diubah">Diubah</th> : null}<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title={master?"Baris dilewati":"Baris duplikat"}>{master?"Dilewati":"Duplikat"}</th>
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line/70 even:bg-soft/50 hover:bg-soft">
             <td className="truncate px-3 py-2 font-medium" title={g.label}>{g.label}</td><td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.total.toLocaleString("id-ID")}</td>
-            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.added.toLocaleString("id-ID")}</td>{onToggleMechanics ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{(g.updated ?? 0).toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.duplicate.toLocaleString("id-ID")}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.added.toLocaleString("id-ID")}</td>{showUpdated ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{(g.updated ?? 0).toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.duplicate.toLocaleString("id-ID")}</td>
           </tr>)}</tbody>
           <tfoot><tr className="border-t border-line bg-soft/50 font-bold">
             <td className="truncate px-3 py-2" title="Total semua jenis">Total</td><td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{total.toLocaleString("id-ID")}</td>
-            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{added.toLocaleString("id-ID")}</td>{onToggleMechanics ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{updated.toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{duplicate.toLocaleString("id-ID")}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{added.toLocaleString("id-ID")}</td>{showUpdated ? <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{updated.toLocaleString("id-ID")}</td> : null}<td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{duplicate.toLocaleString("id-ID")}</td>
           </tr></tfoot>
         </table>
         </div> : <EmptyState compact message="0 data terbaca." />}
       </div>
-      {reviewing ? <p className="mt-2 text-xs font-medium text-muted" role="status">Memeriksa seluruh baris dan perubahan nama mekanik dengan data server…</p> : null}
+      {reviewing ? <p className="mt-2 text-xs font-medium text-muted" role="status">{master?"Memeriksa data master dengan data server…":"Memeriksa seluruh baris dan perubahan nama mekanik dengan data server…"}</p> : null}
+      {masterChanges.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <p className="text-[13px] font-semibold">Rincian perubahan ({updated.toLocaleString("id-ID")} data)</p>
+          {pages>1?<div className="flex items-center gap-1 text-xs"><Button variant="secondary" size="sm" disabled={page===0} onClick={()=>setChangePage(page-1)}>‹</Button><span>{page+1}/{pages}</span><Button variant="secondary" size="sm" disabled={page>=pages-1} onClick={()=>setChangePage(page+1)}>›</Button></div>:null}
+        </div>
+        <ul className="mt-1.5 max-h-44 space-y-1.5 overflow-y-auto overscroll-contain text-xs">
+          {masterChanges.slice(page*20,page*20+20).map(u=><li key={u.label+":"+u.key} className="min-w-0 border-b border-line pb-1.5 last:border-0">
+            <p className="font-semibold break-words">{u.label} · {u.key}</p>
+            {u.fields.map(f=><p key={f.label} className="break-words text-muted">{f.label}: {f.before} → <strong className="text-ink">{f.after}</strong></p>)}
+          </li>)}
+        </ul>
+      </div>:null}
       {updates.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
         <p className="line-clamp-2 text-[13px] font-semibold">Contoh pembaruan mekanik ({updated.toLocaleString("id-ID")} data)</p>
         <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto text-xs">
@@ -87,7 +119,7 @@ export function ImportReviewDialog({
           </li>)}
         </ul>
       </div> : null}
-      {samples.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
+      {samples.length > 0 && (!master || added > 0 || !masterChanges.length) ? <div className="mt-2 rounded-xl border border-line p-2.5">
         <p className="text-[13px] font-semibold">Contoh data terbaca</p>
         <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">
           {samples.slice(0, 8).map((s, i) => <li key={i} className="break-words">{s}</li>)}
@@ -100,13 +132,13 @@ export function ImportReviewDialog({
         </ul>
         {errors.length > 15 ? <p className="mt-1 text-xs text-danger">+{errors.length - 15} masalah lainnya.</p> : null}
       </div> : null}
-      {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} data tanpa perubahan dilewati; tidak dibuat duplikat.</p> : null}
-      {!errors.length && !added && !updated && !reviewing ? <p className="mt-2 text-xs text-muted">0 data baru/perubahan mekanik.</p> : null}
+      {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} {master?"baris dilewati; tidak ada data yang diubah pada baris tersebut.":"data tanpa perubahan dilewati; tidak dibuat duplikat."}</p> : null}
+      {!errors.length && !added && !updated && !reviewing ? <p className="mt-2 text-xs text-muted">{master?"Tidak ada data baru atau perubahan.":"0 data baru/perubahan mekanik."}</p> : null}
       </AlertDialogBody>
       <DialogFooter className="mt-0">
         <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} w-full min-w-0`}>Batal</AlertDialogCancel>
         <Button variant="primary" className="min-h-9 w-full min-w-0 md:min-h-8" disabled={!canImport} loading={busy} loadingText="Mengimpor…" onClick={onConfirm}>
-          {updated > 0 ? `Impor ${added} · Ubah ${updated}` : `Impor ${added} data`}
+          {updated > 0 ? added > 0 ? `Tambah ${added} · Ubah ${updated}` : `Ubah ${updated} data` : `Impor ${added} data`}
         </Button>
       </DialogFooter>
     </AlertDialogContent>

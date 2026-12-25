@@ -124,9 +124,14 @@ export function planImport(
     }
     const key = `${jenis}|${cn}|${tanggal}|${jenis === "GANTI KOMPONEN" ? komponen : ""}`;
     const list = byUnit.get(cn) ?? [];
-    const existing = list.find(
+    const matches = list.filter(
       (event) => event.jenis === jenis && event.tanggal === tanggal && (jenis === "UPDATE HM" || event.komponen === komponen),
     );
+    if(matches.length>1){
+      errors.push(`${label}: beberapa catatan tersimpan memiliki identitas yang sama. Periksa riwayat ganda terlebih dahulu.`);
+      continue;
+    }
+    const existing=matches[0];
     const earlier = seen.get(key);
     if (earlier) {
       if (earlier.hm !== hm) {

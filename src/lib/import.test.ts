@@ -363,3 +363,15 @@ describe("lastHmBefore (Catat prefill)", () => {
     assert.match(hmIssues(events.filter((e) => e.cn === "A"), "2026-03-10", last.hm - 1) ?? "", /lebih kecil/);
   });
 });
+
+it("activity import rejects ambiguous fractional HM rather than rounding or dropping decimal marks",()=>{
+  for(const value of [1.5,"1.5","2,5","1,000","1.2.3"]){
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM"],["UPDATE HM","A","2026-11-10",value]]),"INPUT");
+    assert.ok(parseBook(XLSX,wb).error,String(value));
+  }
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM"],["UPDATE HM","A","2026-11-10","1.000"]]),"RIWAYAT_AKTIVITAS");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["SITE","maco"],["JENIS_FILE","AKTIVITAS"]]),"META");
+  const result=parseBook(XLSX,wb);assert.equal(result.sourceSite,"maco");assert.equal(result.rows[0].hm,1000);
+});
