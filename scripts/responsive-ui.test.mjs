@@ -290,3 +290,38 @@ test("compact mobile KPI keeps measurement unit visible while hiding long hints"
   assert.match(file("src/routes/_app/hm.tsx"), /className="compact-filter-kpi".*unit="unit"/);
   assert.match(file("src/routes/_app/monitoring.tsx"), /className="compact-filter-kpi".*unit="part"/);
 });
+
+test("verification scroll confines hidden select labels to their own scroll region", () => {
+  assert.match(file("src/routes/_app/karyawan.tsx"), /data-slot="mechanic-review-list" className="relative[^"]*md:overflow-y-auto/);
+  assert.match(file("src/components/select-field.tsx"), /hideLabel \? "relative" : ""/);
+});
+
+test("notification count uses a solid, high-contrast badge", () => {
+  assert.match(file("src/components/shell.tsx"), /rounded-full bg-amber[^"]*text-white[^"]*ring-2/);
+  const css = file("src/styles.css");
+  const color = css.match(/--color-amber:\s*(#[\da-f]{6})/i)?.[1];
+  assert.ok(color);
+  const linear = (v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const rgb = color.slice(1).match(/../g).map((v) => linear(parseInt(v, 16)/255));
+  const luminance = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  assert.ok(1.05 / (luminance + .05) >= 4.5);
+});
+
+test("chat reactions stay below bubbles and actions wrap without stretching the bubble", () => {
+  assert.doesNotMatch(file("src/components/ui/bubble.tsx"), /-mt-1\.5|-mb-1\.5/);
+  assert.match(file("src/components/chat-reactions.tsx"), /chat-reaction-pill[^"]*rounded-full/);
+  assert.match(file("src/routes/_app/chat.tsx"), /flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 pt-1/);
+  assert.match(file("src/styles.css"), /\.app-workspace \.chat-reaction-pill\[aria-pressed="true"\]:not\(:disabled\)\s*\{\s*box-shadow: none/);
+});
+
+test("calendar keeps a compact native seven-column grid isolated from data table formatting", () => {
+  const calendar = file("src/components/ui/calendar.tsx");
+  const css = file("src/styles.css");
+  assert.match(calendar, /month_grid: "app-calendar-grid w-full table-fixed/);
+  assert.doesNotMatch(calendar, /(?:weekdays|week): "flex"/);
+  assert.match(calendar, /day_button:\s*"app-calendar-day[^"]*w-full/);
+  assert.match(calendar, /nav: "[^"]*top-0[^"]*h-\[var\(--control-h\)\]/);
+  assert.match(css, /:where\(table:not\(\.app-calendar-grid\)\) thead th/);
+  assert.match(css, /:where\(table:not\(\.app-calendar-grid\)\) tbody tr:nth-child\(even\)/);
+  assert.doesNotMatch(css, /^\s*(?:thead|tbody|tfoot)\s+(?:tr|td|th)/m);
+});

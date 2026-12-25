@@ -215,7 +215,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
         className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-steel-ink transition-colors hover:bg-white/10 md:h-8 md:min-w-8 md:rounded-xl md:border md:border-line md:bg-card md:text-ink md:hover:bg-soft"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {actionCount > 0 ? <span className="flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel md:ring-card" aria-hidden="true">{actionCount.toLocaleString("id-ID")}</span> : null}
+        {actionCount > 0 ? <span className="flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-amber px-1.5 text-[11px] font-bold leading-none tabular-nums text-white ring-2 ring-steel md:ring-card" aria-hidden="true">{actionCount.toLocaleString("id-ID")}</span> : null}
       </PopoverTrigger>
       
         <PopoverContent anchor={mobileAnchor} align={mobileAnchor ? "center" : "end"} sideOffset={8} collisionPadding={8} className="z-50 w-[calc(100vw-1rem)] max-w-[28rem] md:w-[24rem] overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl">

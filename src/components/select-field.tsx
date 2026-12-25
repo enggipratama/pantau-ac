@@ -31,7 +31,7 @@ export function SelectField({
 }) {
   const labelId = useId();
   return (
-    <Field className={className}>
+    <Field className={`${hideLabel ? "relative" : ""} ${className ?? ""}`}>
       <FieldLabel htmlFor={`${labelId}-trigger`} id={labelId} className={`${hideLabel ? "sr-only" : "mb-1"} ${labelClassName ?? ""}`}>
         {label}
       </FieldLabel>
