@@ -417,7 +417,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="entry-history-list grid content-start items-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
+        <ul className="entry-history-list grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] content-start items-start gap-1.5 bg-soft/50 p-2.5 sm:p-3">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0">
               <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`}
@@ -437,7 +437,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </li>
           ))}
           {!recent.length ? (
-            <li className="sm:col-span-2 lg:col-span-1">
+            <li className="col-span-full">
               {needle || selectedSections.length ? (
                 <EmptyState compact title="0 catatan sesuai filter."
                   message="Ubah cari/Section."
