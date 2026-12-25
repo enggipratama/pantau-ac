@@ -193,7 +193,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
               ))}
             </ul>
           ) : (
-            <ul className="grid items-stretch gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
+            <ul className="grid items-start gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
               {shownRows.map((r) => (
                 <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px] sm:p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

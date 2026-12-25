@@ -10,7 +10,7 @@ import { ChartContainer } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
 import { Panel, barFraction } from "@/components/viz";
 import { btnPrimary } from "@/lib/button-style";
-import { formatDate, formatHm } from "@/lib/format";
+import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
 import { targetPercent, wrapAxis, wrapLabel } from "@/lib/wrap-label";
@@ -76,24 +76,23 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
 
 /** Horizontal bars for a ranked list (Excel DASHBOARD "Top 10" charts), summarised:
  * the card shows the top `limit` rows compactly, the full list stays one tap away in
- * the "Rincian grafik" popup, and a summary line fills the card bottom so side-by-side
- * cards stay equal height and filled. `slots` reserves one shared plot height. */
-export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; slots?: number; limit?: number; onPick: (row: Ranked) => void }) {
+ * the "Rincian grafik" popup. Chart height follows the number of actual rows. */
+export function RankBars({ rows, name, empty, mono = false, limit = 5, onPick }: { rows: Ranked[]; name: string; empty: string; mono?: boolean; limit?: number; onPick: (row: Ranked) => void }) {
   if (rows.length === 0) return <EmptyState compact message={empty} />;
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.n, 0);
   const scaleMax = Math.max(1, ...shown.map((row) => row.n));
-  const unit = name === "Catatan ganti" ? "kali ganti" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
+  const unit = name === "Catatan ganti" ? "catatan" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
   const top = rows[0];
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-    <FitBox>
+    <div className="flex min-h-0 flex-col">
+    <FitBox placeholderHeight={Math.max(80, shown.length * 30 + 24)}>
       {(width) => {
         const { axis, maxChars, lines: lineCount } = wrapAxis(width, shown.map((row) => row.name), mono);
-        const height = Math.max(132, Math.max(shown.length, slots ?? 0) * 24 + lineCount * 6 + 24);
+        const height = Math.max(80, shown.length * 24 + lineCount * 6 + 24);
         return (
           <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
-              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 62, left: 4, bottom: 0 }}>
+              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 36, left: 4, bottom: 0 }}>
                 <XAxis
                   type="number"
                   domain={[0, scaleMax]}
@@ -113,15 +112,15 @@ export function RankBars({ rows, name, empty, mono = false, slots, limit = 5, on
                   tickLine={false}
                   interval={0}
                 />
-                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} minPointSize={2} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number)=>value.toLocaleString("id-ID")+" "+(unit==="kali ganti"?"kali":unit)} />
+                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} isAnimationActive={false}>
+                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number)=>value.toLocaleString("id-ID")} />
                 </Bar>
               </BarChart>
           </ChartContainer>
         );
       }}
     </FitBox>
-    <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
+    <p className="flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
       <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
       <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
       <span className="w-full">Skala 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
@@ -173,13 +172,13 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
               <span className="text-muted">{series.label}</span>
               <span className="min-w-0 break-words text-right tabular-nums text-ink">
-                {pct == null || value == null ? "Belum ada data" : <><span className="font-semibold">{formatTargetPercent(pct)}</span> · {formatHm(value)} HM</>}
+                {pct == null || value == null ? "Belum ada data" : <><span className="font-semibold">{formatTargetPercent(pct)}</span> · {formatAvg(value)} HM</>}
               </span>
             </div>
             {value != null && pct != null ? <div
               className="mt-0.5 h-2 overflow-hidden rounded-md bg-soft ring-1 ring-line ring-inset"
               role="img"
-              aria-label={`${series.label}: ${formatHm(value)} HM, ${formatTargetPercent(pct)} dari target ${formatHm(row.spo)} HM${pct > 100 ? "; melebihi target, bar penuh" : ""}.`}
+              aria-label={`${series.label}: ${formatAvg(value)} HM, ${formatTargetPercent(pct)} dari target ${formatHm(row.spo)} HM${pct > 100 ? "; melebihi target, bar penuh" : ""}.`}
             >
               <div className={`h-full rounded-md ${series.fill}`} style={{ width: `${barFraction(pct, 100) * 100}%` }} />
             </div> : null}
@@ -236,7 +235,7 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
 export function RecentInputs({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
   const rows = [...events].sort((a, b) => b.id - a.id).slice(0, 5);
   return (
-    <Panel compact naturalHeight icon={History} title="5 catatan terakhir" note="Terbaru dulu.">
+    <Panel compact naturalHeight icon={History} title="5 input terakhir" note="Urutan input, bukan tanggal pekerjaan.">
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
@@ -245,22 +244,22 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
             const cek = checks.get(row.id) ?? "OK";
             return (
               <li key={row.id} className="flex min-w-0">
-                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft 2xl:grid 2xl:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] 2xl:gap-3">
+                <Link to="/unit/$cn" params={{ cn: row.cn }} className="flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1 py-1.5 hover:bg-soft lg:grid lg:grid-cols-[minmax(8rem,1.1fr)_minmax(7rem,0.9fr)_minmax(8rem,1.2fr)_minmax(6rem,0.7fr)_minmax(10rem,1.7fr)_auto] lg:gap-3">
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="block truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted 2xl:hidden">
+                    <span className="mt-0.5 block text-[11px] text-muted lg:hidden">
                       {formatDate(row.tanggal)} · {row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}
                       {row.hm != null ? ` · ${formatHm(row.hm)} HM` : ""}
                       {row.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${row.mechanicName || "Belum dicatat"}` : ""}
                     </span>
                   </span>
-                  <span className="hidden whitespace-nowrap text-xs text-muted 2xl:block">{formatDate(row.tanggal)}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-ink 2xl:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
-                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted 2xl:block">{row.hm == null ? "HM -" : `${formatHm(row.hm)} HM`}</span>
-                  <span className="hidden min-w-0 break-words text-xs text-muted 2xl:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
-                  <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? undefined : cek}>
+                  <span className="hidden whitespace-nowrap text-xs text-muted lg:block">{formatDate(row.tanggal)}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-ink lg:block">{row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen}</span>
+                  <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted lg:block">{row.hm == null ? "HM -" : `${formatHm(row.hm)} HM`}</span>
+                  <span className="hidden min-w-0 break-words text-xs text-muted lg:block">{row.jenis === "GANTI KOMPONEN" ? row.mechanicName || "Mekanik belum dicatat" : "—"}</span>
+                  <Badge tone={cek === "OK" ? "ok" : "danger"} className="justify-self-end" title={cek === "OK" ? "HM, part dan data inti valid; mekanik diperiksa terpisah" : cek}>
                     {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
-                    {cek === "OK" ? "OK" : "Cek"}
+                    {cek === "OK" ? "Data inti OK" : "Cek data inti"}
                   </Badge>
                 </Link>
               </li>
@@ -274,14 +273,15 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
 
 /** Rows whose CEK is not OK (Excel DASHBOARD "BARIS PERLU DICEK"). */
 export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
-  const rows = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK").slice(0, 20);
+  const flagged = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK");
+  const rows = flagged.slice(0, 20);
   if (rows.length === 0) return null;
   return (
     <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
       <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
-        <h3 className="text-[15px] font-semibold text-ink">{rows.length} catatan HM/ganti part perlu dicek</h3>
-        <span className="text-xs text-muted">Pilih unit untuk memperbaikinya.</span>
+        <h3 className="text-[15px] font-semibold text-ink">{flagged.length} catatan data inti perlu dicek</h3>
+        <span className="text-xs text-muted">{flagged.length>rows.length ? `Menampilkan ${rows.length} catatan pertama.` : "Pilih unit untuk memperbaikinya."}</span>
       </div>
       <ul className="-mx-1 flex min-h-0 min-w-0 flex-col">
         {rows.map((row) => (

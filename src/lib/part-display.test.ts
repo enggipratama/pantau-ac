@@ -140,6 +140,15 @@ describe("Keterangan data mengikuti prasyarat asli", () => {
     assert.equal(p.tglPlan,null);
     assert.match(partDetailRows([p],"plan")[0].fixData??"",/HM\/hari/);
   });
+  it("HM/hari di atas 24 diberi peringatan, bukan rata-rata siap pakai",()=>{
+    const upd={...event,jenis:"UPDATE HM" as const,komponen:null,hm:100};
+    const next={...upd,id:2,tanggal:"2026-12-20",hm:1500};
+    const row=hmRows([unit],[upd,next],[category])[0];
+    assert.ok((row.avgLog??0)>24);
+    assert.equal(row.qualifies,false);
+    assert.equal(row.reason,"HM/hari tidak wajar");
+    assert.equal(row.avgUsed,category.avgHmHari);
+  });
   it("status HM catatan berbeda dari status aktif unit", () => {
     const upd={...event,jenis:"UPDATE HM" as const,komponen:null};
     assert.match(hmRows([unit],[event],[category])[0].reason??"",/Belum ada catatan Update HM/);

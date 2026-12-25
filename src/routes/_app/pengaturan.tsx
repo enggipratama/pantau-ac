@@ -217,7 +217,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     <div className="mb-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status database</h3>
       <p className="mt-0.5 text-xs leading-relaxed text-muted">{dbStatus ? (dbStatus.failoverEnabled ? "Saat database utama bermasalah, aplikasi otomatis pindah ke Prisma cadangan." : "Perpindahan otomatis tidak aktif di lingkungan ini.") : "Memeriksa database utama dan cadangan."}</p>
-      {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-stretch gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-full min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
+      {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-start gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-auto min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Database utama":"Prisma cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></span></div>
         <p className="text-xs text-muted">{db.active?"Sumber data yang dipakai aplikasi.":db.role==="Utama"?"Aplikasi tidak sedang memakai database ini.":dbStatus.failoverEnabled?"Siaga bila database utama bermasalah.":"Perpindahan otomatis nonaktif."}</p>
         {db.role==="Cadangan"?<p className="text-xs text-muted">Jadwal sinkron cadangan: 03.00 WITA. Pencadangan berhasil terakhir: {success[0]?date(success[0].updated_at):"belum tercatat"}. Waktu sinkron aktual tidak tersedia.</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
@@ -262,7 +262,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       </button>)}
       {!runs.length?<p className="p-2.5 text-xs text-muted">{busy?"Memuat…":error||data?.error?"Riwayat belum tersedia.":"Belum ada riwayat cadangan."}</p>:null}
     </div>
-    <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3"><p className="text-xs tabular-nums text-muted" aria-live="polite">{!data&&busy?"Memuat riwayat cadangan…":`${runs.length.toLocaleString("id-ID")} riwayat cadangan dimuat`}</p><PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/></div>
+    <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3"><p className="text-xs tabular-nums text-muted" aria-live="polite">{!data&&busy?"Memuat riwayat cadangan…":`${runs.length.toLocaleString("id-ID")} riwayat cadangan dimuat`}</p>{pages>1&&<PageControls page={current} pageCount={pages} perPage={perPage} sizes={[10,20,50]} noun="Cadangan" onPage={setPage} onPerPage={n=>{setPerPage(n);setPage(1);}}/>}</div>
     <div className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><AlertTriangle className="h-4 w-4 text-steel"/>Pemulihan bencana</h3>
       <p className="my-1.5 text-xs text-muted">Lewat prosedur darurat pengelola.</p>
@@ -1428,7 +1428,8 @@ function AuditTab({ data }: { data: Data }) {
   const [exporting,setExporting]=useState(false);
   const [filterOpen,setFilterOpen]=useState(false);
   const [draft,setDraft]=useState({user:"",site:"",aksi:"",entity:"",from:"",to:""});
-  const logLabels=[user?("Pengguna: "+(data.users.find(u=>u.id===user)?.email??user)):"",site?("Site: "+(data.sites.find(s=>s.kode===site)?.nama??site)):"",aksi?("Aksi: "+aksiLabel(aksi)):"",entity?("Entitas: "+entity):"",from?("Dari: "+from):"",to?("Sampai: "+to):""].filter(Boolean);
+  const entityLabel=(value:string)=>value==="kerusakan"?"Jenis pekerjaan":value;
+  const logLabels=[user?("Pengguna: "+(data.users.find(u=>u.id===user)?.email??user)):"",site?("Site: "+(data.sites.find(s=>s.kode===site)?.nama??site)):"",aksi?("Aksi: "+aksiLabel(aksi)):"",entity?("Entitas: "+entityLabel(entity)):"",from?("Dari: "+from):"",to?("Sampai: "+to):""].filter(Boolean);
   const activeCount=logLabels.length;
   const invalidDates=Boolean(draft.from&&draft.to&&draft.from>draft.to);
   function resetFilters(){setUser("");setSite("");setAksi("");setFrom("");setTo("");setEntity("");setQuery("");}
@@ -1488,7 +1489,7 @@ function AuditTab({ data }: { data: Data }) {
             <SelectField label="Pengguna" value={draft.user} onChange={v=>setDraft(d=>({...d,user:v}))} options={[{value:"",label:"Semua pengguna"},...data.users.map(u=>({value:u.id,label:u.email}))]}/>
             <SelectField label="Site" value={draft.site} onChange={v=>setDraft(d=>({...d,site:v}))} options={[{value:"",label:"Semua site"},...data.sites.map(s=>({value:s.kode,label:s.nama}))]}/>
             <SelectField label="Aksi" value={draft.aksi} onChange={v=>setDraft(d=>({...d,aksi:v}))} options={[{value:"",label:"Semua aksi"},...AKSI.map(a=>({value:a,label:aksiLabel(a)}))]}/>
-            <SelectField label="Entitas" value={draft.entity} onChange={v=>setDraft(d=>({...d,entity:v}))} options={[{value:"",label:"Semua entitas"},...[...new Set([...entities,...(draft.entity?[draft.entity]:[])])].map(v=>({value:v,label:v}))]}/>
+            <SelectField label="Entitas" value={draft.entity} onChange={v=>setDraft(d=>({...d,entity:v}))} options={[{value:"",label:"Semua entitas"},...[...new Set([...entities,...(draft.entity?[draft.entity]:[])])].map(v=>({value:v,label:entityLabel(v)}))]}/>
             <DatePicker label="Dari tanggal" value={draft.from} onChange={v=>setDraft(d=>({...d,from:v}))}/>
             <DatePicker label="Sampai tanggal" value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/>
           </FormGrid>
@@ -1498,10 +1499,10 @@ function AuditTab({ data }: { data: Data }) {
       </Modal>
       <p className="mb-2 text-xs tabular-nums text-muted" aria-live="polite">{!loaded&&busy?"Memuat log…":`${visible.length.toLocaleString("id-ID")} dari ${rows.length.toLocaleString("id-ID")} log dimuat`}</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
+      <ul className="grid min-w-0 grid-cols-1 items-start gap-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
         {visible.map((r) => (
-          <li key={r.id} className="min-w-0 [&>article]:h-full">
-            <ListRow className="h-full"
+          <li key={r.id} className="min-w-0">
+            <ListRow
               badge={r.before || r.after ? <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /> : undefined}
               title={<span className="line-clamp-2" title={r.ringkasan}>{r.ringkasan}</span>}
               meta={<><span className="font-semibold tabular-nums text-ink">{r.at} WITA</span> · {r.user_email ?? "-"}{r.site ? ` · ${r.site}` : " · semua site"} · {aksiLabel(r.aksi)}</>}
@@ -1513,7 +1514,7 @@ function AuditTab({ data }: { data: Data }) {
         {loaded && !visible.length && !busy ? <li className="rounded-2xl border border-line bg-card p-2.5"><EmptyState compact message="0 log sesuai filter." /></li> : null}
       </ul>
       <Modal open={selected!==null} size="lg" title="Detail perubahan" description={selected?.ringkasan} onClose={()=>setSelected(null)}>
-        <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"semua site"} · {selected?.entitas} #{selected?.entitas_id}</p>
+        <div className="min-w-0 space-y-2"><p className="text-xs text-muted">{selected?.at} · {selected?.user_email} · {selected?.site??"semua site"} · {selected?entityLabel(selected.entitas):""} #{selected?.entitas_id}</p>
         {changes.map(k=><div key={k} className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><p className="mb-1 text-xs font-semibold">{k}</p><div className="grid gap-2 sm:grid-cols-2"><div className="min-w-0"><p className="text-xs text-muted">Sebelum</p><pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs">{display(before[k])}</pre></div><div className="min-w-0"><p className="text-xs text-muted">Sesudah</p><pre className="whitespace-pre-wrap break-all text-xs">{display(after[k])}</pre></div></div></div>)}
         {!changes.length?<p className="text-xs text-muted">0 perubahan tercatat.</p>:null}</div>
       </Modal>

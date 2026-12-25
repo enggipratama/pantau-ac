@@ -234,7 +234,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
+        "flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
         "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]",
         className,
       )}>
@@ -248,7 +248,7 @@ export function SectionCard({ title, description, actions, children, className }
   title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
-    <section data-slot="section-card" className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
+    <section data-slot="section-card" className={cn("flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
           <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
@@ -256,7 +256,7 @@ export function SectionCard({ title, description, actions, children, className }
         </div>
         {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
-      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-2 sm:px-3">{children}</div>
+      <div className="flex min-w-0 flex-col px-2.5 py-2 sm:px-3">{children}</div>
     </section>
   );
 }
@@ -275,9 +275,9 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
   onOpen?: () => void; openLabel?: string;
 }) {
   return (
-    <article data-slot="list-row" data-preview={onOpen?"true":undefined} className={cn("relative flex h-full min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors ui-interactive focus-within:border-steel", className)}>
+    <article data-slot="list-row" data-preview={onOpen?"true":undefined} className={cn("relative flex h-auto min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card px-2.5 py-2 sm:px-3 sm:py-2", onOpen && "cursor-pointer transition-colors ui-interactive focus-within:border-steel", className)}>
       {onOpen ? <button type="button" aria-label={openLabel ?? "Lihat detail"} onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" /> : null}
-      <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 flex-1 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
+      <div className={`pointer-events-none relative z-[1] flex [&_a]:pointer-events-auto [&_button]:pointer-events-auto min-w-0 items-start justify-between gap-2 ${actions ? "pb-1.5" : ""}`}>
         <div className="min-w-0 flex-1">
           <div data-slot="list-row-title" className="min-w-0 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
           {meta ? <div data-slot="list-row-meta" title={typeof meta==="string"?meta:undefined} className="mt-0.5 min-w-0 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:anywhere] [word-break:normal]">{meta}</div> : null}
@@ -296,7 +296,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
+        <div className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
           {actions}
         </div>
       ) : null}

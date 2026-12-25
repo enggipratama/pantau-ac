@@ -118,7 +118,7 @@ export function planImport(
         continue;
       }
       if (!problemSet.has(problem)) {
-        errors.push(`${label}: kerusakan "${problem}" belum ada di data master.`);
+        errors.push(`${label}: jenis pekerjaan "${problem}" belum ada di data master.`);
         continue;
       }
     }
@@ -132,7 +132,7 @@ export function planImport(
       if (earlier.hm !== hm) {
         errors.push(`${label}: baris aktivitas yang sama dalam file memiliki HM berbeda.`);
       } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName) {
-        errors.push(`${label}: aktivitas berulang dalam file dengan kerusakan atau nama mekanik berbeda.`);
+        errors.push(`${label}: aktivitas berulang dalam file dengan jenis pekerjaan atau nama mekanik berbeda.`);
       } else {
         skipped += 1;
         skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
@@ -144,7 +144,7 @@ export function planImport(
       // Only a nonempty mechanic name on an exact matching replacement may be updated.
       // Never modify Update HM, unit/date/HM/part/problem, or clear an existing mechanic.
       if (jenis === "GANTI KOMPONEN" && clean(existing.problem ?? "") !== problem) {
-        errors.push(`${label}: kerusakan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.`);
+        errors.push(`${label}: jenis pekerjaan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.`);
         continue;
       }
       const oldName = clean(existing.mechanicName ?? "");

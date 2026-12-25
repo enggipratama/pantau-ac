@@ -23,7 +23,7 @@ export function EmptyState({ message, title, icon: Icon = Inbox, action, childre
 }) {
   if (loading) {
     return (
-      <Empty role="status" aria-busy="true" className={cn(compact ? "flex flex-1 flex-col justify-center rounded-xl border-0 bg-soft/50 px-2.5 py-1.5" : "p-2.5 sm:p-3", className)}>
+      <Empty role="status" aria-busy="true" className={cn(compact ? "flex flex-none flex-col justify-center rounded-xl border-0 bg-soft/50 px-2.5 py-1.5" : "p-2.5 sm:p-3", className)}>
         <EmptyHeader>
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-soft text-steel" aria-hidden="true"><LoaderCircle className="h-5 w-5 animate-spin" /></span>
           <EmptyDescription>{message}</EmptyDescription>
@@ -32,7 +32,7 @@ export function EmptyState({ message, title, icon: Icon = Inbox, action, childre
     );
   }
   return (
-    <Empty className={cn(compact ? "flex flex-1 flex-col justify-center rounded-xl border-0 bg-soft/50 px-2.5 py-1.5" : "p-2.5 sm:p-3", className)}>
+    <Empty className={cn(compact ? "flex flex-none flex-col justify-center rounded-xl border-0 bg-soft/50 px-2.5 py-1.5" : "p-2.5 sm:p-3", className)}>
       <EmptyHeader>
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-soft text-steel" aria-hidden="true"><Icon className="h-5 w-5" /></span>
         {title ? <p className="text-[15px] font-semibold text-ink">{title}</p> : null}

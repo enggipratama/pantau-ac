@@ -160,7 +160,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const unitSection = new Map(data.units.map((unit) => [unit.cn, sectionOf(unit)]));
   const filteredEvents = [...data.events]
     .reverse()
-    .filter((event) => matchesSections(unitSection.get(event.cn) ?? "Tanpa lokasi", selectedSections))
+    .filter((event) => matchesSections(unitSection.get(event.cn) ?? "Section belum diisi", selectedSections))
     .filter((event) => event.jenis === jenis)
     .filter((event) => !needle || `${event.cn} ${event.komponen ?? ""} ${event.problem ?? ""} ${event.mechanicNameDisplay ?? event.mechanicName ?? ""}`.toLowerCase().includes(needle));
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / perPage));
@@ -175,7 +175,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   if (jenis === "GANTI KOMPONEN") {
     if (!mechanicName.trim()) missing.push("pilih mekanik");
     if (lines.some((line) => !line.komponen)) missing.push("pilih part");
-    if (lines.some((line) => !line.problem)) missing.push("pilih jenis pekerjaan / kerusakan");
+    if (lines.some((line) => !line.problem)) missing.push("pilih jenis pekerjaan");
   }
   const incomplete = missing.length > 0;
 
@@ -195,8 +195,8 @@ function InputForm({draftKey}:{draftKey:string}) {
         else if (!components.some((item) => item.nama === line.komponen)) { lineErrors.komponen = "Part ini tidak ada di daftar part status aktif. Pilih part lain."; mark(`input-line-${index}-komponen`); }
         else if (seen.has(line.komponen)) { lineErrors.komponen = `Part ini sudah dipilih di baris ${(seen.get(line.komponen) ?? 0) + 1}. Pilih part lain.`; mark(`input-line-${index}-komponen`); }
         else seen.set(line.komponen, index);
-        if (!line.problem) { lineErrors.problem = "Pilih jenis pekerjaan / kerusakan."; mark(`input-line-${index}-problem`); }
-        else if (!data.problems.some((item) => item.nama === line.problem)) { lineErrors.problem = "Jenis pekerjaan / kerusakan ini tidak ada di daftar. Pilih yang lain."; mark(`input-line-${index}-problem`); }
+        if (!line.problem) { lineErrors.problem = "Pilih jenis pekerjaan."; mark(`input-line-${index}-problem`); }
+        else if (!data.problems.some((item) => item.nama === line.problem)) { lineErrors.problem = "Jenis pekerjaan ini tidak ada di daftar. Pilih yang lain."; mark(`input-line-${index}-problem`); }
         return lineErrors;
       });
       if (next.lines.every((line) => !line.komponen && !line.problem)) delete next.lines;
@@ -356,9 +356,9 @@ function InputForm({draftKey}:{draftKey:string}) {
                   </div>
                   <div id={`input-line-${index}-problem`} className="min-w-0">
                     <Picker
-                      label="Pekerjaan/kerusakan *"
+                      label="Jenis pekerjaan *"
                       value={line.problem}
-                      placeholder="Pilih jenis"
+                      placeholder="Pilih pekerjaan"
                       options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
                       onChange={(value) => {
                         setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));
@@ -417,10 +417,10 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="entry-history-list grid content-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
+        <ul className="entry-history-list grid content-start items-start gap-1.5 bg-soft/50 p-2.5 sm:grid-cols-2 sm:p-3 sm:[&>li:only-child]:col-span-2 lg:grid-cols-1 lg:[&>li:only-child]:col-span-1">
           {recent.map((event) => (
-            <li key={event.id} className="min-w-0 [&>article]:h-full">
-              <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`} className="h-full"
+            <li key={event.id} className="min-w-0">
+              <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`}
                 title={<span className="font-mono">{event.cn}</span>}
                 meta={<span title={`${formatDate(event.tanggal)} · ${event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen ?? ""}${event.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}` : ""}`}>
                   <span className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</span> · {event.jenis === "UPDATE HM" ? "Catat HM" : displayPartName(event.komponen ?? "")}
@@ -466,7 +466,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Tanggal", formatDate(detail.tanggal)],
                 ["Jenis", detail.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
                 ["Part", detail.jenis === "UPDATE HM" ? "-" : displayPartName(detail.komponen || "-")],
-                ["Pekerjaan/kerusakan", detail.jenis === "UPDATE HM" ? "—" : (detail.problem || "Belum dicatat")],
+                ["Jenis pekerjaan", detail.jenis === "UPDATE HM" ? "—" : (detail.problem || "Belum dicatat")],
                 ["HM unit", detail.hm == null ? "Belum diisi" : `${formatHm(detail.hm)} HM`],
                 ["Mekanik", detail.jenis === "UPDATE HM" ? "—" : ((detail.mechanicNameDisplay ?? detail.mechanicName) || "Belum dicatat")],
                 ["Site", data.site.nama],

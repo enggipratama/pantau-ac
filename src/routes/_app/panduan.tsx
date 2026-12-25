@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_app/panduan")({
 });
 
 const STEPS = [
-  { title: "Cek data dasar", text: "Pastikan unit, part, pekerjaan/kerusakan, dan kategori sudah terdaftar di Data Master.", to: "/master", link: "Master" },
+  { title: "Cek data dasar", text: "Pastikan unit, part, jenis pekerjaan, dan kategori sudah terdaftar di Data Master.", to: "/master", link: "Master" },
   { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti part kalau part diganti. Pilih Catat HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
   { title: "Lihat yang penting", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
   { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari, Status part, atau Filter lainnya supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
@@ -34,7 +34,7 @@ const PAGES = [
   ["Kebutuhan Part", "Estimasi penggantian dalam periode terpilih ditambah seluruh perkiraan lewat. Tidak menghitung stok atau PO."],
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
   ["Tren", "Jumlah catatan ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
-  ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan / kerusakan (di banyak site isinya PS, servis berkala), dan kategori. Ubah di sini kalau ada unit atau part baru."],
+  ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan (mis. PS atau AC tidak dingin), dan kategori. Ubah di sini kalau ada unit atau part baru."],
   ["Karyawan", "Daftar karyawan dan mekanik. Catatan ganti dan unit unik dihitung dari pekerjaan mekanik terverifikasi sepanjang riwayat. Data bisa diimpor dari Excel, lalu diperiksa dulu sebelum disimpan."],
   ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
   ["Pengaturan", "Atur nama web, pengguna, hak akses site, label chat, dan Cadangan. Hanya untuk yang berhak."],
@@ -71,7 +71,7 @@ const DO = [
 ] as const;
 
 const DONT = [
-  "Mengisi part atau jenis pekerjaan / kerusakan pada Catat HM.",
+  "Mengisi part atau jenis pekerjaan pada Catat HM.",
   "Mencatat unit atau part yang belum ada di Master.",
   "Membiarkan catatan yang perlu dicek, angkanya jadi tidak tepat.",
   "Mengimpor file tanpa memeriksa popup Tinjau Impor dulu.",
@@ -86,12 +86,12 @@ const CHECKS: [string, string][] = [
   ["Angka HM mundur", "HM lebih kecil dari catatan sebelumnya untuk unit yang sama. Cek angka HM atau tanggalnya."],
   ["HM tanggal ini sudah dicatat", "Sudah ada Catat HM untuk unit dan tanggal yang sama. Hapus salah satu."],
   ["HM beda dengan HM ganti part", "Catat HM dan HM ganti part di tanggal yang sama harus sama angkanya."],
-  ["Jenis pekerjaan / kerusakan belum dipilih", "Ganti part wajib diisi jenis pekerjaan atau alasan gantinya, misalnya PS atau AC tidak dingin."],
+  ["Jenis pekerjaan belum dipilih", "Ganti part wajib diisi jenis pekerjaan, misalnya PS atau AC tidak dingin."],
 ];
 
 function Section({ n, title, description, children }: { n: number; title: string; description?: string; children: ReactNode }) {
   return (
-    <div id={`panduan-${n}`} className="h-full min-w-0 scroll-mt-[16.5rem] sm:scroll-mt-[13.5rem] md:scroll-mt-32 lg:scroll-mt-[7.5rem]">
+    <div id={`panduan-${n}`} className="min-w-0 scroll-mt-[16.5rem] sm:scroll-mt-[13.5rem] md:scroll-mt-32 lg:scroll-mt-[7.5rem]">
       <SectionCard description={description} title={
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-soft font-mono text-xs text-steel">{n}</span>
@@ -138,12 +138,12 @@ function Panduan() {
         <ol className="grid grid-cols-[minmax(0,1fr)] items-start gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className={`min-w-0 ${index === STEPS.length - 1 ? "min-[560px]:col-span-2 lg:col-span-1" : ""}`}>
-              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl bg-soft/50 transition-colors hover:bg-soft">
+              <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="flex h-auto min-w-0 flex-col overflow-hidden rounded-xl bg-soft/50 transition-colors hover:bg-soft">
               <span className="flex items-center gap-2 px-2.5 py-1.5">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-card font-mono text-xs font-semibold text-steel">{index + 1}</span>
                 <span className="min-w-0 break-words text-sm font-semibold leading-snug">{step.title}</span>
               </span>
-              <span className="flex-1 px-2.5 py-2 text-xs leading-relaxed text-pretty text-muted">{step.text}</span>
+              <span className="px-2.5 py-2 text-xs leading-relaxed text-pretty text-muted">{step.text}</span>
               <span className="mt-auto flex items-center justify-between gap-2 px-2.5 py-2 text-[13px] font-semibold text-steel">
                 <span className="min-w-0 break-words">Buka {step.link}</span>
                 <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -152,9 +152,9 @@ function Panduan() {
             </li>
           ))}
         </ol>
-        <dl className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-1.5 sm:gap-2 lg:grid-cols-[repeat(5,minmax(0,1fr))] [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
+        <dl className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-1.5 sm:gap-2 lg:grid-cols-[repeat(5,minmax(0,1fr))] [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
           {MENUS.map(([name, text]) => (
-            <div key={name} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+            <div key={name} className="flex h-auto min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
               <dt className="min-w-0 break-words text-sm font-semibold leading-snug">{name}</dt>
               <dd className="mt-1 break-words text-xs leading-relaxed text-muted">{text}</dd>
             </div>
@@ -164,7 +164,7 @@ function Panduan() {
 
       <Section n={2} title="Dua jenis catatan" description="Satu catatan untuk satu kejadian. Jangan dicampur.">
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-          <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <div className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <h3 className="text-sm font-semibold">Ganti part</h3>
             <dl className="mt-1.5 grid min-w-0 grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-1.5 text-xs sm:text-sm">
               <dt className="min-w-0 break-words font-medium text-muted">Kode unit (CN)</dt>
@@ -175,14 +175,14 @@ function Panduan() {
               <dd className="min-w-0 break-words">HM unit saat penggantian</dd>
               <dt className="min-w-0 break-words font-medium text-muted">Komponen</dt>
               <dd className="min-w-0 break-words">yang diganti, satu baris per komponen</dd>
-              <dt className="min-w-0 break-words font-medium text-muted">Jenis pekerjaan / kerusakan</dt>
-              <dd className="min-w-0 break-words">misalnya PS (servis berkala) atau alasan ganti (wajib)</dd>
+              <dt className="min-w-0 break-words font-medium text-muted">Jenis pekerjaan</dt>
+              <dd className="min-w-0 break-words">misalnya PS 250 atau AC tidak dingin (wajib)</dd>
             </dl>
             <p className="mt-2 max-w-[72ch] text-xs leading-relaxed text-pretty text-ink/75">
               Contoh: DT030-0250 ganti RECEIVER DRIER dan EXPANTION VALVE tanggal 5 Sep 2026 di HM 12.019: satu catatan, dua baris komponen.
             </p>
           </div>
-          <div className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <div className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <h3 className="text-sm font-semibold">Catat HM</h3>
             <dl className="mt-1.5 grid min-w-0 grid-cols-[minmax(4.5rem,6rem)_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-xs sm:text-sm">
               <dt className="min-w-0 break-words font-medium text-muted">Kode unit (CN)</dt>
@@ -239,34 +239,34 @@ function Panduan() {
       </Section>
 
       <Section n={4} title="Status dan cara memakai Daftar" description="Warna status = tindakan.">
-        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
+          <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Perkiraan ganti belum masuk batas persiapan site, misalnya lebih dari 2 bulan jika batasnya 2 bulan. Tetap pantau HM.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="PREPARE PART" />
             <span className="min-w-0 break-words leading-relaxed">Jadwal ganti masuk batas persiapan site. Mulai siapkan part.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="URGENT PREPARE" />
             <span className="min-w-0 break-words leading-relaxed">Perkiraan jadwal masuk batas segera atau sudah lewat. Siapkan part dan jadwal ganti.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="CEK HM" />
             <span className="min-w-0 break-words leading-relaxed">Perkiraan jadwal sudah lewat, tetapi HM unit lama belum diperbarui. Update HM dulu.</span>
           </li>
-          <li className="flex h-full min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+          <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="OVERDUE" />
             <span className="min-w-0 break-words leading-relaxed">Umur pakai aktual sudah mencapai atau melewati batas HM penggantian (SPO). Contoh: batas 1.000 HM, umur aktual 1.000 HM atau lebih. Prioritaskan penggantian.</span>
           </li>
         </ul>
         <p className="mt-1 text-xs text-muted"><strong>Data belum lengkap:</strong> isi HM saat ganti di Catat, target umur di Master Part, atau HM/hari di Master Unit/Kategori sesuai alasan pada detail part.</p>
-        <div className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-2 text-xs leading-relaxed sm:text-sm lg:grid-cols-[repeat(4,minmax(0,1fr))]">
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Ganti part atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
-          <p className="h-full min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Atur batas status</strong> untuk mengatur batas Siapkan part dan Segera siapkan sesuai batas bulan site, dalam hitungan bulan sebelum rencana ganti.</p>
+        <div className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-2 text-xs leading-relaxed sm:text-sm lg:grid-cols-[repeat(4,minmax(0,1fr))]">
+          <p className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Kartu</strong> enak dibaca di HP. Satu kartu untuk satu part, sisa HM terlihat besar.</p>
+          <p className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Tabel</strong> enak untuk melihat banyak part sekaligus, terutama di layar lebar.</p>
+          <p className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Status part</strong> dan <strong>Filter lainnya</strong> untuk menyaring, misalnya hanya status Ganti part atau hanya part tertentu. Tekan Atur ulang untuk kembali seperti semula.</p>
+          <p className="h-auto min-w-0 break-words rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><strong>Atur batas status</strong> untuk mengatur batas Siapkan part dan Segera siapkan sesuai batas bulan site, dalam hitungan bulan sebelum rencana ganti.</p>
         </div>
         <p className="mt-2 max-w-[72ch] text-xs leading-relaxed text-pretty text-ink/75">
           Status menunjukkan langkah berikutnya, bukan penilaian kondisi fisik AC. Lihat batas masing-masing site. Batasnya diatur lewat tombol Atur batas status di Daftar.
@@ -274,9 +274,9 @@ function Panduan() {
       </Section>
 
       <Section n={5} title="Halaman lain, Excel, dan hak akses" description="Menu Lainnya, Excel, peran.">
-        <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
+        <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
           {PAGES.map(([name, text]) => (
-            <div key={name} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+            <div key={name} className="flex h-auto min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
               <dt className="min-w-0 break-words text-sm font-semibold leading-snug">{name}</dt>
               <dd className="mt-1 break-words text-xs leading-relaxed text-muted">{text}</dd>
             </div>
@@ -285,16 +285,16 @@ function Panduan() {
         <p className="mb-2 max-w-[72ch] text-xs leading-relaxed text-ink/80 sm:text-sm">
           <strong className="text-ink">Excel:</strong> Unduh Excel artinya mengambil file dari web. Impor Excel artinya memasukkan file ke web. Template Excel adalah contoh file kosong yang kolomnya sudah benar. Sesudah memilih file, selalu periksa popup Tinjau Impor dulu sebelum menekan Impor.
         </p>
-        <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-stretch gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
+        <dl className="mb-2 grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-1.5 sm:gap-2 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
           {ROLES.map(([name, text]) => (
-            <div key={name} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+            <div key={name} className="flex h-auto min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
               <dt className="min-w-0 break-words text-sm font-semibold leading-snug">{name}</dt>
               <dd className="mt-1 break-words text-xs leading-relaxed text-muted">{text}</dd>
             </div>
           ))}
         </dl>
         <CardGrid gap="gap-2" cols="sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-          <ul className="flex h-full min-w-0 flex-col gap-1 rounded-xl bg-ok-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
+          <ul className="flex h-auto min-w-0 flex-col gap-1 rounded-xl bg-ok-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
             {DO.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-ok" aria-hidden="true">✓</span>
@@ -302,7 +302,7 @@ function Panduan() {
               </li>
             ))}
           </ul>
-          <ul className="flex h-full min-w-0 flex-col gap-1 rounded-xl bg-danger-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
+          <ul className="flex h-auto min-w-0 flex-col gap-1 rounded-xl bg-danger-bg/60 p-2.5 text-[13px] leading-relaxed sm:text-sm">
             {DONT.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="font-semibold text-danger" aria-hidden="true">✕</span>

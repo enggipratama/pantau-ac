@@ -1,4 +1,5 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { scopedMechanicEvents } from "@/lib/mechanic-scope";
+import { Popover, ActionPopoverContent, ActionPopoverItem, PopoverTrigger } from "@/components/ui/popover";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck, ChevronRight } from "lucide-react";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_app/karyawan")({ component: EmployeePage
 type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;siteActive:boolean};
 type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null};
 type Candidate={id:number;nrp:string;name:string};
-type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null};
+type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null;event_ids:number[]};
 type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
 type ImportRow={nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
 type ImportReview={fileName:string;total:number;rows:ImportRow[];added:number;updated:number;duplicate:number;errors:string[];samples:string[]};
@@ -51,29 +52,33 @@ function EmployeePage(){
   }catch(err){setNotice(adminErrorMessage(err));}finally{setLoading(false);}
  }
  useEffect(()=>{void refresh();},[site]);
- const activeCount=employees.filter(e=>e.siteActive&&e.status==="Aktif").length;
- const inactiveCount=employees.length-activeCount;
- const mechanicSections=useMemo(()=>{const unitSection=new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)]));const map=new Map<string,Set<string>>();for(const event of snapshot.events){const section=unitSection.get(event.cn)??"Tanpa lokasi";for(const name of (event.mechanicNameDisplay??event.mechanicName??"").split(",")){const key=name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID");if(!key)continue;const set=map.get(key)??new Set<string>();set.add(section);map.set(key,set);}}return map;},[snapshot.events,snapshot.units]);
- const inSections=(name:string)=>selectedSections.length===0||[...(mechanicSections.get(name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID"))??[])].some(section=>matchesSections(section,selectedSections));
+ const unitSectionMap=useMemo(()=>new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)])),[snapshot.units]);
+ const eventsById=useMemo(()=>new Map(snapshot.events.map(e=>[e.id,e])),[snapshot.events]);
+ const verifiedEvents=useMemo(()=>new Map(productivity.map(row=>[row.employee_id,scopedMechanicEvents(row.event_ids,eventsById,unitSectionMap,selectedSections)])),[productivity,eventsById,unitSectionMap,selectedSections]);
+ const sectionEmployees=employees.filter(e=>selectedSections.length===0||(verifiedEvents.get(e.id)?.length??0)>0);
+ const activeCount=sectionEmployees.filter(e=>e.siteActive&&e.status==="Aktif").length;
+ const inactiveCount=sectionEmployees.length-activeCount;
  const filtered=useMemo(()=>employees.filter(e=>{
   const q=query.trim().toLocaleLowerCase("id-ID");
   const match=!q||(e.nrp+" "+e.name+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(q);
   const active=e.siteActive&&e.status==="Aktif";
-  return match&&inSections(e.name)&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
- }),[employees,query,statusFilter,selectedSections,mechanicSections]);
+  return match&&(selectedSections.length===0||(verifiedEvents.get(e.id)?.length??0)>0)&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
+ }),[employees,query,statusFilter,selectedSections,verifiedEvents]);
  const employeePageSize=employeePerPage;
  const employeePages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
  const safeEmployeePage=Math.min(employeePage,employeePages);
  const visibleEmployees=filtered.slice((safeEmployeePage-1)*employeePageSize,safeEmployeePage*employeePageSize);
  const productivityPageSize=productivityPerPage;
- const productivityPages=Math.max(1,Math.ceil(productivity.filter(row=>inSections(row.full_name)).length/productivityPageSize));
+ const scopedProductivity=productivity.flatMap(row=>{
+  const jobs=verifiedEvents.get(row.employee_id)??[];
+  return jobs.length?[{...row,replacement_count:jobs.length,unit_count:new Set(jobs.map(e=>e.cn)).size,last_activity:jobs[0].tanggal}]:[];
+ }).sort((a,b)=>b.replacement_count-a.replacement_count||a.full_name.localeCompare(b.full_name,"id"));
+ const productivityPages=Math.max(1,Math.ceil(scopedProductivity.length/productivityPageSize));
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
- const scopedProductivity=productivity.filter(row=>inSections(row.full_name));
  const visibleProductivity=scopedProductivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
- const selectedMechanicEvents=useMemo(()=>{if(!selectedMechanic)return [];const target=selectedMechanic.full_name.trim().toLocaleLowerCase("id-ID");return snapshot.events.filter(event=>event.jenis==="GANTI KOMPONEN"&&(event.mechanicNameDisplay??event.mechanicName??"").split(",").some(name=>name.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID")===target)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);},[selectedMechanic,snapshot.events]);
+ const selectedMechanicEvents=selectedMechanic?verifiedEvents.get(selectedMechanic.employee_id)??[]:[];
  useEffect(()=>{setEmployeePage(1);setProductivityPage(1);},[query,statusFilter,selectedSections]);
- const unitSectionMap=new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)]));
- const pending=reviews.filter(r=>r.status!=="verified"&&matchesSections(unitSectionMap.get(r.cn_unit)??"Tanpa lokasi",selectedSections));
+ const pending=reviews.filter(r=>r.status!=="verified"&&matchesSections(unitSectionMap.get(r.cn_unit)??"Section belum diisi",selectedSections));
  function openNew(){setLookupMessage("");const next:Draft={id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"};setDraftOriginal(next);setDraft(next);}
  async function lookupEmployee(){
   const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
@@ -178,23 +183,24 @@ function EmployeePage(){
    actions={<div className="flex w-full min-w-0 items-stretch justify-end gap-1.5 sm:w-auto"><span title={app.active?.nama??site} className="hidden min-w-0 items-center gap-1 rounded-lg bg-soft px-2 text-xs font-semibold text-muted sm:inline-flex"><span className="shrink-0 text-muted">Site</span><span className="truncate">{app.active?.nama??site}</span></span>{admin?<Button variant="primary" className="min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none" aria-label="Tambah karyawan" title="Tambah karyawan" onClick={openNew}><Plus className="size-4 shrink-0"/>Tambah karyawan</Button>:null}</div>}/>
   {notice?<Alert tone="danger" title="Belum berhasil">{notice}</Alert>:null}
   {(loading || employees.length>0 || pending.length>0) && <BentoGrid>
-   <KpiCard label="Karyawan" value={loading?"…":employees.length} unit="orang" icon={Users} tone="steel"/>
-   <KpiCard label="Aktif" value={loading?"…":activeCount} unit="orang" icon={UserCheck} tone="ok"/>
-   <KpiCard label="Tidak aktif" value={loading?"…":inactiveCount} unit="orang" icon={UserX} tone="neutral"/>
+   <KpiCard label={selectedSections.length?"Karyawan | Section":"Karyawan"} value={loading?"…":sectionEmployees.length} unit="orang" icon={Users} tone="steel"/>
+   <KpiCard label={selectedSections.length?"Aktif | Section":"Aktif"} value={loading?"…":activeCount} unit="orang" icon={UserCheck} tone="ok"/>
+   <KpiCard label={selectedSections.length?"Tidak aktif | Section":"Tidak aktif"} value={loading?"…":inactiveCount} unit="orang" icon={UserX} tone="neutral"/>
    <KpiCard label="Nama belum cocok" value={loading?"…":pending.length} unit="catatan" icon={ShieldCheck} tone="prepare"/>
   </BentoGrid>}
 
   <BentoGrid layout="workspace">
-  <SectionCard title="Daftar karyawan" description="" className="h-auto self-start lg:col-span-7">
+  <div className="flex min-w-0 flex-col gap-2 lg:col-span-7">
+  <SectionCard title="Daftar karyawan">
    {(loading||employees.length>0) && <Toolbar className="mb-2"
     search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
     filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
    />}
    <div className="flex min-w-0 flex-wrap items-center gap-1.5 mb-2">
-    <Popover><PopoverTrigger asChild><Button variant="secondary" size="sm" aria-label="Excel karyawan"><Download className="size-4 shrink-0"/>Excel</Button></PopoverTrigger><PopoverContent align="start" className="w-56 grid gap-1.5 [&_button]:w-full [&_button]:justify-start">
-      <Button variant="secondary" size="sm" aria-label="Unduh Excel karyawan" title="Unduh Excel karyawan" onClick={exportEmployees}><Download className="size-4 shrink-0"/>Unduh Excel</Button><Button variant="secondary" size="sm" aria-label="Template Excel karyawan" title="Template Excel karyawan" onClick={downloadTemplate}><FileDown className="size-4 shrink-0"/>Template Excel</Button>
-     {admin?<><Button variant="secondary" size="sm" aria-label="Impor Excel karyawan" title="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload className="size-4 shrink-0"/>Impor Excel</Button></>:null}
-    </PopoverContent></Popover>
+    <Popover><PopoverTrigger asChild><Button variant="secondary" size="sm" aria-label="Excel karyawan"><Download className="size-4 shrink-0"/>Excel</Button></PopoverTrigger><ActionPopoverContent align="start">
+      <ActionPopoverItem icon={<Download />} aria-label="Unduh Excel karyawan" onClick={exportEmployees}>Unduh Excel</ActionPopoverItem><ActionPopoverItem icon={<FileDown />} aria-label="Template Excel karyawan" onClick={downloadTemplate}>Template Excel</ActionPopoverItem>
+     {admin?<><ActionPopoverItem icon={<Upload />} aria-label="Impor Excel karyawan" disabled={busy} onClick={()=>fileRef.current?.click()}>Impor Excel</ActionPopoverItem></>:null}
+    </ActionPopoverContent></Popover>
     {admin?<input ref={fileRef} type="file" accept=".xlsx,.xls" className="sr-only" aria-label="Pilih file Excel karyawan" tabIndex={-1} onChange={e=>void importFile(e.target.files?.[0])}/>:null}
     <Button variant="secondary" size="sm" aria-label="Muat ulang data karyawan" title="Muat ulang" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="size-4 shrink-0"/>Muat ulang</Button>
    </div>
@@ -217,24 +223,23 @@ function EmployeePage(){
    </div>
   </SectionCard>
 
-  {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <div className="flex min-w-0 flex-col gap-2 lg:col-span-5">
-   <SectionCard title="Verifikasi mekanik" description="Cocokkan nama pada catatan lama." className="h-auto"
+  {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <SectionCard title="Verifikasi mekanik" description={pending.length?"Cocokkan nama pada catatan lama.":undefined} className="h-auto"
     actions={<span className={`inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold tabular-nums ${pending.length ? "bg-amber-bg text-amber" : "bg-soft text-muted"}`}>{loading?"Memuat…":`${pending.length.toLocaleString("id-ID")} entri nama menunggu`}</span>}>
     <div className="divide-y divide-line/70 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
      {loading?<EmptyState compact loading message="Memuat verifikasi mekanik…"/>:pending.length?pending.slice(0,10).map(row=><div key={row.id} className="px-1 py-2.5">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
       {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="shrink-0 justify-center" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
-     </div>):<EmptyState compact message="Tidak ada entri nama menunggu verifikasi."/>}
+     </div>):<p className="py-1 text-xs text-muted">Tidak ada nama menunggu verifikasi.</p>}
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
-   </SectionCard>
-   <SectionCard title="Pekerjaan mekanik" description="Jumlah catatan ganti per mekanik terverifikasi, seluruh riwayat." className="h-auto">
+   </SectionCard>}
+  </div>
+  {(loading||employees.length>0||pending.length>0||scopedProductivity.length>0) && <SectionCard title="Pekerjaan mekanik" description="Catatan ganti terverifikasi sesuai Section." className="lg:col-span-5">
     {loading?<EmptyState compact loading message="Memuat pekerjaan mekanik…"/>:!scopedProductivity.length?<EmptyState compact message={selectedSections.length?"0 mekanik sesuai filter.":"0 mekanik terverifikasi."}/>:<div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-    <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-28 2xl:table-column"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Jumlah catatan penggantian part terverifikasi">Catatan ganti</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold min-[420px]:table-cell" title="Jumlah kode unit unik dalam catatan terverifikasi">Unit unik</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell" title="Tanggal catatan penggantian part terverifikasi terakhir">Catatan terakhir</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} onClick={()=>setSelectedMechanic(p)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8 text-ink underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm" onClick={ev=>{ev.stopPropagation();setSelectedMechanic(p);}} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}`}><span className="font-mono font-bold text-steel">{p.nrp}</span>{jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}</span></td><td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table></div>
+    <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel pekerjaan mekanik" tabIndex={0}><table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="w-20"/><col className="hidden w-20 min-[420px]:table-column"/><col className="hidden w-28 2xl:table-column"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Mekanik</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Jumlah catatan penggantian part terverifikasi">Catatan</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold min-[420px]:table-cell" title="Jumlah kode unit unik dalam catatan terverifikasi">Unit</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell" title="Tanggal catatan penggantian part terverifikasi terakhir">Catatan terakhir</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleProductivity.map(p=><tr key={p.employee_id} onClick={()=>setSelectedMechanic(p)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="min-w-0 px-3 py-2"><button type="button" title={p.full_name} className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8 text-ink underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm" onClick={ev=>{ev.stopPropagation();setSelectedMechanic(p);}} aria-label={"Lihat pekerjaan "+p.full_name}>{p.full_name}</button><span className="block truncate text-[11px] text-muted" title={`${p.nrp}${jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}`}><span className="font-mono font-bold text-steel">{p.nrp}</span>{jobLabel(p.job_title)?" · "+jobLabel(p.job_title):""}</span></td><td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-steel">{p.replacement_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums min-[420px]:table-cell">{p.unit_count.toLocaleString("id-ID")}</td><td className="hidden whitespace-nowrap px-3 py-2 text-muted 2xl:table-cell">{formatDate(p.last_activity)}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table></div>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4"><p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{scopedProductivity.length?(safeProductivityPage-1)*productivityPageSize+1:0}–{Math.min(safeProductivityPage*productivityPageSize,scopedProductivity.length)} dari {scopedProductivity.length.toLocaleString("id-ID")} mekanik</p><PageControls page={safeProductivityPage} pageCount={productivityPages} perPage={productivityPerPage} sizes={[10,20,50]} noun="Baris" onPage={setProductivityPage} onPerPage={n=>{setProductivityPage(n);setProductivityPage(1);}}/></div>
     </div>}
-   </SectionCard>
-  </div>}
+   </SectionCard>}
   </BentoGrid>
 
   <Modal open={importReview!==null} size="lg" title="Tinjau impor karyawan" description={importReview?"File: "+importReview.fileName+" · Site tujuan: "+(app.active?.nama??site)+". Belum ada data yang disimpan.":""} onClose={()=>!busy&&setImportReview(null)}>
@@ -285,7 +290,7 @@ function EmployeePage(){
   </Modal>
   <Modal open={selectedMechanic!==null} size="lg" title={selectedMechanic?.full_name??"Ringkasan mekanik"} description={selectedMechanic?selectedMechanic.nrp+" · "+(jobLabel(selectedMechanic.job_title)||"Jabatan kosong")+" · Riwayat terverifikasi":""} onClose={()=>setSelectedMechanic(null)}>
    {selectedMechanic?<div className="space-y-2">
-    <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-line [&>div]:border-line [&>div]:bg-soft/50 [&>div:not(:last-child)]:border-r"><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Pergantian part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{selectedMechanicEvents.length.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">kali</small></p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Unit ditangani</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.cn)).size.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">unit</small></p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Jenis part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.komponen).filter(Boolean)).size.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">jenis</small></p></div></div>
+    <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-line [&>div]:border-line [&>div]:bg-soft/50 [&>div:not(:last-child)]:border-r"><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Pergantian part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{selectedMechanicEvents.length.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">catatan</small></p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Unit ditangani</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.cn)).size.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">unit</small></p></div><div className="min-w-0 px-2.5 py-2.5"><p className="text-[11px] leading-tight text-muted">Jenis part</p><p className="mt-0.5 break-words text-lg font-bold leading-snug tabular-nums text-steel">{new Set(selectedMechanicEvents.map(e=>e.komponen).filter(Boolean)).size.toLocaleString("id-ID")} <small className="text-xs font-normal text-muted">jenis</small></p></div></div>
     <div className="overflow-hidden rounded-xl"><div className="border-b border-line bg-soft px-3 py-2"><h3 className="text-sm font-semibold">Riwayat pekerjaan</h3></div><div className="max-h-[min(55dvh,26rem)] divide-y divide-line overflow-y-auto overscroll-contain">{selectedMechanicEvents.map(event=><div key={event.id} className="grid min-w-0 gap-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"><div className="min-w-0"><p className="line-clamp-2 text-sm font-semibold" title={`${event.cn} · ${event.komponen||"Part tidak tercatat"}`}>{event.cn} · {event.komponen||"Part kosong"}</p><p className="mt-1 truncate text-xs text-muted">{formatDate(event.tanggal)} · {event.hm==null?"HM kosong":formatHm(event.hm)+" HM"}</p>{event.problem?<p className="mt-1 line-clamp-2 text-xs" title={event.problem}>{event.problem}</p>:null}</div><span className="whitespace-nowrap text-[11px] font-semibold text-steel sm:text-right">Ganti part</span></div>)}{!selectedMechanicEvents.length?<EmptyState compact message="0 riwayat terverifikasi."/>:null}</div></div>
    </div>:null}
   </Modal>

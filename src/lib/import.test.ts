@@ -67,6 +67,13 @@ describe("parseBook", () => {
     assert.equal(out.rows.length, 2);
     assert.equal(out.rows[1].tanggal, "2026-11-10");
   });
+  it("accepts Jenis pekerjaan and legacy Problem headings", () => {
+    for (const column of ["JENIS PEKERJAAN", "JENIS_PEKERJAAN", "PROBLEM"]) {
+      const out = parseBook(XLSX, book([[...header.slice(0,5),column],["GANTI KOMPONEN","A","10/11/2026",110,"V-BELT","PS 250"]]));
+      assert.equal(out.error,undefined);
+      assert.equal(out.rows[0].problem,"PS 250");
+    }
+  });
   it("imports mechanic names while accepting legacy workbooks without that column", () => {
     const newer = parseBook(XLSX, book([
       [...header, "NAMA_MEKANIK"],
@@ -128,7 +135,7 @@ describe("planImport", () => {
     const conflicting = planImport([{...file[0],hm:401}],current,TODAY,true);
     assert.match(conflicting.errors.join(" "),/HM berbeda/);
     const wrongProblem = planImport([{...file[0],problem:"LAIN"}], {...current,problems:[...current.problems,{id:2,nama:"LAIN"}]},TODAY,true);
-    assert.match(wrongProblem.errors.join(" "),/kerusakan berbeda/);
+    assert.match(wrongProblem.errors.join(" "),/jenis pekerjaan berbeda/);
     const duplicateNames = planImport([file[0],{...file[0],mechanicName:"Orang lain"}],current,TODAY,true);
     assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik berbeda/);
   });

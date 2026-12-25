@@ -55,7 +55,7 @@ test("HM progress hanya aktual; estimasi tampil sebagai angka terpisah", () => {
   assert.match(source, /mt-1 h-2 overflow-hidden rounded-md bg-soft/);
   assert.match(source, /role="img" aria-label=\{`Umur aktual/);
   assert.match(source, /className=\{`h-full rounded-md/);
-  assert.match(source, /Estimasi umur hari ini/);
+  assert.match(source, /Umur \| Estimasi/);
   assert.match(source, /bukan HM aktual/);
   assert.doesNotMatch(source, /repeating-linear-gradient|estWidth|Math\.max\(1, -days\)/);
 });
@@ -65,9 +65,10 @@ test("form modal uses mobile drawer below 768px", () => {
   assert.match(source, /useMediaQuery\("\(min-width: 768px\)"\)/);
 });
 
-test("card sebaris sama tinggi dan clickable tanpa tombol Lihat/Ubah single", () => {
-  assert.match(file("src/components/ui/card.tsx"), /flex h-full/);
-  assert.match(file("src/components/ui/bento-grid.tsx"), /items-stretch/);
+test("card mengikuti tinggi isi dan clickable tanpa tombol Lihat/Ubah single", () => {
+  assert.match(file("src/components/ui/card.tsx"), /flex h-auto/);
+  assert.match(file("src/styles.css"), /data-layout="workspace"[^\n]*align-items:start/);
+  assert.doesNotMatch(file("src/components/ui/bento-grid.tsx"), /items-stretch/);
   assert.doesNotMatch(file("src/components/part-card.tsx"), /kind="edit"/);
   assert.doesNotMatch(file("src/routes/_app/input.tsx"), /<RowAction kind="edit" label="Ubah"[^>]*onClick=\{\(\) => setEdit/);
   assert.match(file("src/components/part-card.tsx"), /aria-label=\{`Lihat semua indikator/);
@@ -80,12 +81,13 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   assert.match(charts, /limit = 5/);
   assert.match(charts, /rows\.slice\(0, limit\)/);
   assert.match(charts, /di Rincian grafik/);
-  assert.match(charts, /Tanpa target SPO/);
-  assert.match(charts, /Belum ada data umur/);
+  assert.match(charts, /Target HM belum diisi/);
+  assert.match(charts, /Belum ada umur pakai/);
   assert.match(charts, /withData\.slice\(0, 8\)/);
   const index = file("src/routes/_app/index.tsx");
   assert.match(index, /5 unit teratas · seluruh catatan ganti/);
-  assert.match(index, /slots=\{5\}/);
+  assert.doesNotMatch(index, /slots=\{5\}/);
+  assert.match(charts, /shown.length/);
 });
 
 test("opsi section hanya dari data site aktif, bukan daftar general", () => {
@@ -99,12 +101,12 @@ test("opsi section hanya dari data site aktif, bukan daftar general", () => {
 
 test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
   const styles = file("src/styles.css");
-  assert.match(styles, /--ui-control-height: 2rem;/);
-  assert.match(styles, /--ui-control-height: 2\.25rem;/);
+  assert.match(styles, /--control-h: 2rem;/);
+  assert.match(styles, /--control-h: 2\.25rem;/);
   assert.doesNotMatch(styles, /2\.625rem|2\.75rem|--ui-control-height:\s*44px|min-height:\s*44px/);
   const tokens = file("src/lib/button-style.ts");
-  assert.match(tokens, /min-h-\[2\.25rem\] px-3 md:min-h-\[2rem\]/);
-  assert.match(tokens, /"block h-\[2\.25rem\] .*md:h-\[2rem\] /);
+  assert.match(tokens, /min-h-\[var\(--control-h\)\] px-3/);
+  assert.match(tokens, /"block h-\[var\(--control-h\)\] /);
   assert.doesNotMatch(tokens, /h-10|md:h-9/);
   for (const name of ["src/components/ui.tsx", "src/components/ui/dialog.tsx", "src/components/ui/drawer.tsx", "src/components/ui/sheet.tsx"]) {
     assert.doesNotMatch(file(name), /2\.625rem|2\.75rem/, name);
@@ -153,7 +155,7 @@ test("audit: mobile search precedes status cards, Excel popup preserves exports"
   const mon=file("src/routes/_app/monitoring.tsx"), hm=file("src/routes/_app/hm.tsx");
   assert.ok(mon.indexOf('aria-label="Pencarian dan filter monitoring"') < mon.indexOf('aria-label="Ringkasan status part"'));
   assert.ok(hm.indexOf('aria-label="Pencarian dan filter HM"') < hm.indexOf('aria-label="Ringkasan HM"'));
-  assert.match(mon,/<PopoverContent/);
+  assert.match(mon,/<ActionPopoverContent/);
   assert.match(mon,/parts=\{ordered\}/);
   assert.match(mon,/all=\{\{ parts, events \}\}/);
 });
@@ -167,8 +169,8 @@ test("audit: actual and estimated HM retain separate semantics", () => {
 });
 test("audit: form natural height and sticky save above mobile navigation", () => {
   const form=file("src/routes/_app/input.tsx");
-  assert.match(form,/grid min-w-0 items-start gap-2 lg:grid-cols/);
-  assert.match(form,/className="entry-form flex min-w-0/);
+  assert.match(form,/<BentoGrid layout="workspace" className="entry-layout">/);
+  assert.match(form,/className="entry-form[^"]*flex min-w-0/);
   assert.match(form,/entry-save-bar/);
   assert.match(form,/title="Hapus draf\?"/);
   const styles=file("src/styles.css");
@@ -188,10 +190,11 @@ test("audit: dashboard remains the original priority and statistics flow", () =>
 
 test("Karyawan: daftar dan aktivitas mengikuti tinggi isi, bukan tinggi kolom sebelah", () => {
   const src=file("src/routes/_app/karyawan.tsx");
-  assert.match(src, /<SectionCard title="Daftar karyawan" description="" className="h-auto self-start">/);
+  assert.match(src, /<SectionCard title="Daftar karyawan">/);
   assert.match(src, /<SectionCard title="Verifikasi mekanik"[^>]*className="h-auto"/);
-  assert.match(src, /<SectionCard title="Pekerjaan mekanik"[^>]*className="h-auto"/);
-  assert.match(src, /grid min-w-0 items-start gap-2/);
+  assert.match(src, /<SectionCard title="Pekerjaan mekanik"[^>]*className="lg:col-span-5"/);
+  assert.match(src, /<BentoGrid layout="workspace">/);
+  assert.match(src, /flex min-w-0 flex-col gap-2 lg:col-span-7/);
 });
 
 
@@ -210,8 +213,8 @@ test("filter tidak diulang sebagai chip di halaman; semua deep-link filter ada d
   const routes=["index","monitoring","hm","tren","kebutuhan-part","semua-site","chat","pengaturan"];
   for(const route of routes) assert.doesNotMatch(file(`src/routes/_app/${route}.tsx`),/<ChipRow/,route);
   const dashboard=file("src/routes/_app/index.tsx");
-  assert.match(dashboard,/actions=\{<div aria-label="Filter bagian hari ini"/);
-  assert.doesNotMatch(dashboard,/Filter section hari ini/);
+  assert.match(dashboard,/actions=\{<div aria-label="Filter Section hari ini"/);
+  assert.doesNotMatch(dashboard,/Filter bagian hari ini/i);
   const monitor=file("src/routes/_app/monitoring.tsx");
   for(const label of ["Bulan rencana ganti","Bulan pemasangan","Cakupan grafik"])assert.ok(monitor.includes(label));
   assert.match(monitor,/month:draft.month\|\|undefined, pasang:draft.pasang\|\|undefined, scope:draft.scope\|\|undefined/);

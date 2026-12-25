@@ -1,9 +1,9 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
-/** Card sama tinggi sebaris: h-full flex-col, konten flex-1, footer mt-auto menempel bawah. */
+/** Content cards have intrinsic height. Only viewport-bound workspaces opt into filling available height. */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("flex h-full min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card p-2.5 text-ink sm:p-3", className)} {...props} />;
+  return <section data-slot="card" className={cn("flex h-auto min-w-0 max-w-full flex-col rounded-2xl border border-line bg-card p-2.5 text-ink sm:p-3", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -23,10 +23,10 @@ export function CardAction({ className, ...props }: React.ComponentProps<"div">)
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("flex min-w-0 flex-1 flex-col", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("flex min-w-0 flex-col", className)} {...props} />;
 }
 
 /** Card footer: tombol compact selebar label, grup rata kanan, tinggi sama. */
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("mt-auto flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("mt-1.5 flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-8 md:[&_button]:min-h-8", className)} {...props} />;
 }

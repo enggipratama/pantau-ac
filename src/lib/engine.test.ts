@@ -1,3 +1,4 @@
+import { scopedMechanicEvents } from "@/lib/mechanic-scope";
 import { rankGroups } from "@/lib/insights";
 import { sectionUnitSummary } from "@/lib/section-unit-summary";
 /**
@@ -76,6 +77,13 @@ describe("dashboard analytics parity", () => {
       lifetimeVsSpo(report.parts, v6.components).map((r) => [r.komponen, r.spo, r.riwayat, r.aktual]),
       v6.expected.lifetime,
     ));
+  it("persentase grafik memakai umur rata-rata sebelum pembulatan",()=>{
+    const rows=lifetimeVsSpo(report.parts,v6.components,true);
+    for(const row of rows){
+      const values=report.parts.filter(p=>p.komponen===row.komponen&&p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0).map(p=>p.lifetimeRiwayat!);
+      if(values.length) assert.equal(row.riwayat,values.reduce((a,b)=>a+b,0)/values.length);
+    }
+  });
   it("rata-rata lifetime riwayat = 309", () => assert.equal(avgLifetimeRiwayat(report.parts), v6.expected.avgLifetimeRiwayat));
   it("baris perlu dicek = 1", () => {
     const checks = eventChecks(v6.events, report.parts, v6.units, today);
@@ -168,6 +176,17 @@ describe("status split actual vs plan", () => {
     assert.notEqual(r.parts[0].status, "CEK HM");
   });
 
+  it("legacy HM mundur tidak menjadi umur nol atau Pantau HM", () => {
+    const result=buildReport({...base,today:"2026-12-31",events:[ganti,upd("2026-12-15",900)]});
+    const part=result.parts[0];
+    assert.equal(part.aktual,null);
+    assert.equal(part.estimasi,null);
+    assert.equal(part.sisaHm,null);
+    assert.equal(part.tglPlan,null);
+    assert.equal(part.status,"CEK HM");
+    assert.match(part.cek,/lebih kecil/);
+  });
+
   it("actual reaching SPO today = OVERDUE same day", () => {
     const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
     assert.equal(r.parts[0].status, "OVERDUE");
@@ -210,5 +229,18 @@ describe("UI indicator semantics and section navigation", () => {
         assert.equal(row.installed,report.parts.filter(p=>p.aktif&&p.cn===row.unit.cn).length);
       }
     }
+  });
+});
+
+
+describe("Verified mechanic activity scope",()=>{
+  it("same name, different identity and Section stay separate",()=>{
+    const base:EventRec={id:1,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-12-01",hm:100,komponen:"Filter",problem:"P",mechanicName:"Nama Sama"};
+    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const}];
+    const eventMap=new Map(rows.map(row=>[row.id,row]));
+    const sectionMap=new Map([["A","HAJU"],["B","PDL"],["C","HAJU"]]);
+    assert.deepEqual(scopedMechanicEvents([1,2,1,4],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[1]);
+    assert.deepEqual(scopedMechanicEvents([1,2],eventMap,sectionMap,["PDL"]).map(e=>e.id),[2]);
+    assert.deepEqual(scopedMechanicEvents([3],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[3]);
   });
 });

@@ -69,7 +69,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article data-preview="true" className={`group relative flex h-full min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+    <article data-preview="true" className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
       <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
@@ -87,8 +87,8 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 line-clamp-2 hyphens-none text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
-          {[part.problem, part.section || part.site, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
+        <p className="mt-0.5 line-clamp-2 hyphens-none text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+          {[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
       </div>
 
@@ -155,7 +155,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         open={open}
         size="lg"
         title={`${showUnit ? `${part.cn} · ` : ""}${displayPartName(part.komponen)}`}
-        description={[part.problem, part.section || part.site].filter(Boolean).join(" · ") || undefined}
+        description={[part.problem, part.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || undefined}
         onClose={() => setOpen(false)}
       >
         <PartDetailContent part={part} today={today} isAdmin={isAdmin} canEdit={Boolean(editRecord)} onEdit={() => { setOpen(false); setEditing(true); }} />
@@ -210,7 +210,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               ["Tanggal HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : formatDate(part.tglHm)],
               ["Usia catatan HM", hmFigure(part, today) == null ? "-" : hmFigure(part, today)!.days > 7 ? `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu, perlu diperbarui` : `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu`],
               ["Sisa HM | Aktual", sisaText(displaySisaHm(part, today))],
-              ["Umur | Estimasi", figure?.estimatedUsed == null ? (figure == null ? "HM saat ganti belum ada" : figure.days <= STALE_HM_DAYS ? "HM aktual masih baru" : "HM/hari belum tersedia") : `${formatHm(figure.estimatedUsed)} HM`],
+              ["Umur | Estimasi", figure?.estimatedUsed == null ? (figure == null ? (part.hmGanti==null?"HM saat ganti belum ada":"HM terbaru perlu dicek") : figure.days <= STALE_HM_DAYS ? "HM aktual masih baru" : "HM/hari belum tersedia") : `${formatHm(figure.estimatedUsed)} HM`],
               ["Sisa HM | Estimasi", figure?.estimatedSisaHm == null ? (figure?.estimatedUsed != null ? "Target umur belum diisi" : "Tidak ada estimasi umur") : sisaText(figure.estimatedSisaHm, true)],
               ["Target HM penggantian berikutnya", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
               ["HM/hari | Acuan", part.avg == null || part.avg <= 0 ? "Belum diisi" : `${formatAvg(part.avg)} HM/hari`],
