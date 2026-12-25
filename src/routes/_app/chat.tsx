@@ -525,17 +525,18 @@ function ChatPage() {
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed"><HighlightedText body={message.body} people={overview?.generalPeople ?? []} ownName={app.user.name}/></p>
                       </BubbleContent>
                     </Bubble>
+                    <div className={`flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 pt-1 ${mine ? "flex-row-reverse justify-start" : "justify-start"}`}>
                       {message.reactions?.length ? <ReactionRow reactions={message.reactions} align={mine ? "end" : "start"} disabled={messageBusy} onToggle={(emoji) => { if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }} /> : null}
-                    <div className={`mt-0.5 flex items-center gap-0.5 rounded-lg border border-line bg-card px-0.5 ${mine ? "justify-end" : ""}`}>
-                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
+                    <div data-slot="chat-message-actions" className="flex shrink-0 items-center gap-0.5">
+                      <button type="button" aria-label="Balas pesan" title="Balas" onClick={() => { setReplyingTo(message); setEditing(null); textareaRef.current?.focus(); }} className="chat-message-action inline-flex items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><CornerUpLeft className="h-3.5 w-3.5"/></button>
                       <Popover open={reactionMenu === message.id} onOpenChange={(open) => { setReactionMenu(open ? message.id : null); if (open) setMessageMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Beri reaksi" title="Reaksi" className="chat-message-action inline-flex items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><SmilePlus className="h-3.5 w-3.5"/></button></PopoverTrigger>
                         <PopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6} className="grid w-auto max-w-[calc(100vw-2rem)] grid-cols-5 gap-1 rounded-2xl p-2">
                           {(["👍","❤️","👏","✅","😂"] as const).map((emoji) => <button type="button" key={emoji} disabled={messageBusy} aria-label={`Reaksi ${emoji}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-soft/50 text-lg hover:bg-soft" onClick={() => { setReactionMenu(null); if (roomId) void messageAction(() => toggleChatReaction({ data: { site: siteCode, roomId, messageId: message.id, emoji } }), "Reaksi diperbarui."); }}>{emoji}</button>)}
                         </PopoverContent>
                       </Popover>
                       <Popover open={messageMenu === message.id} onOpenChange={(open) => { setMessageMenu(open ? message.id : null); if (open) setReactionMenu(null); }}>
-                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
+                        <PopoverTrigger asChild><button type="button" aria-label="Opsi pesan" title="Opsi pesan" className="chat-message-action inline-flex items-center justify-center rounded-md text-muted hover:bg-soft hover:text-steel"><Ellipsis className="h-4 w-4"/></button></PopoverTrigger>
                         <ActionPopoverContent side="top" align={mine ? "end" : "start"} sideOffset={6}>
                           <ActionPopoverItem icon={<Copy />} onClick={() => { void navigator.clipboard.writeText(message.body).then(() => showToast("Pesan disalin.")).catch(() => showErrorToast("Gagal menyalin.")); setMessageMenu(null); }}>Salin</ActionPopoverItem>
                           <ActionPopoverItem icon={<CornerUpLeft />} onClick={() => { setReplyingTo(message); setEditing(null); setMessageMenu(null); textareaRef.current?.focus(); }}>Balas</ActionPopoverItem>
@@ -544,6 +545,7 @@ function ChatPage() {
                           {(mine || app.user.globalRole === "superadmin") ? <ActionPopoverItem icon={<Trash2 />} tone="danger" aria-label="Hapus untuk semua" onClick={() => { setConfirmMessageDelete({ id: message.id, scope: "all" }); setMessageMenu(null); }}>Hapus (semua)</ActionPopoverItem> : null}
                         </ActionPopoverContent>
                       </Popover>
+                    </div>
                     </div>
                   </div>
                 </Message>

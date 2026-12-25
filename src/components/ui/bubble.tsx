@@ -58,7 +58,7 @@ export function BubbleContent({
   );
 }
 
-/** Reaction chips may overlap the lower edge without changing the bubble width.
+/** Reaction chips sit below the bubble without changing its width.
  * Controls inside should be real, labelled buttons. */
 export function BubbleReactions({
   side = "bottom",
@@ -71,8 +71,8 @@ export function BubbleReactions({
       data-slot="bubble-reactions"
       className={cn(
         "relative z-10 flex w-fit max-w-full flex-wrap items-center gap-1",
-        side === "bottom" ? "-mt-1.5 mb-1" : "-mb-1.5 mt-1",
-        align === "end" ? "ml-auto mr-2" : "ml-2 mr-auto",
+        side === "bottom" ? "mt-0" : "mb-0",
+        align === "end" ? "justify-end" : "justify-start",
         className,
       )}
       {...props}
