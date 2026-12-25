@@ -3,7 +3,7 @@ import { IdleSession } from "@/components/idle-session";
 import { NavigationProgress } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent, actionMenuRowClass } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -127,8 +127,8 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
   const [profileMode, setProfileMode] = useState<"profile" | "password">("profile");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => setOpen(false), [pathname]);
-  const item = "flex min-h-[44px] md:min-h-[40px] w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel disabled:cursor-not-allowed disabled:opacity-60";
-  const tile = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel";
+  const item = actionMenuRowClass;
+  const tile = "flex size-4 shrink-0 items-center justify-center text-steel";
   const role = app.user.globalRole === "superadmin" ? "superadmin" : app.user.globalRole === "viewer_all" ? "viewer_all" : app.active?.role ?? "";
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -136,7 +136,7 @@ function AccountMenu({ app, rail = false }: { app: SignedIn; rail?: boolean }) {
         <UserAvatar name={app.user.username ?? app.user.name} image={app.user.image} size="sm" />{rail ? <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">Profil</span> : null}
       </PopoverTrigger>
       
-        <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={12} className="z-50 flex max-h-[min(calc(100dvh-1.5rem),var(--available-height,calc(100dvh-1.5rem)))] w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-lg sm:w-[min(17rem,calc(100vw-1rem))]">
+        <PopoverContent align="end" side={rail ? "right" : "bottom"} sideOffset={rail ? 10 : 6} collisionPadding={12} className="z-50 flex max-h-[min(calc(100dvh-1.5rem),var(--available-height,calc(100dvh-1.5rem)))] w-[min(17rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-lg">
           <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2"><p className="px-1 text-[15px] font-semibold">Profil</p><button type="button" aria-label="Tutup menu profil" onClick={() => setOpen(false)} className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="mb-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <p className="truncate text-[13px] font-semibold" title={app.user.name}>{app.user.name}</p>
             {app.user.username ? <p className="truncate text-xs font-semibold text-steel">@{app.user.username}</p> : null}
@@ -270,7 +270,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     if (!snapshot || term.length < 2) return [];
     const units = snapshot.units
       .filter((unit) => [unit.cn, unit.model, unit.eqType, unit.kategori, unit.section, unit.site].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
-      .map((unit) => ({ key: `u-${unit.cn}`, cn: unit.cn, title: unit.cn, detail: [unit.model, unit.section || unit.site].filter(Boolean).join(" · "), type: "Unit" }));
+      .map((unit) => ({ key: `u-${unit.cn}`, cn: unit.cn, title: unit.cn, detail: [unit.model, unit.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · "), type: "Unit" }));
     const parts = snapshot.parts
       .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
       .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Part" }));

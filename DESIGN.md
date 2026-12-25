@@ -168,3 +168,14 @@ Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua si
 - Gunakan `BentoGrid` (`metrics`, `status`, `split`, `workspace`, `collection`) untuk kelompok sejenis. Gap satu token; workspace 12 kolom desktop; kelompok status lima kartu 3+2 di layar <520px, 5 kolom jika cukup lebar. KPI biasa 2 kolom mobile dan 4 desktop, dengan 2/3 mengikuti isi. Panel yang berbeda jumlah data menggunakan tinggi natural, tidak dipaksa tinggi kartu tetangga.
 - Gunakan token interaktif `--ui-hover`, `--ui-selected` dan `--ui-hover-border` yang diturunkan dari aksen site. Selected punya outline inset tetap (tanpa perubahan ukuran); hover dan selected berbeda. Status, peran, dan ikon tetap memakai warna semantiknya, bukan latar selected.
 - Jangan potong label filter, angka dan satuan. Mobile sempit: kurangi jumlah kolom, pendekkan label tanpa mengubah artinya, hindari chip yang mengulang isi dropdown. Kontrol tetap 36px di mobile dan 32px desktop. Kartu daftar/popup mengikuti isi. Bar simpan Catat berada di alur form, tidak menutupi data. Popup drawer/dialog punya satu scroll body dan footer terlihat; konfirmasi hanya ketika penutupan tidak disengaja akan membuang draf yang berubah.
+
+## Menu aksi ringkas (25 Des 2026)
+
+- Popup aksi singkat (Excel, aksi chat, reaksi) memakai `ActionPopoverContent` / `ActionPopoverItem`: lebar mengikuti item terpanjang, dibatasi layar; baris 36px HP / 32px desktop, lebar sama, ikon dan teks rata kiri. Tidak ada grid tombol layout halaman di dalam popup, panel kosong di kiri, atau border kartu di setiap aksi. Popup profil memakai baris aksi yang sama; panel informasi/search/tanggal tetap mengikuti kebutuhan isi.
+- Select pendek mengikuti lebar trigger atau pilihan terpanjang, tanpa lebar minimum 15rem yang membuat menu angka terlalu lebar. Pilihan panjang dapat membungkus di dalam batas viewport; scroll internal tetap tersedia.
+
+## Tinggi card independen (25 Des 2026)
+
+- Card, SectionCard, Panel, ListRow, kartu part, backlog, master dan site selalu mengikuti tinggi isi (`h-auto`); grid konten `items-start`. Dilarang aturan global `height:100%` pada anak BentoGrid, termasuk jika utility `h-auto` ada. Kartu tetangga yang lebih tinggi tidak boleh meregangkan card pendek.
+- Hanya KPI/status yang sejenis, kontrol satu baris, atau workspace terikat viewport (mis. percakapan chat) boleh rata tinggi. Jangan pakai `flex-1`, `mt-auto`, `auto-rows-fr` untuk mengisi ruang kosong di kartu data/list; footer mengikuti konten, chart punya tinggi plot sendiri.
+- Uji kondisi jumlah data tidak sama, kosong, halaman terakhir, dan teks panjang; ukur gap dari konten terakhir ke footer dan batas kartu di desktop serta mobile.

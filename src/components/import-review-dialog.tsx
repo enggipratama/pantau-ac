@@ -42,7 +42,7 @@ export function ImportReviewDialog({
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-steel" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
           <span><strong className="block leading-snug text-ink">Perbarui nama mekanik</strong>
-            <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan kerusakannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Catatan HM tidak diubah.</span>
+            <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan jenis pekerjaannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Catatan HM tidak diubah.</span>
           </span>
         </label>
       </div> : null}

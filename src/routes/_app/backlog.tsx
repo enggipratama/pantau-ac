@@ -174,8 +174,8 @@ function BacklogPage() {
       </div>
       </> : null}
       {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((item)=><li key={item.id} className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
-          <div className="pointer-events-none relative z-[1] min-w-0 flex-1 p-2.5 sm:p-3">
+        {shown.map((item)=><li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+          <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
@@ -234,7 +234,7 @@ function BacklogPage() {
             onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit"/>
           <Picker label="Part *" value={draft.component} options={data.components.filter(c=>c.status==="Aktif").map(c=>({value:c.nama,label:c.nama}))}
             onChange={v=>setDraft({...draft,component:v})} placeholder="Cari part"/>
-          <DropField label="Jenis" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
+          <DropField label="Tipe backlog" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
             options={[{value:"corrective",label:"Korektif · Rusak"},{value:"preventive",label:"Preventif · Terencana"}]}/>
           <DropField label="Prioritas" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}
             options={[{value:"normal",label:"Normal"},{value:"high",label:"Tinggi"},{value:"critical",label:"Kritis"}]}/>
@@ -250,7 +250,7 @@ function BacklogPage() {
         </section>
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Keterangan</h3>
         <div className="space-y-2">
-        <FieldLabel label="Masalah"><Input value={draft.problem} maxLength={500} placeholder="Contoh: AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
+        <FieldLabel label="Jenis pekerjaan"><Input value={draft.problem} maxLength={500} placeholder="Contoh: PS 250 atau AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
         <FieldLabel label="PIC (penanggung jawab) *"><Input value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib: yang mengurus backlog ini.</span></FieldLabel>
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         </div>
@@ -331,7 +331,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     <dl className="grid min-w-0 grid-cols-2 gap-1.5">
       <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
-      <div className="fact-tile"><dt>Masalah</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
+      <div className="fact-tile"><dt>Jenis pekerjaan</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
       <div className="fact-tile"><dt>Section</dt><dd className="truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div className="fact-tile"><dt>Tanggal part dibutuhkan</dt><dd className="truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div className="fact-tile"><dt>Dibuat</dt><dd className="truncate tabular-nums">{day(item.createdAt)}</dd></div>
@@ -371,7 +371,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </p>}
         {selectedReplacement ? <div className="rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs">
           <p className="font-semibold text-ink">Terpilih</p>
-          <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.problem||"Tanpa kerusakan"}</p>
+          <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.problem||"Jenis pekerjaan belum diisi"}</p>
           <p className="mt-0.5 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
           <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-1 inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
             Lihat di Catat

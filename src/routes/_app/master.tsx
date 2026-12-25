@@ -57,7 +57,7 @@ function focusMasterField(id: string) {
 const TAB_META: Record<Tab, { label: string; noun: string }> = {
   unit: { label: "Unit", noun: "unit" },
   komponen: { label: "Part", noun: "part" },
-  problem: { label: "Pekerjaan/kerusakan", noun: "pekerjaan/kerusakan" },
+  problem: { label: "Jenis pekerjaan", noun: "jenis pekerjaan" },
   kategori: { label: "Kategori", noun: "kategori" },
 };
 /** Isi tab ini di banyak site adalah PS (servis berkala), bukan kerusakan. */
@@ -203,7 +203,7 @@ function MasterPage() {
               if (tab === "problem") setProblem("new");
               if (tab === "kategori") setCategory("new");
             }}>
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {tabMeta[tab].noun}
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Tambah {tab==="problem"?"pekerjaan":tabMeta[tab].noun}
             </button>
           ) : null}
         </>} />
@@ -284,7 +284,7 @@ function MasterPage() {
         samples={pendingMaster ? [
           ...pendingMaster.data.units.slice(0, 3).map((v) => `Unit: ${v.cn} · ${v.model} · ${v.section}`),
           ...pendingMaster.data.components.slice(0, 3).map((v) => `Part: ${v.nama} · target ${formatHm(v.spoHm)} HM`),
-          ...pendingMaster.data.problems.slice(0, 2).map((v) => `${"Pekerjaan/kerusakan"}: ${v.nama}`),
+          ...pendingMaster.data.problems.slice(0, 2).map((v) => `Jenis pekerjaan: ${v.nama}`),
           ...pendingMaster.data.categories.slice(0, 2).map((v) => `Kategori: ${v.nama} · ${formatAvg(v.avgHmHari)} HM/hari`),
         ] : []}
         errors={[...(pendingMaster?.errors ?? []), ...(masterReview?.errors ?? [])]}
@@ -342,7 +342,7 @@ function MasterPage() {
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan dengan pekerjaan/kerusakan ini">Catatan terkait</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
+                  <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan dengan jenis pekerjaan ini">Catatan terkait</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
             </>
@@ -376,7 +376,7 @@ function MasterPage() {
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [["Nama pekerjaan/kerusakan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  ? [["Nama jenis pekerjaan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
                   : [["Nama kategori", detail.item.nama], ["HM/hari | Acuan kategori", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Belum diisi atau 0"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
@@ -429,7 +429,7 @@ function MasterPage() {
       {problem && (
         <NameModal
           key={problem === "new" ? "new-problem" : problem.id}
-          title={"Pekerjaan/kerusakan"}
+          title={"Jenis pekerjaan"}
           draft={problem}
           error={notice}
           busy={busy}
@@ -500,14 +500,14 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
     <div className="min-w-0 space-y-2">
-      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
-            <Card className="relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
+            <Card className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
               <button type="button" aria-haspopup="dialog" aria-label={openLabel(item)} onClick={() => onOpen(item)}
                 className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
               <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
-              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col [&>div]:flex-1">{render(item)}</div>
+              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col">{render(item)}</div>
             </Card>
           </li>
         ))}
@@ -539,7 +539,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
-              meta={[item.model, item.kategori, item.section || item.site].filter(Boolean).join(" · ") || "Model, kategori, dan Section belum diisi"}
+              meta={[item.model, item.kategori, item.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || "Model, kategori, dan Section belum diisi"}
               badge={<span className="flex items-center gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}{item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
@@ -566,7 +566,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="min-w-0 px-3 py-2 font-mono font-bold text-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat detail unit ${item.cn}`} title={item.cn} onClick={(event) => { event.stopPropagation(); setSelected(item); }} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{item.cn}</button></td>
                   <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
-                  <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section || item.site || undefined}>{item.section || item.site || "-"}</td>
+                  <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi" || undefined}>{item.section?.trim() || "Section belum diisi" || "-"}</td>
                   <td className="px-3 py-2">{item.status === "Aktif" ? <span className="text-muted">Aktif</span> : <Badge tone="danger" className="whitespace-nowrap">{item.status}</Badge>}</td>
                   <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <span className="text-muted">Sudah dicatat</span>}</td>
                   <td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></td>
@@ -848,7 +848,7 @@ function NameModal({
         <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus ${title.toLowerCase()} ${source.nama}?`} description={`Hanya bisa jika ${title.toLowerCase()} ini tidak dipakai catatan.`} onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>
-          <Button type="submit" variant="primary" className="px-3" loading={busy}>{`Simpan ${title.toLowerCase()}`}</Button>
+          <Button type="submit" variant="primary" className="px-3" loading={busy}>Simpan</Button>
         </DialogFooter>
       </form>
     </Modal>

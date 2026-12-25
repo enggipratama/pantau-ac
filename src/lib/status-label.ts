@@ -18,6 +18,6 @@ export const STATUS_EXPLANATION: Record<StatusName, string> = {
   AMAN: "Belum masuk batas persiapan ganti. Pantau HM; bukan jaminan kondisi fisik part.",
   "PREPARE PART": "Perkiraan ganti masuk batas persiapan.",
   "URGENT PREPARE": "Perkiraan ganti dekat atau lewat; segera siapkan part.",
-  "CEK HM": "Perkiraan ganti lewat; catatan HM lebih dari 7 hari.",
+  "CEK HM": "HM tidak wajar atau perkiraan ganti lewat dengan HM lebih dari 7 hari.",
   OVERDUE: "Umur aktual mencapai atau melewati batas HM ganti (SPO).",
 };

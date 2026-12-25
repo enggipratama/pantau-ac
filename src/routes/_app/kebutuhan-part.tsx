@@ -67,8 +67,8 @@ function ForecastPage() {
   const dueWithoutDate = unknown.filter(p=>p.status==="OVERDUE").length;
   const names = Array.from(new Set([...future,...overdue].map(p=>p.komponen))).sort((a,b)=>a.localeCompare(b,"id"));
   const groups = names.map(name=>({name, future:future.filter(p=>p.komponen===name), overdue:overdue.filter(p=>p.komponen===name)})).sort((a,b)=>(b.future.length+b.overdue.length)-(a.future.length+a.overdue.length)||b.overdue.length-a.overdue.length);
-  const palette = ["var(--color-steel)","var(--color-s-prepare)","var(--color-s-aman)","var(--color-s-urgent)","color-mix(in srgb, var(--color-steel) 55%, white)","var(--color-prepare)","color-mix(in srgb, var(--color-ok) 60%, white)","var(--color-danger)","color-mix(in srgb, var(--color-s-prepare) 55%, white)","var(--color-muted)"];
-  const series = names.map((name,i)=>({name,key:"part"+i,color:palette[i%palette.length]}));
+  const palette = ["#356a9a","#8759a7","#1b827e","#ae5d88","#5b69b1","#9b7655","#537c9e","#6e8c35","#9d577f","#4a8fa6","#7865a3","#a07e31","#397d68","#ab6a47"];
+  const series = names.map((name,i)=>({name,key:"part"+i,color:palette[i]??`hsl(${(i*137.508)%360} 45% 45%)`}));
   const config: ChartConfig = Object.fromEntries(series.map(s=>[s.key,{label:s.name,color:s.color}]));
   const chartRow = (label:string, rows:PartRow[], detailKey:string) => ({label,detailKey,total:rows.length,...Object.fromEntries(series.map(s=>[s.key,rows.filter(p=>p.komponen===s.name).length]))});
   const months = [

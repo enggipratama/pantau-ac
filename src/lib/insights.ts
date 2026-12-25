@@ -200,7 +200,7 @@ export function rankGroups(parts: PartRow[], keyOf: (part: PartRow) => string): 
   const map = new Map<string, { counts: StatusCounts; total: number }>();
   for (const part of parts) {
     if (!part.aktif) continue;
-    const name = keyOf(part).trim() || "Tanpa lokasi";
+    const name = keyOf(part).trim() || "Belum diisi";
     const row = map.get(name) ?? { counts: emptyCounts(), total: 0 };
     row.total++;
     if (part.status) row.counts[part.status] += 1;

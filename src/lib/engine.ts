@@ -212,7 +212,8 @@ export function buildReport(input: {
     const useLast = !missingHm && hmTerakhir != null && tglHm >= e.tanggal;
     const dasarHm = useLast ? hmTerakhir : e.hm;
     const tglDasar = useLast ? tglHm : e.tanggal;
-    const aktual = missingHm || dasarHm == null ? null : Math.max(0, dasarHm - e.hm!);
+    const invalidReading = !missingHm && dasarHm != null && dasarHm < e.hm!;
+    const aktual = missingHm || invalidReading || dasarHm == null ? null : dasarHm - e.hm!;
     const spoRaw = spoMap.get(e.komponen ?? "");
     // SPO 0 (data lama) = belum ada target, bukan target 0 HM.
     const spoHm = spoRaw != null && spoRaw > 0 ? spoRaw : null;
@@ -221,12 +222,12 @@ export function buildReport(input: {
     // Excel v6 MONITORING!P takes AVG HM/hari from the unit's category only (the
     // HM_LOG average in HM_TERAKHIR is informative, not used for the plan). The
     // web adds an optional per-unit override; with none set this equals Excel.
-    if (unit?.avgOverride != null && unit.avgOverride > 0) {
+    if (unit?.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24) {
       avg = unit.avgOverride;
       avgSumber = "unit";
     } else if (unit?.kategori && catMap.has(unit.kategori)) {
-      avg = catMap.get(unit.kategori)!;
-      avgSumber = "kategori";
+      const categoryAvg = catMap.get(unit.kategori)!;
+      if (categoryAvg >= 0 && categoryAvg <= 24) {avg = categoryAvg;avgSumber = "kategori";}
     }
     const elapsed = !missingHm && tglDasar < today ? daysBetween(tglDasar, today) : 0;
     const estimasi = aktual == null ? null : Math.round(aktual + (avg ? elapsed * avg : 0));
@@ -246,6 +247,7 @@ export function buildReport(input: {
       status = statusOf(planMs, today, thresholds, elapsed);
     }
     if (!missingHm && spoHm != null && aktual != null && aktual >= spoHm) status = "OVERDUE";
+    if (invalidReading && aktif) status = "CEK HM";
     const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
     return {
       id: e.id,
@@ -273,7 +275,7 @@ export function buildReport(input: {
       tglPlan,
       hmPlanNext,
       status,
-      cek: cekBaris(e, unit, spoRaw != null, today, events),
+      cek: invalidReading && aktif ? "HM terbaru lebih kecil dari HM saat ganti." : cekBaris(e, unit, spoRaw != null, today, events),
       ket: aktif ? "Aktif" : "Riwayat (sudah diganti lagi)",
       aktif,
       // HM mundur / tanggal tidak maju: umur riwayat tidak valid, jangan dirata-rata.

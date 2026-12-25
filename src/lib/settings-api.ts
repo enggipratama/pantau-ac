@@ -368,7 +368,7 @@ export const deleteSite = createServerFn({ method: "POST" })
           "hapus",
           "site",
           site.kode,
-          `Hapus site ${site.nama} beserta datanya (${counts.units} unit, ${counts.events} riwayat, ${counts.components} komponen, ${counts.problems} kerusakan, ${counts.categories} kategori, ${counts.user_sites} akses user)`,
+          `Hapus site ${site.nama} beserta datanya (${counts.units} unit, ${counts.events} riwayat, ${counts.components} komponen, ${counts.problems} jenis pekerjaan, ${counts.categories} kategori, ${counts.user_sites} akses user)`,
           null,
           {
             id: Number(site.id),

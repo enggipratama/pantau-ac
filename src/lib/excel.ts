@@ -196,7 +196,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   const dateCol = pick(names, ["TANGGAL", "TGL", "TGL_GANTI"]);
   const hmCol = pick(names, ["HM", "HM_GANTI", "HM_UNIT"]);
   const partCol = pick(names, ["KOMPONEN", "COMPONENT", "KOMPONEN_ID"]);
-  const problemCol = pick(names, ["PROBLEM"]);
+  const problemCol = pick(names, ["JENIS_PEKERJAAN", "PROBLEM"]);
   const mechanicCol = pick(names, ["NAMA_MEKANIK", "MEKANIK", "MECHANIC", "MECHANIC_NAME"]);
   if (dateCol < 0 || hmCol < 0) return { rows: [], error: "Kolom TANGGAL atau HM tidak ada." };
 

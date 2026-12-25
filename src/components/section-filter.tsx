@@ -6,9 +6,9 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { useFloatingBars } from "@/lib/use-floating-bars";
 import { cn } from "@/lib/cn";
 
-/** Label section satu baris data; kosong jatuh ke site lalu "Tanpa lokasi" (sama seperti Daftar). */
+/** Label Section; site bukan pengganti Section. */
 export function sectionOf(row: { section?: string | null; site?: string | null }): string {
-  return (row.section || row.site || "Tanpa lokasi").trim() || "Tanpa lokasi";
+  return row.section?.trim() || "Section belum diisi";
 }
 
 /**

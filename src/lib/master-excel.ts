@@ -121,7 +121,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
       }
       if (name === "KERUSAKAN") {
         const nama = plain(get(row, "NAMA_KERUSAKAN"));
-        if (!nama || nama.length > 120) { errors.push(`${at}: nama kerusakan wajib (maks. 120 karakter).`); continue; }
+        if (!nama || nama.length > 120) { errors.push(`${at}: nama jenis pekerjaan wajib (maks. 120 karakter).`); continue; }
         data.problems.push({ nama });
       }
       if (name === "KATEGORI") {

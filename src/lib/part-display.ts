@@ -165,7 +165,7 @@ export function avgCheck(events: HmEvent[], cn: string, avg: number | null): Avg
   const predicted = avg * days;
   if (actual < 0 || predicted <= 0) return null;
   const diffPct = Math.abs(actual - predicted) / predicted;
-  return { fromDate, fromHm, toDate, toHm, days, predicted: Math.round(predicted), actual, measuredRate: actual / days, diffPct, suspect: diffPct > AVG_CHECK_TOLERANCE };
+  return { fromDate, fromHm, toDate, toHm, days, predicted: Math.round(predicted), actual, measuredRate: actual / days, diffPct, suspect: actual / days > 24 || diffPct > AVG_CHECK_TOLERANCE };
 }
 
 /** One check per unit, for lists that render many cards. */
@@ -195,7 +195,7 @@ export function worstCaseStatus(part: PartRow, today: string, measuredRate: numb
   const days = Math.max(0, daysFrom(part.tglDasar, today));
   const options: { used: number; rate: number }[] = [];
   if (part.avg != null && part.avg > 0) options.push({ used: part.aktual + part.avg * days, rate: part.avg });
-  if (measuredRate != null && measuredRate > 0) options.push({ used: part.aktual + measuredRate * days, rate: measuredRate });
+  if (measuredRate != null && measuredRate > 0 && measuredRate <= 24) options.push({ used: part.aktual + measuredRate * days, rate: measuredRate });
   if (!options.length) return part.status;
   const worst = options.reduce((a, b) => (b.used > a.used ? b : a));
   const planDays = (part.spoHm - worst.used) / worst.rate;

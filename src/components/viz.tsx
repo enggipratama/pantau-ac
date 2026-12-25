@@ -79,7 +79,7 @@ export function Panel({
   action,
   icon: Icon,
   compact = false,
-  naturalHeight = false,
+  naturalHeight = true,
   children,
 }: {
   title: string;
@@ -102,7 +102,7 @@ export function Panel({
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col">{children}</CardContent>
+      <CardContent className="flex min-h-0 flex-col">{children}</CardContent>
     </Card>
   );
 }
@@ -217,7 +217,7 @@ export function StatusGuide() {
 
 
 
-/** Panel sebaris sama tinggi/lebar; ruang sisa diisi ringkasan mt-auto oleh pemakai. */
+/** Equal-width columns, independent content heights for every panel. */
 export function CardGrid({ children, cols = "lg:grid-cols-2", gap = "gap-2", className = "" }: { children: ReactNode; cols?: string; gap?: string; className?: string }) {
   return <div className={`grid min-w-0 items-start [&>*]:h-auto [&>*]:min-w-0 ${gap} ${cols} ${className}`}>{children}</div>;
 }

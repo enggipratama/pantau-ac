@@ -106,9 +106,9 @@ export function EditEvent({
               onChange={setKomponen}
             />
             <Picker
-              label="Kerusakan"
+              label="Jenis pekerjaan"
               value={problem}
-              placeholder="Pilih kerusakan"
+              placeholder="Pilih jenis pekerjaan"
               options={problems.map((name) => ({ value: name, label: name }))}
               onChange={setProblem}
             />

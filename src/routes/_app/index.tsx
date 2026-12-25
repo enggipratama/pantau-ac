@@ -25,7 +25,7 @@ import { CardGrid, Panel, StatusPatternDefs } from "@/components/viz";
 import { statusSvgFill } from "@/lib/status-style";
 import { ListRow, RoleBadge, SectionCard, StatusBadge, StatusTile } from "@/components/ui";
 import { btnSecondary, buttonClass, inlineTouchLinkClass } from "@/lib/button-style";
-import { formatDate, formatHm } from "@/lib/format";
+import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
   daysFrom,
@@ -85,7 +85,7 @@ function Dashboard() {
   const unitSection = useMemo(() => new Map(allUnits.map((u) => [u.cn, sectionOf(u)])), [allUnits]);
   const parts = useMemo(() => allParts.filter((part) => matchesSections(sectionOf(part), selectedSections)), [allParts, selectedSections]);
   const units = useMemo(() => allUnits.filter((unit) => matchesSections(sectionOf(unit), selectedSections)), [allUnits, selectedSections]);
-  const events = useMemo(() => allEvents.filter((event) => matchesSections(unitSection.get(event.cn) ?? "Tanpa lokasi", selectedSections)), [allEvents, unitSection, selectedSections]);
+  const events = useMemo(() => allEvents.filter((event) => matchesSections(unitSection.get(event.cn) ?? "Section belum diisi", selectedSections)), [allEvents, unitSection, selectedSections]);
   const scopedKpis = {
     partAktif: parts.filter((part) => part.aktif).length,
     bulanDepan: parts.filter((part) => part.aktif && part.tglPlan && part.tglPlan.slice(0, 7) === nextMonthKey(kpis.today)).length,
@@ -105,7 +105,7 @@ function Dashboard() {
   const unitTop = useMemo(() => rankAllPartRows(parts, p=>p.cn), [parts]);
   const problemTop = useMemo(() => rankAllPartRows(parts, reasonOf), [parts]);
   const perKategori = useMemo(() => rankAllPartRows(parts, categoryOf, true), [parts]);
-  const lifetime = useMemo(() => lifetimeVsSpo(parts, masterComponents), [parts, masterComponents]);
+  const lifetime = useMemo(() => lifetimeVsSpo(parts, masterComponents, true), [parts, masterComponents]);
   const aktif = useMemo(() => parts.filter((part) => part.aktif), [parts]);
   const counts = useMemo(() => countStatus(aktif), [aktif]);
   const aksi = counts.OVERDUE + counts["URGENT PREPARE"];
@@ -144,7 +144,7 @@ function Dashboard() {
   const installedNames = namesInMonth(parts, picked, (part) => part.tglGanti, (part) => part.komponen);
   const outsidePlan = parts.filter((part) => part.aktif && part.status != null && part.tglPlan && Number(part.tglPlan.slice(0, 4)) !== year).length;
   const outsideInstall = parts.filter((part) => part.aktif && part.status != null && Number(part.tglGanti.slice(0, 4)) !== year).length;
-  const sections = rankGroups(parts, (part) => part.section || part.site || "Tanpa lokasi");
+  const sections = rankGroups(parts, (part) => sectionOf(part));
   const components = rankGroups(parts, (part) => part.komponen);
   const sectionRows = pickRanks(sections);
   const componentRows = pickRanks(components);
@@ -171,8 +171,8 @@ function Dashboard() {
       />
 
       <BentoGrid layout="workspace" aria-label="Ringkasan operasional hari ini" className="dashboard-top">
-        <div className="dashboard-priority min-w-0 lg:col-span-7 lg:self-stretch">
-          <section className="flex h-full min-w-0 flex-col rounded-2xl bg-steel p-2.5 text-steel-ink sm:p-3">
+        <div className="dashboard-priority min-w-0 lg:col-span-7">
+          <section className="flex h-auto min-w-0 flex-col rounded-2xl bg-steel p-2.5 text-steel-ink sm:p-3">
         <p className="flex items-center gap-2 text-xs font-semibold text-steel-ink/80"><Activity className="h-4 w-4" aria-hidden="true" /> Part prioritas segera</p>
         <p className="mt-1 text-balance text-[15px] font-bold leading-snug sm:text-lg lg:text-xl">
           {aksi === 0
@@ -190,7 +190,7 @@ function Dashboard() {
             {worst.komponen}, <span className="whitespace-nowrap">{relativeDay(daysFrom(kpis.today, worst.tglPlan))}</span>.
           </p>
         ) : null}
-        <div className={`dashboard-hero-stats mt-auto grid min-w-0 items-stretch gap-2 border-t border-white/20 pt-2.5 ${heroStats === 3 ? "grid-cols-3" : heroStats === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"} [&>*]:min-w-0`}>
+        <div className={`dashboard-hero-stats mt-1.5 grid min-w-0 items-stretch gap-2 border-t border-white/20 pt-2.5 ${heroStats === 3 ? "grid-cols-3" : heroStats === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"} [&>*]:min-w-0`}>
           <div className="flex h-full min-w-0 flex-col rounded-xl bg-white/10 px-2.5 py-1.5">
             <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Perkiraan ganti {kpis.bulanDepanLabel}</p>
             <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{scopedKpis.bulanDepan.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part</small></p>
@@ -216,7 +216,7 @@ function Dashboard() {
         </div>
       </section>
         </div>
-        <div className="dashboard-quick flex min-w-0 flex-col gap-2 lg:col-span-5 lg:self-stretch">
+        <div className="dashboard-quick flex min-w-0 flex-col gap-2 lg:col-span-5">
           <SectionCard title="Selamat datang" className="hidden h-auto shrink-0 lg:block" actions={<RoleBadge role={roleName} />}>
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar image={app.user.image} name={displayName} />
@@ -227,14 +227,14 @@ function Dashboard() {
               <WelcomeClock />
             </div>
           </SectionCard>
-          <section className="dashboard-quick-metrics grid min-h-0 min-w-0 flex-1 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
+          <section className="dashboard-quick-metrics grid min-h-0 min-w-0 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
         {perluDicek > 0 ? (
           <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="Catatan perlu diperiksa" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="HM/data inti perlu dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
           </a>
         ) : (
           <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu diperiksa" value="0" unit="catatan" />
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="HM/data inti perlu dicek" value="0" unit="catatan" />
           </div>
         )}
         <Link to="/monitoring" search={{ status: "CEK HM", section:selectedSections.join(",")||undefined }} className={kpiCardClass({ interactive: true, className: QUICK })}>
@@ -329,17 +329,17 @@ function Dashboard() {
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><History className="h-4 w-4 text-steel" aria-hidden="true" />Aktivitas terakhir</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Catatan terbaru + yang perlu dicek.</p>
+          <p className="mt-0.5 break-words text-xs text-muted">Input terbaru dan pemeriksaan data inti.</p>
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:gap-2">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 ">
         {perluDicek > 0 ? (
           <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
             <CheckList events={events} checks={checks} />
           </div>
         ) : null}
-        <div className={perluDicek > 0 ? "min-w-0" : "min-w-0 lg:col-span-2"}>
+        <div className="min-w-0">
           <RecentInputs events={events} checks={checks} />
         </div>
       </section>
@@ -386,7 +386,7 @@ function Dashboard() {
               </Link>
             </div>
           ) : (
-            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? plannedYears : planned).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE+r["CEK HM"],0).toLocaleString("id-ID")} jadwal</span></p>
+            <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-muted"><span>Ketuk batang untuk rincian part.</span><span className="font-semibold tabular-nums text-ink">{(span === "semua" ? plannedYears : planned).reduce((n,r)=>n+r.AMAN+r["PREPARE PART"]+r["URGENT PREPARE"]+r.OVERDUE+r["CEK HM"],0).toLocaleString("id-ID")} part</span></p>
           )}
         </Panel>
         <Panel compact icon={PackageCheck}
@@ -433,7 +433,7 @@ function Dashboard() {
           note="6 teratas · pilih baris untuk rincian status."
           rows={sectionRows} labels={labels}
           empty="Belum ada part terpasang."
-          onPick={name=>openParts("Section · "+name,aktif.filter(p=>((p.section||p.site||"Tanpa lokasi").trim()||"Tanpa lokasi")===name))}
+          onPick={name=>openParts("Section · "+name,aktif.filter(p=>sectionOf(p)===name))}
         />
   </div>
   <div className="min-w-0">
@@ -443,20 +443,20 @@ function Dashboard() {
           note="6 teratas · pilih baris untuk rincian status."
           rows={componentRows} labels={labels}
           empty="Belum ada part terpasang."
-          onPick={name=>openParts("Part · "+name,aktif.filter(p=>(p.komponen.trim()||"Tanpa lokasi")===name),"plan",false)}
+          onPick={name=>openParts("Part · "+name,aktif.filter(p=>(p.komponen.trim()||"Belum diisi")===name),"plan",false)}
         />
         </div>
 </section>
         <CardGrid gap="gap-2 lg:gap-2" cols="md:grid-cols-2 lg:grid-cols-3">
         <Panel compact icon={Truck} title="Penggantian part per unit" note="5 unit teratas · seluruh catatan ganti.">
-          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono slots={5} />
+          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
         </Panel>
-        <Panel compact icon={Wrench} title="Catatan ganti per pekerjaan/kerusakan" note="5 teratas · jumlah catatan ganti.">
-          <RankBars rows={problemTop} onPick={row=>openParts("Alasan ganti · "+row.name,parts.filter(p=>reasonOf(p)===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." slots={5} />
+        <Panel compact icon={Wrench} title="Catatan ganti per jenis pekerjaan" note="5 teratas · jumlah catatan ganti.">
+          <RankBars rows={problemTop} onPick={row=>openParts("Jenis pekerjaan · "+row.name,parts.filter(p=>reasonOf(p)===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." />
         </Panel>
-        <div className="h-full min-w-0 md:col-span-2 lg:col-span-1">
+        <div className="min-w-0 md:col-span-2 lg:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="5 kategori teratas · jumlah part, bukan unit.">
-            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>categoryOf(p)===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." slots={5} />
+            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>categoryOf(p)===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." />
           </Panel>
         </div>
       </CardGrid>
@@ -464,7 +464,7 @@ function Dashboard() {
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
         <Panel compact icon={Timer} title="Rata-rata umur part vs target" note="100% = target HM tiap part.">
-        <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur hingga diganti":"Umur part terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0:p.aktif&&p.aktual!=null&&p.aktual>=0)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatHm(row[series]!)+" HM"})} />
+        <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur hingga diganti":"Umur part terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0:p.aktif&&p.aktual!=null&&p.aktual>=0)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatAvg(row[series]!)+" HM"})} />
       </Panel>
       </section>
 
@@ -559,7 +559,7 @@ function StatusBars({ months,onPick,labels }: { months: ({ label: string } & Sta
 
 function NameBars({ rows, empty,onPick,labels }: { rows: NameStatus[]; empty: string; onPick:(name:string)=>void; labels: Record<StatusName, string> }) {
   const pid = usePatternId();
-  const shown = rows.slice(0, 8);
+  const shown = rows;
   if (shown.length === 0) return <EmptyState compact message={empty} />;
   return (
     <>
@@ -567,7 +567,7 @@ function NameBars({ rows, empty,onPick,labels }: { rows: NameStatus[]; empty: st
       {(width) => {
         const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
         return (
-        <ChartContainer touchTooltip={false} config={statusChart(labels)} style={{ height: Math.max(176, shown.length * 28 + lines * 8 + 48) }}>
+        <ChartContainer touchTooltip={false} config={statusChart(labels)} style={{ height: Math.max(88, shown.length * 28 + lines * 8 + 48) }}>
             <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 62, left: 0, bottom: 0 }}>
               <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tickCount={5} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
               <YAxis
