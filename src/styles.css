@@ -545,8 +545,6 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
   min-height: var(--ui-control-height);
 }
 .app-workspace [data-slot="toolbar"] { min-width: 0; gap: var(--ui-card-gap); }
-.app-workspace .recharts-responsive-container { min-width: 0; max-width: 100%; }
-.app-workspace svg.recharts-surface { overflow: visible; }
 .app-workspace [data-slot="card-content"] { min-width: 0; }
 
 @media (max-width: 767.98px) {
@@ -583,11 +581,7 @@ html { font-size: clamp(14px, calc(13.5px + 0.13vw), 16px); }
 @media (max-width: 767.98px) {
   [data-slot="dialog-footer"] button, [data-slot="drawer-footer"] button { min-height: 2.25rem; }
 }
-.app-workspace .recharts-legend-wrapper { padding-top: 0.25rem; }
 .app-workspace [data-slot="chart"] { min-width: 0; }
-.app-workspace .recharts-cartesian-axis-tick-value, .app-workspace .recharts-legend-item-text {
-  font-size: clamp(10px, calc(9.5px + 0.12vw), 12px);
-}
 
 /* Audit mobile PR #120: daftar chat scroll halaman biasa di mobile (ruang terbuka tetap panel tetap). */
 @media (max-width: 1023.98px) {
@@ -664,8 +658,6 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
 .app-workspace table:where(:not(.app-calendar-grid)) th { font-size: var(--text-micro); font-weight: 600; letter-spacing: 0; text-transform: none; }
 [data-slot="dialog-title"], [data-slot="drawer-title"] { font-size: var(--text-section); line-height: 1.3; text-wrap: balance; }
 [data-slot="dialog-description"], [data-slot="drawer-description"] { font-size: var(--text-meta); line-height: 1.45; text-wrap: pretty; }
-.app-workspace .recharts-cartesian-axis-tick-value,
-.app-workspace .recharts-legend-item-text { font-size: var(--text-micro); }
 ::selection { background: color-mix(in srgb, var(--color-steel) 22%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }

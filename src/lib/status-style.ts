@@ -21,9 +21,3 @@ export const STATUS_ICON: Record<StatusName, LucideIcon> = {
   "CEK HM": Gauge,
   OVERDUE: OctagonX,
 };
-
-/** SVG fill for recharts; `prefix` is the id used in <StatusPatternDefs>. */
-export function statusSvgFill(key: StatusName, prefix: string): string {
-  if (key === "URGENT PREPARE") return `url(#${prefix}-urgent)`;
-  return { AMAN: "var(--color-s-aman)", "PREPARE PART": "var(--color-s-prepare)", "CEK HM": "var(--color-s-cekhm)", OVERDUE: "var(--color-s-overdue)" }[key];
-}

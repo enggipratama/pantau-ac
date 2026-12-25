@@ -1,182 +1,205 @@
-import * as React from "react";
-import * as RechartsPrimitive from "recharts";
-import { cn } from "@/lib/cn";
+import { useEffect, useRef, type CSSProperties } from "react";
+import Chart from "chart.js/auto";
+import { color as chartColor } from "chart.js/helpers";
+import type { ChartDataset, ChartOptions, Plugin } from "chart.js";
+import { chartNumber } from "@/lib/adaptive-chart-labels";
+import { wrapAxis, wrapLabel } from "@/lib/wrap-label";
 
-/**
- * shadcn/ui chart pattern on Recharts: ChartContainer (config -> --color-<key> CSS vars, sized box,
- * shared axis/grid styling), ChartTooltip + ChartTooltipContent, ChartLegend + ChartLegendContent.
- * Legend text is always text-muted (--color-muted #586978, AA); only the swatch carries the series colour.
- */
-export type ChartConfig = Record<string, { label?: React.ReactNode; color?: string; icon?: React.ComponentType }>;
+type PlotType = "bar" | "line";
+export type ChartSeries = {
+  label: string;
+  values: readonly (number | null)[];
+  color: string;
+  opacities?: readonly number[];
+  striped?: boolean;
+  type?: PlotType;
+  dashed?: boolean;
+  pointRadius?: number;
+};
+type ChartProps = {
+  label: string;
+  labels: readonly string[];
+  fullLabels?: readonly string[];
+  series: readonly ChartSeries[];
+  totals?: readonly number[];
+  unit: string;
+  horizontal?: boolean;
+  stacked?: boolean;
+  mono?: boolean;
+  maxBar?: number;
+  max?: number;
+  min?: number;
+  grid?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  onPick: (index: number) => void;
+  markPeriods?: readonly ("" | "current" | "future")[];
+  wrapDates?: boolean;
+  valueFormat?: (value: number) => string;
+};
 
-const ChartContext = React.createContext<{ config: ChartConfig } | null>(null);
-
-function useChart() {
-  const context = React.useContext(ChartContext);
-  if (!context) throw new Error("useChart must be used within a <ChartContainer />");
-  return context;
-}
-
-export function ChartContainer({
-  id,
-  className,
-  children,
-  config,
-  style,
-  touchTooltip = true,
-  ...props
-}: React.ComponentProps<"div"> & { config: ChartConfig; touchTooltip?: boolean; children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"] }) {
-  const [chartReady, setChartReady] = React.useState(false);
-  const [selection, setSelection] = React.useState<{label: string; payload: TipItem[]} | null>(null);
-  const root = React.useRef<HTMLDivElement>(null);
-  const start = React.useRef<{x:number;y:number}|null>(null);
-  const chart = children as React.ReactElement<{data?: Record<string, unknown>[]; layout?: string}>;
-  React.useEffect(() => {
-    const close = (e: PointerEvent) => { if (e.target instanceof Node && !root.current?.contains(e.target)) setSelection(null); };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, []);
-  const select = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!touchTooltip || e.pointerType === "mouse") return;
-    const origin = start.current;
-    start.current = null;
-    if (!origin || Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>12) return;
-    const rows = chart.props.data;
-    if (!rows?.length || !root.current) return;
-    const axis = chart.props.layout === "vertical" ? ".recharts-yAxis" : ".recharts-xAxis";
-    const ticks = Array.from(root.current.querySelectorAll(axis + " .recharts-cartesian-axis-tick"));
-    const horizontal = chart.props.layout !== "vertical";
-    const position = horizontal ? e.clientX : e.clientY;
-    const tick = ticks.reduce<Element | null>((best, node) => {
-      const distance = (el: Element) => { const r=el.getBoundingClientRect(); return Math.abs(position-(horizontal ? r.x+r.width/2 : r.y+r.height/2)); };
-      return !best || distance(node)<distance(best) ? node : best;
-    }, null);
-    const surface = root.current.querySelector(".recharts-surface");
-    if (!surface || !(e.target instanceof Node) || !surface.contains(e.target)) return;
-    const label = tick?.textContent ?? "";
-    const rect = surface.getBoundingClientRect();
-    const index = Math.max(0,Math.min(rows.length-1,Math.floor((horizontal ? (e.clientX-rect.left)/rect.width : (e.clientY-rect.top)/rect.height)*rows.length)));
-    const row = rows.find(r => [r.label,r.short,r.name,r.month].some(v=>v != null && String(v)===label)) ?? rows[index];
-    if (!row) return;
-    const payload = Object.keys(config).flatMap(key => typeof row[key]==="number" ? [{dataKey:key,value:row[key] as number,payload:row}] : []);
-    if (payload.length) setSelection({label:String(row.label ?? row.name ?? row.short ?? label),payload});
-  };
-  const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
-  const vars = Object.fromEntries(Object.entries(config).flatMap(([key, item]) => (item.color ? [[`--color-${key}`, item.color]] : []))) as React.CSSProperties;
-  return (
-    <ChartContext.Provider value={{ config }}>
-      <div
-        ref={root}
-        data-slot="chart"
-        data-chart={chartId}
-        style={{ ...vars, ...style }}
-        className={cn(
-          "relative flex w-full justify-center text-xs",
-          "[&_.recharts-cartesian-axis-tick_text]:fill-muted [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-reference-line_line]:stroke-danger",
-          "[&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-none [&_.recharts-sector]:outline-none",
-          className,
-        )}
-        {...props}
-        onPointerDown={e => { props.onPointerDown?.(e); start.current={x:e.clientX,y:e.clientY}; }}
-        onPointerUp={e => { props.onPointerUp?.(e); select(e); }}
-        onPointerCancel={e => { props.onPointerCancel?.(e); start.current=null; }}
-      >
-        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%" onResize={(width, height) => setChartReady(width > 0 && height > 0)}>
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
-        {!chartReady ? <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center rounded-lg bg-soft/40 text-xs text-muted">Memuat grafik…</div> : null}
-        {touchTooltip && selection && <div className="absolute left-1/2 top-2 z-30 max-w-full -translate-x-1/2"><button type="button" aria-label="Tutup detail grafik" className="absolute -right-2 -top-2 flex size-9 items-center justify-center rounded-lg border border-line bg-card text-base leading-none text-muted shadow-lg hover:bg-soft hover:text-ink" onClick={()=>setSelection(null)}>×</button><ChartTooltipContent active label={selection.label} payload={selection.payload} hideZero={false}/></div>}
-      </div>
-    </ChartContext.Provider>
-  );
-}
-
-/** Keep chart popovers inside the plot and the phone viewport even for long part lists. */
-export function ChartTooltip(props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
-  return <RechartsPrimitive.Tooltip
-    trigger="hover"
-    {...props}
-    allowEscapeViewBox={{ x: false, y: false }}
-    wrapperStyle={{ maxWidth: "min(17rem, calc(100vw - 3.5rem))", pointerEvents: "none", ...props.wrapperStyle }}
-  />;
-}
-
-type TipItem = { name?: string | number; value?: number | string; dataKey?: string | number; color?: string; payload?: Record<string, unknown> };
-
-export function ChartTooltipContent({
-  active,
-  payload,
-  label,
-  hideZero = true,
-  labelFormatter,
-  valueFormatter = (value) => (typeof value === "number" ? value.toLocaleString("id-ID") : String(value ?? "")),
-  extra,
-}: {
-  active?: boolean;
-  payload?: TipItem[];
-  label?: string | number;
-  hideZero?: boolean;
-  labelFormatter?: (label: string | number | undefined, payload: TipItem[]) => React.ReactNode;
-  valueFormatter?: (value: number | string | undefined, item: TipItem) => React.ReactNode;
-  extra?: (payload: TipItem[]) => React.ReactNode;
-}) {
-  const { config } = useChart();
-  if (!active || !payload?.length) return null;
-  const rows = hideZero ? payload.filter((row) => row.value !== 0 && row.value !== "0") : payload;
-  if (!rows.length) return null;
-  const heading = labelFormatter ? labelFormatter(label, payload) : label;
-  return (
-    <div className="w-[min(17rem,calc(100vw-3.5rem))] min-w-0 max-w-full overflow-hidden rounded-2xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-ink shadow-lg [overflow-wrap:anywhere]">
-      {heading != null && heading !== "" ? <p className="mb-1 min-w-0 break-words font-semibold">{heading}</p> : null}
-      <ul className="space-y-0.5">
-        {rows.map((row) => {
-          const key = String(row.dataKey ?? row.name);
-          const item = config[key];
-          const Icon = item?.icon;
-          return (
-            <li key={key} className="flex min-w-0 items-start justify-between gap-2">
-              <span className="inline-flex min-w-0 items-start gap-1.5 break-words text-muted">
-                {Icon ? <Icon /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-ink/30" style={{ background: item?.color ?? row.color ?? "var(--color-steel)" }} aria-hidden="true" />}
-                {item?.label ?? row.name}
-              </span>
-              <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">{valueFormatter(row.value, row)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {extra ? extra(payload) : null}
-    </div>
-  );
-}
-
-export const ChartLegend = RechartsPrimitive.Legend;
-
-type LegendItem = { value?: string; dataKey?: string | number; color?: string; type?: string };
-
-export function ChartLegendContent({ payload, reverse = false, className }: { payload?: LegendItem[]; reverse?: boolean; className?: string }) {
-  const { config } = useChart();
-  if (!payload?.length) return null;
-  const items = reverse ? [...payload].reverse() : payload;
-  return (
-    <ul className={cn("flex flex-wrap justify-center gap-x-3 gap-y-1 pt-1 text-xs leading-snug text-muted", className)}>
-      {items.map((entry) => {
-        const key = String(entry.dataKey ?? entry.value);
-        const item = config[key];
-        const Icon = item?.icon;
-        return (
-          <li key={key} className="inline-flex items-center gap-1.5">
-            {Icon ? (
-              <Icon />
-            ) : entry.type === "line" ? (
-              <span className="h-0.5 w-4 shrink-0 bg-ink" aria-hidden="true" />
-            ) : (
-              <span className="h-3 w-3 shrink-0 rounded-sm border border-ink/40" style={{ background: item?.color ?? entry.color }} aria-hidden="true" />
-            )}
-            {item?.label ?? entry.value}
-          </li>
-        );
-      })}
-    </ul>
-  );
+/** Shared Chart.js canvas. Input values are never rounded, capped or inflated for display. */
+export function AnalyticsChart({
+  label, labels, fullLabels, series, totals, unit, horizontal = false, stacked = false,
+  mono = false, maxBar = 40, max, min = 0, grid = false, className = "", style,
+  onPick, markPeriods, wrapDates = false, valueFormat = chartNumber,
+}: ChartProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node) return;
+    // Canvas does not resolve CSS variables and Chart.js's color parser does not
+    // accept every modern CSS color (including color-mix). Resolve the inherited
+    // app tokens, then normalize through a 1px canvas to a plain RGBA value.
+    const computed = getComputedStyle(node);
+    const sample = document.createElement("canvas");
+    sample.width = sample.height = 1;
+    const sampleCtx = sample.getContext("2d");
+    const colorCache = new Map<string, string>();
+    const color = (value: string) => {
+      const cached = colorCache.get(value);
+      if (cached) return cached;
+      let resolved = value;
+      for (let i = 0; i < 5 && resolved.includes("var("); i++) {
+        resolved = resolved.replace(/var\((--[^)]+)\)/g, (_, key: string) => computed.getPropertyValue(key).trim() || "#586978");
+      }
+      if (!sampleCtx) return "#586978";
+      sampleCtx.clearRect(0, 0, 1, 1);
+      sampleCtx.fillStyle = "#586978";
+      sampleCtx.fillStyle = resolved;
+      sampleCtx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = sampleCtx.getImageData(0, 0, 1, 1).data;
+      const rgba = `rgba(${r},${g},${b},${a / 255})`;
+      colorCache.set(value, rgba);
+      return rgba;
+    };
+    const muted = color("var(--color-muted)");
+    const ink = color("var(--color-ink)");
+    const card = color("var(--color-card)");
+    const line = color("var(--color-line)");
+    const font = getComputedStyle(node).fontFamily || "sans-serif";
+    const pattern = (value: string) => {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 6;
+      const ctx = tile.getContext("2d");
+      if (!ctx) return value;
+      ctx.fillStyle = value;
+      ctx.fillRect(0, 0, 6, 6);
+      ctx.strokeStyle = "rgba(255,255,255,.42)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-1, 1); ctx.lineTo(1, -1);
+      ctx.moveTo(0, 6); ctx.lineTo(6, 0);
+      ctx.moveTo(5, 7); ctx.lineTo(7, 5);
+      ctx.stroke();
+      return node.getContext("2d")?.createPattern(tile, "repeat") ?? value;
+    };
+    const datasets: ChartDataset<PlotType, (number | null)[]>[] = series.map(s => {
+      const fill = color(s.color);
+      if (s.type === "line") return {
+        type: "line", label: s.label, data: [...s.values], borderColor: fill,
+        backgroundColor: fill, borderWidth: 2, borderDash: s.dashed ? [4, 4] : [],
+        pointRadius: s.pointRadius ?? 2.5, pointHitRadius: 10, pointHoverRadius: 4,
+        tension: 0, spanGaps: false, order: 0,
+      };
+      return {
+        type: "bar", label: s.label, data: [...s.values],
+        backgroundColor: s.striped ? pattern(fill) : s.opacities?.map(opacity => chartColor(fill).alpha(opacity).rgbString()) ?? fill,
+        borderColor: fill, borderWidth: 0, // No stroke that could erase a small but valid stacked segment.
+        borderRadius: stacked ? 0 : 4, borderSkipped: false,
+        maxBarThickness: maxBar, order: 1,
+        ...(stacked ? { stack: "total" } : {}),
+      };
+    });
+    const onlyLine = series.every(s => s.type === "line");
+    const values = totals ?? series[0]?.values ?? [];
+    const formatted = (v: number) => valueFormat(v) + (unit ? " " + unit : "");
+    // Keep exact labels on compact ranks; on dense time series show a non-overlapping
+    // subset of labels, with every value still exposed via tooltip and detail list.
+    const labelPlugin: Plugin<PlotType> = {
+      id: "pantauValues",
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        const category = horizontal ? scales.y : scales.x;
+        const numeric = horizontal ? scales.x : scales.y;
+        if (!category || !numeric || !chartArea) return;
+        ctx.save();
+        ctx.font = "11px " + font;
+        ctx.fillStyle = muted;
+        ctx.textBaseline = horizontal ? "middle" : "bottom";
+        ctx.textAlign = horizontal ? "left" : "center";
+        const candidates = values.flatMap((value, i) => {
+          if (value == null || !Number.isFinite(value) || (!onlyLine && value <= 0)) return [];
+          const shortUnit = unit === "catatan ganti" || unit === "catatan HM" ? "catatan" : unit;
+          // Trend cards name the full unit just below the plot. On phones keep the chart labels short.
+          const text = valueFormat(value) + (shortUnit && !(chart.width < 500 && !horizontal && shortUnit === "catatan") ? " " + shortUnit : "");
+          const width = ctx.measureText(text).width;
+          const pos = category.getPixelForValue(i);
+          const measured = numeric.getPixelForValue(value);
+          const x = horizontal ? Math.min(measured + 5, chart.width - width - 2) :
+            Math.max(width / 2 + 2, Math.min(chart.width - width / 2 - 2, pos));
+          const y = horizontal ? pos : Math.max(13, measured - 5);
+          return [{text, x, y, width, value}];
+        });
+        // Prioritize high values, then fit all remaining labels whose rectangles
+        // do not overlap. Even adjacent bars can be labeled at different heights.
+        const accepted: {left:number; right:number; top:number; bottom:number}[] = [];
+        for (const item of horizontal ? candidates : [...candidates].sort((a,b)=>b.value-a.value)) {
+          const left = horizontal ? item.x : item.x-item.width/2;
+          const box = {left:left-2,right:left+item.width+2,top:item.y-(horizontal?7:13),bottom:item.y+(horizontal?7:1)};
+          if (accepted.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top)) continue;
+          ctx.strokeStyle = card; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+          ctx.strokeText(item.text,item.x,item.y);
+          ctx.fillText(item.text,item.x,item.y);
+          accepted.push(box);
+        }
+        ctx.restore();
+      },
+    };
+    const categoryTicks = {
+      color: ink, font: { size: horizontal || node.clientWidth < 640 ? 10 : 12, family: mono ? "monospace" : font },
+      maxRotation: 0, minRotation: 0,
+      autoSkip: !horizontal, padding: 4,
+      callback: (_value: string | number, index: number, ticks: { value: number }[]) => {
+        const i = ticks[index]?.value ?? index;
+        const name = labels[i] ?? "";
+        if (horizontal) return wrapLabel(name, wrapAxis(node.clientWidth, [...labels], mono).maxChars);
+        if (markPeriods?.[i]) return [name, markPeriods[i] === "current" ? "●" : "○"];
+        if (wrapDates) return wrapLabel(name, node.clientWidth < 500 ? 10 : 16);
+        return name;
+      },
+    };
+    const numberTicks = {
+      color: muted, font: { size: 10 }, maxTicksLimit: 5, precision: 0,
+      callback: (v: string | number) => valueFormat(Number(v)),
+    };
+    const axisLine = { display: false };
+    const categoryScale = { type: "category" as const, stacked, ticks: categoryTicks, border: axisLine, grid: { display: false }, offset: !onlyLine };
+    const numericScale = { type: "linear" as const, stacked, min, max, ticks: numberTicks, border: axisLine, grid: { display: grid, color: line, drawTicks: false }, ...(max == null ? { grace: "10%" } : {}) };
+    const options: ChartOptions<PlotType> = {
+      responsive: true, maintainAspectRatio: false, animation: false, indexAxis: horizontal ? "y" : "x",
+      locale: "id-ID",
+      events: ["mousemove", "mouseout", "click"],
+      layout: { padding: { top: horizontal ? 4 : 22, right: horizontal ? 72 : onlyLine ? 32 : 8, bottom: 2, left: onlyLine ? 18 : 2 } },
+      interaction: { mode: "nearest", intersect: true },
+      onHover: (_, active) => { node.style.cursor = active.length ? "pointer" : "default"; },
+      onClick: (_, active) => { const item = active[0]; if (item && item.index < labels.length) onPick(item.index); },
+      scales: horizontal ? { x: numericScale, y: categoryScale } : { x: categoryScale, y: numericScale },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: card, titleColor: ink, bodyColor: ink, borderColor: line, borderWidth: 1,
+          callbacks: {
+            title: items => fullLabels?.[items[0]?.dataIndex] ?? labels[items[0]?.dataIndex] ?? "",
+            label: item => item.raw == null ? "" : item.dataset.label + ": " + formatted(Number(item.raw)),
+          },
+        },
+      },
+    };
+    const chart = new Chart<PlotType, (number | null)[]>(node, { type: onlyLine ? "line" : "bar", data: { labels: [...labels], datasets }, options, plugins: [labelPlugin] });
+    return () => chart.destroy();
+  }, [labels, fullLabels, series, totals, unit, horizontal, stacked, mono, maxBar, max, min, grid, onPick, markPeriods, wrapDates, valueFormat]);
+  return <div data-slot="chart" className={`relative min-w-0 w-full max-w-full touch-pan-y ${className}`} style={style}>
+    <canvas ref={canvas} role="img" aria-label={label} className="max-w-full touch-pan-y">{label}. Buka Rincian grafik untuk daftar angka.</canvas>
+  </div>;
 }

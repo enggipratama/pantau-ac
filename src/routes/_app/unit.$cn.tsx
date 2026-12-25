@@ -1,5 +1,3 @@
-import { FitBox } from "@/components/fit-chart";
-import { adaptiveLabels } from "@/lib/adaptive-chart-labels";
 import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -11,8 +9,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
-import { CartesianGrid, LabelList, Line, LineChart, XAxis, YAxis } from "recharts";
-import { ChartContainer } from "@/components/ui/chart";
+import { AnalyticsChart } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
@@ -196,26 +193,8 @@ function UnitPage() {
           <p className="text-sm text-muted">Catat HM lagi di menu Catat.</p>
         ) : (
           <>
-          <FitBox>{width => {
-            const selected = adaptiveLabels(points.map(p => p.hm), width - 156, (value)=>formatHm(value)+" HM");
-            const labeled = points.map((p,i) => ({...p, hmLabel: selected.has(i) ? formatHm(p.hm)+" HM" : ""}));
-            return <ChartContainer touchTooltip={false} config={{ hm: { label: "HM", color: "var(--color-steel)" } }} className="h-64 sm:h-72">
-              <LineChart data={labeled} margin={{ top: 24, right: 16, left: 4, bottom: 4 }}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} padding={{ left: 40, right: 40 }} tickMargin={8} />
-                <YAxis
-                  width={56}
-                  tick={{ fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                  domain={[(min: number) => Math.max(0, Math.floor((min * 0.98) / 100) * 100), (max: number) => Math.ceil((max * 1.02) / 100) * 100]}
-                  allowDataOverflow={false}
-                  tickFormatter={(value: number) => formatHm(value)}
-                />
-                <Line dataKey="hm" name="HM" stroke="var(--color-hm)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=labeled[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan HM",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}})}><circle cx={p.cx} cy={p.cy} r={10} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={points.length<=16?3:2} fill="var(--color-hm)"/></g>:<g key={p.index}/>;}} isAnimationActive={false}><LabelList dataKey="hmLabel" position="top" offset={7} fontSize={11} fill="var(--color-ink)" /></Line>
-              </LineChart>
-          </ChartContainer>;
-          }}</FitBox>
+          <AnalyticsChart label="Riwayat HM unit" labels={points.map(row=>row.label)} series={[{type:"line",label:"HM",values:points.map(row=>row.hm),color:"var(--color-steel)",pointRadius:points.length<=16?3:2}]} unit="HM" valueFormat={formatHm} grid min={Math.max(0,Math.floor(Math.min(...points.map(row=>row.hm))*0.98/100)*100)} max={Math.max(100,Math.ceil(Math.max(...points.map(row=>row.hm))*1.02/100)*100)} className="h-64 sm:h-72" onPick={index=>{const row=points[index];if(row)setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan HM",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}});}} />
+
           <ChartDetailList items={points.map((row) => ({ key: row.date, label: `${row.label} — ${formatHm(row.hm)} HM · ${row.jenis}`, onPick: () => setChartDetail({title:"Catatan HM · "+row.label,description:cn,rows:eventDetailRows(events.filter(e=>e.tanggal===row.date&&e.hm!=null)),unit:"Catatan HM",grouped:false,metric:{label:"HM tertinggi",value:formatHm(row.hm)+" HM"}}) }))} />
           </>
         )}

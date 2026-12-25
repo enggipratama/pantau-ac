@@ -5,33 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
 import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
-import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
-import { ChartContainer } from "@/components/ui/chart";
+import { AnalyticsChart } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
 import { Panel, barFraction } from "@/components/viz";
 import { btnPrimary } from "@/lib/button-style";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import type { LifetimeRow, Ranked } from "@/lib/analytics";
 import type { EventRec } from "@/lib/engine";
-import { targetPercent, wrapAxis, wrapLabel } from "@/lib/wrap-label";
-
-type TickProps = { x?: number; y?: number; payload?: { value: string | number } };
-
-/** Category tick that wraps long names over several lines (no ellipsis) and shows the full name on hover. */
-export function WrapTick({ x = 0, y = 0, payload, maxChars, mono }: TickProps & { maxChars: number; mono: boolean }) {
-  const text = String(payload?.value ?? "");
-  const lines = wrapLabel(text, maxChars);
-  return (
-    <text x={x} y={y} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily={mono ? "var(--font-mono)" : undefined}>
-      <title>{text}</title>
-      {lines.map((line, index) => (
-        <tspan key={index} x={x} dy={index === 0 ? `${0.35 - (lines.length - 1) * 0.6}em` : "1.2em"}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-}
+import { targetPercent, wrapAxis } from "@/lib/wrap-label";
 
 export type ChartDetailItem = { key: string; label: string; onPick: () => void };
 
@@ -88,36 +69,10 @@ export function RankBars({ rows, name, empty, mono = false, limit = 5, onPick }:
     <div className="flex min-h-0 flex-col">
     <FitBox placeholderHeight={Math.max(80, shown.length * 30 + 24)}>
       {(width) => {
-        const { axis, maxChars, lines: lineCount } = wrapAxis(width, shown.map((row) => row.name), mono);
-        const height = Math.max(80, shown.length * 24 + lineCount * 6 + 24);
-        return (
-          <ChartContainer touchTooltip={false} config={{ n: { label: name, color: "var(--color-steel)" } }} style={{ height }} className="touch-pan-y">
-              <BarChart layout="vertical" data={shown} margin={{ top: 2, right: 36, left: 4, bottom: 0 }}>
-                <XAxis
-                  type="number"
-                  domain={[0, scaleMax]}
-                  tickCount={5}
-                  allowDecimals={false}
-                  tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                  tickFormatter={(value: number) => value.toLocaleString("id-ID")}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={axis}
-                  tick={<WrapTick maxChars={maxChars} mono={mono} />}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <Bar dataKey="n" maxBarSize={14} className="cursor-pointer" onClick={(_,index)=>{const row=shown[index];if(row)onPick(row);}} name={name} fill="var(--color-n)" radius={[0, 3, 3, 0]} isAnimationActive={false}>
-                  <LabelList dataKey="n" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number)=>value.toLocaleString("id-ID")} />
-                </Bar>
-              </BarChart>
-          </ChartContainer>
-        );
+        const { lines: lineCount } = wrapAxis(width, shown.map((row) => row.name), mono);
+        const height = Math.max(80, shown.length * 24 + lineCount * 12 + 24);
+        return <AnalyticsChart label={name} labels={shown.map(row => row.name)} series={[{ label: name, values: shown.map(row => row.n), color: "var(--color-steel)" }]} unit={unit} horizontal mono={mono} max={scaleMax} maxBar={14} style={{ height }} onPick={index => { const row = shown[index]; if (row) onPick(row); }} />;
+
       }}
     </FitBox>
     <p className="flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
