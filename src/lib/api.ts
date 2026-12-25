@@ -462,6 +462,7 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const { planImport } = await import("@/lib/import-plan");
     const masters = await readMasters(await getSql(), a.site.id);
     const plan = planImport(data.rows, masters, todayInWita(), data.updateMechanics === true);
+    if(data.sourceSite&&data.sourceSite!==data.site)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
     const hmTotal = data.rows.filter((x) => x.jenis === "UPDATE HM").length;
     const partTotal = data.rows.length - hmTotal;
     const hmNew = plan.pending.filter((x) => x.jenis === "UPDATE HM").length;
@@ -488,6 +489,7 @@ export const importEvents = createServerFn({ method: "POST" })
   .validator(importSchema)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
+    if(data.sourceSite&&data.sourceSite!==data.site)return {ok:false,message:`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`,added:0,updated:0,skipped:0,rejected:data.rows.length,errors:[],site:a.site.nama};
     const result = await runImportWith(withTransaction, a.site.id, data.rows, todayInWita(),
       (tx, added, updated, changes) =>
         writeAudit(tx, a, "impor", "event", null,
@@ -666,45 +668,73 @@ export const deleteEmployee = createServerFn({ method: "POST" })
 
 const employeeImportSchema = z.object({
   site: siteSchema.shape.site,
+  sourceSite: siteSchema.shape.site.nullable().optional(),
+  reviewToken:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   rows: z.array(z.object({
     nrp:z.string().trim().min(1).max(40),
     name:z.string().trim().min(1).max(160),
-    jobTitle:z.string().trim().max(120).default(""),
-    status:z.enum(["Aktif","Nonaktif"]).default("Aktif"),
+    jobTitle:z.string().trim().max(120).nullable().default(null),
+    status:z.enum(["Aktif","Nonaktif"]).nullable().default(null),
+    siteActive:z.boolean().nullable().default(null),
   })).min(1).max(2000),
 });
-
-export const importEmployees = createServerFn({method:"POST"})
-  .middleware([signedIn])
-  .validator(employeeImportSchema)
+async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<typeof employeeImportSchema>,lock=false) {
+  const {planEmployeeImport}=await import("@/lib/employee-import-plan");
+  const keys=[...new Set(data.rows.map(v=>v.nrp.trim().toUpperCase()))];
+  const found=await sql.query<{id:number;nrp:string;full_name:string;job_title:string;status:string;site_active:boolean|null}>(
+    "select e.id,e.nrp,e.full_name,e.job_title,e.status,es.active as site_active from employees e left join employee_sites es on es.employee_id=e.id and es.site_id=$1 where upper(trim(e.nrp))=any($2::text[]) order by e.nrp"+(lock?" for update of e":""),[siteId,keys]);
+  const plan=planEmployeeImport(data.rows,found.map(v=>({id:Number(v.id),nrp:v.nrp,name:v.full_name,jobTitle:v.job_title,status:v.status==="Nonaktif"?"Nonaktif":"Aktif",siteActive:v.site_active==null?null:Boolean(v.site_active)})));
+  if(data.sourceSite&&data.sourceSite!==data.site)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
+  const {createHash}=await import("node:crypto");
+  const token=createHash("sha256").update(JSON.stringify([data.site,data.rows,plan])).digest("hex");
+  return {plan,token};
+}
+export const previewImportEmployees=createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(employeeImportSchema)
   .handler(async({data,context})=>{
     const a=await access(context.userId,data.site,"write");
-    const seen=new Set<string>();
-    for(const row of data.rows){
-      const key=row.nrp.trim().toUpperCase();
-      if(seen.has(key)) return fail(`NRP duplikat di file: ${row.nrp}`);
-      seen.add(key);
-    }
+    const {plan,token}=await buildEmployeeImportPlan(await getSql(),a.site.id,data);
+    const changes=plan.changes.map(({before,after})=>{
+      const fields:string[]=[];
+      if(before?.siteActive===null)fields.push("Tambahkan ke site");
+      if(before?.siteActive!=null){
+        if(before.jobTitle!==after.jobTitle)fields.push(`Jabatan: ${before.jobTitle||"Kosong"} → ${after.jobTitle||"Kosong"}`);
+        if(before.status!==after.status)fields.push(`Status: ${before.status} → ${after.status}`);
+      }
+      return `${after.nrp} · ${after.name} · ${fields.length?fields.join(" · "):"Karyawan baru"}`;
+    });
+    return {added:plan.added,updated:plan.updated,duplicate:plan.duplicate,errors:plan.errors,changes,reviewToken:token,canImport:!plan.errors.length&&plan.changes.length>0};
+  });
+export const importEmployees = createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(employeeImportSchema)
+  .handler(async({data,context})=>{
+    const a=await access(context.userId,data.site,"write");
     try{
-      await withTransaction(async tx=>{
-        for(const row of data.rows){
-          const found=await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${row.nrp}))`;
-          let employeeId:number;
-          if(found.length){
-            if(found[0].full_name.trim().toLocaleLowerCase("id-ID")!==row.name.trim().toLocaleLowerCase("id-ID"))
-              throw new Reject(`NRP ${row.nrp} sudah ada dengan nama berbeda. Tidak ada data yang diubah.`);
-            employeeId=Number(found[0].id);
-            await tx`update employees set job_title=${row.jobTitle},status=${row.status},updated_at=now() where id=${employeeId}`;
+      return await withTransaction(async tx=>{
+        await tx.query("select id from sites where id=$1 for update",[a.site.id]);
+        const {plan,token}=await buildEmployeeImportPlan(tx,a.site.id,data,true);
+        if(plan.errors.length)return fail(plan.errors.slice(0,3).join(" "));
+        if(data.reviewToken&&data.reviewToken!==token)return fail("Data berubah sejak ditinjau. Pilih file lagi.");
+        for(const {before,after} of plan.changes){
+          let id:number;
+          if(before){
+            id=before.id;
+            // Existing site member: update only explicitly supplied fields.
+            // Linking a global identity never edits another site's master.
+            if(before.siteActive!==null)
+              await tx`update employees set job_title=${after.jobTitle},status=${after.status},updated_at=now() where id=${id}`;
           }else{
-            const ins=await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status) values(${row.nrp},${row.name},${row.jobTitle},${row.status}) returning id`;
-            employeeId=Number(ins[0].id);
+            const ins=await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status) values(${after.nrp},${after.name},${after.jobTitle},${after.status}) returning id`;
+            id=Number(ins[0].id);
           }
-          await tx`insert into employee_sites(employee_id,site_id,active) values(${employeeId},${a.site.id},true)
-            on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
+          if(!before||before.siteActive===null){
+            await tx`insert into employee_sites(employee_id,site_id,active,ended_at) values(${id},${a.site.id},${after.siteActive},case when ${after.siteActive} then null else now() end)
+              on conflict(employee_id,site_id) do nothing`;
+          }
+          await writeAudit(tx,a,before?.siteActive!=null?"ubah":"tambah","employee",id,`Impor karyawan ${after.nrp}`,before??undefined,after);
         }
-        await writeAudit(tx,a,"impor","employee",null,`Impor ${data.rows.length} karyawan`,undefined,{count:data.rows.length});
+        return {ok:true as const,count:plan.changes.length,added:plan.added,updated:plan.updated,skipped:plan.duplicate};
       });
-      return {ok:true as const,count:data.rows.length};
     }catch(err){
       if(err instanceof Reject)return fail(err.message);
       return fail(dbMessage(err));

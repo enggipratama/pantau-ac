@@ -91,6 +91,7 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
   sheet["!cols"] = headers.map((header) => ({ wch: header === "STATUS_TINDAKAN" ? 26 : header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
   if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
   XLSX.utils.book_append_sheet(book, sheet, report === "monitoring" ? "MONITORING" : "RIWAYAT_AKTIVITAS");
+  if(siteKode)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([["SITE",siteKode],["JENIS_FILE",report==="monitoring"?"MONITORING":"AKTIVITAS"]]),"META");
   XLSX.writeFile(book, `${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}${report === "monitoring" ? "laporan-monitoring" : "riwayat-aktivitas"}-${today}.xlsx`);
 }
 
@@ -168,7 +169,7 @@ function pick(names: string[], aliases: string[]): number {
   return -1;
 }
 
-export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string; problems?: string[] }> {
+export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string; problems?: string[]; sourceSite?: string }> {
   const XLSX = await loadXlsx();
   const book = XLSX.read(buffer, { type: "array", cellDates: false });
   return parseBook(XLSX, book);
@@ -176,8 +177,14 @@ export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRo
 
 type XlsxModule = Pick<typeof import("xlsx"), "utils" | "read">;
 
-export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string; problems?: string[] } {
-  const sheetName = book.SheetNames.find((name) => name.trim().toUpperCase() === "INPUT") ?? book.SheetNames[0];
+export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string; problems?: string[]; sourceSite?: string } {
+  const metaName=book.SheetNames.find(name=>norm(name)==="META");
+  const meta=metaName?XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[metaName],{header:1,defval:"",raw:true}):[];
+  const sourceSite=String(meta.find(r=>norm(r[0])==="SITE")?.[1]??"").trim().toLowerCase()||undefined;
+  const sourceKind=norm(meta.find(r=>norm(r[0])==="JENIS_FILE")?.[1]);
+  if(sourceSite&&!/^[a-z0-9][a-z0-9-]{1,19}$/.test(sourceSite))return {rows:[],error:"Kode site pada META tidak valid."};
+  if(sourceKind&&sourceKind!=="AKTIVITAS")return {rows:[],error:"File bukan riwayat aktivitas. Gunakan template INPUT."};
+  const sheetName = book.SheetNames.find(name=>norm(name)==="INPUT") ?? book.SheetNames.find(name=>norm(name)==="RIWAYAT_AKTIVITAS") ?? book.SheetNames[0];
   if (!sheetName) return { rows: [], error: "File Excel tidak punya sheet." };
   const matrix = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[sheetName], { header: 1, raw: true, defval: "" });
   let headerAt = -1;
@@ -219,16 +226,17 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     const where = `Baris ${excelRow}${cn ? ` (${cn})` : ""}`;
     let hm: number | null = null;
     if (hmRaw !== "" && hmRaw != null) {
-      const parsed = typeof hmRaw === "number" ? hmRaw : Number(String(hmRaw).replace(/\./g, "").replace(",", "."));
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        problems.push(`${where}: HM bukan angka.`);
+      const text=String(hmRaw).trim();
+      const parsed=typeof hmRaw==="number"?hmRaw:/^\d+$/.test(text)?Number(text):/^\d{1,3}(?:\.\d{3})+$/.test(text)?Number(text.replace(/\./g,"")):NaN;
+      if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 10_000_000) {
+        problems.push(`${where}: HM harus bilangan bulat 0–10.000.000.`);
         return;
       }
-      hm = Math.round(parsed);
+      hm=parsed;
     }
     let jenis: ImportRow["jenis"] | null = null;
-    if (jenisText.includes("UPDATE")) jenis = "UPDATE HM";
-    else if (jenisText.includes("GANTI")) jenis = "GANTI KOMPONEN";
+    if (["UPDATE HM","CATAT HM"].includes(jenisText)) jenis = "UPDATE HM";
+    else if (["GANTI KOMPONEN","GANTI PART"].includes(jenisText)) jenis = "GANTI KOMPONEN";
     else if (!jenisText && komponen) jenis = "GANTI KOMPONEN";
     else if (!jenisText && cn) jenis = "UPDATE HM";
     if (!jenis) return void problems.push(`${where}: JENIS harus GANTI KOMPONEN atau UPDATE HM.`);
@@ -251,5 +259,5 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   }
   if (rows.length > 8000) return { rows: [], error: "Maksimal 8000 baris sekali impor." };
   if (!rows.length) return { rows: [], error: "Tidak ada baris yang bisa dibaca." };
-  return { rows };
+  return { rows, ...(sourceSite?{sourceSite}:{}) };
 }
