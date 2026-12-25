@@ -147,4 +147,3 @@ jobs:
       - name: Report backup result
         if: steps.prerequisites.outputs.configured == 'true'
         run: echo "Backup artifact saved for 30 days; Prisma standby synced when PRISMA_SYNC_DATABASE_URL is set."
-        
