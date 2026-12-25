@@ -3,26 +3,22 @@ import { STATUS_LABEL } from "@/lib/status-label";
 import { SectionUnitPanel } from "@/components/section-unit-panel";
 import { RemainingHm } from "@/components/remaining-hm";
 import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, ChevronRight, type LucideIcon } from "lucide-react";
-import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCardContent } from "@/components/ui/kpi-card";
 import { kpiCardClass } from "@/lib/kpi-card-style";
 import { PageHeader } from "@/components/page-header";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { UserAvatar } from "@/components/profile-editor";
 import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import { AnalyticsChart, type ChartSeries } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { partDetailRows, type ChartDetail } from "@/lib/chart-detail";
-import { WrapTick } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { CardGrid, Panel, StatusPatternDefs } from "@/components/viz";
-import { statusSvgFill } from "@/lib/status-style";
+import { CardGrid, Panel } from "@/components/viz";
 import { ListRow, RoleBadge, SectionCard, StatusBadge, StatusTile } from "@/components/ui";
 import { btnSecondary, buttonClass, inlineTouchLinkClass } from "@/lib/button-style";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
@@ -57,17 +53,6 @@ const SLICE_NUM: Record<StatusName, string> = {
   "CEK HM": "text-s-cekhm",
   OVERDUE: "text-danger",
 };
-
-function statusLegendIcon(status: StatusName) {
-  return function LegendIcon() {
-    return <StatusTile status={status} size="sm" />;
-  };
-}
-
-/** shadcn chart config for the stacked status charts (legend shows swatch + icon, never colour alone). */
-function statusChart(labels: Record<StatusName, string>): ChartConfig {
-  return Object.fromEntries(STATUS_KEYS.map((key) => [key, { label: labels[key], icon: statusLegendIcon(key) }]));
-}
 
 export const Route = createFileRoute("/_app/")({
   component: Dashboard,
@@ -480,10 +465,6 @@ function nextMonthKey(today: string): string {
   return date.toISOString().slice(0, 7);
 }
 
-function usePatternId() {
-  return `st${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-}
-
 /** Adds the stack total so small months/names still show a readable number next to a thin bar. */
 function withTotals<T extends StatusCounts>(rows: T[]): (T & { total: number })[] {
   return rows.map((row) => ({ ...row, total: row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE+row["CEK HM"] }));
@@ -498,58 +479,17 @@ function statusDetailLabel(label: string, row: StatusCounts, labels: Record<Stat
   return `${label} — ${total.toLocaleString("id-ID")} part (${split})`;
 }
 
-/** Stacked status bars; a thin card-colored stroke separates segments, "Segera" is striped. The total sits at the end of the stack. */
-function statusBars(pid: string, totalAt: "top" | "right", onPick: (index:number)=>void, labels: Record<StatusName, string>) {
-  return STATUS_KEYS.map((key, index) => (
-    <Bar
-      key={key}
-      dataKey={key}
-      name={labels[key]}
-      stackId="status"
-      maxBarSize={totalAt === "top" ? 40 : 16}
-      className="cursor-pointer"
-      onClick={(_,index)=>onPick(index)}
-      fill={statusSvgFill(key, pid)}
-      stroke="var(--color-card)"
-      strokeWidth={1}
-      isAnimationActive={false}
-    >
-      {index === STATUS_KEYS.length - 1 ? (
-        <LabelList
-          dataKey="total"
-          position={totalAt}
-          offset={4}
-          fontSize={11}
-          fill="var(--color-muted)"
-          formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") + (totalAt==="right"?" part":"") : "")}
-        />
-      ) : null}
-    </Bar>
-  ));
+const statusColors: Record<StatusName, string> = {AMAN:"var(--color-s-aman)", "PREPARE PART":"var(--color-s-prepare)", "URGENT PREPARE":"var(--color-s-urgent)", "CEK HM":"var(--color-s-cekhm)", OVERDUE:"var(--color-s-overdue)"};
+function statusSeries(rows: StatusCounts[], labels: Record<StatusName, string>): ChartSeries[] {
+  return STATUS_KEYS.map(key => ({label:labels[key],values:rows.map(row=>row[key]),color:statusColors[key],striped:key==="URGENT PREPARE"}));
 }
-
 function StatusBars({ months,onPick,labels }: { months: ({ label: string } & StatusCounts)[]; onPick:(index:number)=>void; labels: Record<StatusName, string> }) {
-  const pid = usePatternId();
   if (!months.some((row) => row.AMAN + row["PREPARE PART"] + row["URGENT PREPARE"] + row.OVERDUE+row["CEK HM"] > 0)) {
     return <EmptyState compact message="0 part periode ini." />;
   }
   return (
     <>
-    <FitBox>
-      {(width) => {
-        const narrow = width < 640;
-        return (
-          <ChartContainer touchTooltip={false} config={statusChart(labels)} className={narrow ? "h-56" : "h-52"}>
-              <BarChart data={withTotals(months)} margin={{ top: 18, right: 4, left: 4, bottom: 0 }}>
-                <XAxis dataKey="label" {...monthAxisProps(narrow)} />
-                <YAxis allowDecimals={false} domain={[0, "dataMax"]} tickCount={5} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
-                {StatusPatternDefs({ prefix: pid })}
-                {statusBars(pid, "top",onPick,labels)}
-              </BarChart>
-          </ChartContainer>
-        );
-      }}
-    </FitBox>
+    <FitBox>{width => <AnalyticsChart label="Status part per periode" labels={months.map(row=>row.label)} series={statusSeries(months,labels)} totals={withTotals(months).map(row=>row.total)} stacked unit="part" className={width<640?"h-56":"h-52"} onPick={onPick} />}</FitBox>
     <p className="text-[11px] text-muted">Satuan grafik: part</p>
     <StatusLegend labels={labels} />
     <ChartDetailList items={months.map((row, index) => ({ key: `${row.label}-${index}`, label: statusDetailLabel(row.label, row, labels), onPick: () => onPick(index) }))} />
@@ -558,34 +498,14 @@ function StatusBars({ months,onPick,labels }: { months: ({ label: string } & Sta
 }
 
 function NameBars({ rows, empty,onPick,labels }: { rows: NameStatus[]; empty: string; onPick:(name:string)=>void; labels: Record<StatusName, string> }) {
-  const pid = usePatternId();
   const shown = rows;
   if (shown.length === 0) return <EmptyState compact message={empty} />;
   return (
     <>
-    <FitBox>
-      {(width) => {
-        const { axis, maxChars, lines } = wrapAxis(width, shown.map((row) => row.name));
-        return (
-        <ChartContainer touchTooltip={false} config={statusChart(labels)} style={{ height: Math.max(88, shown.length * 28 + lines * 8 + 48) }}>
-            <BarChart layout="vertical" data={withTotals(shown)} margin={{ top: 4, right: 62, left: 0, bottom: 0 }}>
-              <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tickCount={5} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
-              <YAxis
-                type="category"
-                dataKey="name"
-                width={axis}
-                tick={<WrapTick maxChars={maxChars} mono={false} />}
-                interval={0}
-                axisLine={false}
-                tickLine={false}
-              />
-              {StatusPatternDefs({ prefix: pid })}
-              {statusBars(pid, "right",index=>{if(shown[index])onPick(shown[index].name);},labels)}
-            </BarChart>
-        </ChartContainer>
-        );
-      }}
-    </FitBox>
+    <FitBox>{width => {
+      const {lines}=wrapAxis(width,shown.map(row=>row.name));
+      return <AnalyticsChart label="Status part per kategori" labels={shown.map(row=>row.name)} series={statusSeries(shown,labels)} totals={withTotals(shown).map(row=>row.total)} horizontal stacked maxBar={16} unit="part" style={{height:Math.max(88,shown.length*28+lines*12+48)}} onPick={index=>{if(shown[index])onPick(shown[index].name);}} />;
+    }}</FitBox>
     <StatusLegend labels={labels} />
     <ChartDetailList items={shown.map((row) => ({ key: row.name, label: statusDetailLabel(row.name, row, labels), onPick: () => onPick(row.name) }))} />
     </>

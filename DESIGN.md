@@ -74,7 +74,7 @@ Topbar dan nav bawah HP `z-40`, dialog/sheet/drawer `z-50`, alert dialog `z-[70]
 
 ## Grafik
 
-Sumbu bulan memakai `monthAxisProps` (`src/lib/chart-axis.ts`) di Hari ini dan Tren: semua bulan tampil sebagai "Jan", "Feb", ... 10px di HP, 12px mulai 640px.
+Grafik analitik memakai Chart.js melalui `AnalyticsChart` (`src/components/ui/chart.tsx`); sumbu bulan pendek, label adaptif, tooltip dan rincian data tetap tersedia.
 
 
 ## Arah visual compact (UI refresh 2026-12)

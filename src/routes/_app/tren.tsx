@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
-import { monthAxisProps } from "@/lib/chart-axis";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
@@ -12,11 +11,10 @@ import { Activity, CalendarRange, Layers3, RotateCcw, TrendingUp as PageIcon, Ba
 import { useMemo, useState } from "react";
 import { useSiteKode, useSnapshot } from "@/lib/role";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, XAxis, YAxis } from "recharts";
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import { AnalyticsChart } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
-import { ChartDetailList, WrapTick } from "@/components/excel-charts";
+import { ChartDetailList } from "@/components/excel-charts";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import type { PeriodSpan } from "@/components/period-picker";
@@ -189,27 +187,7 @@ function TrenPage() {
             <EmptyState compact message="0 ganti bulan ini." />
           ) : (
             <>
-            <FitBox>
-              {(width) => (
-                <ChartContainer touchTooltip={false} config={{ count: { label: "Ganti part", color: "var(--color-steel)" } }} style={{ height: Math.max(72, monthBars.length * 28 + axisOf(width).lines * 8 + 28) }}>
-                    <BarChart layout="vertical" data={monthBars} margin={{ top: 4, right: 30, left: 4, bottom: 0 }}>
-                      <XAxis type="number" allowDecimals={false} domain={[0, "dataMax"]} tickCount={5} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={axisOf(width).axis}
-                        tick={<WrapTick maxChars={axisOf(width).maxChars} mono={false} />}
-                        interval={0}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Bar dataKey="count" maxBarSize={16} className="cursor-pointer" onClick={(_,index)=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} name="Ganti part" fill="var(--color-count)" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                        <LabelList dataKey="count" position="right" offset={4} fontSize={11} fill="var(--color-muted)" formatter={(value: number) => value.toLocaleString("id-ID")} />
-                      </Bar>
-                    </BarChart>
-                </ChartContainer>
-              )}
-            </FitBox>
+            <FitBox>{width => <AnalyticsChart label="Ganti part per jenis" labels={monthBars.map(row=>row.name)} series={[{label:"Ganti part",values:monthBars.map(row=>row.count),color:"var(--color-steel)"}]} horizontal unit="catatan" maxBar={16} style={{height:Math.max(72,monthBars.length*28+axisOf(width).lines*12+28)}} onPick={index=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} />}</FitBox>
             <p className="mt-1 text-[11px] leading-snug text-muted">Satuan grafik: catatan · ketuk batang = daftar unit.</p>
             <ChartDetailList items={monthBars.map((row) => ({ key: row.name, label: `${row.name} — ${row.count.toLocaleString("id-ID")} catatan ganti · ${monthLabel(picked)}`, onPick: () => openEvents("Ganti " + row.name + " · " + monthLabel(picked), monthEvents.filter((e) => e.komponen === row.name), false, false) }))} />
             </>
@@ -353,70 +331,16 @@ function YearChart({
   });
   const hasRunning = drawCurrent;
   const hasFuture = data.some((row) => row.month > current);
-  const stateOf = (month: string) => (month === current ? "berjalan" : month > current ? "belum" : "");
-  const config: ChartConfig = {
-    count: { label: barName, color: barColor },
-    rataSelesai: { label: lineName, color: "var(--color-ink)" },
-    rataBerjalan: { label: `${lineName} (periode belum selesai)`, color: "var(--color-ink)" },
-  };
+  const unit = barName==="Catatan HM"?"catatan HM":"catatan ganti";
   return (
     <>
-    <FitBox label={`Grafik batang ${barName.toLocaleLowerCase("id-ID")} per ${periodWord} dengan garis ${lineName.toLocaleLowerCase("id-ID")}`}>
-      {(width) => {
-        const narrow = width < 640;
-        // Sumbu bulan satu baris: nama bulan tidak membungkus. Periode berjalan
-        // ditandai titik penuh dan huruf tebal, periode belum terjadi titik kosong.
-        // Arti tanda ditulis di legenda bawah grafik.
-        const axis = monthAxisProps(narrow);
-        return (
-          <ChartContainer touchTooltip={false} config={config} className={narrow ? "h-60 touch-pan-y" : "h-56 touch-pan-y"}>
-              <ComposedChart data={rows} margin={{ top: 18, right: 8, left: 4, bottom: 0 }}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="short"
-                  {...axis}
-                  height={36}
-                  tick={({ x, y, payload }: { x: number; y: number; payload: { value: string } }) => {
-                    const row = data.find((item) => item.short === payload.value);
-                    const state = row ? stateOf(row.month) : "";
-                    return (
-                      <g>
-                        <text x={x} y={y + 10} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={state === "berjalan" ? 700 : undefined} fill={state === "berjalan" ? "var(--color-ink)" : "var(--color-muted)"}>
-                          <title>{row ? `${row.label}${state ? ` (${periodWord} ${state === "berjalan" ? "berjalan, belum selesai" : "belum terjadi"})` : ""}` : payload.value}</title>
-                          {payload.value}
-                        </text>
-                        {state ? <circle cx={x} cy={y + 20} r={2.5} fill={state === "berjalan" ? "var(--color-ink)" : "none"} stroke="var(--color-muted)" strokeWidth={1} aria-hidden="true" /> : null}
-                      </g>
-                    );
-                  }}
-                />
-                <YAxis allowDecimals={false} width={narrow ? 40 : 44} tick={{ fontSize: 11 }} tickFormatter={(value: number) => value.toLocaleString("id-ID")} axisLine={false} tickLine={false} />
-                <Bar dataKey="count" maxBarSize={40} className="cursor-pointer" onClick={(_,index)=>{if(data[index])onPick(data[index]);}} name={barName} fill="var(--color-count)" radius={[4, 4, 0, 0]} minPointSize={(value) => ((value ?? 0) > 0 ? 3 : 0)} isAnimationActive={false}>
-                  {rows.map((row) => (
-                    <Cell
-                      key={row.month}
-                      fill="var(--color-count)"
-                      fillOpacity={row.month === current ? 0.45 : row.month > current ? 0.16 : 1}
-                      stroke={row.month >= current ? "var(--color-count)" : undefined}
-                      strokeDasharray={row.month >= current ? "3 2" : undefined}
-                    />
-                  ))}
-                  <LabelList
-                    dataKey="count"
-                    position="top"
-                    offset={4}
-                    fontSize={11}
-                    fill="var(--color-muted)"
-                    formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
-                  />
-                </Bar>
-                <Line dataKey="rataSelesai" name={lineName} stroke="var(--color-rataSelesai)" strokeWidth={2} dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=data[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>onPick(row)}><circle cx={p.cx} cy={p.cy} r={9} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={2.5} fill="var(--color-ink)"/></g>:<g key={p.index}/>;}} connectNulls={false} isAnimationActive={false} />
-                <Line dataKey="rataBerjalan" name={`${lineName} (belum selesai)`} stroke="var(--color-rataBerjalan)" strokeWidth={2} strokeDasharray="4 4" dot={(p:{cx?:number;cy?:number;index?:number})=>{const row=data[p.index??-1];return row&&Number.isFinite(p.cx)&&Number.isFinite(p.cy)?<g key={p.index} className="cursor-pointer" onClick={()=>onPick(row)}><circle cx={p.cx} cy={p.cy} r={9} fill="transparent"/><circle cx={p.cx} cy={p.cy} r={2.5} fill="var(--color-ink)"/></g>:<g key={p.index}/>;}} connectNulls={false} isAnimationActive={false} legendType="none" />
-              </ComposedChart>
-          </ChartContainer>
-        );
-      }}
-    </FitBox>
+    <FitBox label={`Grafik batang ${barName.toLocaleLowerCase("id-ID")} per ${periodWord} dengan garis ${lineName.toLocaleLowerCase("id-ID")}`}>{width => (
+      <AnalyticsChart label={`${barName} per ${periodWord}`} labels={rows.map(row=>row.short)} fullLabels={rows.map(row=>row.label+(row.month===current?" (berjalan)":row.month>current?" (belum terjadi)":""))} series={[
+        {label:barName,values:rows.map(row=>row.count),color:barColor,opacities:rows.map(row=>row.month===current?0.45:row.month>current?0.16:1)},
+        {type:"line",label:lineName,values:rows.map(row=>row.rataSelesai),color:"var(--color-ink)"},
+        {type:"line",label:lineName+" (belum selesai)",values:rows.map(row=>row.rataBerjalan),color:"var(--color-ink)",dashed:true},
+      ]} totals={rows.map(row=>row.count)} markPeriods={rows.map(row=>row.month===current?"current":row.month>current?"future":"")} grid unit={unit} className={width<640?"h-60":"h-56"} onPick={index=>{if(data[index])onPick(data[index]);}} />
+    )}</FitBox>
     <p className="text-[11px] text-muted">Satuan grafik: {barName==="Catatan HM"?"catatan HM":"catatan ganti"}</p>
     <LineLegend barName={barName} barColor={barColor} lineName={lineName} periodWord={periodWord} hasCurrent={currentRow != null} hasRunningLine={hasRunning} hasFuture={hasFuture} />
     {currentRow && currentRow.count === 0 ? (
