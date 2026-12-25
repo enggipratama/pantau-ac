@@ -55,18 +55,6 @@ export function zoomScaleMax(values: number[]): number {
 const pctOf = (part: number, total: number) =>
   total > 0 ? `${((part / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "0%";
 
-/** Call as a function inside a recharts chart (recharts drops unknown child components, but keeps a raw <defs>). */
-export function StatusPatternDefs({ prefix }: { prefix: string }) {
-  return (
-    <defs>
-      <pattern id={`${prefix}-urgent`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="6" height="6" fill="var(--color-s-urgent)" />
-        <rect width="2" height="6" fill="rgb(255 255 255 / 0.38)" />
-      </pattern>
-    </defs>
-  );
-}
-
 /** Swatch that matches the bar fill (incl. stripes), for legends. */
 export function StatusSwatch({ status, className = "h-3 w-3" }: { status: StatusName; className?: string }) {
   return <span className={`inline-block shrink-0 rounded-[4px] ${className} ${STATUS_FILL_CLASS[status]}`} aria-hidden="true" />;
