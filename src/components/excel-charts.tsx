@@ -194,7 +194,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-1.5">
+        <ul className="compact-record-grid compact-record-grid--short gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;

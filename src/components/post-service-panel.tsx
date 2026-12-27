@@ -116,18 +116,18 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
   return <div id="pasca-service" className="min-w-0 scroll-mt-24">
     <SectionCard title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
       description="Seluruh riwayat · Target HM Master saat ini">
-      <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 lg:col-start-1 lg:row-start-1 lg:max-w-[42rem]">
         {([["Ganti sebelum target",total+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value],i)=><div key={label} className={`min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5 ${i===2?"col-span-2 sm:col-span-1":""}`}><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
       </div>
-      {!workspace.available&&<p className="mt-1 text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}
-      {rows.length>0&&<div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+      {rows.length>0&&<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end">
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
-          <SelectTrigger aria-label="Filter evaluasi part" className="w-full sm:w-56"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
+          <SelectTrigger aria-label="Filter evaluasi part" className="w-full lg:w-56"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({counts[key as Filter]})</SelectItem>)}</SelectContent>
         </Select>
-        <span className="text-xs text-muted">{visible.length} catatan</span>
       </div>}
-      {visible.length?<div className="mt-2 grid min-w-0 items-start gap-1.5 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <div className="min-w-0 space-y-1.5 lg:col-span-full lg:row-start-2">
+      {!workspace.available&&<p className="text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}
+      {visible.length?<div className="compact-record-grid gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=>{
           const unit=lookup.get(row.cn)!;const e=displayEvidence(row),interval=row.interval;
           const component=e?.component??interval?.component??"Part";
@@ -149,8 +149,10 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
             </div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
           </button>;
         })}
-      </div>:<div className="mt-2"><EmptyState compact message={filter==="pending"?"Tidak ada evaluasi tertunda.": "Tidak ada catatan pada filter ini."}/></div>}
-      {visible.length>4&&<div className="mt-2 flex justify-end"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/></div>}
+      </div>:<div><EmptyState compact message={filter==="pending"?"Tidak ada evaluasi tertunda.": "Tidak ada catatan pada filter ini."}/></div>}
+      </div>
+      {visible.length>4&&<div className="flex min-w-0 justify-end lg:col-start-3 lg:row-start-1"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/></div>}
+      </div>
     </SectionCard>
     {selection&&<ReviewEditor key={selection.replacementId} row={selection} available={workspace.available} dashboard={dashboard} close={()=>setSelected(null)}/>}
   </div>;

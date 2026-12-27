@@ -523,7 +523,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
     </div>
     <div className={`grid min-w-0 gap-2 lg:grid-cols-2 items-start`}>
       <Panel compact naturalHeight title="Catatan penggantian per nama mekanik" note={involvement+" keterlibatan · "+activityRows.filter(g=>!g.missing).length+" nama"} icon={UsersRound}>
-        <div className="grid max-h-60 min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
+        <div className="compact-record-grid max-h-60 gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {activityRows.map(g=><ListRow key={g.name} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
             value={g.count.toLocaleString("id-ID")+" catatan"} valueLabel="Pergantian"
@@ -533,7 +533,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
         </div>
       </Panel>
       <Panel compact naturalHeight title="Umur part per mekanik pemasang" note="Mekanik pemasang sebelumnya." icon={BarChart3}>
-        <div className="grid max-h-60 min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] content-start items-start gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
+        <div className="compact-record-grid max-h-60 gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?formatHm(r.lifetime.hm/r.lifetime.count)+" HM":"—"}</strong></span></span>}
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.count)}%</span> : "—"} valueLabel="Umur / batas HM"

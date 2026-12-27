@@ -27,7 +27,7 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
   const open=(name:string)=>{setSelected(name);setQuery("");setPage(1);setPerPage(10);};
   return (
     <SectionCard title={<span className="flex items-center gap-2"><Truck className="size-4 text-steel" aria-hidden="true"/>Unit per Section</span>} description="Pilih Section untuk melihat unit dan riwayatnya." className="h-auto">
-      {groups.length ? <div className="grid min-w-0 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+      {groups.length ? <div className="compact-record-grid compact-record-grid--short gap-1.5">
         {groups.map(g=><button key={g.name} type="button" onClick={()=>open(g.name)} aria-label={`Lihat ${n(g.total)} unit di Section ${g.name}`} className="flex min-w-0 items-center gap-2 rounded-xl border border-line px-2.5 py-2 text-left hover:bg-soft">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold text-ink" title={g.name}>{g.name}</span>

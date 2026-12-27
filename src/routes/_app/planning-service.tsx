@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { CalendarClock, Gauge, ClipboardCheck, AlertTriangle, Search, History, CalendarDays, Settings2, ChevronRight } from "lucide-react";
@@ -78,9 +79,9 @@ function PlanningWorkspace(){
     </section>
     <section aria-label="Daftar jadwal PS" className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-1 px-0.5"><h2 className="text-sm font-semibold text-ink">Jadwal per unit</h2><span className="text-xs text-muted">{number(filtered.length)} unit</span></div>
-      {visible.length?<div className="grid min-w-0 items-start gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr))]">
+      {visible.length?<CompactRecordGrid className="gap-2">
         {visible.map(r=><PsCard key={r.unit.cn} row={r} admin={admin} catat={Boolean(search.catat)} onAction={mode=>choose(r.unit.cn,mode)}/>)}
-      </div>:<div className="rounded-xl border border-line bg-card p-2"><EmptyState compact message="Tidak ada unit sesuai filter."/></div>}
+      </CompactRecordGrid>:<div className="rounded-xl border border-line bg-card p-2"><EmptyState compact message="Tidak ada unit sesuai filter."/></div>}
       {visible.length>0?<div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card p-2"><span className="hidden text-xs text-muted sm:block">{number((currentPage-1)*perPage+1)}–{number(Math.min(filtered.length,currentPage*perPage))} dari {number(filtered.length)} unit</span><PageControls noun="Unit" sizes={[12,24,48]} page={currentPage} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}}/></div>:null}
     </section>
     {current&&modal?<PsDialog key={current.unit.cn+modal.mode} row={current} mode={modal.mode} site={site} today={data.today} admin={admin} employees={employees} events={data.events.filter(e=>e.cn===current.unit.cn)} onMode={mode=>choose(current.unit.cn,mode)} onClose={()=>setModal(null)} onDone={async()=>{setModal(null);await router.invalidate();}}/>:null}

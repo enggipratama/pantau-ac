@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -527,7 +528,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
     <div className="min-w-0 space-y-2">
-      <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <CompactRecordGrid as="ul" className="gap-2">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
             <Card className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
@@ -538,7 +539,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
             </Card>
           </li>
         ))}
-      </ul>
+      </CompactRecordGrid>
       <div className="overflow-hidden rounded-2xl border border-line bg-card">
         <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />

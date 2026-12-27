@@ -338,7 +338,7 @@ function Dashboard() {
         </div>
 
       </div>
-      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:[&>*:only-child]:col-span-full">
+      <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 grid-cols-1">
         <DataValidationPanel rows={validation} events={events} units={units} />
         <div className="min-w-0">
           <RecentInputs events={events} checks={checks} />

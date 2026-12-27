@@ -1516,7 +1516,7 @@ function AuditTab({ data }: { data: Data }) {
       </Modal>
       <p className="mb-2 text-xs tabular-nums text-muted" aria-live="polite">{!loaded&&busy?"Memuat log…":`${visible.length.toLocaleString("id-ID")} dari ${rows.length.toLocaleString("id-ID")} log dimuat`}</p>
       {error?<Alert tone="danger" title={error}><Button variant="secondary" onClick={()=>void load()}>Coba lagi</Button></Alert>:null}
-      <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] items-start gap-1.5" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
+      <ul className="compact-record-grid compact-record-grid--log gap-1.5" aria-label="Log aktivitas, terbaru di atas" aria-busy={busy}>
         {visible.map((r) => (
           <li key={r.id} className="min-w-0">
             <ListRow
