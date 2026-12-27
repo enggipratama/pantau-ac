@@ -1,5 +1,5 @@
 import type { WorkBook } from "xlsx";
-import { ageInYears, biodataIssue, normalizeBiodata, planMcu, validBiodataDate, type EmployeeBiodata } from "./employee-biodata.ts";
+import { ageInYears, biodataIssue, normalizeBiodata, permitDaysRemaining, planMcu, validBiodataDate, type EmployeeBiodata } from "./employee-biodata.ts";
 import { todayInWita } from "./engine.ts";
 export type EmployeeImportRow = { nrp:string; name:string; jobTitle:string|null; status:"Aktif"|"Nonaktif"|null; siteActive:boolean|null; biodata?:Partial<EmployeeBiodata> };
 type EmployeeView = { nrp:string; name:string; jobTitle:string; status:string; siteActive:boolean; biodata?:EmployeeBiodata };
@@ -72,13 +72,13 @@ export function parseEmployeeWorkbook(XLSX:typeof import("xlsx"),book:WorkBook,t
 export function buildEmployeeWorkbook(XLSX:typeof import("xlsx"),rows:EmployeeView[],site:string,options?:{includeBiodata:boolean;today:string}) {
   const wb=XLSX.utils.book_new();
   const include=options?.includeBiodata===true,today=options?.today??todayInWita();
-  const ws=XLSX.utils.aoa_to_sheet([["NO","NRP","NAMA","JABATAN","STATUS","STATUS_SITE",...(include?["TANGGAL_LAHIR","UMUR_TAHUN","NOMOR_PERMIT","EXP_PERMIT","PLAN_MCU","LOKASI_KERJA"]:[])],
+  const ws=XLSX.utils.aoa_to_sheet([["NO","NRP","NAMA","JABATAN","STATUS","STATUS_SITE",...(include?["TANGGAL_LAHIR","UMUR_TAHUN","NOMOR_PERMIT","EXP_PERMIT","SISA_HARI_PERMIT","PLAN_MCU","LOKASI_KERJA"]:[])],
     ...rows.map((e,i)=>{
       const b=normalizeBiodata(e.biodata);
       return [i+1,e.nrp,e.name,e.jobTitle,e.status,e.siteActive?"Aktif":"Tidak aktif",
-        ...(include?[b.birthDate??"",ageInYears(b.birthDate,today)??"",b.permitNumber??"",b.permitExpiry??"",planMcu(b.permitExpiry)??"",b.workLocation??""]:[])];
+        ...(include?[b.birthDate??"",ageInYears(b.birthDate,today)??"",b.permitNumber??"",b.permitExpiry??"",permitDaysRemaining(b.permitExpiry,today)??"",planMcu(b.permitExpiry)??"",b.workLocation??""]:[])];
     })]);
-  ws["!cols"]=[{wch:6},{wch:18},{wch:32},{wch:24},{wch:14},{wch:18},...(include?[{wch:18},{wch:14},{wch:24},{wch:17},{wch:17},{wch:32}]:[])];
+  ws["!cols"]=[{wch:6},{wch:18},{wch:32},{wch:24},{wch:14},{wch:18},...(include?[{wch:18},{wch:14},{wch:24},{wch:17},{wch:20},{wch:17},{wch:32}]:[])];
   if(ws["!ref"])ws["!autofilter"]={ref:ws["!ref"]};
   XLSX.utils.book_append_sheet(wb,ws,"DATA_KARYAWAN");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["SITE",site],["JENIS_FILE","KARYAWAN"]]),"META");

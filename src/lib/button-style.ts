@@ -72,6 +72,8 @@ export const fieldClass =
 /** Trigger that looks like a field (Select, Combobox, DatePicker): text left, icon right, centred. */
 export const fieldTriggerClass = cn(fieldClass, "flex items-center justify-between gap-2 text-left ui-field-trigger");
 
+export const dropdownOptionClass = "relative flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none ui-option data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50 md:min-h-8";
+
 /** Tautan inline di kartu (kode unit): area sentuh 44px lewat padding,
  *  margin negatif menjaga posisi teks dan tinggi baris tetap. */
 export const inlineTouchLinkClass = "relative inline-block px-2 py-3.5 -mx-2 -my-3.5";

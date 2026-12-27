@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { fieldTriggerClass } from "@/lib/button-style";
+import { buttonClass, fieldTriggerClass } from "@/lib/button-style";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { fromIsoDate, toIsoDate, formatDayLong } from "@/lib/date-iso";
 import { cn } from "@/lib/cn";
@@ -18,6 +18,8 @@ export function DatePicker({
   max,
   min,
   invalid,
+  monthYear = false,
+  clearable = false,
 }: {
   label: string;
   value: string;
@@ -25,12 +27,15 @@ export function DatePicker({
   max?: string;
   min?: string;
   invalid?: boolean;
+  monthYear?: boolean;
+  clearable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const labelId = useId();
   const selected = fromIsoDate(value);
   const maxDate = fromIsoDate(max ?? "");
   const minDate = fromIsoDate(min ?? "");
+  const endMonth=monthYear?(maxDate??new Date(Math.max(2100,selected?.getFullYear()??0),11,1)):maxDate??undefined;
   const disabled = [...(maxDate ? [{ after: maxDate }] : []), ...(minDate ? [{ before: minDate }] : [])];
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -52,13 +57,17 @@ export function DatePicker({
           selected={selected ?? undefined}
           defaultMonth={selected ?? maxDate ?? undefined}
           disabled={disabled}
-          endMonth={maxDate ?? undefined}
+          endMonth={endMonth}
+          startMonth={monthYear?minDate??new Date(1900,0,1):undefined}
+          captionLayout={monthYear?"dropdown":"label"}
+          reverseYears={monthYear}
           onSelect={(day) => {
             if (!day) return;
             onChange(toIsoDate(day));
             setOpen(false);
           }}
         />
+        {clearable&&selected?<button type="button" aria-label={`Kosongkan ${label}`} className={buttonClass("ghost",{size:"sm",className:"mt-1 w-full border-t border-line rounded-none"})} onClick={()=>{onChange("");setOpen(false);}}>Kosongkan tanggal</button>:null}
       </PopoverContent>
     </Popover>
   );

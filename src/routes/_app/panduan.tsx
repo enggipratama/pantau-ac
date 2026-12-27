@@ -36,7 +36,7 @@ const PAGES = [
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
   ["Tren", "Jumlah catatan ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
   ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan (mis. PS atau AC tidak dingin), dan kategori. Ubah di sini kalau ada unit atau part baru."],
-  ["Karyawan", "Daftar karyawan dan mekanik. Catatan ganti dan unit unik dihitung dari pekerjaan mekanik terverifikasi sepanjang riwayat. Admin dapat mengisi biodata site: tanggal lahir, umur otomatis, lokasi kerja, nomor dan Exp permit. Plan MCU dihitung 70 hari sebelum Exp permit. Impor Excel ditinjau dulu; kolom kosong tidak menghapus biodata."],
+  ["Karyawan", "Daftar karyawan dan mekanik. Catatan ganti dan unit unik dihitung dari pekerjaan mekanik terverifikasi sepanjang riwayat. Admin dapat mengisi biodata site: tanggal lahir, umur otomatis, lokasi kerja, nomor dan Exp permit. Sisa hari permit otomatis. Plan MCU = 70 hari sebelum Exp permit. Impor Excel ditinjau dulu; kolom kosong tidak menghapus biodata."],
   ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
   ["Pengaturan", "Atur nama web, pengguna, hak akses site, label chat, dan Cadangan. Hanya untuk yang berhak."],
   ["Semua site", "Bandingkan beberapa site dalam satu tampilan, kalau akunmu memang diberi hak itu."],
