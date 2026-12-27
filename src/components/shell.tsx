@@ -7,7 +7,7 @@ import { Popover, PopoverTrigger, PopoverContent, actionMenuRowClass } from "@/c
 import { Input } from "@/components/ui/input";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
+import { CalendarClock, ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { AppVersion } from "@/components/app-version";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -23,13 +23,14 @@ import { operationalNotices, type OperationalNotice } from "@/lib/ui-notificatio
 import { STATUS_ICON } from "@/lib/status-style";
 import { formatDate } from "@/lib/format";
 
-type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/karyawan" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part";
+type NavTo = "/" | "/input" | "/monitoring" | "/tren" | "/hm" | "/master" | "/karyawan" | "/chat" | "/panduan" | "/backlog" | "/kebutuhan-part" | "/planning-service";
 type NavLink = { to: NavTo; label: string; icon: LucideIcon; admin?: true };
 
 const LINKS: NavLink[] = [
   { to: "/", label: "Hari ini", icon: House },
   { to: "/input", label: "Catat", icon: ClipboardPen, admin: true },
   { to: "/monitoring", label: "Daftar", icon: List },
+  { to: "/planning-service", label: "Planning Service", icon: CalendarClock },
   { to: "/backlog", label: "Backlog", icon: ClipboardList },
   { to: "/kebutuhan-part", label: "Kebutuhan Part", icon: PackageSearch },
   { to: "/tren", label: "Tren", icon: ChartLine },
@@ -193,6 +194,7 @@ const NOTICE_STYLE: Record<OperationalNotice["id"], { icon: LucideIcon; classNam
   "cek-hm": { icon: STATUS_ICON["CEK HM"], className: "bg-s-cekhm text-white" },
   urgent: { icon: STATUS_ICON["URGENT PREPARE"], className: "bg-s-urgent text-white" },
   check: { icon: ClipboardCheck, className: "bg-amber-bg text-amber" },
+  "master-check": { icon: ClipboardCheck, className: "bg-amber-bg text-amber" },
   "missing-data": { icon: Gauge, className: "bg-soft text-steel" },
 };
 function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
@@ -203,10 +205,11 @@ function NoticeIcon({ id }: { id: OperationalNotice["id"] }) {
 function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | null; mobileAnchor?: RefObject<HTMLElement | null> }) {
   const [open, setOpen] = useState(false);
   const notices = useMemo(() => operationalNotices(snapshot), [snapshot]);
-  const partCount = notices.filter(n=>n.id!=="check").reduce((sum,n)=>sum+n.count,0);
+  const partCount = notices.filter(n=>n.id!=="check"&&n.id!=="master-check").reduce((sum,n)=>sum+n.count,0);
   const recordCount = notices.find(n=>n.id==="check")?.count??0;
-  const actionCount = partCount + recordCount;
-  const actionSummary = [partCount ? partCount.toLocaleString("id-ID")+" part" : "", recordCount ? recordCount.toLocaleString("id-ID")+" catatan" : ""].filter(Boolean).join(" · ");
+  const masterCount = notices.find(n=>n.id==="master-check")?.count??0;
+  const actionCount = partCount + recordCount + masterCount;
+  const actionSummary = [partCount ? partCount.toLocaleString("id-ID")+" part" : "", recordCount ? recordCount.toLocaleString("id-ID")+" catatan" : "", masterCount ? masterCount.toLocaleString("id-ID")+" unit master" : ""].filter(Boolean).join(" · ");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger

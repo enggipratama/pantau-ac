@@ -261,6 +261,10 @@ export const deleteUnit = createServerFn({ method: "POST" })
       await withTransaction(async (tx) => {
         const used = await tx<{ n: number }>`select count(*)::int as n from events where site_id = ${siteId} and cn_unit = ${data.cn}`;
         if (Number(used[0]?.n ?? 0) > 0) throw new Reject("Unit ini punya catatan. Ubah status jadi Nonaktif, jangan dihapus.");
+        const postExists = await tx<{name:string|null}>`select to_regclass('public.post_service_reviews')::text as name`;
+        if (postExists[0]?.name && (await tx`select 1 from post_service_reviews where site_id=${siteId} and cn_unit=${data.cn} limit 1`).length) throw new Reject("Unit ini punya riwayat evaluasi part. Ubah status jadi Nonaktif, jangan dihapus.");
+        const picaExists = await tx<{name:string|null}>`select to_regclass('public.pica_cases')::text as name`;
+        if (picaExists[0]?.name && (await tx`select 1 from pica_cases where site_id=${siteId} and cn_unit=${data.cn} limit 1`).length) throw new Reject("Unit ini punya riwayat PICA. Ubah status jadi Nonaktif, jangan dihapus.");
         const removed = await tx`delete from units where site_id = ${siteId} and cn_unit = ${data.cn} returning cn_unit`;
         if (!removed.length) throw new Reject("Unit tidak ditemukan.");
         await writeAudit(tx, a, "hapus", "unit", data.cn, `Hapus unit ${data.cn}`);
@@ -358,6 +362,12 @@ export const saveInput = createServerFn({ method: "POST" })
     }
   });
 
+// On an older failover replica, Planning Service may not have been migrated yet.
+async function psEvidenceLinked(tx:Sql,siteId:number,eventId:number) {
+  const exists=await tx<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
+  return Boolean(exists[0]?.name&&(await tx`select 1 from ps_service_plans where site_id=${siteId} and source_event_id=${eventId}`).length);
+}
+
 export const updateEvent = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(eventEditSchema)
@@ -374,6 +384,7 @@ export const updateEvent = createServerFn({ method: "POST" })
         const found = await tx<EventRow>`select id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name from events where site_id = ${siteId} and id = ${data.id}`;
         if (!found.length) throw new Reject("Baris tidak ditemukan.");
         const current = mapEvent(found[0]);
+        if (await psEvidenceLinked(tx,siteId,data.id)) throw new Reject("Catatan ini digunakan sebagai acuan atau bukti PS. Koreksi melalui Planning Service.");
         if (current.jenis === "UPDATE HM" && hm == null) throw new Reject("Catatan angka HM wajib diisi.");
         const unitEvents = await unitEventsTx(tx, siteId, current.cn);
         if (hm != null) {
@@ -438,6 +449,8 @@ export const deleteEvent = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx, a.site.id);
+        if (await psEvidenceLinked(tx,a.site.id,data.id)) throw new Reject("Catatan ini merupakan acuan atau bukti PS; tidak dapat dihapus.");
         const linked = await tx<{ id: number }>`select id from part_backlogs where site_id = ${a.site.id} and completed_event_id = ${data.id}`;
         if (linked.length) throw new Reject(`Catatan ini menjadi bukti penyelesaian backlog #${linked[0].id}. Ubah keterkaitan backlog terlebih dahulu sebelum menghapus catatan.`);
         const removed = await tx<EventRow>`delete from events where site_id = ${a.site.id} and id = ${data.id} returning id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name`;
@@ -600,6 +613,13 @@ export const saveEmployee = createServerFn({ method: "POST" })
     }
   });
 
+async function employeeHasPsRecords(tx:Sql,employeeId:number,siteId?:number) {
+  const exists=await tx<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
+  if(!exists[0]?.name)return false;
+  return Boolean((await tx`select site_id from ps_service_plans where (assigned_employee_id=${employeeId} or actual_employee_id=${employeeId})
+    and (${siteId??null}::int is null or site_id=${siteId??null}::int) limit 1`).length);
+}
+
 const removeEmployeeSchema = siteSchema.extend({ id: z.number().int().positive() });
 export const removeEmployeeFromSite = createServerFn({ method: "POST" })
   .middleware([signedIn])
@@ -616,8 +636,8 @@ export const removeEmployeeFromSite = createServerFn({ method: "POST" })
           where employee_id=${data.id} and site_id=${a.site.id}`;
         const reviews = await tx<{count:number}>`select count(*)::int as count from event_mechanic_reviews
           where site_id=${a.site.id} and (verified_employee_id=${data.id} or suggested_employee_id=${data.id})`;
-        if (Number(links[0]?.count??0)>0 || Number(reviews[0]?.count??0)>0) {
-          throw new Reject("Karyawan sudah terhubung dengan riwayat mekanik. Ubah status menjadi Nonaktif agar riwayat tetap aman.");
+        if (Number(links[0]?.count??0)>0 || Number(reviews[0]?.count??0)>0 || await employeeHasPsRecords(tx,data.id,a.site.id)) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat atau Planning PS. Nonaktifkan agar riwayat tetap aman.");
         }
         await tx`update employee_sites set active=false,ended_at=now() where employee_id=${data.id} and site_id=${a.site.id}`;
         await writeAudit(tx,a,"hapus","employee",data.id,
@@ -648,8 +668,8 @@ export const deleteEmployee = createServerFn({ method: "POST" })
         const reviews = await tx<{ count: number }>`select count(*)::int as count from event_mechanic_reviews
           where verified_employee_id=${data.id} or suggested_employee_id=${data.id}`;
         const memberships = await tx<{ count: number }>`select count(*)::int as count from employee_sites where employee_id=${data.id}`;
-        if (Number(history[0]?.count ?? 0) > 0 || Number(reviews[0]?.count ?? 0) > 0) {
-          throw new Reject("Karyawan sudah terhubung dengan riwayat atau verifikasi mekanik. Ubah status menjadi Nonaktif agar data historis tetap aman.");
+        if (Number(history[0]?.count ?? 0) > 0 || Number(reviews[0]?.count ?? 0) > 0 || await employeeHasPsRecords(tx,data.id)) {
+          throw new Reject("Karyawan sudah terhubung dengan riwayat, verifikasi mekanik, atau Planning PS. Nonaktifkan agar riwayat tetap aman.");
         }
         if (Number(memberships[0]?.count ?? 0) > 1) {
           throw new Reject("Karyawan masih terdaftar pada site lain. Penghapusan master global dibatalkan.");

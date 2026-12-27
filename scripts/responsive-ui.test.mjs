@@ -223,7 +223,8 @@ test("filter tidak diulang sebagai chip di halaman; semua deep-link filter ada d
 
 test("card aktivitas, tindak lanjut dan form tinggi isi sendiri",()=>{
   assert.match(file("src/routes/_app/index.tsx"),/aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start/);
-  assert.match(file("src/components/excel-charts.tsx"),/Catatan HM dan ganti part yang perlu dicek" className="flex h-auto/);
+  assert.match(file("src/components/data-validation-panel.tsx"),/<SectionCard className="h-auto"/);
+  assert.match(file("src/components/data-validation-panel.tsx"),/grid-cols-\[repeat\(auto-fill,minmax\(min\(100%,19rem\),1fr\)\)\]/);
   assert.match(file("src/routes/_app/index.tsx"),/dashboard-actions grid min-w-0 items-start/);
   assert.match(file("src/routes/_app/input.tsx"),/title="Unit dan HM" className="h-auto"/);
 });

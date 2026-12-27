@@ -1,9 +1,9 @@
 import { STATUS_LABEL } from "@/lib/status-label";
 import type { Snapshot } from "@/lib/api";
-import { eventChecks } from "@/lib/analytics";
+import { validateData, type ValidationInput } from "@/lib/data-validation";
 
 export type OperationalNotice = {
-  id: "overdue" | "cek-hm" | "urgent" | "check" | "missing-data";
+  id: "overdue" | "cek-hm" | "urgent" | "check" | "master-check" | "missing-data";
   title: string;
   detail: string;
   count: number;
@@ -17,15 +17,16 @@ export type OperationalNotice = {
  * not unread chats or a fake push-notification inbox.
  * Alert cards are summaries, not persisted notifications/read receipts.
  */
-export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" | "units" | "today" | "thresholds"> | null): OperationalNotice[] {
+export function operationalNotices(snapshot: (ValidationInput & Pick<Snapshot, "parts" | "thresholds">) | null): OperationalNotice[] {
   if (!snapshot) return [];
   const installed = snapshot.parts.filter((part) => part.aktif);
   const overdue = installed.filter((part) => part.status === "OVERDUE").length;
   const cekHm = installed.filter((part) => part.status === "CEK HM").length;
   const urgent = installed.filter((part) => part.status === "URGENT PREPARE").length;
   const missingData = installed.filter((part) => part.status == null).length;
-  const checks = eventChecks(snapshot.events, snapshot.parts, snapshot.units, snapshot.today);
-  const invalid = [...checks.values()].filter((check) => check !== "OK").length;
+  const findings = validateData(snapshot);
+  const invalid = findings.filter(row=>row.event).length;
+  const invalidMaster = findings.length-invalid;
   const fmt = (n: number) => n.toLocaleString("id-ID");
   const result: OperationalNotice[] = [];
   if (overdue) result.push({
@@ -43,6 +44,9 @@ export function operationalNotices(snapshot: Pick<Snapshot, "parts" | "events" |
   if (invalid) result.push({
     id: "check", title: "Catatan perlu dicek", detail: `${fmt(invalid)} catatan perlu dicek.`,
     count: invalid, destination: "/", hash: "catatan-dicek",
+  });
+  if (invalidMaster) result.push({
+    id:"master-check",title:"Master perlu dicek",detail:`${fmt(invalidMaster)} unit perlu dicek.`,count:invalidMaster,destination:"/",hash:"catatan-dicek",
   });
   if (missingData) result.push({
     id: "missing-data", title: "Data belum lengkap", detail: `${fmt(missingData)} part belum lengkap.`,

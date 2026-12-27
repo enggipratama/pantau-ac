@@ -26,6 +26,7 @@ import { Route as AppMasterRouteImport } from './routes/_app/master'
 import { Route as AppMonitoringRouteImport } from './routes/_app/monitoring'
 import { Route as AppPanduanRouteImport } from './routes/_app/panduan'
 import { Route as AppPengaturanRouteImport } from './routes/_app/pengaturan'
+import { Route as AppPlanningServiceRouteImport } from './routes/_app/planning-service'
 import { Route as AppSemuaSiteRouteImport } from './routes/_app/semua-site'
 import { Route as AppTrenRouteImport } from './routes/_app/tren'
 import { Route as ApiBackupCronRouteImport } from './routes/api/backup-cron'
@@ -118,6 +119,11 @@ const AppPengaturanRoute = AppPengaturanRouteImport.update({
   path: '/pengaturan',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlanningServiceRoute = AppPlanningServiceRouteImport.update({
+  id: '/planning-service',
+  path: '/planning-service',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSemuaSiteRoute = AppSemuaSiteRouteImport.update({
   id: '/semua-site',
   path: '/semua-site',
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
   '/pengaturan': typeof AppPengaturanRoute
+  '/planning-service': typeof AppPlanningServiceRoute
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/monitoring': typeof AppMonitoringRoute
   '/panduan': typeof AppPanduanRoute
   '/pengaturan': typeof AppPengaturanRoute
+  '/planning-service': typeof AppPlanningServiceRoute
   '/semua-site': typeof AppSemuaSiteRoute
   '/tren': typeof AppTrenRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/_app/monitoring': typeof AppMonitoringRoute
   '/_app/panduan': typeof AppPanduanRoute
   '/_app/pengaturan': typeof AppPengaturanRoute
+  '/_app/planning-service': typeof AppPlanningServiceRoute
   '/_app/semua-site': typeof AppSemuaSiteRoute
   '/_app/tren': typeof AppTrenRoute
   '/api/backup-cron': typeof ApiBackupCronRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
+    | '/planning-service'
     | '/semua-site'
     | '/tren'
     | '/api/backup-cron'
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/monitoring'
     | '/panduan'
     | '/pengaturan'
+    | '/planning-service'
     | '/semua-site'
     | '/tren'
     | '/api/backup-cron'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/_app/monitoring'
     | '/_app/panduan'
     | '/_app/pengaturan'
+    | '/_app/planning-service'
     | '/_app/semua-site'
     | '/_app/tren'
     | '/api/backup-cron'
@@ -444,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPengaturanRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/planning-service': {
+      id: '/_app/planning-service'
+      path: '/planning-service'
+      fullPath: '/planning-service'
+      preLoaderRoute: typeof AppPlanningServiceRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/semua-site': {
       id: '/_app/semua-site'
       path: '/semua-site'
@@ -507,6 +526,7 @@ interface AppRouteChildren {
   AppMonitoringRoute: typeof AppMonitoringRoute
   AppPanduanRoute: typeof AppPanduanRoute
   AppPengaturanRoute: typeof AppPengaturanRoute
+  AppPlanningServiceRoute: typeof AppPlanningServiceRoute
   AppSemuaSiteRoute: typeof AppSemuaSiteRoute
   AppTrenRoute: typeof AppTrenRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -524,6 +544,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMonitoringRoute: AppMonitoringRoute,
   AppPanduanRoute: AppPanduanRoute,
   AppPengaturanRoute: AppPengaturanRoute,
+  AppPlanningServiceRoute: AppPlanningServiceRoute,
   AppSemuaSiteRoute: AppSemuaSiteRoute,
   AppTrenRoute: AppTrenRoute,
   AppIndexRoute: AppIndexRoute,

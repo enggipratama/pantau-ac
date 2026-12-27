@@ -7,7 +7,7 @@
 import type { Sql } from "@/lib/db";
 
 /** Per-site data tables, child before parent. */
-export const SITE_DATA_TABLES = ["event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
+export const SITE_DATA_TABLES = ["post_service_reviews", "pica_cases", "ps_service_plans", "event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
 /** Tables with site_id that are handled separately (access) or kept on purpose (history). */
 const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log", "chat_rooms", "chat_presence"]);
 
@@ -27,6 +27,12 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
   const receipts = await tx<{ id: number }>`delete from backlog_receipts where site_id = ${siteId} returning id`;
   const updates = await tx<{ id: number }>`delete from backlog_updates where site_id = ${siteId} returning id`;
   const backlogs = await tx<{ id: number }>`delete from part_backlogs where site_id = ${siteId} returning id`;
+  const postExists = await tx<{name:string|null}>`select to_regclass('public.post_service_reviews')::text as name`;
+  const post = postExists[0]?.name ? await tx<{id:number}>`delete from post_service_reviews where site_id = ${siteId} returning id` : [];
+  const picaExists = await tx<{name:string|null}>`select to_regclass('public.pica_cases')::text as name`;
+  const pica = picaExists[0]?.name ? await tx<{id:number}>`delete from pica_cases where site_id = ${siteId} returning id` : [];
+  const planningExists = await tx<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
+  const planning = planningExists[0]?.name ? await tx<{id:number}>`delete from ps_service_plans where site_id = ${siteId} returning id` : [];
   const mechanicReviews = await tx<{ id: number }>`delete from event_mechanic_reviews where site_id = ${siteId} returning id`;
   const eventMechanics = await tx<{ event_id: number }>`delete from event_mechanics where site_id = ${siteId} returning event_id`;
   const events = await tx<{ id: number }>`delete from events where site_id = ${siteId} returning id`;
@@ -38,6 +44,9 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
   const access = await tx<{ user_id: string }>`delete from user_sites where site_id = ${siteId} returning user_id`;
   await tx`delete from sites where id = ${siteId}`;
   return {
+    post_service_reviews: post.length,
+    pica_cases: pica.length,
+    ps_service_plans: planning.length,
     event_mechanic_reviews: mechanicReviews.length,
     event_mechanics: eventMechanics.length,
     events: events.length,
