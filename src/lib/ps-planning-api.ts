@@ -7,7 +7,8 @@ import { siteKode } from "@/lib/schemas";
 import { dateIssue, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { isRealIsoDate, todayInWita } from "@/lib/engine";
-import { psIntervalAt, psFromWork, type PsRecord } from "@/lib/ps-planning";
+import { attachWorkCategories, readWorkTaxonomy, type WorkTaxonomy } from "@/lib/work-category-store";
+import { psIntervalAt, psFromEvent, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 
 type DbRow = {
   id:number;cn_unit:string;milestone_hm:number;kind:PsRecord["kind"];state:PsRecord["state"];
@@ -49,18 +50,18 @@ async function siteEmployee(tx:Sql,siteId:number,employeeId:number|null) {
   if(!e.length)throw new Reject("Mekanik tidak aktif atau bukan anggota site ini.");
   return e[0].full_name;
 }
-async function unitEvents(tx:Sql,siteId:number,cn:string) {
+async function unitEvents(tx:Sql,siteId:number,cn:string,taxonomy?:WorkTaxonomy) {
   const events=await tx<EventRow>`select id,jenis,cn_unit,tanggal,hm,komponen,problem,mechanic_name from events where site_id=${siteId} and cn_unit=${cn}`;
-  return events.map(mapEvent);
+  return attachWorkCategories(events.map(mapEvent),taxonomy??await readWorkTaxonomy(tx,siteId));
 }
-async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:number,sourceId:number|null,target:number,recordId:number|null,employeeId:number|null,materialize:boolean) {
+async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:number,sourceId:number|null,target:number,recordId:number|null,employeeId:number|null,materialize:boolean,taxonomy?:WorkTaxonomy) {
   const issue=dateIssue(date,todayInWita());if(issue)throw new Reject(issue);
-  const events=await unitEvents(tx,siteId,cn);
+  const events=await unitEvents(tx,siteId,cn,taxonomy);
   const hmIssue=hmIssues(events,date,actualHm);if(hmIssue)throw new Reject(hmIssue);
   const ps=psIntervalAt(target);
   // A linked record is evidence, not an automatic claim that a full PS was completed.
   const match=events.filter(e=>e.tanggal===date&&e.hm===actualHm);
-  const psMatches=match.filter(e=>ps!=null&&e.jenis==="GANTI KOMPONEN"&&psFromWork(e.problem)===ps);
+  const psMatches=match.filter(e=>ps!=null&&psFromEvent(e)===ps);
   const explicit=sourceId==null?null:match.find(e=>e.id===sourceId);
   if(sourceId!=null&&!explicit)throw new Reject("Catatan sumber tidak sesuai unit, HM, atau tanggal.");
   const used=await tx<{source_event_id:number}>`select source_event_id from ps_service_plans where site_id=${siteId} and cn_unit=${cn}
@@ -74,7 +75,7 @@ async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:n
   if(!mechanicName && psMatches.length){
     const names=await tx<{full_name:string}>`select distinct emp.full_name from event_mechanics em join employees emp on emp.id=em.employee_id
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id where em.site_id=${siteId}
-      and ev.cn_unit=${cn} and ev.tanggal=${date} and ev.hm=${actualHm} and upper(trim(ev.problem))=${"PS "+ps} order by emp.full_name`;
+      and ev.cn_unit=${cn} and ev.tanggal=${date} and ev.hm=${actualHm} and ev.id=any(${psMatches.map(e=>e.id)}::int[]) order by emp.full_name`;
     mechanicName=names.map(n=>n.full_name).join(", ");
   }
   if(materialize&&eventId==null){
@@ -120,6 +121,32 @@ export const savePsBaseline=createServerFn({method:"POST"}).middleware([signedIn
       values(${a.site.id},${data.cn},${data.milestone},'baseline','verified',${data.actualDate},${data.actualHm},${verified.mechanicName},${data.actualEmployeeId},${verified.eventId},${data.note},${context.userId},now(),${context.userId},${context.userId})`;
     await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:old?"ubah":"tambah",entitas:"planning_ps",entitasId:data.cn,ringkasan:"Konfirmasi acuan PS "+data.cn,before:old,after:{...data,...verified}});
     return {ok:true as const};
+  });}catch(err){return errorResult(err);}
+});
+// Batch approval is explicit; validate every proposal again under the same
+// site-scoped lock as Catat. Any stale/conflicting row rolls back the whole batch.
+const baselineProposalSchema=z.object({cn:z.string().trim().min(1).max(40),sourceEventId:id,actualDate:z.string().max(10),actualHm:hm,milestone});
+export const savePsBaselines=createServerFn({method:"POST"}).middleware([signedIn]).validator(z.object({site:siteKode,proposals:z.array(baselineProposalSchema).min(1).max(PS_BASELINE_BATCH_LIMIT)})).handler(async({data,context})=>{
+  const a=await requireSite(context.userId,data.site,"write");
+  const proposals=[...data.proposals].sort((x,y)=>x.cn.localeCompare(y.cn));
+  if(new Set(proposals.map(p=>p.cn)).size!==proposals.length)return fail("Unit ganda pada pilihan acuan.");
+  try{return await withTransaction(async tx=>{
+    await lockEvents(tx,a.site.id);
+    const taxonomy=await readWorkTaxonomy(tx,a.site.id);
+    for(const p of proposals){
+      const unit=await tx<{status:string}>`select status from units where site_id=${a.site.id} and cn_unit=${p.cn} for update`;
+      if(unit[0]?.status!=="Aktif")throw new Reject(p.cn+": unit tidak aktif atau bukan dari site ini.");
+      if((await rowsFor(tx,a.site.id,p.cn)).length)throw new Reject(p.cn+": acuan atau jadwal sudah ada. Muat ulang daftar.");
+      const latest=proposePsBaseline(p.cn,await unitEvents(tx,a.site.id,p.cn,taxonomy),todayInWita());
+      if(!samePsBaselineProposal(latest,p))throw new Reject(p.cn+": usulan acuan berubah. Muat ulang daftar.");
+      const verified=await checkActual(tx,a.site.id,p.cn,p.actualDate,p.actualHm,p.sourceEventId,p.milestone,null,null,false,taxonomy);
+      if(verified.eventId!==p.sourceEventId)throw new Reject(p.cn+": catatan sumber tidak lagi cocok.");
+      const note="Konfirmasi acuan dari riwayat PS";
+      await tx`insert into ps_service_plans(site_id,cn_unit,milestone_hm,kind,state,actual_date,actual_hm,actual_mechanic_name,actual_employee_id,source_event_id,note,verified_by,verified_at,created_by,updated_by)
+        values(${a.site.id},${p.cn},${p.milestone},'baseline','verified',${p.actualDate},${p.actualHm},${verified.mechanicName},null,${p.sourceEventId},${note},${context.userId},now(),${context.userId},${context.userId})`;
+      await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"tambah",entitas:"planning_ps",entitasId:p.cn,ringkasan:"Konfirmasi acuan PS "+p.cn,after:{...p,...verified,note}});
+    }
+    return {ok:true as const,confirmed:proposals.length};
   });}catch(err){return errorResult(err);}
 });
 export const setPsSchedule=createServerFn({method:"POST"}).middleware([signedIn]).validator(planSchema).handler(async({data,context})=>{

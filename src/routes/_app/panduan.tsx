@@ -17,14 +17,14 @@ export const Route = createFileRoute("/_app/panduan")({
 const STEPS = [
   { title: "Cek data dasar", text: "Pastikan unit, part, jenis pekerjaan, dan kategori sudah terdaftar di Data Master.", to: "/master", link: "Master" },
   { title: "Catat kejadian", text: "Di menu Catat, pilih Ganti part kalau part diganti. Pilih Catat HM kalau hanya mencatat angka HM terbaru.", to: "/input", link: "Catat" },
-  { title: "Rencanakan PS", text: "Isi acuan PS per unit, atur jadwal, lalu catat dan verifikasi realisasi.", to: "/planning-service", link: "Planning Service" },
+  { title: "Rencanakan PS", text: "Konfirmasi acuan PS dari riwayat, atur jadwal, lalu catat dan verifikasi realisasi.", to: "/planning-service", link: "Planning Service" },
   { title: "Lihat yang penting", text: "Buka Hari ini. Di sana terlihat part yang harus disiapkan, yang sudah lewat, dan data yang perlu dicek.", to: "/", link: "Hari ini" },
   { title: "Cari part", text: "Buka Daftar untuk melihat semua part. Pakai kotak cari, Status part, atau Filter lainnya supaya tidak perlu menggulir jauh.", to: "/monitoring", link: "Daftar" },
   { title: "Siapkan kebutuhan", text: "Kebutuhan Part memperkirakan penggantian pada periode dipilih, ditambah semua perkiraan yang lewat. Belum memperhitungkan stok/PO.", to: "/kebutuhan-part", link: "Kebutuhan Part" },
 ] as const;
 
 const MENUS = [
-  ["Hari ini", "Prioritas part, Unit per Section, PICA, evaluasi part, validasi data, dan KPI. Klik unit untuk membuka riwayat."],
+  ["Hari ini", "Prioritas part, Unit per Section, PICA, evaluasi part, validasi data, dan KPI. Grafik penggantian part per kategori menghitung catatan ganti, bukan service. Klik kategori untuk melihat jenis pekerjaan; klik unit untuk membuka riwayat."],
   ["Catat", "Tempat mengisi Ganti part dan Catat HM. Menu ini hanya untuk admin."],
   ["Daftar", "Daftar Part terpasang dan riwayatnya. Daftar awal menampilkan part terpasang; filter dapat membuka riwayat."],
   ["HM", "Angka HM terakhir tiap unit dan rata-rata pemakaian HM per hari."],
@@ -35,7 +35,7 @@ const PAGES = [
   ["Kebutuhan Part", "Estimasi penggantian dalam periode terpilih ditambah seluruh perkiraan lewat. Tidak menghitung stok atau PO."],
   ["Backlog", "Catatan pekerjaan yang belum selesai, dari part diminta sampai pekerjaan selesai. PIC artinya penanggung jawab."],
   ["Tren", "Jumlah catatan ganti part per bulan dan aktivitas mekanik. Berguna untuk melihat bulan paling sibuk."],
-  ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan (mis. PS atau AC tidak dingin), dan kategori. Ubah di sini kalau ada unit atau part baru."],
+  ["Master", "Data Master: unit, part beserta target umur part (HM), jenis pekerjaan dan kategori. Pada Pekerjaan, pilih kategori sekali; hasil PS, PICA dan KPI mengikuti pengaturan tersebut."],
   ["Karyawan", "Daftar karyawan dan mekanik. Catatan ganti dan unit unik dihitung dari pekerjaan mekanik terverifikasi sepanjang riwayat. Admin dapat mengisi biodata site: tanggal lahir, umur otomatis, lokasi kerja, nomor dan Exp permit. Sisa hari permit otomatis. Plan MCU = 70 hari sebelum Exp permit. Impor Excel ditinjau dulu; kolom kosong tidak menghapus biodata."],
   ["Chat", "Kirim pesan ke pengguna lain. Angka di menu Chat berarti ada pesan belum dibaca. “Online sekarang” menghitung orang lain, Anda tidak ikut dihitung; “Terakhir aktif” adalah waktu terakhir orang itu membuka web."],
   ["Pengaturan", "Atur nama web, pengguna, hak akses site, label chat, dan Cadangan. Hanya untuk yang berhak."],
@@ -92,7 +92,7 @@ const CHECKS: [string, string][] = [
 ];
 
 const PS_STEPS = [
-  ["Isi acuan", "Pilih unit, isi target HM PS terakhir (kelipatan 250), tanggal dan HM aktual. Catatan PS lama hanya usulan; konfirmasi kebenarannya."],
+  ["Isi acuan", "Konfirmasi usulan riwayat PS sekaligus (maks. 50 unit) atau isi acuan manual bila usulan belum tersedia. Pastikan PS benar-benar selesai."],
   ["Atur jadwal", "Target berikutnya otomatis bertambah 250 HM. Tanggal rencana dan mekanik rencana opsional. HM tetap diperbarui lewat Catat HM."],
   ["Catat PS", "Isi tanggal dan HM realisasi. Pilih catatan pendukung, mekanik aktual, dan catatan pekerjaan bila ada; ajukan verifikasi."],
   ["Verifikasi", "Admin memeriksa hasil. Verifikasi selesai memajukan target PS. Kembalikan jika salah; PS belum terverifikasi tetap terbuka."],
@@ -115,7 +115,7 @@ const PS_STATUSES = [
 const KPI_GUIDE = [
   ["PS selesai | Jadwal", "Persentase PS terverifikasi dengan realisasi hingga batas periode, dari jadwal yang jatuh tempo pada periode. Tepat waktu jika realisasi pada/sebelum jadwal; tanpa jadwal tidak masuk rasio."],
   ["PS terverifikasi", "Jumlah PS dengan tanggal aktual dalam periode yang sudah diverifikasi, termasuk tanpa jadwal. Acuan awal tidak dihitung."],
-  ["Unit breakdown", "Unit unik dengan catatan ganti part karena breakdown. Beberapa part pada unit yang sama tetap satu unit."],
+  ["Breakdown unschedule", "Unit unik dengan catatan ganti part karena breakdown tidak terencana. Beberapa part pada unit yang sama tetap satu unit."],
   ["Breakdown berulang", "Unit dengan minimal 2 tanggal breakdown berbeda dalam 30 hari hingga akhir periode."],
   ["Umur part / target", "Rata-rata persentase umur tiap interval penggantian valid terhadap target HM Master saat ini. Bisa lebih dari 100%."],
   ["Mekanik tercatat", "Jumlah orang dengan identitas mekanik terverifikasi pada catatan ganti. Bukan produktivitas per jam."],
@@ -414,9 +414,9 @@ function Panduan() {
           <div className="grid min-w-0 items-start gap-2 lg:grid-cols-3">
             <article className="min-w-0 space-y-1.5 rounded-xl border border-line bg-soft/30 p-2.5">
               <h3 className="text-sm font-semibold">Repeat Breakdown &amp; PICA</h3>
-              <p className="text-xs text-muted">Minimal 2 tanggal ganti part karena breakdown dalam 30 hari. PS rutin tidak termasuk; 3 part diganti pada hari sama dihitung 1 hari breakdown.</p>
+              <p className="text-xs text-muted">Minimal 2 tanggal ganti part karena breakdown dalam 30 hari. Hanya kategori dengan aturan Breakdown Unschedule yang dihitung. 3 part diganti pada hari sama dihitung 1 hari breakdown.</p>
               <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed">
-                <li>Pilih unit pada Repeat Breakdown, lalu periksa bukti tanggal, HM, jenis pekerjaan, dan part.</li>
+                <li>Pilih unit pada Repeat Breakdown, lalu periksa bukti tanggal, HM, jenis pekerjaan, dan part. Pekerjaan belum berkategori diatur lewat Master Data.</li>
                 <li>Buat PICA, isi akar masalah, tindakan perbaikan; PIC dan target selesai opsional.</li>
                 <li>Isi hasil verifikasi, lalu Tandai selesai. Jika bukti berubah, perbarui bukti sebelum menutup.</li>
               </ol>
@@ -424,10 +424,10 @@ function Panduan() {
             </article>
             <article className="min-w-0 space-y-1.5 rounded-xl border border-line bg-soft/30 p-2.5">
               <h3 className="text-sm font-semibold">Kontrol Pasca-Service</h3>
-              <p className="text-xs text-muted">Menemukan part yang diganti sebelum target. Contoh: 500 HM dari target 6.000 HM = 8,3%. Belum tentu kerusakan dini.</p>
+              <p className="text-xs text-muted">Memisahkan ganti part terjadwal sebelum target dari part yang perlu evaluasi. 100% adalah target lifetime, bukan syarat kelulusan service.</p>
               <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed">
-                <li>Pilih Perlu evaluasi, periksa dua catatan ganti part dan HM aktual.</li>
-                <li>Buat evaluasi; pilih Ganti terjadwal, Kerusakan dini, atau Penyebab lain setelah pemeriksaan.</li>
+                <li>Pilih Perlu evaluasi untuk breakdown atau jenis yang belum pasti. Ganti terjadwal dapat dilihat melalui filter Terjadwal &lt; target.</li>
+                <li>Periksa kedua catatan ganti part, lalu pilih hasil evaluasi berdasarkan pemeriksaan.</li>
                 <li>Isi penyebab, tindakan, hasil verifikasi, lalu Tandai selesai.</li>
               </ol>
               <p className="text-xs text-muted"><strong>Hasil:</strong> umur aktual = HM penggantian berikutnya − HM pemasangan. Target mengikuti Master saat ini; interval tidak valid perlu dicek.</p>

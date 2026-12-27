@@ -14,8 +14,8 @@ import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { useSnapshot, useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
-import { getPsWorkspace, savePsBaseline, setPsSchedule, submitPsActual, reviewPsActual, reopenLatestPs } from "@/lib/ps-planning-api";
-import { buildPsRows, PS_STATUS_LABEL, psIntervalAt, psFromWork, suggestMilestone, type PsRow, type PsStatus } from "@/lib/ps-planning";
+import { getPsWorkspace, savePsBaseline, savePsBaselines, setPsSchedule, submitPsActual, reviewPsActual, reopenLatestPs } from "@/lib/ps-planning-api";
+import { buildPsRows, PS_STATUS_LABEL, psIntervalAt, psFromEvent, suggestMilestone, PS_BASELINE_BATCH_LIMIT, type PsBaselineProposal, type PsRow, type PsStatus } from "@/lib/ps-planning";
 import type { EventRec } from "@/lib/engine";
 import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
@@ -47,6 +47,7 @@ function PlanningWorkspace(){
   const [filter,setFilter]=useState<Filter>("all");
   const [page,setPage]=useState(1),[perPage,setPerPage]=useState(12);
   const [modal,setModal]=useState<{cn:string;mode:Mode}|null>(null);
+  const [bulkOpen,setBulkOpen]=useState(false);
   const scoped=rows.filter(r=>matchesSections(sectionOf(r.unit),sections));
   const hasStatus=(r:PsRow,what:Filter)=>what==="all"|| (what==="scheduled"?Boolean(r.plan?.plannedDate)&&r.plan?.state!=="pending":what==="overdue"?r.remaining!=null&&r.remaining<0:what==="due"?r.remaining===0:r.status===what);
   const count=(what:Filter)=>scoped.filter(r=>hasStatus(r,what)).length;
@@ -59,6 +60,7 @@ function PlanningWorkspace(){
   // Keep the existing global priority and pagination; separate the two card shapes
   // within a page so a long schedule never staggers the baseline grid.
   const withBaseline=visible.filter(r=>r.last!=null),withoutBaseline=visible.filter(r=>r.last==null);
+  const bulkRows=filtered.filter(r=>r.baselineProposal!=null);
   const current=modal?rows.find(r=>r.unit.cn===modal.cn):null;
   const choose=(cn:string,mode:Mode)=>setModal({cn,mode});
   const setStatus=(next:Filter)=>{setFilter(next);setPage(1);};
@@ -80,7 +82,9 @@ function PlanningWorkspace(){
       </div>
     </section>
     <section aria-label="Daftar jadwal PS" className="min-w-0 space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-1 px-0.5"><h2 className="text-sm font-semibold text-ink">Jadwal per unit</h2><span className="text-xs text-muted">{number(filtered.length)} unit</span></div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 px-0.5"><div className="flex min-w-0 flex-wrap items-baseline gap-2"><h2 className="text-sm font-semibold text-ink">Jadwal per unit</h2><span className="text-xs text-muted">{number(filtered.length)} unit</span></div>
+        {admin&&bulkRows.length>0?<Button variant="secondary" onClick={()=>setBulkOpen(true)}><ClipboardCheck className="size-4" aria-hidden="true"/>Konfirmasi acuan ({number(bulkRows.length)})</Button>:null}
+      </div>
       {visible.length?<div className="space-y-2">
         {withBaseline.length>0&&<section aria-label="Unit dengan acuan PS" className="min-w-0 space-y-1.5">
           <div className="flex items-center justify-between gap-2 px-0.5"><h3 className="text-xs font-semibold text-ink">Jadwal PS</h3><span className="text-xs text-muted">{number(withBaseline.length)} unit</span></div>
@@ -97,8 +101,46 @@ function PlanningWorkspace(){
       </div>:<div className="rounded-xl border border-line bg-card p-2"><EmptyState compact message="Tidak ada unit sesuai filter."/></div>}
       {visible.length>0?<div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card p-2"><span className="hidden text-xs text-muted sm:block">{number((currentPage-1)*perPage+1)}–{number(Math.min(filtered.length,currentPage*perPage))} dari {number(filtered.length)} unit</span><PageControls noun="Unit" sizes={[12,24,48]} page={currentPage} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}}/></div>:null}
     </section>
+    {bulkOpen&&admin?<BulkBaselineDialog rows={bulkRows} site={site} onClose={()=>setBulkOpen(false)} onDone={async()=>{setBulkOpen(false);await router.invalidate();}}/>:null}
     {current&&modal?<PsDialog key={current.unit.cn+modal.mode} row={current} mode={modal.mode} site={site} today={data.today} admin={admin} employees={employees} events={data.events.filter(e=>e.cn===current.unit.cn)} onMode={mode=>choose(current.unit.cn,mode)} onClose={()=>setModal(null)} onDone={async()=>{setModal(null);await router.invalidate();}}/>:null}
   </div>;
+}
+/** Confirm only explicit proposals in the current search/Section scope. */
+export function BulkBaselineDialog({rows,site,onClose,onDone,save=savePsBaselines}:{rows:PsRow[];site:string;onClose:()=>void;onDone:()=>Promise<void>;save?:typeof savePsBaselines}){
+  const options=rows.flatMap(r=>r.baselineProposal?[{unit:r.unit,proposal:r.baselineProposal}]:[]).slice(0,PS_BASELINE_BATCH_LIMIT);
+  const [selected,setSelected]=useState<Set<string>>(()=>new Set());
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const chosen=options.filter(r=>selected.has(r.unit.cn));
+  const all=options.length>0&&chosen.length===options.length;
+  function toggle(cn:string){setSelected(old=>{const next=new Set(old);if(next.has(cn))next.delete(cn);else next.add(cn);return next;});setError("");}
+  async function submit(){
+    if(busy||!chosen.length)return;setBusy(true);setError("");
+    try{const proposals:PsBaselineProposal[]=chosen.map(r=>r.proposal);
+      const result=await save({data:{site,proposals}});
+      if(!result.ok){setError(result.message);return;}
+      showToast(`${result.confirmed} acuan PS dikonfirmasi.`);await onDone();
+    }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
+  }
+  return <Modal open title="Konfirmasi acuan PS" description={`${number(rows.length)} unit dengan usulan dari riwayat PS`} onClose={onClose} size="lg" dismissible={!busy}>
+    <div className="min-w-0 space-y-2">
+      <p className="text-xs text-muted">Pilih unit yang PS terakhirnya benar-benar selesai. Target nominal dan HM aktual berbeda.</p>
+      {rows.length>PS_BASELINE_BATCH_LIMIT?<p className="text-xs text-muted">Maksimal {PS_BASELINE_BATCH_LIMIT} unit per konfirmasi.</p>:null}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <label className="flex min-w-0 items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={all} disabled={busy||!options.length} onChange={()=>{setSelected(all?new Set():new Set(options.map(r=>r.unit.cn)));setError("");}}/>{options.length<rows.length?`Pilih ${options.length} unit`:"Pilih semua"}</label>
+        <span className="text-xs font-medium tabular-nums text-muted">{chosen.length} unit dipilih</span>
+      </div>
+      {options.length?<div className="max-h-[min(52dvh,25rem)] min-w-0 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
+        {options.map(({unit,proposal:p})=><label key={unit.cn} className={`flex min-w-0 items-start gap-2 rounded-xl border px-2.5 py-1.5 ${selected.has(unit.cn)?"border-steel bg-soft":"border-line bg-card"}`}>
+          <input type="checkbox" className="mt-1 size-4 shrink-0 accent-steel" aria-label={`Pilih ${unit.cn}`} checked={selected.has(unit.cn)} disabled={busy} onChange={()=>toggle(unit.cn)}/>
+          <div className="min-w-0 flex-1"><div className="flex min-w-0 flex-wrap items-baseline justify-between gap-1"><span className="truncate font-mono text-sm font-bold text-steel" title={unit.cn}>{unit.cn}</span><span className="truncate text-xs text-muted">{sectionOf(unit)}</span></div>
+            <dl className="mt-1 grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3"><Metric name="Target PS terakhir" value={psText(p.milestone)+" · "+hmText(p.milestone)}/><Metric name="HM aktual" value={hmText(p.actualHm)}/><Metric name="Tanggal aktual" value={dateText(p.actualDate)}/></dl>
+          </div>
+        </label>)}
+      </div>:<EmptyState compact message="Tidak ada usulan yang masih sesuai. Muat ulang daftar."/>}
+      {error?<p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg p-2 text-sm text-danger">{error}</p>:null}
+      <DialogFooter><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button><Button type="button" variant="primary" disabled={!chosen.length} loading={busy} onClick={()=>void submit()}>Konfirmasi {chosen.length} acuan</Button></DialogFooter>
+    </div>
+  </Modal>;
 }
 function Metric({name,value}:{name:string;value:React.ReactNode}){return <div className="min-w-0"><dt className="text-[11px] text-muted break-words">{name}</dt><dd className="min-w-0 break-words text-[13px] font-semibold tabular-nums text-ink">{value}</dd></div>;}
 function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:boolean;onAction:(mode:Mode)=>void}){
@@ -111,7 +153,7 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
     </div>
     <dl className={`grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5 ${baseline?"":pending?"xl:col-start-2 xl:row-start-1 xl:grid-cols-4":"xl:col-start-2 xl:row-start-1 xl:grid-cols-3 2xl:grid-cols-6"}`}>
       <Metric name="HM aktual" value={r.hm==null?"Belum ada HM":hmText(r.hm)}/>
-      {baseline?<Metric name="Usulan acuan PS" value={r.candidate?.hm!=null?`PS ${psFromWork(r.candidate.problem)} · ${hmText(r.candidate.hm)}`:"Belum ada catatan"}/>:<>
+      {baseline?<Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.candidate?"Cek riwayat PS":"Belum ada catatan"}/>:<>
       <Metric name="PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
       <Metric name="Sisa HM" value={<span className={r.remaining!=null&&r.remaining<0?"text-danger":undefined}>{remaining}</span>}/>
       <Metric name="Estimasi service" value={r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}/>
@@ -120,7 +162,7 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
     </dl>
     {r.plan?.returnReason?<p className="truncate text-xs text-danger xl:col-start-2 xl:row-start-2" title={r.plan.returnReason}>Dikembalikan: {r.plan.returnReason}</p>:null}
     <div className={`flex min-w-0 flex-wrap items-center gap-1 border-t border-line pt-1.5 ${baseline?"":"xl:col-start-3 xl:row-start-1 xl:border-l xl:border-t-0 xl:pl-2 xl:pt-0"}`}>
-      {admin?(baseline?<Button variant="primary" onClick={()=>onAction("baseline")}>Isi acuan</Button>:pending?<Button variant="primary" onClick={()=>onAction("review")}>Verifikasi</Button>:r.next!=null?<>
+      {admin?(baseline?<Button variant="primary" onClick={()=>onAction("baseline")}>{r.baselineProposal?"Konfirmasi acuan":"Isi acuan"}</Button>:pending?<Button variant="primary" onClick={()=>onAction("review")}>Verifikasi</Button>:r.next!=null?<>
         <Button variant={catat?"secondary":"primary"} onClick={()=>onAction("schedule")}>Atur jadwal</Button>
         <Button variant={catat?"primary":"secondary"} onClick={()=>onAction("actual")}>Catat PS</Button>
       </>:null):null}
@@ -132,24 +174,25 @@ const textArea="min-h-16 w-full min-w-0 resize-y rounded-lg border border-field 
 function PsDialog({row:r,mode,site,today,admin,employees,events,onMode,onClose,onDone}:{row:PsRow;mode:Mode;site:string;today:string;admin:boolean;employees:Workspace["employees"];events:EventRec[];onMode:(m:Mode)=>void;onClose:()=>void;onDone:()=>Promise<void>}){
   const old=r.history.find(x=>x.kind==="baseline");
   const proposal=mode==="baseline"?old:null;
-  const [target,setTarget]=useState(proposal?String(proposal.milestone):"");
-  const [actualDate,setActualDate]=useState(proposal?.actualDate??today);
-  const [actualHm,setActualHm]=useState(proposal?.actualHm==null?"":String(proposal.actualHm));
+  const suggested=mode==="baseline"&&!old?r.baselineProposal:null;
+  const [target,setTarget]=useState(proposal?String(proposal.milestone):suggested?String(suggested.milestone):"");
+  const [actualDate,setActualDate]=useState(proposal?.actualDate??suggested?.actualDate??today);
+  const [actualHm,setActualHm]=useState(proposal?.actualHm!=null?String(proposal.actualHm):suggested?String(suggested.actualHm):"");
   const [plannedDate,setPlannedDate]=useState(r.plan?.plannedDate??"");
   const [employee,setEmployee]=useState(mode==="schedule"?String(r.plan?.assignedEmployeeId??""):String(proposal?.actualEmployeeId??""));
-  const [source,setSource]=useState("");
+  const [source,setSource]=useState(suggested?String(suggested.sourceEventId):"");
   const [note,setNote]=useState(proposal?.note??(mode==="actual"?r.plan?.note??"":""));
   const [reason,setReason]=useState(""),[returning,setReturning]=useState(false),[confirmed,setConfirmed]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const planned=r.plan;
   const title={baseline:"Konfirmasi acuan PS",schedule:"Atur jadwal PS",actual:"Catat realisasi PS",review:"Verifikasi realisasi PS",history:"Riwayat PS",correct:"Koreksi PS terakhir"}[mode];
-  const sourceChoices=(mode==="baseline"||mode==="actual"?events:[]).filter(e=>e.hm!=null&&e.tanggal<=today&&(mode==="baseline"?(e.jenis==="GANTI KOMPONEN"&&psFromWork(e.problem)!=null):e.tanggal>=r.last!.actualDate!&&(e.jenis==="UPDATE HM"||psFromWork(e.problem)===r.interval)))
+  const sourceChoices=(mode==="baseline"||mode==="actual"?events:[]).filter(e=>e.hm!=null&&e.tanggal<=today&&(mode==="baseline"?(psFromEvent(e)!=null):e.tanggal>=r.last!.actualDate!&&(e.jenis==="UPDATE HM"||psFromEvent(e)===r.interval)))
     .sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id).slice(0,60);
   const employeeOptions=[{value:"",label:"Belum ditentukan"},...employees.map(e=>({value:String(e.id),label:e.name,hint:e.nrp}))];
   const actualTarget=mode==="baseline"?Number(target):r.next;
   const selectSource=(id:string)=>{
     setSource(id);const e=events.find(ev=>String(ev.id)===id);
-    if(e&&e.hm!=null){setActualDate(e.tanggal);setActualHm(String(e.hm));if(mode==="baseline"){const ps=psFromWork(e.problem);if(ps){const target=suggestMilestone(e.hm,ps);setTarget(target==null?"":String(target));}}setConfirmed(false);}
+    if(e&&e.hm!=null){setActualDate(e.tanggal);setActualHm(String(e.hm));if(mode==="baseline"){const ps=psFromEvent(e);if(ps){const target=suggestMilestone(e.hm,ps);setTarget(target==null?"":String(target));}}setConfirmed(false);}
   };
   async function submit(){
     if(busy)return;setError("");

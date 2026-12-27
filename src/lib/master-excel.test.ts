@@ -153,7 +153,7 @@ test("master store persists batch edits in a transaction without affecting anoth
     await db.exec(`
       create table units(site_id int,cn_unit text,eq_model text,eq_type text,kategori text,section text,status text,avg_override double precision,updated_at timestamptz default now(),primary key(site_id,cn_unit));
       create table components(site_id int,nama text,spo_hm int,brand text,status text,primary key(site_id,nama));
-      create table problems(site_id int,nama text,primary key(site_id,nama));
+      create table problems(id serial unique,site_id int,nama text,primary key(site_id,nama));
       create table categories(site_id int,nama text,avg_hm_hari double precision,sort_order int,primary key(site_id,nama));
       create table events(id serial primary key,site_id int,cn_unit text, foreign key(site_id,cn_unit) references units(site_id,cn_unit));
       create table audit_log(user_id text,user_email text,site_id int,aksi text,entitas text,entitas_id text,ringkasan text,before jsonb,after jsonb);

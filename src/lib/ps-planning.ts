@@ -1,4 +1,5 @@
 import { isRealIsoDate, type CategoryRec, type EventRec, type UnitRec } from "@/lib/engine";
+import { hmIssues } from "@/lib/import-plan";
 
 /** PS4 covers PS3, PS2 and PS1 at the 2,000 HM milestone. */
 export const PS_INTERVALS = [250, 500, 1000, 2000] as const;
@@ -12,11 +13,37 @@ export function psFromWork(work: string | null): PsInterval | null {
   return n ? Number(n[1]) as PsInterval : null;
 }
 /** Suggest only; the planner must confirm the nominal milestone, not simply use actual HM. */
+export function psFromEvent(event:Pick<EventRec,"jenis"|"problem"|"workCategory">):PsInterval|null{
+  if(event.jenis!=="GANTI KOMPONEN"||/\bBACKLOG\b/i.test(event.problem??""))return null;
+  return event.workCategory!==undefined?event.workCategory?.psInterval??null:psFromWork(event.problem);
+}
 export function suggestMilestone(actual: number, ps: PsInterval): number | null {
   if (!Number.isInteger(actual) || actual < 0) return null;
   const center = Math.round(actual / 250);
   const candidates = Array.from({length:17},(_,i)=>(center-8+i)*250).filter(n=>psIntervalAt(n)===ps);
   return candidates.sort((a,b)=>Math.abs(a-actual)-Math.abs(b-actual)||a-b)[0] ?? null;
+}
+export const PS_BASELINE_BATCH_LIMIT=50;
+export type PsBaselineProposal={cn:string;sourceEventId:number;actualDate:string;actualHm:number;milestone:number};
+
+/** Only propose from the latest explicit PS history. Ambiguous dates, HM or
+ * a nominal milestone >=125 HM away require the existing individual review. */
+export function proposePsBaseline(cn:string,events:readonly EventRec[],today:string):PsBaselineProposal|null {
+  const unitEvents=events.filter(e=>e.cn===cn);
+  const psEvents=unitEvents.filter(e=>psFromEvent(e)!=null);
+  if(psEvents.some(e=>!isRealIsoDate(e.tanggal)))return null;
+  const latest=psEvents.filter(e=>e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id)[0];
+  if(!latest||!validHm(latest.hm)||!Number.isSafeInteger(latest.id)||latest.id<=0)return null;
+  const ps=psFromEvent(latest)!;
+  const sameDay=psEvents.filter(e=>e.tanggal===latest.tanggal);
+  if(sameDay.some(e=>!validHm(e.hm)||e.hm!==latest.hm||psFromEvent(e)!==ps))return null;
+  if(hmIssues(unitEvents,latest.tanggal,latest.hm))return null;
+  const milestone=suggestMilestone(latest.hm,ps);
+  if(milestone==null||Math.abs(milestone-latest.hm)>=125)return null;
+  return {cn,sourceEventId:latest.id,actualDate:latest.tanggal,actualHm:latest.hm,milestone};
+}
+export function samePsBaselineProposal(a:PsBaselineProposal|null,b:PsBaselineProposal):boolean {
+  return Boolean(a&&a.cn===b.cn&&a.sourceEventId===b.sourceEventId&&a.actualDate===b.actualDate&&a.actualHm===b.actualHm&&a.milestone===b.milestone);
 }
 export type PsRecord = {
   id:number; cn:string; milestone:number; kind:"baseline"|"service"; state:"planned"|"pending"|"verified";
@@ -29,7 +56,7 @@ export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diis
 export type PsRow = {
   unit:UnitRec; history:PsRecord[]; last:PsRecord|null; next:number|null; interval:PsInterval|null;
   plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null;
-  estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; hmIssue:string|null;
+  estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; baselineProposal:PsBaselineProposal|null; hmIssue:string|null;
 };
 const validHm = (v:number|null):v is number => v!=null && Number.isInteger(v) && v>=0 && v<=999999999;
 const days = (from:string,to:string)=>Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000);
@@ -50,7 +77,7 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const readings=(eventMap.get(unit.cn)??[]).filter(e=>validHm(e.hm)&&isRealIsoDate(e.tanggal)&&e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||(b.hm??0)-(a.hm??0)||b.id-a.id);
     const latest=readings[0];
     const hm=latest?.hm??null,hmDate=latest?.tanggal??null;
-    const candidate=readings.find(e=>e.jenis==="GANTI KOMPONEN"&&psFromWork(e.problem)!=null)??null;
+    const candidate=readings.find(e=>psFromEvent(e)!=null)??null;
     const override=unit.avgOverride;
     const acuan=override!=null&&Number.isFinite(override)&&override>0&&override<=24?override:categoryAvg.get(unit.kategori)??null;
     const avg=acuan!=null&&Number.isFinite(acuan)&&acuan>0&&acuan<=24?acuan:null;
@@ -63,6 +90,7 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const estimate=remaining!=null&&remaining>0&&hmDate&&avg?addDays(hmDate,Math.ceil(remaining/avg)):null;
     const estimatedPast=estimate!=null&&estimate<=today;
     const status:PsStatus=plan?.state==="pending"?"pending":!last?"baseline":hmIssue||remaining==null?"hm":remaining<0?"overdue":remaining===0?"due":!hmDate||days(hmDate,today)>7||estimatedPast?"hm":"upcoming";
-    return {unit,history,last,next,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
+    const baselineProposal=history.length===0&&!hmIssue?proposePsBaseline(unit.cn,eventMap.get(unit.cn)??[],today):null;
+    return {unit,history,last,next,baselineProposal,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
   });
 }

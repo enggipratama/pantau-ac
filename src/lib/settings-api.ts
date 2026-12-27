@@ -267,6 +267,8 @@ export const saveSite = createServerFn({ method: "POST" })
             const from = Number(src[0].id);
             await tx`insert into components (site_id, nama, spo_hm, brand, status) select ${id}, nama, spo_hm, brand, status from components where site_id = ${from}`;
             await tx`insert into problems (site_id, nama) select ${id}, nama from problems where site_id = ${from}`;
+            const {copyWorkCategories}=await import("@/lib/work-category-store");
+            await copyWorkCategories(tx,from,id);
             await tx`insert into categories (site_id, nama, avg_hm_hari, sort_order) select ${id}, nama, avg_hm_hari, sort_order from categories where site_id = ${from}`;
             copied = `, master disalin dari ${data.copyFrom}`;
           }

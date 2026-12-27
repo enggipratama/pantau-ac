@@ -12,17 +12,17 @@ import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { showToast } from "@/lib/toast";
 import { savePostService } from "@/lib/post-service-api";
-import { buildLifetimeIntervals, evaluationRows, needsEvaluation, lifetimeEvidence, lifetimeSignature, displayEvidence,
+import { buildLifetimeIntervals, evaluationRows, needsEvaluation, isScheduledEarly, lifetimeEvidence, lifetimeSignature, displayEvidence,
   type EvaluationRow, type EvaluationStatus, type LifetimeEvidence, type PostServiceReview, type ReviewOutcome } from "@/lib/post-service";
 import type { ComponentRec, EventRec, UnitRec } from "@/lib/engine";
 import { classifyWork } from "@/lib/repeat-breakdown";
 
-const statusLabel:Record<EvaluationStatus,string>={new:"Belum dievaluasi",open:"Proses evaluasi",changed:"Bukti berubah",done:"Evaluasi selesai",cancelled:"Dibatalkan",invalid:"Data perlu dicek"};
+const statusLabel:Record<EvaluationStatus,string>={new:"Belum dievaluasi",open:"Proses evaluasi",changed:"Bukti berubah",done:"Evaluasi selesai",cancelled:"Dibatalkan",invalid:"Data perlu dicek",scheduled:"Ganti terjadwal"};
 const outcomeLabel:Record<ReviewOutcome,string>={planned:"Ganti terjadwal",failure:"Kerusakan dini",other:"Penyebab lain"};
 const workLabel={breakdown:"Breakdown tercatat",scheduled:"Terjadwal",unknown:"Jenis belum pasti",ignored:"Jenis belum pasti"};
 const ratio=(p:number)=>p>0&&p<0.05?"<0,1%":p<100&&p>=99.95?"<100%":formatAvg(p)+"%";
 function Status({status}:{status:EvaluationStatus}){
-  return <Badge tone={status==="done"?"ok":status==="cancelled"?"info":"warning"}>{statusLabel[status]}</Badge>;
+  return <Badge tone={status==="done"?"ok":status==="cancelled"||status==="scheduled"?"info":"warning"}>{statusLabel[status]}</Badge>;
 }
 function EvidenceDetails({evidence,stored}:{evidence:LifetimeEvidence;stored:boolean}){
   const lifetime=evidence.replaced.hm!-evidence.installed.hm!;
@@ -46,7 +46,7 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
   const [draft,setDraft]=useState<Draft>({outcome:record?.outcome??"",cause:record?.cause??"",action:record?.action??"",verification:record?.verification??"",reason:"",refreshEvidence:false});
   const [decision,setDecision]=useState<PostServiceReview["state"]|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[discard,setDiscard]=useState(false);
   const dirty=draft.outcome!==(record?.outcome??"")||draft.cause!==(record?.cause??"")||draft.action!==(record?.action??"")||draft.verification!==(record?.verification??"")||Boolean(draft.reason)||draft.refreshEvidence;
-  const editable=admin&&available&&(record?record.state==="open":Boolean(fresh));
+  const editable=admin&&available&&(record?record.state==="open":Boolean(fresh)&&row.status!=="scheduled");
   const evidence=record&&!draft.refreshEvidence?record.evidence:fresh;
   const set=(key:keyof Draft,value:string|boolean)=>setDraft(d=>({...d,[key]:value}));
   const outcome=(draft.outcome||null) as ReviewOutcome|null;
@@ -59,10 +59,10 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       await router.invalidate();showToast(state==="done"?"Evaluasi selesai.":state==="cancelled"?"Evaluasi dibatalkan.":"Evaluasi tersimpan.");close();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
-  return <Modal open title={record?`Evaluasi part #${record.id}`:"Evaluasi umur pakai"} description={`${row.cn} · ${evidence?.component??row.interval?.component??"Part"}`} onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
+  return <Modal open title={record?`Evaluasi part #${record.id}`:row.status==="scheduled"?"Umur pakai part":"Evaluasi umur pakai"} description={`${row.cn} · ${evidence?.component??row.interval?.component??"Part"}`} onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
     <div className="space-y-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work})]:"Riwayat belum layak dinilai"}</span>
+        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work,workCategory:evidence.replaced.workCategory})]:"Riwayat belum layak dinilai"}</span>
         {available&&<Status status={row.status}/>}
       </div>
       {changed&&<div className="rounded-lg border border-line bg-soft p-2 text-xs">
@@ -101,23 +101,23 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
     </div>
   </Modal>;
 }
-type Filter="pending"|"done"|"invalid"|"cancelled"|"all";
-const filters:Record<Filter,string>={pending:"Perlu evaluasi",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
+type Filter="pending"|"scheduled"|"done"|"invalid"|"cancelled"|"all";
+const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal < target",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
 export function PostServicePanel({units,events,components,today,workspace,dashboard=false}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;workspace:{available:boolean;reviews:PostServiceReview[]};dashboard?:boolean}){
   const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[perPage,setPerPage]=useState(4),[selected,setSelected]=useState<number|null>(null);
   const lookup=useMemo(()=>new Map(units.map(u=>[u.cn,u])),[units]);
   const intervals=useMemo(()=>buildLifetimeIntervals(events,components,today).filter(i=>lookup.has(i.cn)),[events,components,today,lookup]);
   const rows=useMemo(()=>evaluationRows(intervals,workspace.reviews.filter(r=>lookup.has(r.cn))),[intervals,workspace.reviews,lookup]);
-  const counts={pending:rows.filter(needsEvaluation).length,done:rows.filter(r=>r.status==="done").length,invalid:rows.filter(r=>r.status==="invalid").length,cancelled:rows.filter(r=>r.status==="cancelled").length,all:rows.length};
+  const counts={pending:rows.filter(needsEvaluation).length,scheduled:rows.filter(r=>isScheduledEarly(r.interval)).length,done:rows.filter(r=>r.status==="done").length,invalid:rows.filter(r=>r.status==="invalid").length,cancelled:rows.filter(r=>r.status==="cancelled").length,all:rows.length};
   const total=intervals.filter(i=>i.status==="early").length;
-  const visible=rows.filter(r=>filter==="all"||filter==="pending"&&needsEvaluation(r)||r.status===filter);
+  const visible=rows.filter(r=>filter==="all"||filter==="pending"&&needsEvaluation(r)||filter==="scheduled"&&isScheduledEarly(r.interval)||filter!=="scheduled"&&r.status===filter);
   const count=Math.max(1,Math.ceil(visible.length/perPage)),p=Math.min(page,count);
   const selection=rows.find(r=>r.replacementId===selected);
   return <div id="pasca-service" className="min-w-0 scroll-mt-24">
     <SectionCard title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
       description="Seluruh riwayat · Target HM Master saat ini">
-      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 lg:col-start-1 lg:row-start-1 lg:max-w-[42rem]">
-        {([["Ganti sebelum target",total+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value],i)=><div key={label} className={`min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5 ${i===2?"col-span-2 sm:col-span-1":""}`}><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
+      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:col-start-1 lg:row-start-1">
+        {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
       </div>
       {rows.length>0&&<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end">
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
@@ -141,10 +141,10 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
               {dashboard&&<p className="truncate font-mono text-xs font-medium text-ink" title={row.cn}>{row.cn}</p>}
               <p className="truncate text-xs text-muted" title={`${unit.section||"Section belum diisi"} · ${date?formatDate(date):"Tanggal kosong"}`}>{dashboard?unit.section||"Section belum diisi":""}{dashboard?" · ":""}{formatDate(date)}</p>
               {life!=null&&target!=null?<p className="text-xs tabular-nums text-muted" title={row.review?"Umur aktual dan target HM saat evaluasi":"Umur aktual dibanding target HM Master"}>{formatHm(life)} / {formatHm(target)} HM{row.status==="changed"?" · tersimpan":""}</p>:<p className="truncate text-xs text-muted" title={interval?.issue}>{interval?.issue||"Data tidak tersedia"}</p>}
-              {e&&<p className="truncate text-xs text-muted" title={e.replaced.work}>{e.replaced.work||"Jenis belum diisi"} · {workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:e.replaced.work})]}</p>}
+              {e&&<p className="truncate text-xs text-muted" title={e.replaced.work}>{e.replaced.work||"Jenis belum diisi"} · {workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:e.replaced.work,workCategory:e.replaced.workCategory})]}</p>}
             </div>
             <div className="min-w-0 shrink-0 text-right">
-              {percentage!=null&&<p className="text-[13px] font-semibold text-s-urgent tabular-nums">{ratio(percentage)} <span className="text-[11px] font-normal text-muted">target</span></p>}
+              {percentage!=null&&<p className={`text-[13px] font-semibold tabular-nums ${row.status==="scheduled"?"text-muted":"text-s-urgent"}`}>{ratio(percentage)} <span className="text-[11px] font-normal text-muted">target</span></p>}
               {workspace.available&&<Status status={row.status}/>}
             </div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
           </button>;
