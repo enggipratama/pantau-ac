@@ -126,3 +126,41 @@ test("Excel category workbook roundtrip maintains label and old one-column forma
  const r=await parseMasterWorkbook(XLSX.write(prior,{type:"array",bookType:"xlsx"}) as ArrayBuffer);
  assert.deepEqual(r.errors,[]);assert.deepEqual(r.data.problems,[{nama:"Legacy"}]);
 });
+
+test("dashboard ranks by assigned work category, not raw work name or service count",async()=>{
+  const {rankWorkCategoryReplacements}=await import("./analytics.ts");
+  const {workCategoryDetailRows}=await import("./chart-detail.ts");
+  const ps500=BUILTIN_WORK_CATEGORIES.find(c=>c.code==="ps500")!;
+  const unscheduled=BUILTIN_WORK_CATEGORIES.find(c=>c.code==="breakdown-unschedule")!;
+  const custom={code:"custom-test",label:"Korektif QA",behavior:"scheduled" as const,psInterval:null,builtin:false};
+  const e=(id:number,problem:string,komponen:string|null,workCategory?:EventRec["workCategory"]):EventRec=>({
+    ...history[0],id,problem,komponen,workCategory,
+  });
+  const rows=[
+    e(1,"PS 500","COMPRESSOR",ps500),
+    e(2,"PS 2","DRIER",ps500),
+    e(3,"PS 2","BELT",ps500),
+    e(4,"AC PANAS","BELT",unscheduled),
+    e(5,"SCHEDULE OVERHAUL","HOSE",custom),
+    e(6,"AC PANAS","HOSE",null), // explicit null must not silently infer breakdown
+    e(7,"PS 500","EVAP"), // older snapshot can infer the explicit PS
+    e(8,"TEMUAN PI","FILTER",null),
+    {...e(9,"PS 500",null,ps500),jenis:"UPDATE HM" as const},
+    e(10,"PS 500",null,ps500),
+  ];
+  const result=rankWorkCategoryReplacements(rows);
+  assert.deepEqual(result.rows.map(x=>[x.name,x.n]),[["PS 500",4],["Belum berkategori",2],["Breakdown Unschedule",1],["Korektif QA",1]]);
+  assert.equal(result.rows.reduce((sum,row)=>sum+row.n,0),8);
+  const details=workCategoryDetailRows(result.byName.get("PS 500")!);
+  assert.deepEqual(details.map(d=>[d.id,d.group,d.title,d.cn]),[[1,"PS 500","COMPRESSOR",unit.cn],[2,"PS 2","DRIER",unit.cn],[3,"PS 2","BELT",unit.cn],[7,"PS 500","EVAP",unit.cn]]);
+  assert.ok(details.every(d=>d.description?.includes("HM")));
+  assert.equal(new Set(details.map(d=>d.cn)).size,1);
+  assert.equal(rankWorkCategoryReplacements(rows.filter(x=>x.id!==2&&x.id!==3)).rows[0].n,2);
+  const remapped=rankWorkCategoryReplacements(rows.map(x=>x.id===5?{...x,workCategory:ps500}:x));
+  assert.equal(remapped.byName.get("PS 500")?.length,5);
+  assert.equal(remapped.byName.has("Korektif QA"),false);
+  const namedUnknown={...custom,label:"Belum berkategori"};
+  const collision=rankWorkCategoryReplacements([e(11,"CUSTOM","BELT",namedUnknown),e(12,"OTHER","DRIER",null)]);
+  assert.equal(collision.rows.length,2);
+  assert.equal(collision.byName.get("Belum berkategori")?.[0].id,11);
+});

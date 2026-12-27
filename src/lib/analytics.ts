@@ -5,6 +5,8 @@
  */
 import type { CategoryRec, ComponentRec, EventRec, PartRow, ProblemRec, UnitRec } from "@/lib/engine";
 
+import { inferBuiltinWorkCategory } from "@/lib/work-category";
+
 export type Ranked = { name: string; n: number };
 
 function rank(counts: Map<string, number>, limit: number): Ranked[] {
@@ -24,6 +26,28 @@ export function rankAllPartRows(parts: PartRow[], keyOf: (row: PartRow)=>string,
     counts.set(key,(counts.get(key)??0)+1);
   }
   return rank(counts,Infinity);
+}
+
+/** One replacement record per component, including historical records. The
+ * current site taxonomy controls grouping; explicitly unassigned is not inferred. */
+export function rankWorkCategoryReplacements(events: readonly EventRec[]) {
+  const replacements = events.filter(e => e.jenis === "GANTI KOMPONEN" && e.komponen);
+  const classified = replacements.map(event => ({
+    event,
+    category: event.workCategory !== undefined ? event.workCategory : inferBuiltinWorkCategory(event.problem),
+  }));
+  const known = new Set(classified.flatMap(({category}) => category ? [category.label] : []));
+  // A site may already have a custom category with this name. Keep unknown rows separate.
+  let unknown = "Belum berkategori";
+  while (known.has(unknown)) unknown += " (belum ditetapkan)";
+  const byName = new Map<string, EventRec[]>();
+  for (const {event, category} of classified) {
+    const label = category?.label ?? unknown;
+    const rows = byName.get(label) ?? [];
+    rows.push(event);
+    byName.set(label, rows);
+  }
+  return { rows: rank(new Map([...byName].map(([name, rows]) => [name, rows.length])), Infinity), byName };
 }
 
 /** DASHBOARD!AO:AP — units with the most replacements (all rows, incl. riwayat). */
