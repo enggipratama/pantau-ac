@@ -6,6 +6,7 @@ import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { isRealIsoDate, todayInWita } from "@/lib/engine";
+import { attachWorkCategories, readWorkTaxonomy } from "@/lib/work-category-store";
 import { repeatHistory, flattenEvidence, evidenceSignature, type PicaCase, type BreakdownEvidence } from "@/lib/repeat-breakdown";
 
 type DbCase={id:number;cn_unit:string;anchor_date:string;evidence:BreakdownEvidence[];state:PicaCase["state"];root_cause:string;action:string;
@@ -53,7 +54,7 @@ export const savePica=createServerFn({method:"POST"}).middleware([signedIn]).val
     if(old?.state!==undefined&&old.state!=="open"&&data.state!=="open")throw new Reject("Buka kembali PICA terlebih dahulu untuk mengubahnya.");
     if(old&&old.state!=="open"&&data.state==="open"&&data.reason.length<3)throw new Reject("Isi alasan buka kembali.");
     const rows=await tx<EventRow>`select id,jenis,cn_unit,tanggal,hm,komponen,problem from events where site_id=${a.site.id} and cn_unit=${data.cn}`;
-    const candidate=repeatHistory(rows.map(mapEvent),today).find(r=>r.anchor===data.anchor);
+    const candidate=repeatHistory(attachWorkCategories(rows.map(mapEvent),await readWorkTaxonomy(tx,a.site.id)),today).find(r=>r.anchor===data.anchor);
     const fresh=candidate?flattenEvidence(candidate):null;
     let evidence=old?.evidence;
     if(!old||data.refreshEvidence) {

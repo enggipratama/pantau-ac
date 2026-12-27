@@ -35,7 +35,7 @@ export const componentSchema = z.object({
   status: text(20),
 });
 
-export const problemSchema = z.object({ site: siteKode, id: id.nullable(), nama: text() });
+export const problemSchema = z.object({ site: siteKode, id: id.nullable(), nama: text(), workCategoryCode:z.string().trim().min(1).max(80).nullable().optional() });
 
 export const categorySchema = z.object({
   site: siteKode,

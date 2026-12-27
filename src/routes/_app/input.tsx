@@ -360,7 +360,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                       label="Jenis pekerjaan *"
                       value={line.problem}
                       placeholder="Pilih pekerjaan"
-                      options={data.problems.map((item) => ({ value: item.nama, label: item.nama }))}
+                      options={data.problems.map((item) => ({ value: item.nama, label: item.nama, hint:item.workCategory?.label??"Belum berkategori" }))}
                       onChange={(value) => {
                         setLines(lines.map((item, i) => (i === index ? { ...item, problem: value } : item)));
                         setErrors((old) => ({ ...old, lines: old.lines?.map((item, i) => (i === index ? { ...item, problem: undefined } : item)) }));

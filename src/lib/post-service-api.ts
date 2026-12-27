@@ -6,7 +6,8 @@ import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { todayInWita } from "@/lib/engine";
-import { buildLifetimeIntervals, lifetimeEvidence, lifetimeSignature, type PostServiceReview, type LifetimeEvidence } from "@/lib/post-service";
+import { attachWorkCategories, readWorkTaxonomy } from "@/lib/work-category-store";
+import { buildLifetimeIntervals, isScheduledEarly, lifetimeEvidence, lifetimeSignature, type PostServiceReview, type LifetimeEvidence } from "@/lib/post-service";
 
 type DbReview={id:number;cn_unit:string;replacement_event_id:number;evidence:LifetimeEvidence;state:PostServiceReview["state"];outcome:PostServiceReview["outcome"];
   cause:string;action:string;verification:string;reason:string;revision:number;closed_date:string|null;updated_at:string};
@@ -48,7 +49,8 @@ export const savePostService=createServerFn({method:"POST"}).middleware([signedI
     const events=await tx<EventRow>`select id,jenis,cn_unit,tanggal,hm,komponen,problem from events where site_id=${a.site.id} and cn_unit=${data.cn}`;
     // Lock target rows against concurrent master updates. Do not infer a historical target.
     const components=await tx<{nama:string;spo_hm:number}>`select nama,spo_hm from components where site_id=${a.site.id} for share`;
-    const interval=buildLifetimeIntervals(events.map(mapEvent),components.map(c=>({nama:c.nama,spoHm:Number(c.spo_hm)})),today).find(i=>i.replaced.id===data.replacementId);
+    const interval=buildLifetimeIntervals(attachWorkCategories(events.map(mapEvent),await readWorkTaxonomy(tx,a.site.id)),components.map(c=>({nama:c.nama,spoHm:Number(c.spo_hm)})),today).find(i=>i.replaced.id===data.replacementId);
+    if(!old&&isScheduledEarly(interval))throw new Reject("Penggantian terjadwal tidak memerlukan evaluasi kerusakan dini.");
     const fresh=lifetimeEvidence(interval);
     let evidence=old?.evidence;
     if(!old||data.refreshEvidence){

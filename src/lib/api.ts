@@ -13,6 +13,8 @@ import {
 } from "@/lib/engine";
 import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
+import { readWorkTaxonomy } from "@/lib/work-category-store";
+import { resolveWorkCategory } from "@/lib/work-category";
 import { applyWorstCase } from "@/lib/part-display";
 import {
   categorySchema,
@@ -167,15 +169,22 @@ export const saveProblem = createServerFn({ method: "POST" })
     if (!nama) return fail("Nama jenis pekerjaan wajib diisi.");
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,a.site.id);
+        const taxonomy=await readWorkTaxonomy(tx,a.site.id);
+        const old=taxonomy.problems.find(p=>p.id===data.id);
+        if(data.id!=null&&!old)throw new Reject("Jenis pekerjaan tidak ditemukan.");
+        if(!taxonomy.available&&data.workCategoryCode!=null)throw new Reject("Kategori pekerjaan belum tersedia pada database aktif.");
+        const code=data.workCategoryCode!==undefined?data.workCategoryCode:old?.workCategoryCode??null;
+        if(code&&!taxonomy.categories.some(c=>c.code===code))throw new Reject("Kategori pekerjaan tidak ditemukan di site ini.");
         if (data.id == null) {
-          await tx`insert into problems (site_id, nama) values (${a.site.id}, ${nama})`;
-          await writeAudit(tx, a, "tambah", "kerusakan", nama, `Tambah jenis pekerjaan ${nama}`, undefined, { nama });
+          if(taxonomy.available)await tx`insert into problems (site_id,nama,work_category_code) values (${a.site.id},${nama},${code})`;
+          else await tx`insert into problems (site_id,nama) values (${a.site.id},${nama})`;
+          await writeAudit(tx,a,"tambah","kerusakan",nama,"Tambah jenis pekerjaan "+nama,undefined,{nama,workCategoryCode:code,workCategory:resolveWorkCategory(nama,code,taxonomy.categories)?.label??null});
           return;
         }
-        const before = await tx<{ nama: string }>`select nama from problems where site_id = ${a.site.id} and id = ${data.id}`;
-        if (!before.length) throw new Reject("Jenis pekerjaan tidak ditemukan.");
-        await tx`update problems set nama = ${nama} where site_id = ${a.site.id} and id = ${data.id}`;
-        await writeAudit(tx, a, "ubah", "kerusakan", data.id, `Ubah jenis pekerjaan ${before[0].nama} → ${nama}`, before[0], { nama });
+        if(taxonomy.available)await tx`update problems set nama=${nama},work_category_code=${code} where site_id=${a.site.id} and id=${data.id}`;
+        else await tx`update problems set nama=${nama} where site_id=${a.site.id} and id=${data.id}`;
+        await writeAudit(tx,a,"ubah","kerusakan",data.id,"Ubah jenis pekerjaan "+nama,old,{nama,workCategoryCode:code,workCategory:resolveWorkCategory(nama,code,taxonomy.categories)?.label??null});
       });
       return { ok: true as const };
     } catch (err) {

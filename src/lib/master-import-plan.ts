@@ -1,13 +1,14 @@
 import type { MasterUpload } from "./master-excel.ts";
+import { inferBuiltinWorkCategory, workCategoryByLabel, type WorkCategory, type WorkBehavior } from "./work-category.ts";
 import { kategoriFromEqType } from "./engine.ts";
 
 export type MasterImportMode = "add-only" | "upsert";
 type Status = "Aktif" | "Nonaktif";
 export type UnitMasterRow = { cn: string; model: string; eqType: string; kategori: string; section: string; status: Status; avgOverride: number | null };
 export type PartMasterRow = { nama: string; spoHm: number; brand: string; status: Status };
-export type JobMasterRow = { nama: string };
+export type JobMasterRow = { nama: string; workCategoryCode?:string|null;workCategoryName?:string;workCategoryBehavior?:WorkBehavior|null };
 export type CategoryMasterRow = { nama: string; avgHmHari: number; sort: number };
-export type MasterExisting = { units: UnitMasterRow[]; components: PartMasterRow[]; problems: JobMasterRow[]; categories: CategoryMasterRow[] };
+export type MasterExisting = { units: UnitMasterRow[]; components: PartMasterRow[]; problems: JobMasterRow[]; categories: CategoryMasterRow[];workCategories?:WorkCategory[];workCategoryAvailable?:boolean };
 export type MasterChangePreview = { key: string; label: string; fields: { label: string; before: string; after: string }[] };
 export type MasterGroup = { label: string; total: number; added: number; updated: number; duplicate: number };
 type Change<T> = { before: T | null; after: T };
@@ -99,7 +100,15 @@ export function planMasterImport(upload: MasterUpload, existing: MasterExisting,
       return { nama: old?.nama ?? v.nama, spoHm, brand: v.brand || old?.brand || "", status: v.status ?? old?.status ?? "Aktif" };
     }, [["spoHm","Target HM"],["brand","Merek"],["status","Status"]], mode, plan);
   plan.problems = groupPlan("Jenis pekerjaan", upload.problems, existing.problems, v => v.nama, v => v.nama,
-    v => ({ nama: trim(v.nama) }), (v, old) => ({ nama: old?.nama ?? v.nama }), [], mode, plan);
+    v => ({ nama:trim(v.nama),...(v.workCategoryName?.trim()?{workCategoryName:trim(v.workCategoryName)}:{}) }),
+    (v,old)=>{
+      if(v.workCategoryName&&!existing.workCategoryAvailable)return "Kategori pekerjaan belum tersedia di database aktif.";
+      if(!existing.workCategoryAvailable)return {nama:old?.nama??v.nama};
+      if(old&&!v.workCategoryName)return old;
+      const category=v.workCategoryName?workCategoryByLabel(v.workCategoryName,existing.workCategories??[]):inferBuiltinWorkCategory(v.nama);
+      if(v.workCategoryName&&!category)return "Kategori pekerjaan tidak terdaftar. Buat kategori di Master terlebih dahulu.";
+      return {nama:old?.nama??v.nama,workCategoryCode:category?.code??null,workCategoryName:category?.label??"",workCategoryBehavior:category?.behavior??null};
+    }, [["workCategoryName","Kategori pekerjaan"]],mode,plan);
   plan.groups.sort((a,b) => ["Unit","Part","Jenis pekerjaan","Kategori"].indexOf(a.label) - ["Unit","Part","Jenis pekerjaan","Kategori"].indexOf(b.label));
   return plan;
 }

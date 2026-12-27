@@ -6,7 +6,7 @@ type Status = "Aktif" | "Nonaktif";
 export type MasterUpload = {
   units: Array<{ cn: string; model: string; eqType: string; kategori: string; section: string; status: Status | null; avgOverride: number | null }>;
   components: Array<{ nama: string; spoHm: number | null; brand: string; status: Status | null }>;
-  problems: Array<{ nama: string }>;
+  problems: Array<{ nama: string; workCategoryName?:string }>;
   categories: Array<{ nama: string; avgHmHari: number | null }>;
 };
 export const emptyMasterUpload = (): MasterUpload => ({ units: [], components: [], problems: [], categories: [] });
@@ -14,7 +14,7 @@ export const emptyMasterUpload = (): MasterUpload => ({ units: [], components: [
 const SCHEMAS = {
   UNIT: ["CN_UNIT", "EQ_MODEL", "EQ_TYPE", "KATEGORI", "SECTION", "STATUS", "AVG_HM_HARI"],
   KOMPONEN: ["NAMA_KOMPONEN", "SPO_HM", "BRAND", "STATUS"],
-  JENIS_PEKERJAAN: ["NAMA_JENIS_PEKERJAAN"],
+  JENIS_PEKERJAAN: ["NAMA_JENIS_PEKERJAAN","KATEGORI_PEKERJAAN"],
   KATEGORI: ["NAMA_KATEGORI", "AVG_HM_HARI"],
 } as const;
 type Sheet = keyof typeof SCHEMAS;
@@ -54,7 +54,7 @@ export async function buildMasterWorkbook(data: MasterUpload, site: string, shee
   const rows: Record<Sheet, unknown[][]> = {
     UNIT: data.units.map(v => [v.cn, v.model, v.eqType, v.kategori, v.section, v.status ?? "", v.avgOverride ?? ""]),
     KOMPONEN: data.components.map(v => [v.nama, v.spoHm ?? "", v.brand, v.status ?? ""]),
-    JENIS_PEKERJAAN: data.problems.map(v => [v.nama]),
+    JENIS_PEKERJAAN: data.problems.map(v => [v.nama,v.workCategoryName??""]),
     KATEGORI: data.categories.map(v => [v.nama, v.avgHmHari ?? ""]),
   };
   for (const name of (sheetOnly ? [sheetOnly] : Object.keys(SCHEMAS) as Sheet[])) {
@@ -98,7 +98,7 @@ export async function downloadMasterTemplate() {
     ["SHEET", "CONTOH KOLOM", "CONTOH NILAI"],
     ["UNIT", "CN_UNIT / EQ_MODEL / EQ_TYPE / KATEGORI / SECTION / STATUS / AVG_HM_HARI", "DT001 / FMX440 / DUMP TRUCK / DUMP TRUCK / PPS / Aktif / 12"],
     ["KOMPONEN", "NAMA_KOMPONEN / SPO_HM / BRAND / STATUS", "COMPRESSOR / 8000 / DENSO / Aktif"],
-    ["JENIS_PEKERJAAN", "NAMA_JENIS_PEKERJAAN", "PS 250"],
+    ["JENIS_PEKERJAAN", "NAMA_JENIS_PEKERJAAN / KATEGORI_PEKERJAAN", "PS 250 / PS 250 (kategori harus sudah tersedia di site)"],
     ["KATEGORI", "NAMA_KATEGORI / AVG_HM_HARI", "DUMP TRUCK / 12"],
   ]);
   notes["!cols"] = [{ wch: 98 }, { wch: 85 }, { wch: 75 }];
@@ -126,7 +126,7 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
     const expected = SCHEMAS[name] as readonly string[];
     const actual = (matrix[0] ?? []).map(v => canonicalHeader(v,name));
     const recognized = actual.filter(h => expected.includes(h));
-    if (!recognized.includes(expected[0]) || (expected.length > 1 && recognized.length < 2)) {
+    if (!recognized.includes(expected[0]) || (name!=="JENIS_PEKERJAAN" && expected.length > 1 && recognized.length < 2)) {
       errors.push(`Sheet ${sheetName}: kolom wajib ${expected[0]} dan setidaknya satu kolom data yang akan diubah.`);
       continue;
     }
@@ -155,7 +155,9 @@ export async function parseMasterWorkbook(buffer: ArrayBuffer): Promise<{ data: 
       } else if (name === "JENIS_PEKERJAAN") {
         const nama = plain(get(row,"NAMA_JENIS_PEKERJAAN"));
         if (!nama || nama.length > 120) { errors.push(`${at}: nama jenis pekerjaan wajib (maks. 120 karakter).`); continue; }
-        data.problems.push({ nama });
+        const workCategoryName=plain(get(row,"KATEGORI_PEKERJAAN"));
+        if(workCategoryName.length>80){errors.push(`${at}: nama kategori pekerjaan maksimal 80 karakter.`);continue;}
+        data.problems.push({ nama,...(workCategoryName?{workCategoryName}:{}) });
       } else {
         const nama = plain(get(row,"NAMA_KATEGORI")), avgHmHari = numeric(get(row,"AVG_HM_HARI"),0,24);
         if (!nama || nama.length > 120 || Number.isNaN(avgHmHari)) { errors.push(`${at}: nama wajib dan AVG_HM_HARI 0–24.`); continue; }

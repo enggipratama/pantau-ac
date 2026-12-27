@@ -1,7 +1,8 @@
 import { isRealIsoDate, type EventRec, type ComponentRec } from "@/lib/engine";
 import { classifyWork, type WorkClassification } from "@/lib/repeat-breakdown";
+import { inferBuiltinWorkCategory, type WorkCategory } from "@/lib/work-category";
 
-export type LifetimeReading = { id:number; date:string; hm:number|null; work:string };
+export type LifetimeReading = { id:number; date:string; hm:number|null; work:string; workCategory?:WorkCategory|null };
 export type LifetimeEvidence = { component:string; installed:LifetimeReading; replaced:LifetimeReading; targetHm:number };
 export type LifetimeInterval = {
   cn:string; component:string; installed:LifetimeReading; replaced:LifetimeReading; targetHm:number|null;
@@ -13,10 +14,10 @@ export type PostServiceReview = {
   outcome:ReviewOutcome|null; cause:string; action:string; verification:string;
   reason:string; revision:number; closedDate:string|null; updatedAt:string;
 };
-export type EvaluationStatus = "new"|"open"|"changed"|"done"|"cancelled"|"invalid";
+export type EvaluationStatus = "new"|"open"|"changed"|"done"|"cancelled"|"invalid"|"scheduled";
 export type EvaluationRow = {cn:string;replacementId:number;interval:LifetimeInterval|undefined;review:PostServiceReview|undefined;status:EvaluationStatus};
 const validHm=(hm:number|null):hm is number=>hm!=null&&Number.isFinite(hm)&&hm>=0;
-const reading=(e:EventRec):LifetimeReading=>({id:e.id,date:e.tanggal,hm:e.hm,work:e.problem?.trim()??""});
+const reading=(e:EventRec):LifetimeReading=>({id:e.id,date:e.tanggal,hm:e.hm,work:e.problem?.trim()??"",...(e.workCategory!==undefined?{workCategory:e.workCategory}:{})});
 const order=(a:EventRec,b:EventRec)=>a.tanggal.localeCompare(b.tanggal)||a.id-b.id;
 
 /**
@@ -75,12 +76,16 @@ export function buildLifetimeIntervals(events:readonly EventRec[],components:rea
   }
   return result.sort((a,b)=>b.replaced.date.localeCompare(a.replaced.date)||b.replaced.id-a.replaced.id);
 }
+/** A scheduled replacement may be below target without being a premature failure. */
+export function isScheduledEarly(interval:LifetimeInterval|undefined):boolean{
+  return interval?.status==="early"&&interval.work==="scheduled";
+}
 export function lifetimeEvidence(interval:LifetimeInterval|undefined):LifetimeEvidence|null{
   return interval?.status==="early"&&interval.targetHm!=null?{component:interval.component,installed:interval.installed,replaced:interval.replaced,targetHm:interval.targetHm}:null;
 }
 export function lifetimeSignature(e:LifetimeEvidence|null):string{
   if(!e)return "";
-  const r=(v:LifetimeReading)=>[v.id,v.date,v.hm,v.work];
+  const r=(v:LifetimeReading)=>[v.id,v.date,v.hm,v.work,(v.workCategory===undefined?inferBuiltinWorkCategory(v.work):v.workCategory)?.code??null,classifyWork({jenis:"GANTI KOMPONEN",problem:v.work,workCategory:v.workCategory})];
   return JSON.stringify([e.component,r(e.installed),r(e.replaced),e.targetHm]);
 }
 export function evaluationRows(intervals:readonly LifetimeInterval[],reviews:readonly PostServiceReview[]):EvaluationRow[]{
@@ -92,7 +97,7 @@ export function evaluationRows(intervals:readonly LifetimeInterval[],reviews:rea
     const interval=review&&candidate?.cn!==review.cn?undefined:candidate;
     const status:EvaluationStatus=review?review.state==="cancelled"?"cancelled":
       lifetimeSignature(lifetimeEvidence(interval))!==lifetimeSignature(review.evidence)?"changed":review.state:
-      interval?.status==="early"?"new":"invalid";
+      interval?.status==="early"?(isScheduledEarly(interval)?"scheduled":"new"):"invalid";
     return {cn:review?.cn??interval!.cn,replacementId,interval,review,status};
   }).sort((a,b)=>(b.interval?.replaced.date??b.review?.evidence.replaced.date??"").localeCompare(a.interval?.replaced.date??a.review?.evidence.replaced.date??"")||b.replacementId-a.replacementId);
 }
