@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { missingPartDataText, partDataAction, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { filterTriggerLabel } from "@/lib/filter-label";
@@ -346,7 +347,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
 
   return (
     <div className="min-w-0 space-y-2">
-      <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <CompactRecordGrid className="gap-2">
         {visible.map((part) => {
           const firstOfUnit = !seen.has(part.cn);
           seen.add(part.cn);
@@ -354,7 +355,7 @@ function CardPages({ rows, today, avgChecks }: { rows: PartRow[]; today: string;
             <PartCard key={part.id} part={part} today={today} compact avgCheck={firstOfUnit ? (avgChecks.get(part.cn) ?? null) : null} />
           );
         })}
-      </div>
+      </CompactRecordGrid>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3 py-2 sm:px-4">
         <p className="text-xs tabular-nums text-muted" aria-live="polite">
           {start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {rows.length.toLocaleString("id-ID")} part

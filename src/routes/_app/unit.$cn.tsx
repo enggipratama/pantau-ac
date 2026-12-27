@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { DataValidationPanel } from "@/components/data-validation-panel";
 import { validateData } from "@/lib/data-validation";
 import { PostServicePanel } from "@/components/post-service-panel";
@@ -227,9 +228,9 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState compact message="0 part terpasang." />
         ) : (
-          <div className={`grid min-w-0 grid-cols-1 items-start gap-2 ${aktif.length===1?"max-w-[36rem]":(aktif.length===2||aktif.length===4)?"sm:grid-cols-2 2xl:grid-cols-4":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
+          <CompactRecordGrid className="gap-2">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
-          </div>
+          </CompactRecordGrid>
         )}
       </section>
       <PostServicePanel key={`post-${unit.cn}`} units={[unit]} events={events} components={data.components} today={data.today} workspace={post} />

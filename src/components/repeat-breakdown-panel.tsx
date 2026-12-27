@@ -44,7 +44,7 @@ export function RepeatBreakdownDashboard({units,events,today,workspace}:{units:U
       <div className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">PICA terbuka</p><p className="font-semibold text-ink tabular-nums">{workspace.available?`${openCases.length} PICA`:"Tidak tersedia"}</p></div>
       <div className="col-span-2 min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5 sm:col-span-1"><p className="text-xs text-muted">Jenis pekerjaan perlu dicek</p><p className="font-semibold text-ink tabular-nums">{unknown.length} <small>catatan</small></p></div>
     </div>
-    {rows.length ? <div className="mt-2 grid min-w-0 items-start gap-1.5 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+    {rows.length ? <div className="compact-record-grid mt-2 gap-1.5">
       {rows.slice((p-1)*perPage,p*perPage).map(({cn,repeat})=>{
         const unit=unitMap.get(cn)!;const active=picaByUnit.get(cn)??0;
         const record=repeat?scopedCases.find(c=>c.cn===cn&&c.anchor===repeat.anchor):undefined;
@@ -161,7 +161,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
         <Badge tone={current?"warning":"info"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
         <span className="text-muted">{windowStart(today)&&formatDate(windowStart(today))}–{formatDate(today)}</span>
       </div>
-      {rows.length?<div className="mt-2 grid min-w-0 items-start gap-1.5 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      {rows.length?<div className="compact-record-grid mt-2 gap-1.5">
         {rows.slice((p-1)*perPage,p*perPage).map(row=>{
           const e=row.record?.evidence??(row.repeat?flattenEvidence(row.repeat):[]);
           return <button type="button" key={row.anchor} onClick={()=>setSelected(row.anchor)} aria-label={`Lihat repeat breakdown ${row.anchor}`} className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
