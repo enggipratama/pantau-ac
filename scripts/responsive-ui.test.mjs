@@ -378,3 +378,29 @@ test("Planning PS groups schedule rows and baseline cards without masonry stagge
   assert.match(ps,/2xl:grid-cols-6/);
   assert.doesNotMatch(ps,/<CompactRecordGrid/);
 });
+
+test("dropdown options share compact gaps and do not show redundant hover tooltips", () => {
+  const tokens = file("src/lib/button-style.ts");
+  const select = file("src/components/ui/select.tsx");
+  const combo = file("src/components/combobox.tsx");
+  assert.match(tokens, /dropdownOptionClass = "[^"]*min-h-9[^"]*mb-1\.5 last:mb-0[^"]*md:min-h-8/);
+  assert.match(select, /cn\(dropdownOptionClass,/);
+  assert.match(combo, /className=\{dropdownOptionClass\}/);
+  assert.match(select, /BaseSelect\.List className="[^"]*p-2"/);
+  assert.doesNotMatch(select, /BaseSelect\.ItemText[^>]*title=/);
+  assert.doesNotMatch(combo, /BaseCombobox\.Item[^>]*title=/);
+});
+
+test("Karyawan uses shared DatePicker with month/year selection and clearable optional dates", () => {
+  const employee = file("src/routes/_app/karyawan.tsx");
+  const picker = file("src/components/date-picker.tsx");
+  const calendar = file("src/components/ui/calendar.tsx");
+  assert.doesNotMatch(employee, /<Input type="date"/);
+  assert.match(employee, /<DatePicker label="Tanggal lahir"[^>]*monthYear clearable/);
+  assert.match(employee, /<DatePicker label="Exp permit"[^>]*monthYear clearable/);
+  assert.match(picker, /captionLayout=\{monthYear\?"dropdown":"label"\}/);
+  assert.match(picker, /Kosongkan tanggal/);
+  assert.match(calendar, /MonthsDropdown: CalendarMonthsDropdown/);
+  assert.match(calendar, /YearsDropdown: CalendarYearsDropdown/);
+  assert.match(calendar, /<SelectTrigger aria-label=\{year\?"Tahun kalender":"Bulan kalender"\}/);
+});

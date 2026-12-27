@@ -2,7 +2,7 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { useFloatingBars } from "@/lib/use-floating-bars";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { fieldTriggerClass } from "@/lib/button-style";
+import { dropdownOptionClass, fieldTriggerClass } from "@/lib/button-style";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
@@ -48,7 +48,7 @@ export function Combobox({
           <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">0 pilihan sesuai cari.</BaseCombobox.Empty>
           <BaseCombobox.List className="min-h-0 flex-1 max-h-72 overflow-y-auto overscroll-contain p-2">
             {(option: ComboOption) => <BaseCombobox.Item key={option.value} value={option.value}
-              title={option.hint ? `${option.label} · ${option.hint}` : option.label} className="flex min-h-9 md:min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-line mb-1.5 last:mb-0 px-2.5 py-1.5 text-[13px] text-ink outline-none ui-option data-[highlighted]:bg-soft data-[selected]:font-semibold data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+              className={dropdownOptionClass}>
               <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
               {option.hint ? <span className="max-w-[42%] shrink-0 whitespace-normal break-words text-right text-xs leading-snug text-ink/70">{option.hint}</span> : null}
               <Check className={cn("h-4 w-4 shrink-0 text-steel", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden="true"/>
