@@ -15,7 +15,7 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { Alert } from "@/components/alert";
 import { Button, SegmentedControl } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogBody, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
 import { buttonClass } from "@/lib/button-style";
 import { DatePicker } from "@/components/date-picker";
@@ -1048,8 +1048,8 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
           Sekarang: <strong className="font-mono">{user.email}</strong>. Semua sesi keluar; kata sandi tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <form
-          className="space-y-2 px-2.5 pt-2 sm:px-3"
+        <AlertDialogBody><form
+          className="space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1067,7 +1067,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
               Ubah email
             </Button>
           </DialogFooter>
-        </form>
+        </form></AlertDialogBody>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -1111,8 +1111,8 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           <strong className="font-mono">{user.email}</strong> dihapus permanen ({user.sessions} sesi, {user.grants.length} site); Log tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <form
-          className="space-y-2 px-2.5 pt-2 sm:px-3"
+        <AlertDialogBody><form
+          className="space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1130,7 +1130,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
               Hapus
             </Button>
           </DialogFooter>
-        </form>
+        </form></AlertDialogBody>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -1389,8 +1389,8 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           <strong className="tabular-nums">{site.events.toLocaleString("id-ID")} riwayat</strong> , master, dan akses {site.users} user; Log tetap.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <form
-          className="space-y-2 px-2.5 pt-2 sm:px-3"
+        <AlertDialogBody><form
+          className="space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
             void run();
@@ -1408,7 +1408,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
               Hapus
             </Button>
           </DialogFooter>
-        </form>
+        </form></AlertDialogBody>
       </AlertDialogContent>
     </AlertDialog>
   );

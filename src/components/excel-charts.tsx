@@ -35,10 +35,9 @@ export function ChartDetailList({ items }: { items: ChartDetailItem[] }) {
         description="Pilih periode/kategori untuk rinciannya."
         onClose={() => setOpen(false)}
         size="lg"
-        scrollList
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-        <ul className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">
+        <div className="min-w-0 space-y-1.5">
+        <ul className="grid min-w-0 content-start gap-1.5 sm:grid-cols-2">
           {items.map((item) => (
             <li key={item.key} className="min-w-0">
               <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); item.onPick(); }} className="min-h-9 w-full min-w-0 break-words rounded-xl border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-soft">
@@ -104,7 +103,7 @@ const formatTargetPercent = (percent: number) => percent.toLocaleString("id-ID",
  */
 export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (row: LifetimeRow, series: "riwayat" | "aktual") => void }) {
   const [openAll, setOpenAll] = useState(false);
-  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada komponen master.</p>;
+  if (rows.length === 0) return <p className="text-[13px] text-muted">Belum ada data umur part sesuai filter.</p>;
   const hasTarget = (row: LifetimeRow) => Number.isFinite(row.spo) && row.spo > 0;
   const hasAge = (row: LifetimeRow) => LIFE_SERIES.some(({key}) => targetPercent(row[key], row.spo) != null);
   const pctOf = (row: LifetimeRow) => Math.max(targetPercent(row.riwayat, row.spo) ?? 0, targetPercent(row.aktual, row.spo) ?? 0);
@@ -172,10 +171,9 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
         description="100% = target HM tiap part."
         onClose={() => setOpenAll(false)}
         size="lg"
-        scrollList
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-          <ul className="grid min-h-0 min-w-0 flex-1 content-start gap-x-8 overflow-y-auto overscroll-contain pr-1 lg:grid-cols-2">
+        <div className="min-w-0 space-y-1.5">
+          <ul className="grid min-w-0 content-start gap-x-8 lg:grid-cols-2">
             {withData.map(renderRow)}
           </ul>
           <p className="shrink-0 break-words text-xs tabular-nums text-muted">{withData.length.toLocaleString("id-ID")} jenis part dengan data</p>

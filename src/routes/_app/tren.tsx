@@ -21,7 +21,7 @@ import type { PeriodSpan } from "@/components/period-picker";
 import { ListRow, Modal, Picker, Toolbar } from "@/components/ui";
 import { btnSecondary } from "@/lib/button-style";
 import { CardGrid, Panel } from "@/components/viz";
-import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts } from "@/lib/insights";
+import { percent, trendSentence, trendStats, withAverage, yearCounts, allYearCounts, monthDayCounts, matchesPeriod } from "@/lib/insights";
 import { monthLabel, addMonthsISO } from "@/lib/engine";
 import { formatHm } from "@/lib/format";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -43,9 +43,9 @@ function TrenPage() {
   const todayYear = Number(today.slice(0, 4));
   const years = useMemo(() => {
     const found = new Set<number>([todayYear]);
-    for (const event of events) found.add(Number(event.tanggal.slice(0, 4)));
+    for (const event of allEvents) found.add(Number(event.tanggal.slice(0, 4)));
     return [...found].filter((item) => item > 2000 && item < 2100).sort((a, b) => a - b);
-  }, [events, todayYear]);
+  }, [allEvents, todayYear]);
   const [year, setYear] = useState(todayYear);
   const [span, setSpan] = useState<PeriodSpan>("tahun");
   const [monthNum, setMonthNum] = useState(Number(today.slice(5, 7)) || 1);
@@ -67,10 +67,17 @@ function TrenPage() {
   const comparison = trendStats(comparable);
   const comparisonRows = comparable.slice(-3);
   const comparisonLabel = comparisonRows.length ? comparisonRows.map(p=>p.label).join(", ") : "Belum ada periode berjalan";
-  const hmDates = events.filter((event) => event.jenis === "UPDATE HM").map((event) => event.tanggal);
-  const hmShown = withAverage(span === "semua" ? allYearCounts(hmDates) : yearCounts(hmDates, year));
+  const period = span === "semua" ? "" : span === "tahun" ? String(year) : picked;
+  const periodWord = span === "semua" ? "tahun" : span === "bulan" ? "hari" : "bulan";
+  const hmCurrent = span === "semua" ? today.slice(0,4) : span === "bulan" ? today : today.slice(0,7);
+  // HM is recorded per unit, never per part. For a part filter include only
+  // units with a matching replacement in the selected period.
+  const partUnits = new Set(events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===komponen&&matchesPeriod(e.tanggal,period)).map(e=>e.cn));
+  const hmEvents = events.filter(e=>e.jenis==="UPDATE HM"&&(!komponen||partUnits.has(e.cn))&&matchesPeriod(e.tanggal,period));
+  const hmDates = hmEvents.map(e=>e.tanggal);
+  const hmShown = withAverage(span === "semua" ? allYearCounts(hmDates) : span === "bulan" ? monthDayCounts(hmDates,year,monthNum) : yearCounts(hmDates, year));
   const hmStats = trendStats(hmShown);
-  const hmComparable = hmShown.filter(p=>span==="semua" ? p.month<=String(todayYear) : p.month<=today.slice(0,7));
+  const hmComparable = hmShown.filter(p=>p.month<=hmCurrent);
   const hmComparison = trendStats(hmComparable);
   const monthEvents = events.filter(
     (event) => event.jenis === "GANTI KOMPONEN" && event.tanggal.slice(0, 7) === picked && (!komponen || event.komponen === komponen),
@@ -104,7 +111,7 @@ function TrenPage() {
 
   const shareMap = new Map<string, number>();
   for (const event of events) {
-    if (event.jenis !== "GANTI KOMPONEN" || !event.komponen) continue;
+    if (event.jenis !== "GANTI KOMPONEN" || !event.komponen || (komponen && event.komponen!==komponen)) continue;
     if (span !== "semua" && event.tanggal.slice(0, 4) !== String(year)) continue;
     if (span === "bulan" && event.tanggal.slice(0, 7) !== picked) continue;
     shareMap.set(event.komponen, (shareMap.get(event.komponen) ?? 0) + 1);
@@ -116,10 +123,10 @@ function TrenPage() {
   const top = ranking[0];
   const openEvents=(title:string,rows:typeof events,hm=false,grouped=true,metric?:ChartDetail["metric"])=>setChartDetail({title,description:`Site ${site} · ${rows.length.toLocaleString("id-ID")} ${hm?"catatan HM":"catatan ganti"} sesuai filter.`,rows:eventDetailRows(rows,hm),unit:hm?"Catatan HM":"Catatan ganti",groupLabel:hm?"Kode unit":"Jenis Part",grouped,metric});
   const openTrend=(row:typeof points[number],hm:boolean)=>{
-    const currentKey=span==="semua"?today.slice(0,4):today.slice(0,7);
-    const periodWord=span==="semua"?"tahun":"bulan";
-    const state=row.month===currentKey?` · ${periodWord} berjalan, belum selesai`:row.month>currentKey?` · ${periodWord} belum terjadi`:"";
-    openEvents((hm?"Catatan HM":"Ganti Part")+" · "+row.label+state,events.filter(e=>e.tanggal.startsWith(row.month)&&(hm?e.jenis==="UPDATE HM":e.jenis==="GANTI KOMPONEN"&&(!komponen||e.komponen===komponen))),hm,true,{label:`Rata-rata 3 ${periodWord}${span==="semua"?" tercatat":""}`,value:`${formatAvg(row.rata)} catatan/${periodWord}`});
+    const currentKey=hm?hmCurrent:span==="semua"?today.slice(0,4):today.slice(0,7);
+    const detailUnit=hm?periodWord:span==="semua"?"tahun":"bulan";
+    const state=row.month===currentKey?` · ${detailUnit} berjalan, belum selesai`:row.month>currentKey?` · ${detailUnit} belum terjadi`:"";
+    openEvents((hm?"Catatan HM":"Ganti Part")+" · "+row.label+state,(hm?hmEvents:events.filter(e=>e.jenis==="GANTI KOMPONEN"&&(!komponen||e.komponen===komponen))).filter(e=>matchesPeriod(e.tanggal,row.month)),hm,true,{label:`Rata-rata 3 ${detailUnit}${span==="semua"?" tercatat":""}`,value:`${formatAvg(row.rata)} catatan/${detailUnit}`});
   };
   const openRank=(name:string)=>{setAllOpen(false);openEvents("Riwayat ganti · "+name,events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen===name&&(span==="semua"||e.tanggal.startsWith(String(year)))&&(span!=="bulan"||e.tanggal.startsWith(picked))),false,false);};
 
@@ -136,8 +143,8 @@ function TrenPage() {
                 { value: "tahun", label: "Per tahun" },
                 { value: "bulan", label: "Per bulan" },
               ]} onChange={(value) => setSpan(value as PeriodSpan)} />
-              <Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
-                onChange={(value) => setYear(Number(value))} />
+              {span!=="semua"?<Picker label="Tahun" value={String(year)} placeholder="Tahun" options={years.map((item) => ({ value: String(item), label: String(item) }))}
+                onChange={(value) => setYear(Number(value))} />:null}
               <SectionMultiPicker value={selectedSections} options={sectionOptions(units)} onChange={setSelectedSections} />
               <div className="min-w-0">
                 <Picker label="Part" value={komponen} placeholder="Semua part"
@@ -199,7 +206,7 @@ function TrenPage() {
         )}
       </Panel>
 
-      <OperationalReport selectedSections={selectedSections} />
+      <OperationalReport selectedSections={selectedSections} komponen={komponen} periodMonth={span==="bulan"?picked:undefined} periodYear={span==="tahun"?year:undefined} />
       <CardGrid>
         <Panel
           title="Catatan ganti per jenis part"
@@ -235,14 +242,14 @@ function TrenPage() {
           )}
         </Panel>
 
-        <Panel title={span === "semua" ? "Catatan HM semua tahun" : `Catatan HM ${year}`} note={`${trendSentence(hmStats, "catatan HM", span === "semua" ? "tahun" : "bulan")}`}>
+        <Panel title={`Catatan HM | ${span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):year}`} note={`${komponen?"Unit dengan catatan "+komponen+" · ":""}${trendSentence(hmStats, "catatan HM", periodWord)}`}>
           {hmShown.every((point) => point.count === 0) ? (
             <EmptyState compact message="0 catatan HM periode ini." />
           ) : (
-            <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={span === "semua" ? "Rata-rata bergerak 3 tahun tercatat" : "Rata-rata bergerak 3 bulan"} periodWord={span === "semua" ? "tahun" : "bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
+            <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={`Rata-rata bergerak 3 ${periodWord}${span==="semua"?" tercatat":""}`} periodWord={periodWord} current={hmCurrent} />
           )}
           <dl className="mt-1.5 grid flex-1 grid-cols-2 grid-rows-2 items-stretch gap-1.5 text-center" aria-label="Ringkasan catatan HM">
-            {[[hmStats.total.toLocaleString("id-ID") + " catatan","Total catatan HM"],[formatAvg(hmStats.avg) + (span === "semua" ? " catatan/tahun" : " catatan/bulan"),span === "semua" ? `Rata-rata/tahun (total ÷ ${hmStats.months})` : `Rata-rata/bulan (total ÷ ${hmStats.months})`],[hmStats.peak ? hmStats.peak.count.toLocaleString("id-ID") + " catatan" : "-",(span === "semua" ? "Tahun" : "Bulan") + " tersibuk" + (hmStats.peak ? ": " + hmStats.peak.label : "")],[hmComparison.last3.toLocaleString("id-ID") + " catatan","Catatan HM " + (hmComparable.slice(-3).map(p=>p.label).join(", ")||"belum ada periode")]].map(([value,label])=>(
+            {[[hmStats.total.toLocaleString("id-ID") + " catatan","Total catatan HM"],[formatAvg(hmStats.avg) + ` catatan/${periodWord}`,`Rata-rata/${periodWord} (total ÷ ${hmStats.months})`],[hmStats.peak ? hmStats.peak.count.toLocaleString("id-ID") + " catatan" : "-",(span === "semua" ? "Tahun" : span==="bulan"?"Hari":"Bulan") + " tersibuk" + (hmStats.peak ? ": " + hmStats.peak.label : "")],[hmComparison.last3.toLocaleString("id-ID") + " catatan","Catatan HM " + (hmComparable.slice(-3).map(p=>p.label).join(", ")||"belum ada periode")]].map(([value,label])=>(
               <div key={label} className="fact-tile flex h-full flex-col items-center justify-center text-center"><dt>{label}</dt><dd>{value}</dd></div>))}
           </dl>
           <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-1.5 text-[11px] text-muted"><span>Ketuk batang = rincian.</span><span className="font-semibold tabular-nums text-ink">{hmStats.total.toLocaleString("id-ID")} catatan HM</span></p>
@@ -379,7 +386,7 @@ function LineLegend({ barName, barColor, lineName, periodWord, hasCurrent, hasRu
       ) : null}
       <li className="inline-flex min-w-0 items-start gap-1.5">
         <span className="mt-1.5 h-0.5 w-4 shrink-0 bg-ink" aria-hidden="true" />
-        <span className="break-words">Garis penuh = {lineName.toLocaleLowerCase("id-ID")} (hingga 3 {periodWord==="tahun"?"tahun tercatat":"bulan"})</span>
+        <span className="break-words">Garis penuh = {lineName.toLocaleLowerCase("id-ID")} (hingga 3 {periodWord==="tahun"?"tahun tercatat":periodWord})</span>
       </li>
       {hasRunningLine ? (
         <li className="inline-flex min-w-0 items-start gap-1.5">
@@ -403,20 +410,24 @@ function Stat({ label, value, hint, unit, icon, tone }: { label: string; value: 
   return <KpiCard label={label} value={value} unit={unit} hint={hint} icon={icon} tone={tone} className="h-full self-stretch" />;
 }
 
-function OperationalReport({ selectedSections }: { selectedSections: string[] }) {
+function OperationalReport({ selectedSections, komponen, periodMonth, periodYear }: { selectedSections: string[];komponen:string;periodMonth?:string;periodYear?:number }) {
   const {events:allEvents,components,units:allUnits,today,parts:allParts}=useSnapshot();
   const unitSection=new Map(allUnits.map(u=>[u.cn,sectionOf(u)]));
   const events=allEvents.filter(e=>matchesSections(unitSection.get(e.cn)??"Section belum diisi",selectedSections));
   const units=allUnits.filter(u=>matchesSections(sectionOf(u),selectedSections));
   const parts=allParts.filter(p=>matchesSections(sectionOf(p),selectedSections));
   const site=useSiteKode();
-  const [month,setMonth]=useState(today.slice(0,7));
+  const [reportMonth,setMonth]=useState(today.slice(0,7));
+  const availableMonths = periodYear == null
+    ? [...new Set([today.slice(0,7),reportMonth,...events.map(e=>e.tanggal.slice(0,7))])].sort().reverse()
+    : Array.from({length:12},(_,i)=>`${periodYear}-${String(12-i).padStart(2,"0")}`);
+  const month=periodMonth??(availableMonths.includes(reportMonth)?reportMonth:availableMonths.find(m=>m<=today.slice(0,7))??availableMonths[availableMonths.length-1]);
   const [query,setQuery]=useState("");
   const [selectedMechanic,setSelectedMechanic]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  const months=[...new Set([today.slice(0,7),...events.map(e=>e.tanggal.slice(0,7))])].sort().reverse();
-  const replacements=events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.tanggal.slice(0,7)===month);
+  const months=availableMonths;
+  const replacements=events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.tanggal.slice(0,7)===month&&(!komponen||e.komponen===komponen));
   const splitNames=(raw:string|null|undefined)=>[...new Map((raw??"").split(",").map(n=>n.trim().replace(/\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id"),n])).values()];
   const groups=new Map<string,{name:string;count:number;units:Set<string>;parts:Set<string>;missing:boolean}>();
   for(const e of replacements){
@@ -434,7 +445,7 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   const previous=new Map<string,typeof events[number]>();
   const seen=new Set<string>();
   const lifetimes:{part:string;cn:string;hm:number;spo:number;pct:number;installer:string;names:string[];date:string}[]=[];
-  for(const e of [...events].filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.id-b.id)){
+  for(const e of [...events].filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen&&(!komponen||e.komponen===komponen)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.id-b.id)){
     const key=JSON.stringify([e.cn,e.komponen]), signature=JSON.stringify([key,e.tanggal,e.hm]);
     if(seen.has(signature))continue;seen.add(signature);
     const p=previous.get(key);previous.set(key,e);
@@ -455,18 +466,18 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   const selectedLifetime=lifetimes.filter(r=>r.names.some(n=>identity(n)===selectedMechanic));
   const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
-  const plans=parts.filter(p=>p.aktif&&p.tglPlan?.slice(0,7)===next);
+  const plans=parts.filter(p=>p.aktif&&p.tglPlan?.slice(0,7)===next&&(!komponen||p.komponen===komponen));
   const backlogMonth=(iso:string)=>new Date(iso).toLocaleDateString("sv-SE",{timeZone:"Asia/Makassar"}).slice(0,7);
   async function download(){
 
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
-      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
+      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const X=await import("xlsx");const book=X.utils.book_new();
       function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
-      sheet("RINGKASAN",[["SITE","PERIODE","UNIT MASTER (unit)","PERGANTIAN (catatan)","UNIT DITANGANI (unit)","LIFETIME VALID (interval)","RATA-RATA UMUR / BATAS HM (%)","MEKANIK UNIK (orang)","KETERLIBATAN MEKANIK (kali)"],[site.toLocaleUpperCase("id-ID"),month,units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
+      sheet("RINGKASAN",[["SITE","PERIODE","FILTER PART","FILTER SECTION","UNIT MASTER (unit)","PERGANTIAN (catatan)","UNIT DITANGANI (unit)","LIFETIME VALID (interval)","RATA-RATA UMUR / BATAS HM (%)","MEKANIK UNIK (orang)","KETERLIBATAN MEKANIK (kali)"],[site.toLocaleUpperCase("id-ID"),month,komponen||"Semua part",selectedSections.join(", ")||"Semua Section",units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
       sheet("PERGANTIAN",[["UNIT (unit)","TANGGAL","HM (HM)","PART","JENIS PEKERJAAN","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName??""])]);
       sheet("MEKANIK",[["MEKANIK","KETERLIBATAN (kali)","UNIT (unit)","JENIS PART (jenis)"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
       sheet("LIFETIME MEKANIK",[["MEKANIK","INTERVAL VALID (interval)","RATA-RATA LIFETIME (HM)","RATA-RATA UMUR / BATAS HM (%)","UMUR ≥ BATAS HM (interval)"],...individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?r.lifetime.pct/r.lifetime.count:null,r.lifetime?.hit??0])]);
@@ -484,11 +495,11 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
-      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
+      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
+      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
       const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Catatan ganti (catatan)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata umur / batas HM (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
+      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+" · Part: "+esc(komponen||"Semua part")+" · Section: "+esc(selectedSections.join(", ")||"Semua Section")+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Catatan ganti (catatan)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Rata-rata umur / batas HM (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
       popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
@@ -497,10 +508,10 @@ function OperationalReport({ selectedSections }: { selectedSections: string[] })
   return <section className="min-w-0 space-y-2">
     <section className="min-w-0 space-y-1.5 rounded-2xl border border-line bg-card p-2.5 sm:p-3" aria-label="Mekanik dan laporan">
       <div className="flex min-w-0 flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><UsersRound className="size-4 shrink-0 text-steel" aria-hidden="true"/>Mekanik & laporan</h2><p className="mt-0.5 text-xs text-muted">Bulan laporan dipilih terpisah · nama sesuai catatan</p></div>
+        <div className="min-w-0"><h2 className="flex items-center gap-2 text-[15px] font-semibold"><UsersRound className="size-4 shrink-0 text-steel" aria-hidden="true"/>Mekanik & laporan</h2><p className="mt-0.5 text-xs text-muted">{periodMonth?"Mengikuti bulan filter":periodYear?"Bulan laporan | "+periodYear:"Bulan laporan terpisah"}{komponen?" · "+komponen:""}</p></div>
         <div className="min-w-0 lg:shrink-0">
       <Toolbar className="trend-toolbar lg:w-auto [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0 [&_button]:w-full"
-        filters={<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
+        filters={periodMonth?undefined:<Picker label="Bulan laporan" value={month} options={months.map(value=>({value,label:monthLabel(value)}))} onChange={setMonth}/>}
         actions={<>
           <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Unduh Excel laporan bulanan" disabled={busy} onClick={download}><Download className="size-4 shrink-0"/> Unduh Excel</Button>
           <Button type="button" variant="secondary" className="w-full min-w-0 justify-center px-2.5 text-[13px]" aria-label="Cetak PDF laporan bulanan" disabled={busy} onClick={printReport}><Printer className="size-4 shrink-0"/> Cetak PDF</Button>

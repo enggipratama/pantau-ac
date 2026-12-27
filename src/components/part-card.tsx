@@ -232,7 +232,7 @@ export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit
               {part.aktif ? (
                 <Link
                   to="/backlog"
-                  search={{unit:part.cn,part:part.komponen,create:1}}
+                  search={{unit:part.cn,part:part.komponen,create:1,section:undefined}}
                   className={buttonClass("secondary", { size: "sm", className: "min-w-0 gap-1 px-2.5 shadow-none hover:shadow-none" })}
                 >
                   <ClipboardPenLine className="!h-3.5 !w-3.5 shrink-0" aria-hidden="true"/>

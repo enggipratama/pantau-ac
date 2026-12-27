@@ -8,7 +8,7 @@ import { useMediaQuery } from "@/lib/use-media";
 import { Badge } from "@/components/ui/badge";
 export { RoleBadge, type AppRole } from "@/components/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerBody, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Combobox, type ComboOption } from "@/components/combobox";
 import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -104,7 +104,6 @@ export function Modal({
   onClose,
   description,
   size,
-  scrollList = false,
   dismissible = true,
   dirty = false,
   children,
@@ -114,7 +113,6 @@ export function Modal({
   onClose: () => void;
   description?: string;
   size?: "sm" | "md" | "lg";
-  scrollList?: boolean;
   dismissible?: boolean;
   dirty?: boolean;
   children: ReactNode;
@@ -135,11 +133,11 @@ export function Modal({
     return (
       <> <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`w-[calc(100vw-1rem)] min-w-0 max-h-[90dvh] ${size === "lg" ? "sm:max-w-2xl" : size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"}`} {...describedBy}>
-          <DialogHeader className={`px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""} ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
+          <DialogHeader className={`px-2.5 sm:px-3 ${dismissible ? "" : "[&_button[aria-label=Tutup]]:hidden"}`}>
             <DialogTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DialogTitle>
             {description ? <DialogDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed">{description}</DialogDescription> : null}
           </DialogHeader>
-          <DialogBody className={`min-w-0 overflow-x-hidden px-2.5 py-2 sm:px-3 ${scrollList ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""}`}>{children}</DialogBody>
+          <DialogBody>{children}</DialogBody>
         </DialogContent>
       </Dialog>{discardDialog}</>
     );
@@ -147,14 +145,14 @@ export function Modal({
   return (
     <> <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down">
       <DrawerContent className="max-h-[90dvh]" {...describedBy}>
-        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-2 px-2.5 sm:px-3 ${scrollList ? "shrink-0" : ""}`}>
+        <DrawerHeader className={`min-w-0 flex-row items-center justify-between gap-2 px-2.5 sm:px-3`}>
           <div className="min-w-0">
             <DrawerTitle className="min-w-0 break-words text-[15px] font-semibold leading-snug text-pretty">{title}</DrawerTitle>
             {description ? <DrawerDescription className="mt-0.5 min-w-0 break-words text-xs leading-relaxed text-muted">{description}</DrawerDescription> : null}
           </div>
           {dismissible ? <DrawerClose aria-label="Tutup" title="Tutup" className="-mr-1 flex h-10 w-10 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"><X className="h-5 w-5" aria-hidden="true" /></DrawerClose> : null}
         </DrawerHeader>
-        <div data-slot="drawer-body" className={`min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overscroll-contain px-2.5 py-2 sm:px-3 ${scrollList ? "flex flex-col overflow-y-hidden" : "overflow-y-auto"}`}>{children}</div>
+        <DrawerBody>{children}</DrawerBody>
       </DrawerContent>
     </Drawer>{discardDialog}</>
   );
