@@ -5,7 +5,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck, ChevronRight } from "lucide-react";
 import * as XLSX from "xlsx";
 import { buildEmployeeWorkbook, EMPLOYEE_BIODATA_HEADERS, parseEmployeeWorkbook, type EmployeeImportRow } from "@/lib/employee-excel";
-import { ageInYears, EMPTY_BIODATA, normalizeBiodata, planMcu, permitStatus, PERMIT_STATUS_LABEL, type EmployeeBiodata, type PermitStatus } from "@/lib/employee-biodata";
+import { DatePicker } from "@/components/date-picker";
+import { ageInYears, EMPTY_BIODATA, normalizeBiodata, planMcu, permitCountdownLabel, permitStatus, PERMIT_STATUS_LABEL, type EmployeeBiodata, type PermitStatus } from "@/lib/employee-biodata";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
@@ -13,7 +14,7 @@ import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot 
 import { getEmployees, findEmployeeByNrp, saveEmployee, deleteEmployee, importEmployees, previewImportEmployees, getMechanicReviewQueue, verifyEventMechanic, getMechanicProductivity } from "@/lib/api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { KpiCard } from "@/components/ui/kpi-card";
-import { Modal, Field, Toolbar, SectionCard, FormGrid, ListRow } from "@/components/ui";
+import { Modal, Field, Toolbar, SectionCard, FormGrid, ListRow, Picker } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { PageControls } from "@/components/ui/page-controls";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/button";
 import { RowAction } from "@/components/row-action";
 import { DeleteButton } from "@/components/confirm-dialog";
+import { todayInWita } from "@/lib/engine";
 import { formatDate, formatHm } from "@/lib/format";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { EmptyState } from "@/components/empty-state";
@@ -37,9 +39,13 @@ type ImportReview={fileName:string;total:number;rows:EmployeeImportRow[];added:n
 
 /** Jabatan tampil konsisten: "MEKANIK" dari data lama dibaca "Mekanik". */
 const jobLabel=(value:string|null|undefined)=>{const v=(value??"").trim();return v.toLocaleUpperCase("id-ID")==="MEKANIK"?"Mekanik":v;};
+function PermitCountdown({expiry,today}:{expiry?:string|null;today:string}){
+ const state=permitStatus(expiry,today);
+ return <span className={`block min-w-0 text-[11px] font-medium leading-snug tabular-nums ${state==="expired"||state==="today"?"text-danger":state==="mcu"?"text-s-urgent":"text-muted"}`}>{permitCountdownLabel(expiry,today)}</span>;
+}
 function PermitLine({b,today}:{b?:EmployeeBiodata;today:string}){
  const state=permitStatus(b?.permitExpiry,today),plan=planMcu(b?.permitExpiry);
- const summary=b?.permitExpiry?`Exp ${formatDate(b.permitExpiry)} · MCU ${formatDate(plan)}`:PERMIT_STATUS_LABEL[state];
+ const summary=b?.permitExpiry?`Permit: ${permitCountdownLabel(b.permitExpiry,today)} · Exp ${formatDate(b.permitExpiry)} · MCU ${formatDate(plan)}`:PERMIT_STATUS_LABEL[state];
  const label=[summary,b?.workLocation].filter(Boolean).join(" · ");
  return <span title={label} className={`block truncate text-[11px] leading-snug ${state==="expired"||state==="today"?"text-danger":state==="mcu"?"text-s-urgent":"text-muted"}`}>{label}</span>;
 }
@@ -48,7 +54,14 @@ function EmployeePage(){
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
  const [biodataReady,setBiodataReady]=useState(false);const [permitFilter,setPermitFilter]=useState<"all"|PermitStatus>("all");
  const scope=site+":"+admin;const scopeRef=useRef(scope);scopeRef.current=scope;const refreshRef=useRef(0);
- const today=snapshot.today;
+ const [today,setToday]=useState(snapshot.today);
+ // Keep countdowns current even when the page stays open across midnight WITA.
+ useEffect(()=>{
+  const sync=()=>setToday(todayInWita());
+  sync();const timer=window.setInterval(sync,60000);
+  window.addEventListener("focus",sync);
+  return()=>{window.clearInterval(timer);window.removeEventListener("focus",sync);};
+ },[snapshot.today]);
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [selectedSections,setSelectedSections]=useState<string[]>([]);const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
  const [draft,setDraft]=useState<Draft|null>(null);const [draftOriginal,setDraftOriginal]=useState<Draft|null>(null);const [detail,setDetail]=useState<Employee|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
@@ -154,7 +167,7 @@ function EmployeePage(){
  function downloadTemplate(){
   const ws=XLSX.utils.aoa_to_sheet([["NRP","NAMA","JABATAN","STATUS",...(admin&&biodataReady?EMPLOYEE_BIODATA_HEADERS:[])]]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"KARYAWAN");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["NRP dan nama wajib."],["Kolom kosong mempertahankan data lama."],["Status kerja berlaku global. Status site tidak diubah lewat impor."],...(admin&&biodataReady?[["Tanggal lahir dan Exp permit: YYYY-MM-DD atau DD/MM/YYYY. Umur dan Plan MCU dihitung otomatis."],["Biodata berlaku untuk site tujuan. Kolom kosong tidak menghapus data lama."]]:[]),["123456","Nama Karyawan","Mekanik","Aktif"]]),"PETUNJUK");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["NRP dan nama wajib."],["Kolom kosong mempertahankan data lama."],["Status kerja berlaku global. Status site tidak diubah lewat impor."],...(admin&&biodataReady?[["Tanggal lahir dan Exp permit: YYYY-MM-DD atau DD/MM/YYYY. Umur, sisa hari permit, dan Plan MCU dihitung otomatis."],["Biodata berlaku untuk site tujuan. Kolom kosong tidak menghapus data lama."]]:[]),["123456","Nama Karyawan","Mekanik","Aktif"]]),"PETUNJUK");
   XLSX.writeFile(wb,"Template_Master_Karyawan.xlsx");
  }
  async function verify(row:Review){
@@ -216,7 +229,7 @@ function EmployeePage(){
     <div data-slot="mechanic-review-list" className="relative min-w-0 divide-y divide-line/70 pr-1 md:max-h-[18rem] md:overflow-y-auto md:overscroll-contain lg:max-h-[13rem]">
      {loading?<EmptyState compact loading message="Memuat verifikasi mekanik…"/>:pending.length?pending.slice(0,10).map(row=><div key={row.id} className="px-1 py-2.5">
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-semibold" title={row.raw_name}>{row.raw_name}</p><p className="mt-1 line-clamp-2 text-xs text-muted" title={`${row.cn_unit} · ${row.komponen} · ${formatDate(row.tanggal)}`}>{row.cn_unit} · {row.komponen} · {formatDate(row.tanggal)}</p></div><Badge tone="warning" className="shrink-0 whitespace-nowrap">{row.status}</Badge></div>
-      {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>*]:min-w-0"><SelectField label="Pilih karyawan" hideLabel value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={[{value:"",label:"Pilih karyawan"},...candidates.map(e=>({value:String(e.id),label:e.name+" · "+e.nrp}))]}/><Button className="shrink-0 justify-center" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
+      {admin?<div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>*]:min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><Picker label="Pilih karyawan" value={chosen[row.id]??""} onChange={v=>setChosen(old=>({...old,[row.id]:v}))} options={candidates.map(e=>({value:String(e.id),label:e.name,hint:e.nrp}))} placeholder="Pilih karyawan"/><Button className="shrink-0 justify-center" aria-label={`Verifikasi ${row.raw_name}`} disabled={busy||!chosen[row.id]} onClick={()=>void verify(row)}><ShieldCheck className="size-4 shrink-0"/>Cocok</Button></div>:null}
      </div>):<p className="py-1 text-xs text-muted">Tidak ada nama menunggu verifikasi.</p>}
      {pending.length>10?<p className="px-1 pt-2 text-xs text-muted">Menampilkan 10 dari {pending.length} nama. Verifikasi dulu, sisanya muncul setelahnya.</p>:null}
     </div>
@@ -261,7 +274,7 @@ function EmployeePage(){
          ["Nomor permit",detail.biodata?.permitNumber||"Belum diisi"],
          ["Exp permit",detail.biodata?.permitExpiry?formatDate(detail.biodata.permitExpiry):"Belum diisi"],
          ["Plan MCU",planMcu(detail.biodata?.permitExpiry)?formatDate(planMcu(detail.biodata?.permitExpiry)):"Belum diisi"],
-       ] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
+       ] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>{label==="Exp permit"&&detail.biodata?.permitExpiry?<PermitCountdown expiry={detail.biodata.permitExpiry} today={today}/>:null}</div>)}
       </dl>
       <p className="text-xs text-muted">Plan MCU = 70 hari sebelum Exp permit. Ini rencana, bukan status MCU aktual.</p>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini.</p>:null}
@@ -282,11 +295,11 @@ function EmployeePage(){
     {admin&&biodataReady?<div className="min-w-0 space-y-1.5 border-t border-line pt-2">
      <h3 className="text-sm font-semibold">Biodata | Site ini</h3>
      <FormGrid className="grid-cols-2">
-      <Field label="Tanggal lahir"><Input type="date" aria-label="Tanggal lahir" min="1900-01-01" max={today} value={draft.biodata.birthDate??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,birthDate:e.target.value||null}}:v)}/></Field>
+      <DatePicker label="Tanggal lahir" min="1900-01-01" max={today} monthYear clearable value={draft.biodata.birthDate??""} onChange={date=>setDraft(v=>v?{...v,biodata:{...v.biodata,birthDate:date||null}}:v)}/>
       <Field label="Umur (otomatis)"><Input readOnly aria-label="Umur otomatis" value={ageInYears(draft.biodata.birthDate,today)==null?"":ageInYears(draft.biodata.birthDate,today)+" tahun"} placeholder="—"/></Field>
       <Field label="Nomor permit"><Input maxLength={80} value={draft.biodata.permitNumber??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,permitNumber:e.target.value||null}}:v)} placeholder="Nomor permit"/></Field>
       <Field label="Lokasi kerja"><Input maxLength={160} value={draft.biodata.workLocation??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,workLocation:e.target.value||null}}:v)} placeholder="Contoh: Haju"/></Field>
-      <Field label="Exp permit"><Input type="date" aria-label="Exp permit" min="1900-01-01" value={draft.biodata.permitExpiry??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,permitExpiry:e.target.value||null}}:v)}/></Field>
+      <div className="min-w-0"><DatePicker label="Exp permit" min="1900-01-01" monthYear clearable value={draft.biodata.permitExpiry??""} onChange={date=>setDraft(v=>v?{...v,biodata:{...v.biodata,permitExpiry:date||null}}:v)}/><div className="mt-0.5" aria-live="polite"><PermitCountdown expiry={draft.biodata.permitExpiry} today={today}/></div></div>
       <Field label="Plan MCU (otomatis)"><Input readOnly aria-label="Plan MCU otomatis" value={planMcu(draft.biodata.permitExpiry)?formatDate(planMcu(draft.biodata.permitExpiry)):""} placeholder="—"/><p className="mt-0.5 text-[11px] text-muted">70 hari sebelum Exp permit</p></Field>
      </FormGrid>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini. Data karyawan tetap bisa disimpan.</p>:null}

@@ -19,6 +19,17 @@ export function planMcu(permitExpiry:string|null|undefined):string|null {
   if(!permitExpiry||!validBiodataDate(permitExpiry))return null;
   return new Date(Date.parse(permitExpiry+"T00:00:00Z")-70*DAY).toISOString().slice(0,10);
 }
+/** Signed calendar days until the permit expiry: zero today, negative after expiry. */
+export function permitDaysRemaining(expiry:string|null|undefined,today:string):number|null {
+  if(!expiry||!validBiodataDate(expiry)||!validBiodataDate(today))return null;
+  return (Date.parse(expiry+"T00:00:00Z")-Date.parse(today+"T00:00:00Z"))/DAY;
+}
+export function permitCountdownLabel(expiry:string|null|undefined,today:string):string {
+  const days=permitDaysRemaining(expiry,today);
+  if(days==null)return "Exp belum diisi";
+  if(days===0)return "Berakhir hari ini";
+  return days>0?`Sisa ${days.toLocaleString("id-ID")} hari`:`Lewat ${(-days).toLocaleString("id-ID")} hari`;
+}
 export function normalizeBiodata(input?:Partial<EmployeeBiodata>|null):EmployeeBiodata {
   return {birthDate:input?.birthDate?.trim()||null, permitNumber:input?.permitNumber?.trim()||null,
     permitExpiry:input?.permitExpiry?.trim()||null,workLocation:input?.workLocation?.trim()||null};
