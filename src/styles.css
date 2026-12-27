@@ -1106,3 +1106,11 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   align-items: start;
 }
 .packed-record-grid[data-packed="true"] > * { align-self: start; width: 100%; }
+
+/* Baseline PS cards contain the same fields; use aligned rows rather than
+   masonry or stretched last-row cards. Schedule rows have their own layout. */
+.ps-baseline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
+  align-items: start;
+}
