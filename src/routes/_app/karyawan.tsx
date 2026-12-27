@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Users, UserCheck, UserX, Upload, Download, FileDown, Plus, Search, RefreshCw, ShieldCheck, ChevronRight } from "lucide-react";
 import * as XLSX from "xlsx";
-import { buildEmployeeWorkbook, parseEmployeeWorkbook, type EmployeeImportRow } from "@/lib/employee-excel";
+import { buildEmployeeWorkbook, EMPLOYEE_BIODATA_HEADERS, parseEmployeeWorkbook, type EmployeeImportRow } from "@/lib/employee-excel";
+import { ageInYears, EMPTY_BIODATA, normalizeBiodata, planMcu, permitStatus, PERMIT_STATUS_LABEL, type EmployeeBiodata, type PermitStatus } from "@/lib/employee-biodata";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/alert";
 import { showToast } from "@/lib/toast";
@@ -27,31 +28,42 @@ import { EmptyState } from "@/components/empty-state";
 
 export const Route = createFileRoute("/_app/karyawan")({ component: EmployeePage });
 
-type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;siteActive:boolean};
+type Employee={id:number;nrp:string;name:string;jobTitle:string;status:string;siteActive:boolean;biodata?:EmployeeBiodata};
 type Review={id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null};
 type Candidate={id:number;nrp:string;name:string};
 type Productivity={employee_id:number;nrp:string;full_name:string;job_title:string;replacement_count:number;unit_count:number;last_activity:string|null;event_ids:number[]};
-type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif"};
+type Draft={id:number|null;nrp:string;name:string;jobTitle:string;status:"Aktif"|"Nonaktif";biodata:EmployeeBiodata};
 type ImportReview={fileName:string;total:number;rows:EmployeeImportRow[];added:number;updated:number;duplicate:number;errors:string[];samples:string[];reviewToken:string;sourceSite:string|null;targetSite:string};
 
 /** Jabatan tampil konsisten: "MEKANIK" dari data lama dibaca "Mekanik". */
 const jobLabel=(value:string|null|undefined)=>{const v=(value??"").trim();return v.toLocaleUpperCase("id-ID")==="MEKANIK"?"Mekanik":v;};
+function PermitLine({b,today}:{b?:EmployeeBiodata;today:string}){
+ const state=permitStatus(b?.permitExpiry,today),plan=planMcu(b?.permitExpiry);
+ const summary=b?.permitExpiry?`Exp ${formatDate(b.permitExpiry)} · MCU ${formatDate(plan)}`:PERMIT_STATUS_LABEL[state];
+ const label=[summary,b?.workLocation].filter(Boolean).join(" · ");
+ return <span title={label} className={`block truncate text-[11px] leading-snug ${state==="expired"||state==="today"?"text-danger":state==="mcu"?"text-s-urgent":"text-muted"}`}>{label}</span>;
+}
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const snapshot=useSnapshot();const superadmin=snapshot.role==="superadmin";const router=useRouter();
  const [employees,setEmployees]=useState<Employee[]>([]);const [reviews,setReviews]=useState<Review[]>([]);const [candidates,setCandidates]=useState<Candidate[]>([]);const [productivity,setProductivity]=useState<Productivity[]>([]);
+ const [biodataReady,setBiodataReady]=useState(false);const [permitFilter,setPermitFilter]=useState<"all"|PermitStatus>("all");
+ const scope=site+":"+admin;const scopeRef=useRef(scope);scopeRef.current=scope;const refreshRef=useRef(0);
+ const today=snapshot.today;
  const [loading,setLoading]=useState(true);const [query,setQuery]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [selectedSections,setSelectedSections]=useState<string[]>([]);const [notice,setNotice]=useState("");
  const [employeePage,setEmployeePage]=useState(1);const [productivityPage,setProductivityPage]=useState(1);const [employeePerPage,setEmployeePerPage]=useState(10);const [productivityPerPage,setProductivityPerPage]=useState(10);
  const [draft,setDraft]=useState<Draft|null>(null);const [draftOriginal,setDraftOriginal]=useState<Draft|null>(null);const [detail,setDetail]=useState<Employee|null>(null);const [selectedMechanic,setSelectedMechanic]=useState<Productivity|null>(null);const [busy,setBusy]=useState(false);const [lookupBusy,setLookupBusy]=useState(false);const [lookupMessage,setLookupMessage]=useState("");
  const [chosen,setChosen]=useState<Record<number,string>>({});const fileRef=useRef<HTMLInputElement>(null);
  const [importReview,setImportReview]=useState<ImportReview|null>(null);const [importError,setImportError]=useState("");
  async function refresh(){
+  const request=++refreshRef.current;const scopeAtStart=scope;
   setLoading(true);setNotice("");
   try{
    const [e,r,p]=await Promise.all([getEmployees({data:{site}}),getMechanicReviewQueue({data:{site}}),getMechanicProductivity({data:{site}})]);
-   setEmployees(e.employees);setReviews(r.rows);setCandidates(r.employees);setProductivity(p.rows);
-  }catch(err){setNotice(adminErrorMessage(err));}finally{setLoading(false);}
+   if(scopeRef.current!==scopeAtStart||refreshRef.current!==request)return;
+   setEmployees(e.employees);setBiodataReady(e.biodataAvailable);setReviews(r.rows);setCandidates(r.employees);setProductivity(p.rows);
+  }catch(err){if(scopeRef.current===scopeAtStart&&refreshRef.current===request)setNotice(adminErrorMessage(err));}finally{if(scopeRef.current===scopeAtStart&&refreshRef.current===request)setLoading(false);}
  }
- useEffect(()=>{void refresh();},[site]);
+ useEffect(()=>{setEmployees([]);setBiodataReady(false);setReviews([]);setCandidates([]);setProductivity([]);setDetail(null);setDraft(null);setImportReview(null);setPermitFilter("all");void refresh();},[site,admin]);
  const unitSectionMap=useMemo(()=>new Map(snapshot.units.map(u=>[u.cn,sectionOf(u)])),[snapshot.units]);
  const eventsById=useMemo(()=>new Map(snapshot.events.map(e=>[e.id,e])),[snapshot.events]);
  const verifiedEvents=useMemo(()=>new Map(productivity.map(row=>[row.employee_id,scopedMechanicEvents(row.event_ids,eventsById,unitSectionMap,selectedSections)])),[productivity,eventsById,unitSectionMap,selectedSections]);
@@ -60,10 +72,11 @@ function EmployeePage(){
  const inactiveCount=sectionEmployees.length-activeCount;
  const filtered=useMemo(()=>employees.filter(e=>{
   const q=query.trim().toLocaleLowerCase("id-ID");
-  const match=!q||(e.nrp+" "+e.name+" "+e.jobTitle).toLocaleLowerCase("id-ID").includes(q);
+  const match=!q||(e.nrp+" "+e.name+" "+e.jobTitle+(admin&&biodataReady?" "+(e.biodata?.workLocation??"")+" "+(e.biodata?.permitNumber??""):"")).toLocaleLowerCase("id-ID").includes(q);
   const active=e.siteActive&&e.status==="Aktif";
-  return match&&(selectedSections.length===0||(verifiedEvents.get(e.id)?.length??0)>0)&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
- }),[employees,query,statusFilter,selectedSections,verifiedEvents]);
+  const matchesPermit=!admin||!biodataReady||permitFilter==="all"||permitStatus(e.biodata?.permitExpiry,today)===permitFilter;
+  return match&&matchesPermit&&(selectedSections.length===0||(verifiedEvents.get(e.id)?.length??0)>0)&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));
+ }),[employees,query,statusFilter,selectedSections,verifiedEvents,admin,biodataReady,permitFilter,today]);
  const employeePageSize=employeePerPage;
  const employeePages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
  const safeEmployeePage=Math.min(employeePage,employeePages);
@@ -77,28 +90,29 @@ function EmployeePage(){
  const safeProductivityPage=Math.min(productivityPage,productivityPages);
  const visibleProductivity=scopedProductivity.slice((safeProductivityPage-1)*productivityPageSize,safeProductivityPage*productivityPageSize);
  const selectedMechanicEvents=selectedMechanic?verifiedEvents.get(selectedMechanic.employee_id)??[]:[];
- useEffect(()=>{setEmployeePage(1);setProductivityPage(1);},[query,statusFilter,selectedSections]);
+ useEffect(()=>{setEmployeePage(1);setProductivityPage(1);},[query,statusFilter,selectedSections,permitFilter]);
  const pending=reviews.filter(r=>r.status!=="verified"&&matchesSections(unitSectionMap.get(r.cn_unit)??"Section belum diisi",selectedSections));
- function openNew(){setLookupMessage("");const next:Draft={id:null,nrp:"",name:"",jobTitle:"",status:"Aktif"};setDraftOriginal(next);setDraft(next);}
+ function openNew(){setLookupMessage("");const next:Draft={id:null,nrp:"",name:"",jobTitle:"",status:"Aktif",biodata:{...EMPTY_BIODATA}};setDraftOriginal(next);setDraft(next);}
  async function lookupEmployee(){
   const nrp=draft?.nrp.trim();if(!draft||draft.id!==null||!nrp||lookupBusy)return;
   setLookupBusy(true);setLookupMessage("");
   try{
    const result=await findEmployeeByNrp({data:{site,nrp}});
+   if(scopeRef.current!==scope)return;
    if(result.found){
     setDraft(current=>current&&current.id===null&&current.nrp.trim().toUpperCase()===nrp.toUpperCase()
-      ?{...current,nrp:result.employee.nrp,name:result.employee.name,jobTitle:result.employee.jobTitle,status:result.employee.status==="Nonaktif"?"Nonaktif":"Aktif"}:current);
+      ?{...current,nrp:result.employee.nrp,name:result.employee.name,jobTitle:result.employee.jobTitle,status:result.employee.status==="Nonaktif"?"Nonaktif":"Aktif",biodata:normalizeBiodata(result.employee.biodata)}:current);
     setLookupMessage(result.employee.siteActive
       ?"NRP ditemukan pada site ini. Data karyawan lama sudah diisikan."
       :"NRP ditemukan. Keanggotaan site sebelumnya tidak aktif dan akan diaktifkan kembali saat disimpan.");
    }else setLookupMessage("NRP belum terdaftar pada site ini. Silakan lengkapi data karyawan baru.");
   }catch(e){setLookupMessage(adminErrorMessage(e));}finally{setLookupBusy(false);}
  }
- function openEdit(e:Employee){const next:Draft={id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif"};setDraftOriginal(next);setDraft(next);}
+ function openEdit(e:Employee){const next:Draft={id:e.id,nrp:e.nrp,name:e.name,jobTitle:e.jobTitle,status:e.status==="Nonaktif"?"Nonaktif":"Aktif",biodata:normalizeBiodata(e.biodata)};setDraftOriginal(next);setDraft(next);}
  async function submitEmployee(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!draft||busy)return;setBusy(true);setNotice("");
+  event.preventDefault();if(!draft||busy||lookupBusy)return;setBusy(true);setNotice("");
   try{
-   const r=await saveEmployee({data:{site,id:draft.id,nrp:draft.nrp,name:draft.name,jobTitle:draft.jobTitle,status:draft.status}});
+   const r=await saveEmployee({data:{site,id:draft.id,nrp:draft.nrp,name:draft.name,jobTitle:draft.jobTitle,status:draft.status,...(admin&&biodataReady?{biodata:draft.biodata}:{})}});
    if(!r.ok){setNotice(r.message);return;}
    setDraft(null);showToast(draft.id==null?"Karyawan berhasil ditambahkan.":"Data karyawan berhasil diperbarui.");
    await refresh();await router.invalidate();
@@ -116,7 +130,7 @@ function EmployeePage(){
   if(!file)return;setNotice("");setImportError("");setBusy(true);
   try{
    if(file.size>20_000_000)throw new Error("File Excel terlalu besar (maksimal 20 MB).");
-   const parsed=parseEmployeeWorkbook(XLSX,XLSX.read(await file.arrayBuffer(),{type:"array"}));
+   const parsed=parseEmployeeWorkbook(XLSX,XLSX.read(await file.arrayBuffer(),{type:"array"}),today);
    const errors=[...parsed.errors];if(parsed.sourceSite&&parsed.sourceSite!==site)errors.push(`File berasal dari site ${parsed.sourceSite}, bukan ${site}.`);
    if(errors.length){setImportReview({fileName:file.name,total:parsed.rows.length,rows:parsed.rows,added:0,updated:0,duplicate:0,errors,samples:[],reviewToken:"",sourceSite:parsed.sourceSite,targetSite:site});return;}
    const review=await previewImportEmployees({data:{site,sourceSite:parsed.sourceSite,rows:parsed.rows}});
@@ -135,12 +149,12 @@ function EmployeePage(){
   }catch(e){setImportError(e instanceof Error?e.message:"Impor gagal. Periksa file lalu coba lagi.");}finally{setBusy(false);}
  }
  function exportEmployees(rows:Employee[]){
-  const wb=buildEmployeeWorkbook(XLSX,rows,site);XLSX.writeFile(wb,"Data_Karyawan_"+site+".xlsx");
+  const wb=buildEmployeeWorkbook(XLSX,rows,site,{includeBiodata:admin&&biodataReady,today});XLSX.writeFile(wb,"Data_Karyawan_"+site+".xlsx");
  }
  function downloadTemplate(){
-  const ws=XLSX.utils.aoa_to_sheet([["NRP","NAMA","JABATAN","STATUS"]]);
+  const ws=XLSX.utils.aoa_to_sheet([["NRP","NAMA","JABATAN","STATUS",...(admin&&biodataReady?EMPLOYEE_BIODATA_HEADERS:[])]]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"KARYAWAN");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["NRP dan nama wajib."],["Kolom kosong mempertahankan data lama."],["Status kerja berlaku global. Status site tidak diubah lewat impor."],["123456","Nama Karyawan","Mekanik","Aktif"]]),"PETUNJUK");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["NRP dan nama wajib."],["Kolom kosong mempertahankan data lama."],["Status kerja berlaku global. Status site tidak diubah lewat impor."],...(admin&&biodataReady?[["Tanggal lahir dan Exp permit: YYYY-MM-DD atau DD/MM/YYYY. Umur dan Plan MCU dihitung otomatis."],["Biodata berlaku untuk site tujuan. Kolom kosong tidak menghapus data lama."]]:[]),["123456","Nama Karyawan","Mekanik","Aktif"]]),"PETUNJUK");
   XLSX.writeFile(wb,"Template_Master_Karyawan.xlsx");
  }
  async function verify(row:Review){
@@ -166,8 +180,8 @@ function EmployeePage(){
   <div className="flex min-w-0 flex-col gap-2 lg:col-span-7">
   <SectionCard title="Daftar karyawan">
    {(loading||employees.length>0) && <Toolbar className="mb-2"
-    search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama / NRP" className="pl-9"/></label>}
-    filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div></>}
+    search={<label className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={admin&&biodataReady?"Cari nama, NRP, lokasi, permit":"Cari nama / NRP"} className="pl-9"/></label>}
+    filters={<><div className="min-w-0 [&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0"><SectionMultiPicker value={selectedSections} options={sectionOptions(snapshot.units)} onChange={setSelectedSections}/></div><div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status karyawan" hideLabel value={statusFilter} onChange={setStatusFilter} options={[{value:"all",label:"Semua status"},{value:"active",label:"Aktif"},{value:"inactive",label:"Nonaktif"}]}/></div>{admin&&biodataReady?<div className="min-w-0 [&_button]:!justify-between [&_button]:text-left"><SelectField label="Status permit" hideLabel value={permitFilter} onChange={v=>setPermitFilter(v as "all"|PermitStatus)} options={[{value:"all",label:"Semua permit"},...Object.entries(PERMIT_STATUS_LABEL).map(([value,label])=>({value,label}))]}/></div>:null}</>}
    />}
    <div className="flex min-w-0 flex-wrap items-center gap-1.5 mb-2">
     <Popover><PopoverTrigger asChild><Button variant="secondary" size="sm" aria-label="Excel karyawan"><Download className="size-4 shrink-0"/>Excel</Button></PopoverTrigger><ActionPopoverContent align="start">
@@ -183,16 +197,16 @@ function EmployeePage(){
      <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar karyawan mobile">
       {visibleEmployees.map(e=><ListRow key={e.id}
        title={<span className="block truncate" title={e.name}>{e.name}</span>}
-       meta={<span className="block truncate" title={e.nrp+" · "+(jobLabel(e.jobTitle)||"Jabatan belum diisi")}><span className="font-mono font-bold text-steel">{e.nrp}</span> · {jobLabel(e.jobTitle)||"Jabatan belum diisi"}</span>}
+       meta={<span className="block truncate" title={e.nrp+" · "+(jobLabel(e.jobTitle)||"Jabatan belum diisi")}><span className="font-mono font-bold text-steel">{e.nrp}</span> · {jobLabel(e.jobTitle)||"Jabatan belum diisi"}{admin&&biodataReady?<span className="mt-0.5 block min-w-0 truncate"><PermitLine b={e.biodata} today={today}/></span>:null}</span>}
        badge={<span className="flex items-center gap-1">{e.status==="Aktif"&&e.siteActive?null:<Badge tone="danger" className="shrink-0 whitespace-nowrap" title={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"} aria-label={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"}>{e.siteActive?e.status:"Tidak aktif"}</Badge>}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>}
        onOpen={()=>setDetail(e)} openLabel={"Lihat detail karyawan "+e.name}
       />)}
      </div>
      <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel karyawan" tabIndex={0}>
-      <table className="w-full min-w-[34rem] table-fixed text-left text-[13px]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-36"/><col/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="hidden h-10 w-12 whitespace-nowrap px-3 py-2 font-semibold xl:table-cell">No</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">NRP</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Nama</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell">Jabatan</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Status</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} onClick={()=>setDetail(e)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="hidden px-3 py-2 tabular-nums text-muted xl:table-cell">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="truncate px-3 py-2 font-mono font-bold text-steel" title={e.nrp}>{e.nrp}</td><td className="min-w-0 px-3 py-2 font-semibold"><button type="button" aria-haspopup="dialog" aria-label={"Lihat detail karyawan "+e.name} title={e.name} onClick={ev=>{ev.stopPropagation();setDetail(e);}} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{e.name}</button></td><td className="hidden truncate px-3 py-2 text-muted 2xl:table-cell" title={jobLabel(e.jobTitle)||undefined}>{jobLabel(e.jobTitle)||"—"}</td><td className="px-3 py-2">{e.status==="Aktif"&&e.siteActive?<span className="text-muted">Aktif</span>:<Badge tone="danger" className="whitespace-nowrap" title={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"} aria-label={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"}>{e.siteActive?e.status:"Tidak aktif"}</Badge>}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table>
+      <table className="w-full min-w-[34rem] table-fixed text-left text-[13px]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-36"/><col/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup><thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr><th scope="col" className="hidden h-10 w-12 whitespace-nowrap px-3 py-2 font-semibold xl:table-cell">No</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">NRP</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Nama</th><th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 font-semibold 2xl:table-cell">Jabatan</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Status</th><th scope="col" className="h-10 w-10 whitespace-nowrap px-2 py-2"><span className="sr-only">Detail</span></th></tr></thead><tbody>{visibleEmployees.map((e,i)=><tr key={e.id} onClick={()=>setDetail(e)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft"><td className="hidden px-3 py-2 tabular-nums text-muted xl:table-cell">{(safeEmployeePage-1)*employeePageSize+i+1}</td><td className="truncate px-3 py-2 font-mono font-bold text-steel" title={e.nrp}>{e.nrp}</td><td className="min-w-0 px-3 py-2 font-semibold"><button type="button" aria-haspopup="dialog" aria-label={"Lihat detail karyawan "+e.name} title={e.name} onClick={ev=>{ev.stopPropagation();setDetail(e);}} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:text-steel hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{e.name}</button>{admin&&biodataReady?<div className="min-w-0 truncate"><PermitLine b={e.biodata} today={today}/></div>:null}</td><td className="hidden truncate px-3 py-2 text-muted 2xl:table-cell" title={jobLabel(e.jobTitle)||undefined}>{jobLabel(e.jobTitle)||"—"}</td><td className="px-3 py-2">{e.status==="Aktif"&&e.siteActive?<span className="text-muted">Aktif</span>:<Badge tone="danger" className="whitespace-nowrap" title={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"} aria-label={e.siteActive?`Status karyawan: ${e.status}`:"Tidak aktif di site ini"}>{e.siteActive?e.status:"Tidak aktif"}</Badge>}</td><td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true"/></td></tr>)}</tbody></table>
      </div>
      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4"><p className="min-w-0 text-xs tabular-nums text-muted" aria-live="polite">{filtered.length?(safeEmployeePage-1)*employeePageSize+1:0}–{Math.min(safeEmployeePage*employeePageSize,filtered.length)} dari {filtered.length.toLocaleString("id-ID")} karyawan</p><PageControls page={safeEmployeePage} pageCount={employeePages} perPage={employeePerPage} sizes={[10,20,50]} noun="Baris" onPage={setEmployeePage} onPerPage={n=>{setEmployeePerPage(n);setEmployeePage(1);}}/></div>
-    </div>:employees.length===0?<EmptyState compact icon={Users} title="Belum ada karyawan di site ini" message={admin?"Tambah karyawan atau impor Excel.":"Admin site belum menambahkan karyawan."}/>:<EmptyState compact icon={Search} message="0 karyawan sesuai filter." action={{label:"Atur ulang filter",onClick:()=>{setQuery("");setStatusFilter("all");setSelectedSections([]);}}}/>}
+    </div>:employees.length===0?<EmptyState compact icon={Users} title="Belum ada karyawan di site ini" message={admin?"Tambah karyawan atau impor Excel.":"Admin site belum menambahkan karyawan."}/>:<EmptyState compact icon={Search} message="0 karyawan sesuai filter." action={{label:"Atur ulang filter",onClick:()=>{setQuery("");setStatusFilter("all");setSelectedSections([]);setPermitFilter("all");}}}/>}
    </div>
   </SectionCard>
   </div>
@@ -237,6 +251,20 @@ function EmployeePage(){
     <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status karyawan",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
     </dl>
+    {admin&&biodataReady?<div className="space-y-1.5">
+      <h3 className="text-sm font-semibold">Biodata</h3>
+      <dl className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 text-sm">
+       {([
+         ["Tanggal lahir",detail.biodata?.birthDate?formatDate(detail.biodata.birthDate):"Belum diisi"],
+         ["Umur",ageInYears(detail.biodata?.birthDate,today)==null?"Belum diisi":ageInYears(detail.biodata?.birthDate,today)+" tahun"],
+         ["Lokasi kerja",detail.biodata?.workLocation||"Belum diisi"],
+         ["Nomor permit",detail.biodata?.permitNumber||"Belum diisi"],
+         ["Exp permit",detail.biodata?.permitExpiry?formatDate(detail.biodata.permitExpiry):"Belum diisi"],
+         ["Plan MCU",planMcu(detail.biodata?.permitExpiry)?formatDate(planMcu(detail.biodata?.permitExpiry)):"Belum diisi"],
+       ] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd></div>)}
+      </dl>
+      <p className="text-xs text-muted">Plan MCU = 70 hari sebelum Exp permit. Ini rencana, bukan status MCU aktual.</p>
+    </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini.</p>:null}
     <DialogFooter className={admin?undefined:"hidden"}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
     </DialogFooter>
@@ -251,12 +279,23 @@ function EmployeePage(){
     <Field label="Jabatan"><Input maxLength={120} value={draft.jobTitle} onChange={e=>setDraft(v=>v?{...v,jobTitle:e.target.value}:v)} placeholder="Mekanik, PJO, Pengawas"/></Field>
     <SelectField label="Status karyawan" value={draft.status} onChange={v=>setDraft(old=>old?{...old,status:v as "Aktif"|"Nonaktif"}:old)} options={[{value:"Aktif",label:"Aktif"},{value:"Nonaktif",label:"Nonaktif"}]}/>
     </FormGrid>
+    {admin&&biodataReady?<div className="min-w-0 space-y-1.5 border-t border-line pt-2">
+     <h3 className="text-sm font-semibold">Biodata | Site ini</h3>
+     <FormGrid className="grid-cols-2">
+      <Field label="Tanggal lahir"><Input type="date" aria-label="Tanggal lahir" min="1900-01-01" max={today} value={draft.biodata.birthDate??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,birthDate:e.target.value||null}}:v)}/></Field>
+      <Field label="Umur (otomatis)"><Input readOnly aria-label="Umur otomatis" value={ageInYears(draft.biodata.birthDate,today)==null?"":ageInYears(draft.biodata.birthDate,today)+" tahun"} placeholder="—"/></Field>
+      <Field label="Nomor permit"><Input maxLength={80} value={draft.biodata.permitNumber??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,permitNumber:e.target.value||null}}:v)} placeholder="Nomor permit"/></Field>
+      <Field label="Lokasi kerja"><Input maxLength={160} value={draft.biodata.workLocation??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,workLocation:e.target.value||null}}:v)} placeholder="Contoh: Haju"/></Field>
+      <Field label="Exp permit"><Input type="date" aria-label="Exp permit" min="1900-01-01" value={draft.biodata.permitExpiry??""} onChange={e=>setDraft(v=>v?{...v,biodata:{...v.biodata,permitExpiry:e.target.value||null}}:v)}/></Field>
+      <Field label="Plan MCU (otomatis)"><Input readOnly aria-label="Plan MCU otomatis" value={planMcu(draft.biodata.permitExpiry)?formatDate(planMcu(draft.biodata.permitExpiry)):""} placeholder="—"/><p className="mt-0.5 text-[11px] text-muted">70 hari sebelum Exp permit</p></Field>
+     </FormGrid>
+    </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini. Data karyawan tetap bisa disimpan.</p>:null}
     <p className="rounded-xl border border-line bg-soft/50 p-2.5 text-xs leading-relaxed text-muted">Identitas bersama semua site. Ganti nama tampil di riwayat terhubung; teks lama tetap tersimpan.</p>
     <div className="mt-1 space-y-2">
      <DialogFooter>
       {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
-      <Button type="submit" variant="primary" loading={busy} className="w-full"><UserCheck className="size-4"/>Simpan karyawan</Button>
+      <Button type="submit" variant="primary" loading={busy} disabled={lookupBusy} className="w-full"><UserCheck className="size-4"/>Simpan karyawan</Button>
      </DialogFooter>
     </div>
    </form>:null}

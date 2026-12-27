@@ -101,6 +101,11 @@ describe("purgeSite on PGLite", () => {
     for (const site of [B,MACO]) await pg.query(`insert into pica_cases(site_id,cn_unit,anchor_date,evidence)
       select site_id,cn_unit,'2026-11-03','[{"id":1,"date":"2026-11-01"},{"id":2,"date":"2026-11-03"}]'::jsonb from units where site_id=${site} limit 1`);
 
+    const emp=Number((await pg.query<{id:number}>(`insert into employees(nrp,full_name) values ('QA-BIODATA-PURGE','QA Biodata Purge') returning id`)).rows[0].id);
+    for(const site of [B,MACO]){
+      await pg.query(`insert into employee_sites(employee_id,site_id) values (${emp},${site})`);
+      await pg.query(`insert into employee_biodata(employee_id,site_id,work_location) values (${emp},${site},'Lokasi QA')`);
+    }
     await pg.query(`insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ('u-b', 'Admin B', 'b@example.test', true, now(), now())`);
     await pg.query(`insert into user_sites (user_id, site_id, role) values ('u-b', ${B}, 'admin'), ('u-b', ${MACO}, 'viewer')`);
     chatRoomB = Number((await pg.query<{ id: number }>(`insert into chat_rooms (room_type, site_id) values ('site', ${B}) returning id`)).rows[0].id);
@@ -196,7 +201,7 @@ describe("purgeSite on PGLite", () => {
     const beforeKpis = JSON.stringify(await kpis());
     const beforeMaco = await macoRows();
     const counts = await pg.transaction(async (tx) => purgeSite(wrap(async (text, params) => (await tx.query(text, params)).rows), B));
-    assert.deepEqual(counts, { post_service_reviews: 1, pica_cases: 1, ps_service_plans: 1, event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 0 });
+    assert.deepEqual(counts, { employee_biodata: 1, post_service_reviews: 1, pica_cases: 1, ps_service_plans: 1, event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 1 });
     assert.ok(counts.components > 0 && counts.problems > 0 && counts.categories > 0);
     for (const t of [...SITE_DATA_TABLES, "user_sites"]) {
       const n = Number((await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where site_id = ${B}`)).rows[0].n);

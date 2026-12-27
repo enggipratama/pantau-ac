@@ -7,7 +7,7 @@
 import type { Sql } from "@/lib/db";
 
 /** Per-site data tables, child before parent. */
-export const SITE_DATA_TABLES = ["post_service_reviews", "pica_cases", "ps_service_plans", "event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
+export const SITE_DATA_TABLES = ["employee_biodata", "post_service_reviews", "pica_cases", "ps_service_plans", "event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
 /** Tables with site_id that are handled separately (access) or kept on purpose (history). */
 const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log", "chat_rooms", "chat_presence"]);
 
@@ -40,10 +40,13 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
   const components = await tx<{ id: number }>`delete from components where site_id = ${siteId} returning id`;
   const problems = await tx<{ id: number }>`delete from problems where site_id = ${siteId} returning id`;
   const categories = await tx<{ id: number }>`delete from categories where site_id = ${siteId} returning id`;
+  const biodataExists = await tx<{name:string|null}>`select to_regclass('public.employee_biodata')::text as name`;
+  const biodata = biodataExists[0]?.name ? await tx<{employee_id:number}>`delete from employee_biodata where site_id = ${siteId} returning employee_id` : [];
   const employeeSites = await tx<{ employee_id: number }>`delete from employee_sites where site_id = ${siteId} returning employee_id`;
   const access = await tx<{ user_id: string }>`delete from user_sites where site_id = ${siteId} returning user_id`;
   await tx`delete from sites where id = ${siteId}`;
   return {
+    employee_biodata: biodata.length,
     post_service_reviews: post.length,
     pica_cases: pica.length,
     ps_service_plans: planning.length,
