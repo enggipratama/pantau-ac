@@ -1,4 +1,5 @@
 import type { Sql } from "./db.ts";
+import { readWorkTaxonomy,workCategoriesAvailable } from "./work-category-store.ts";
 import type { MasterExisting, MasterPlan } from "./master-import-plan.ts";
 
 const asStatus = (v: string) => v === "Nonaktif" ? "Nonaktif" as const : "Aktif" as const;
@@ -7,19 +8,20 @@ const asStatus = (v: string) => v === "Nonaktif" ? "Nonaktif" as const : "Aktif"
  * during save so a reviewed update cannot silently overwrite a newer edit. */
 export async function readExistingMasters(sql: Sql, siteId: number, lock = false): Promise<MasterExisting> {
   const suffix = lock ? " for update" : "";
-  const [units, components, problems, categories] = await Promise.all([
+  const [units, components, taxonomy, categories] = await Promise.all([
     sql.query<{ cn_unit: string; eq_model: string; eq_type: string; kategori: string; section: string; status: string; avg_override: number | null }>(
       "select cn_unit,eq_model,eq_type,kategori,section,status,avg_override from units where site_id=$1 order by cn_unit"+suffix,[siteId]),
     sql.query<{ nama: string; spo_hm: number; brand: string; status: string }>(
       "select nama,spo_hm,brand,status from components where site_id=$1 order by nama"+suffix,[siteId]),
-    sql.query<{ nama: string }>("select nama from problems where site_id=$1 order by nama"+suffix,[siteId]),
+    readWorkTaxonomy(sql,siteId,lock),
     sql.query<{ nama: string; avg_hm_hari: number; sort_order: number }>(
       "select nama,avg_hm_hari,sort_order from categories where site_id=$1 order by sort_order,nama"+suffix,[siteId]),
   ]);
   return {
     units: units.map(v => ({ cn:v.cn_unit,model:v.eq_model,eqType:v.eq_type,kategori:v.kategori,section:v.section,status:asStatus(v.status),avgOverride:v.avg_override==null?null:Number(v.avg_override) })),
     components: components.map(v => ({ nama:v.nama,spoHm:Number(v.spo_hm),brand:v.brand,status:asStatus(v.status) })),
-    problems: problems.map(v => ({nama:v.nama})),
+    problems: taxonomy.problems.map(v => ({nama:v.nama,...(taxonomy.available?{workCategoryCode:v.workCategory?.code??null,workCategoryName:v.workCategory?.label??"",workCategoryBehavior:v.workCategory?.behavior??null}:{})})),
+    workCategoryAvailable:taxonomy.available,workCategories:taxonomy.categories,
     categories: categories.map(v => ({nama:v.nama,avgHmHari:Number(v.avg_hm_hari),sort:Number(v.sort_order)})),
   };
 }
@@ -57,7 +59,18 @@ export async function applyMasterPlan(tx:Sql,siteId:number,viewer:{id:string|nul
   if(comps.length) await tx`update components c set spo_hm=x."spoHm",brand=x.brand,status=x.status
     from jsonb_to_recordset(${JSON.stringify(comps)}::jsonb) as x(nama text,"spoHm" integer,brand text,status text)
     where c.site_id=${siteId} and c.nama=x.nama`;
-  await insertRows("problems",["site_id","nama"],inserted(plan.problems).map(v=>[siteId,v.nama]));
+  if(plan.problems.length){
+    if(await workCategoriesAvailable(tx)){
+      await insertRows("problems",["site_id","nama","work_category_code"],inserted(plan.problems).map(v=>[siteId,v.nama,v.workCategoryCode??null]));
+      const jobs=changed(plan.problems);
+      if(jobs.length)await tx`update problems p set work_category_code=x."workCategoryCode"
+        from jsonb_to_recordset(${JSON.stringify(jobs)}::jsonb) as x(nama text,"workCategoryCode" text)
+        where p.site_id=${siteId} and p.nama=x.nama`;
+    }else{
+      if(changed(plan.problems).length||inserted(plan.problems).some(v=>v.workCategoryCode))throw new Error("Kategori pekerjaan belum tersedia");
+      await insertRows("problems",["site_id","nama"],inserted(plan.problems).map(v=>[siteId,v.nama]));
+    }
+  }
   const auditRows = [
     ...plan.units.map(v=>({entity:"unit",id:v.after.cn,...v})),
     ...plan.components.map(v=>({entity:"komponen",id:v.after.nama,...v})),

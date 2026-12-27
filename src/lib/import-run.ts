@@ -3,9 +3,10 @@
  * (src/lib/api.ts) and the tests. No TanStack imports so node can test it.
  */
 import type { Sql } from "@/lib/db";
-import type { CategoryRec, ComponentRec, EventRec, ProblemRec, UnitRec } from "@/lib/engine";
+import type { CategoryRec, ComponentRec, EventRec, UnitRec } from "@/lib/engine";
 import { dbMessage, planImport, type MechanicUpdate } from "@/lib/import-plan";
 import type { ImportRow } from "@/lib/schemas";
+import { readWorkTaxonomy, attachWorkCategories } from "@/lib/work-category-store";
 
 export type WithTx = <T>(fn: (tx: Sql) => Promise<T>) => Promise<T>;
 
@@ -28,7 +29,6 @@ type ComponentRow = {
   status: string;
 };
 
-type ProblemRow = { id: number; nama: string };
 
 type CategoryRow = {
   id: number;
@@ -88,11 +88,11 @@ export function mapEvent(r: EventRow): EventRec {
 
 /** Masters + events of ONE site. `site` on each unit is the site's name. */
 export async function readMasters(sql: Sql, siteId: number) {
-  const [units, components, problems, categories, events] = await Promise.all([
+  const [units, components, taxonomy, categories, events] = await Promise.all([
     sql<UnitRow>`select u.cn_unit, u.eq_model, u.eq_type, u.kategori, s.nama as site, u.section, u.status, u.avg_override
       from units u join sites s on s.id = u.site_id where u.site_id = ${siteId} order by u.cn_unit`,
     sql<ComponentRow>`select id, nama, spo_hm, brand, status from components where site_id = ${siteId} order by nama`,
-    sql<ProblemRow>`select id, nama from problems where site_id = ${siteId} order by nama`,
+    readWorkTaxonomy(sql,siteId),
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
     sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name,
       coalesce(m.names, ev.mechanic_name) as mechanic_name_display
@@ -104,7 +104,9 @@ export async function readMasters(sql: Sql, siteId: number) {
   return {
     units: units.map(mapUnit),
     components: components.map(mapComponent),
-    problems: problems.map((p) => ({ id: Number(p.id), nama: p.nama }) satisfies ProblemRec),
+    problems:taxonomy.problems,
+    workCategories:taxonomy.categories,
+    workCategoryAvailable:taxonomy.available,
     categories: categories.map(
       (c) =>
         ({
@@ -114,7 +116,7 @@ export async function readMasters(sql: Sql, siteId: number) {
           sort: Number(c.sort_order),
         }) satisfies CategoryRec,
     ),
-    events: events.map(mapEvent),
+    events: attachWorkCategories(events.map(mapEvent),taxonomy),
   };
 }
 

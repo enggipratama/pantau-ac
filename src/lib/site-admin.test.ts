@@ -201,7 +201,7 @@ describe("purgeSite on PGLite", () => {
     const beforeKpis = JSON.stringify(await kpis());
     const beforeMaco = await macoRows();
     const counts = await pg.transaction(async (tx) => purgeSite(wrap(async (text, params) => (await tx.query(text, params)).rows), B));
-    assert.deepEqual(counts, { employee_biodata: 1, post_service_reviews: 1, pica_cases: 1, ps_service_plans: 1, event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 1 });
+    assert.deepEqual(counts, { employee_biodata: 1, post_service_reviews: 1, pica_cases: 1, ps_service_plans: 1, event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), work_categories:0, categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 1 });
     assert.ok(counts.components > 0 && counts.problems > 0 && counts.categories > 0);
     for (const t of [...SITE_DATA_TABLES, "user_sites"]) {
       const n = Number((await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where site_id = ${B}`)).rows[0].n);

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { withTransaction } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
+import { lockEvents } from "@/lib/import-run";
 import { planMasterImport, type MasterPlan } from "@/lib/master-import-plan";
 import { readExistingMasters, applyMasterPlan } from "@/lib/master-import-store";
 
@@ -16,7 +17,7 @@ const dataSchema = z.object({
   data: z.object({
     units: z.array(z.object({ cn: z.string().trim().min(1).max(40), model: short, eqType: short, kategori: short, section: short, status, avgOverride: z.number().min(0).max(24).nullable() })).max(2000),
     components: z.array(z.object({ nama: z.string().trim().min(1).max(120), spoHm: z.number().int().min(0).max(1_000_000).nullable(), brand: short, status })).max(2000),
-    problems: z.array(z.object({ nama: z.string().trim().min(1).max(120) })).max(2000),
+    problems: z.array(z.object({ nama: z.string().trim().min(1).max(120),workCategoryName:z.string().trim().max(80).optional() })).max(2000),
     categories: z.array(z.object({ nama: z.string().trim().min(1).max(120), avgHmHari: z.number().min(0).max(24).nullable() })).max(2000),
   }),
 });
@@ -62,6 +63,7 @@ export const importMasters = createServerFn({ method: "POST" })
     if (mismatch) return fail(mismatch);
     try {
       return await withTransaction(async tx => {
+        await lockEvents(tx,siteId);
         await tx.query("select id from sites where id = $1 for update",[siteId]);
         const plan = planMasterImport(data.data,await readExistingMasters(tx,siteId,true),data.mode);
         if (plan.errors.length) return fail(plan.errors.slice(0,3).join(" "));

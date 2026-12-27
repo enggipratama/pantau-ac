@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPsRows, psFromWork, psIntervalAt, suggestMilestone, type PsRecord } from "@/lib/ps-planning";
+import { buildPsRows, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 import type { UnitRec, EventRec, CategoryRec } from "@/lib/engine";
 
 const unit:UnitRec={cn:"QA-001",model:"MODEL",eqType:"TRUCK",kategori:"TRUCK",site:"MACO",section:"HAJU",status:"Aktif",avgOverride:15};
@@ -53,4 +53,30 @@ test("uses unit reference then category; rejects invalid rates, ignores future r
  assert.equal(result.hm,9850);assert.equal(result.avg,10);assert.equal(result.estimate,"2027-01-09");
  assert.equal(row([ev(9850,"2026-12-25")],[base],{...unit,avgOverride:26}).avg,10);
  assert.equal(buildPsRows([{...unit,status:"Nonaktif"}],[category],[],[],"2026-12-25").length,0);
+});
+
+test("usulan acuan mengisi target dan aktual dari PS terbaru tanpa konfirmasi otomatis",()=>{
+ const events=[ev(9750,"2026-12-10",1,"PS 250"),ev(10032,"2026-12-15",2,"PS 2000"),ev(10032,"2026-12-15",3,"PS 2000"),ev(10100,"2026-12-25",4)];
+ const expected={cn:unit.cn,sourceEventId:3,actualDate:"2026-12-15",actualHm:10032,milestone:10000};
+ assert.deepEqual(proposePsBaseline(unit.cn,events,"2026-12-25"),expected);
+ const result=row(events,[]);
+ assert.deepEqual(result.baselineProposal,expected);assert.equal(result.status,"baseline");assert.equal(result.next,null);
+ assert.equal(row(events,[{...base,milestone:10000,actualHm:10032}]).baselineProposal,null);
+ assert.ok(samePsBaselineProposal(expected,expected));
+ assert.ok(!samePsBaselineProposal(expected,{...expected,actualHm:10033}));
+ assert.ok(!samePsBaselineProposal(expected,{...expected,sourceEventId:2}));
+ assert.equal(PS_BASELINE_BATCH_LIMIT,50);
+});
+test("usulan massal tidak mengira nominal yang jauh, catatan bertentangan, atau data tanpa PS",()=>{
+ const today="2026-12-25", proposal=(e:EventRec[])=>proposePsBaseline(unit.cn,e,today);
+ assert.equal(proposal([ev(12750,"2026-12-15",1,"PS 500")]),null);
+ assert.equal(proposal([ev(10125,"2026-12-15",1,"PS 2000")]),null);
+ assert.equal(proposal([ev(10032,"2026-12-15",1,"PS 2000"),ev(10032,"2026-12-15",2,"PS 500")]),null);
+ assert.equal(proposal([ev(10032,"2026-12-15",1,"PS 2000"),ev(10033,"2026-12-15",2,"PS 2000")]),null);
+ assert.equal(proposal([ev(10032,"2026-12-15",1,"PS 2000"),{...ev(10250,"2026-12-18",2,"PS 250"),hm:null}]),null);
+ assert.equal(proposal([ev(10032,"2026-12-15",1,"PS 2000"),ev(9900,"2026-12-20",2)]),null);
+ assert.equal(proposal([ev(10032,"2026-12-15",1,"PS 2000 - BACKLOG")]),null);
+ assert.equal(proposal([ev(10000,"2026-12-26",1,"PS 2000")]),null);
+ assert.equal(proposal([{...ev(10000,"2026-12-15",1,"PS 2000"),cn:"OTHER"}]),null);
+ assert.equal(proposal([ev(10000,"2026-02-30",1,"PS 2000")]),null);
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { EventRec } from "@/lib/engine";
-import { buildLifetimeIntervals, lifetimeEvidence, lifetimeSignature, evaluationRows, needsEvaluation, type PostServiceReview } from "@/lib/post-service";
+import { buildLifetimeIntervals, lifetimeEvidence, lifetimeSignature, evaluationRows, needsEvaluation, isScheduledEarly, type PostServiceReview } from "@/lib/post-service";
 const today="2026-12-25";
 const component={nama:"COMPRESSOR",spoHm:6000};
 const event=(id:number,date:string,hm:number|null,part:string|null="COMPRESSOR",cn="U1",work:string|null="AC PANAS"):EventRec=>({id,cn,tanggal:date,hm,komponen:part,problem:work,jenis:part?"GANTI KOMPONEN":"UPDATE HM"});
@@ -18,7 +18,7 @@ test("no interval for first installation, different unit, or different component
 test("scheduled early replacement is distinguished from explicit breakdown",()=>{
   const [r]=intervals([initial,{...replacement,problem:"PS 2000 - BACKLOG"}]);
   assert.equal(r.status,"early");assert.equal(r.work,"scheduled");
-  assert.equal(intervals([initial,{...replacement,problem:"GOH"}])[0].work,"unknown");
+  assert.equal(intervals([initial,{...replacement,problem:"TEMUAN PI"}])[0].work,"unknown");
   assert.equal(intervals([initial,replacement])[0].work,"breakdown");
 });
 test("exact and exceeded target do not trigger early evaluation; zero actual HM is valid",()=>{
@@ -62,4 +62,25 @@ test("new review count includes only early valid records; inadequate data kept s
   const rows=evaluationRows(all,[]);
   assert.equal(rows.filter(needsEvaluation).length,1);assert.equal(rows.filter(r=>r.status==="invalid").length,1);
   assert.equal(evaluationRows(intervals([initial,{...replacement,hm:16000}]),[]).length,0);
+});
+
+test("scheduled below-target replacement remains visible without obligatory evaluation",()=>{
+ const planned=intervals([initial,{...replacement,hm:14500,problem:"PS 500"}])[0];
+ assert.equal(planned.percent,75);assert.equal(planned.status,"early");assert.ok(isScheduledEarly(planned));
+ const [plannedRow]=evaluationRows([planned],[]);
+ assert.equal(plannedRow.status,"scheduled");assert.equal(needsEvaluation(plannedRow),false);
+ assert.equal(lifetimeEvidence(planned)?.targetHm,6000);
+ const [unknown]=evaluationRows(intervals([initial,{...replacement,problem:"TEMUAN PI"}]),[]);
+ assert.equal(unknown.status,"new");assert.ok(needsEvaluation(unknown));
+ const [breakdown]=evaluationRows(intervals([initial,{...replacement,hm:15999,problem:"AC PANAS"}]),[]);
+ assert.equal(breakdown.status,"new");assert.ok(needsEvaluation(breakdown));
+});
+test("pre-existing scheduled investigations are preserved for audit, not silently cancelled",()=>{
+ const planned=intervals([initial,{...replacement,problem:"PS 250"}])[0],evidence=lifetimeEvidence(planned)!;
+ const existing:PostServiceReview={id:1,cn:"U1",replacementId:2,evidence,state:"open",outcome:"planned",cause:"Rencana PS",action:"Ganti",verification:"",reason:"",revision:1,closedDate:null,updatedAt:today};
+ const [saved]=evaluationRows([planned],[existing]);
+ assert.equal(saved.status,"open");assert.equal(saved.review?.cause,"Rencana PS");
+ assert.ok(needsEvaluation(saved));assert.ok(isScheduledEarly(saved.interval));
+ const [done]=evaluationRows([planned],[{...existing,state:"done",verification:"Selesai",closedDate:today}]);
+ assert.equal(done.status,"done");assert.ok(!needsEvaluation(done));
 });

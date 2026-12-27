@@ -7,7 +7,7 @@
 import type { Sql } from "@/lib/db";
 
 /** Per-site data tables, child before parent. */
-export const SITE_DATA_TABLES = ["employee_biodata", "post_service_reviews", "pica_cases", "ps_service_plans", "event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
+export const SITE_DATA_TABLES = ["employee_biodata", "post_service_reviews", "pica_cases", "ps_service_plans", "event_mechanic_reviews", "event_mechanics", "events", "units", "components", "problems", "work_categories", "categories", "backlog_receipts", "backlog_updates", "part_backlogs", "employee_sites"] as const;
 /** Tables with site_id that are handled separately (access) or kept on purpose (history). */
 const HANDLED_ELSEWHERE = new Set(["user_sites", "audit_log", "chat_rooms", "chat_presence"]);
 
@@ -39,6 +39,8 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
   const units = await tx<{ cn_unit: string }>`delete from units where site_id = ${siteId} returning cn_unit`;
   const components = await tx<{ id: number }>`delete from components where site_id = ${siteId} returning id`;
   const problems = await tx<{ id: number }>`delete from problems where site_id = ${siteId} returning id`;
+  const workExists=await tx<{name:string|null}>`select to_regclass('public.work_categories')::text as name`;
+  const work=workExists[0]?.name?await tx<{code:string}>`delete from work_categories where site_id=${siteId} returning code`:[];
   const categories = await tx<{ id: number }>`delete from categories where site_id = ${siteId} returning id`;
   const biodataExists = await tx<{name:string|null}>`select to_regclass('public.employee_biodata')::text as name`;
   const biodata = biodataExists[0]?.name ? await tx<{employee_id:number}>`delete from employee_biodata where site_id = ${siteId} returning employee_id` : [];
@@ -56,6 +58,7 @@ export async function purgeSite(tx: Sql, siteId: number): Promise<SiteDeleteCoun
     units: units.length,
     components: components.length,
     problems: problems.length,
+    work_categories:work.length,
     categories: categories.length,
     user_sites: access.length,
     backlog_receipts: receipts.length,

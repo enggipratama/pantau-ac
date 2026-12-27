@@ -1,3 +1,5 @@
+import { WorkCategoryManager } from "@/components/work-category-manager";
+import { inferBuiltinWorkCategory,WORK_BEHAVIOR_LABEL,type WorkCategory } from "@/lib/work-category";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
@@ -92,6 +94,8 @@ function MasterPage() {
   const [unit, setUnit] = useState<UnitRec | "new" | null>(null);
   const [component, setComponent] = useState<ComponentRec | "new" | null>(null);
   const [problem, setProblem] = useState<ProblemRec | "new" | null>(null);
+  const [categoryManager,setCategoryManager]=useState(false);
+  const [jobCategoryFilter,setJobCategoryFilter]=useState("all");
   const [category, setCategory] = useState<CategoryRec | "new" | null>(null);
   const [detail, setDetail] = useState<
     | { kind: "komponen"; item: ComponentRec }
@@ -180,13 +184,13 @@ function MasterPage() {
     return true;
   });
   const components = data.components.filter((item) => item.nama.toLowerCase().includes(q));
-  const problems = data.problems.filter((item) => item.nama.toLowerCase().includes(q));
+  const problems = data.problems.filter(item=>(item.nama+" "+(item.workCategory?.label??"")).toLowerCase().includes(q)&&(jobCategoryFilter==="all"||(jobCategoryFilter==="none"?!item.workCategory:item.workCategory?.code===jobCategoryFilter)));
   const categories = data.categories.filter((item) => item.nama.toLowerCase().includes(q));
 
   const masterData: MasterUpload = {
     units: data.units.map((v) => ({ cn: v.cn, model: v.model, eqType: v.eqType, kategori: v.kategori, section: v.section, status: v.status === "Nonaktif" ? "Nonaktif" : "Aktif", avgOverride: v.avgOverride })),
     components: data.components.map((v) => ({ nama: v.nama, spoHm: v.spoHm, brand: v.brand, status: v.status === "Nonaktif" ? "Nonaktif" : "Aktif" })),
-    problems: data.problems.map((v) => ({ nama: v.nama })),
+    problems: data.problems.map((v) => ({ nama: v.nama,workCategoryName:v.workCategory?.label??"" })),
     categories: data.categories.map((v) => ({ nama: v.nama, avgHmHari: v.avgHmHari })),
   };
   const counts: Record<Tab, number> = { unit: data.units.length, komponen: data.components.length, problem: data.problems.length, kategori: data.categories.length };
@@ -229,7 +233,7 @@ function MasterPage() {
 
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="master-toolbar grid min-w-0 items-start gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
-          <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery(""); }}>
+          <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery("");setJobCategoryFilter("all"); }}>
             <TabsList aria-label="Jenis data master" className="master-tabs grid w-full grid-cols-4 gap-1 overflow-visible">
               {(["unit", "komponen", "problem", "kategori"] as const).map((id) => (
                 <TabsTrigger key={id} value={id} title={`${tabMeta[id].label}: ${counts[id].toLocaleString("id-ID")}`} className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 px-0.5 text-center text-xs leading-tight sm:flex-row sm:gap-1 sm:px-2 sm:text-[13px] md:min-h-8">{id==="problem" ? "Pekerjaan" : tabMeta[id].label} <span className="tabular-nums text-muted">({counts[id].toLocaleString("id-ID")})</span></TabsTrigger>
@@ -257,9 +261,13 @@ function MasterPage() {
                 <ListFilter className="hidden min-[380px]:block h-4 w-4 shrink-0" aria-hidden="true" /> Belum dicatat ({belumDicatat.toLocaleString("id-ID")})
               </button>
             ) : null}
-            {(q || selectedSections.length > 0 || (tab === "unit" && search.catatan === "belum")) ? (
+            {tab==="problem"?<>
+              <div className="min-w-0"><SelectField label="Kategori pekerjaan" hideLabel value={jobCategoryFilter} onChange={setJobCategoryFilter} options={[{value:"all",label:"Semua kategori pekerjaan"},{value:"none",label:"Belum berkategori"},...data.workCategories.map(c=>({value:c.code,label:c.label}))]}/></div>
+              <Button variant="secondary" onClick={()=>setCategoryManager(true)}>Kelola kategori</Button>
+            </>:null}
+            {(q || (tab==="problem"&&jobCategoryFilter!=="all") || selectedSections.length > 0 || (tab === "unit" && search.catatan === "belum")) ? (
               <button type="button" className={`${btnSecondary} min-w-0 justify-center`} aria-label="Atur ulang filter" title="Atur ulang filter"
-                onClick={() => { setQuery(""); navigate({search:prev=>({...prev,catatan:undefined,section:undefined}),replace:true}); }}>
+                onClick={() => { setQuery("");setJobCategoryFilter("all"); navigate({search:prev=>({...prev,catatan:undefined,section:undefined}),replace:true}); }}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Atur ulang
               </button>
             ) : null}
@@ -363,13 +371,14 @@ function MasterPage() {
 
       {tab === "problem" ? (
         problems.length === 0 ? (
-          <MasterEmpty tab="problem" noun={tabMeta.problem.noun} filtered={Boolean(q)} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onReset={() => setQuery("")} />
+          <MasterEmpty tab="problem" noun={tabMeta.problem.noun} filtered={Boolean(q)||jobCategoryFilter!=="all"} rawEmpty={data.problems.length === 0} isAdmin={isAdmin} onReset={()=>{setQuery("");setJobCategoryFilter("all");}} />
         ) : (
           <PagedMasterList key="problem" items={problems} noun={tabMeta.problem.noun} onOpen={(item) => setDetail({ kind: "problem", item })} openLabel={(item) => `Lihat detail ${tabMeta.problem.noun} ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                <div className="mt-1"><Badge tone={item.workCategory?item.workCategory.behavior==="breakdown"?"warning":"info":"neutral"}>{item.workCategory?.label??"Belum berkategori"}</Badge></div>
+                <dl className="mt-1 grid grid-cols-2 gap-1.5 text-xs">
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan dengan jenis pekerjaan ini">Catatan terkait</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
@@ -386,7 +395,7 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                <dl className="mt-1 grid grid-cols-2 gap-1.5 text-xs">
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">HM/hari | Acuan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{item.avgHmHari>0?`${formatAvg(item.avgHmHari)} HM/hari`:"Belum diisi atau 0"}</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
               </div>
@@ -404,7 +413,7 @@ function MasterPage() {
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [["Nama jenis pekerjaan", detail.item.nama], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  ? [["Nama jenis pekerjaan", detail.item.nama], ["Kategori pekerjaan",detail.item.workCategory?.label??"Belum berkategori"], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
                   : [["Nama kategori", detail.item.nama], ["HM/hari | Acuan kategori", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Belum diisi atau 0"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
@@ -459,6 +468,8 @@ function MasterPage() {
           key={problem === "new" ? "new-problem" : problem.id}
           title={"Jenis pekerjaan"}
           draft={problem}
+          workCategories={data.workCategories}
+          workCategoryAvailable={data.workCategoryAvailable}
           error={notice}
           busy={busy}
           onClose={() => { setProblem(null); setNotice(null); }}
@@ -466,6 +477,7 @@ function MasterPage() {
           onDelete={(id) => run(deleteProblem({ data: { site, id } }), "Dihapus.")}
         />
       )}
+      {categoryManager&&<WorkCategoryManager onClose={()=>setCategoryManager(false)}/>}
       {category && (
         <CategoryModal
           key={category === "new" ? "new-cat" : category.id}
@@ -836,6 +848,8 @@ function ComponentModal({
 function NameModal({
   title,
   draft,
+  workCategories,
+  workCategoryAvailable,
   onClose,
   onSave,
   onDelete,
@@ -844,17 +858,23 @@ function NameModal({
 }: {
   title: string;
   draft: ProblemRec | "new" | null;
+  workCategories:WorkCategory[];
+  workCategoryAvailable:boolean;
   onClose: () => void;
-  onSave: (input: { id: number | null; nama: string }) => void;
+  onSave: (input: { id: number | null; nama: string;workCategoryCode?:string|null }) => void;
   onDelete: (id: number) => void;
   error?: string | null;
   busy?: boolean;
 }) {
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
+  const initialCode=source?.workCategory?.code??"";
+  const [choice,setChoice]=useState<string|null>(source?initialCode:null);
+  const code=choice??inferBuiltinWorkCategory(nama)?.code??"";
+  const selectedCategory=workCategories.find(c=>c.code===code)??(!code?inferBuiltinWorkCategory(nama):null);
   const [namaError, setNamaError] = useState<string | null>(null);
   return (
-    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} dirty={nama!==(source?.nama??"")} onClose={onClose}>
+    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} dirty={nama!==(source?.nama??"")||code!==initialCode} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -865,14 +885,16 @@ function NameModal({
             focusMasterField("master-nama");
             return;
           }
-          onSave({ id: source?.id ?? null, nama: nama.trim() });
+          onSave({ id: source?.id ?? null, nama: nama.trim(),...(workCategoryAvailable?{workCategoryCode:code||null}:{}) });
         }}
       >
         <FormGrid>
         <Field label={`Nama ${title.toLowerCase()}`} error={namaError}>
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         </Field>
+        {workCategoryAvailable?<SelectField label="Kategori pekerjaan" value={code} onChange={setChoice} options={[{value:"",label:"Otomatis / belum berkategori"},...workCategories.map(c=>({value:c.code,label:c.label}))]}/>:null}
         </FormGrid>
+        {selectedCategory?<p className="text-xs text-muted">{WORK_BEHAVIOR_LABEL[selectedCategory.behavior]}{source&&selectedCategory.code!==initialCode?" · Berlaku untuk seluruh riwayat":""}</p>:null}
         <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus ${title.toLowerCase()} ${source.nama}?`} description={`Hanya bisa jika ${title.toLowerCase()} ini tidak dipakai catatan.`} onConfirm={() => onDelete(source.id)} /> : null}
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Batal</Button>

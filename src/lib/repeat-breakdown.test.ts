@@ -6,8 +6,8 @@ const event=(id:number,date:string,problem:string|null="AC PANAS",component:stri
 const today="2026-12-25";
 test("only explicit breakdown work qualifies; all PS tiers and scheduled work excluded",()=>{
   for(const p of ["AC PANAS"," AC  TIDAK DINGIN ","BUS","BREAKDOWN UNSCHEDULED","AC BOCOR"])assert.equal(classifyWork(event(1,today,p)),"breakdown");
-  for(const p of ["PS 250","PS 500","PS 1000","PS 2000","PS 2000 - BACKLOG","PS 2000- SCH CLEAN EVAP","SCHEDULE","SCH OVH"])assert.equal(classifyWork(event(1,today,p)),"scheduled",p);
-  for(const p of ["GOH","MID LIFE","TEMUAN PI","PS memo","AC PANAS?",""])assert.equal(classifyWork({...event(1,today,p),jenis:"GANTI KOMPONEN"}),"unknown",p);
+  for(const p of ["PS 250","PS 500","PS 1000","PS 2000","PS 2000 - BACKLOG","PS 2000- SCH CLEAN EVAP","SCHEDULE","SCH OVH","GOH","Periodic Inspection","Breakdown Schedule"])assert.equal(classifyWork(event(1,today,p)),"scheduled",p);
+  for(const p of ["MID LIFE","TEMUAN PI","PS memo","AC PANAS?",""])assert.equal(classifyWork({...event(1,today,p),jenis:"GANTI KOMPONEN"}),"unknown",p);
   assert.equal(classifyWork({...event(1,today),jenis:"UPDATE HM"}),"ignored");
 });
 test("multiple part records and duplicate IDs on one date are one breakdown day",()=>{
@@ -30,7 +30,7 @@ test("unit and component repetition are distinct",()=>{
 });
 test("routine work cannot trigger a repeat",()=>{
   assert.equal(currentRepeats([event(1,"2026-12-15"),event(2,today,"PS 250"),event(3,today,"GOH"),event(4,today,null)],today).length,0);
-  assert.deepEqual(unknownWork([event(1,today,"GOH"),event(2,today,"PS 250"),event(3,today,"AC PANAS")],today).map(e=>e.id),[1]);
+  assert.deepEqual(unknownWork([event(1,today,"GOH"),event(2,today,"PS 250"),event(3,today,"AC PANAS"),event(4,today,"TEMUAN PI")],today).map(e=>e.id),[4]);
 });
 test("historical repeat remains after the dashboard window expires",()=>{
   const events=[event(1,"2026-10-01"),event(2,"2026-10-15"),event(3,"2026-12-22")];

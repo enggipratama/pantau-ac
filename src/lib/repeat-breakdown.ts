@@ -1,23 +1,13 @@
 import { isRealIsoDate, type EventRec } from "@/lib/engine";
+import { legacyWorkBehavior, inferBuiltinWorkCategory, type WorkCategory } from "@/lib/work-category";
 
 export const REPEAT_WINDOW_DAYS = 30;
 export type WorkClassification = "breakdown" | "scheduled" | "unknown" | "ignored";
 
-// Match explicit work labels, not substrings such as "PS 2000 - BACKLOG".
-// Unknown wording is not evidence of an unscheduled breakdown.
-const BREAKDOWN = new Set([
-  "AC PANAS", "AC TIDAK DINGIN", "AC KURANG DINGIN", "AC TIDAK BERFUNGSI",
-  "AC BOCOR", "AC BUNYI", "BOCOR", "BUNYI", "BUS", "BREAKDOWN", "BREAKDOWN UNSCHEDULE",
-  "BREAKDOWN UNSCHEDULED", "UNSCHEDULED BREAKDOWN", "UNSCHEDULE BREAKDOWN", "KERUSAKAN AC",
-]);
-const SCHEDULED = new Set(["SCHEDULE", "SCH OVH", "SCHEDULE SERVICE", "SERVICE RUTIN", "PREVENTIVE SERVICE"]);
-export function classifyWork(event: Pick<EventRec, "jenis" | "problem">): WorkClassification {
-  if (event.jenis !== "GANTI KOMPONEN") return "ignored";
-  const label = (event.problem ?? "").trim().toUpperCase().replace(/\s+/g, " ");
-  if (BREAKDOWN.has(label)) return "breakdown";
-  if (SCHEDULED.has(label) || /^(PS\s*[1-4]|PS\s*(250|500|1000|2000))(?:\s*[-–].*)?$/.test(label)) return "scheduled";
-  // GOH, MID LIFE, TEMUAN PI and custom labels need confirmation in Catat.
-  return "unknown";
+// Classification follows the assigned Master category, never the unit type.
+export function classifyWork(event: Pick<EventRec, "jenis" | "problem" | "workCategory">): WorkClassification {
+  if(event.jenis!=="GANTI KOMPONEN")return "ignored";
+  return (event.workCategory!==undefined?event.workCategory?.behavior:legacyWorkBehavior(event.problem))??"unknown";
 }
 
 export function windowStart(end: string): string {
@@ -27,7 +17,7 @@ export function windowStart(end: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export type BreakdownEvidence = { id: number; date: string; hm: number | null; component: string; work: string };
+export type BreakdownEvidence = { id: number; date: string; hm: number | null; component: string; work: string; workCategory?:WorkCategory|null };
 export type BreakdownDay = { date: string; evidence: BreakdownEvidence[] };
 export type RepeatOccurrence = { cn: string; anchor: string; days: BreakdownDay[]; repeatedComponents: string[] };
 export type PicaCase = {
@@ -47,7 +37,7 @@ export function breakdownEvidence(events: readonly EventRec[], today: string): M
     if (!dates) units.set(e.cn, dates = new Map());
     let rows = dates.get(e.tanggal);
     if (!rows) dates.set(e.tanggal, rows = []);
-    rows.push({ id: e.id, date: e.tanggal, hm: e.hm, component: e.komponen?.trim() ?? "", work: e.problem?.trim() ?? "" });
+    rows.push({ id: e.id, date: e.tanggal, hm: e.hm, component: e.komponen?.trim() ?? "", work: e.problem?.trim() ?? "", ...(e.workCategory!==undefined?{workCategory:e.workCategory}:{}) });
   }
   return new Map([...units].map(([cn, dates]) => [cn, [...dates].sort(([a], [b]) => a.localeCompare(b))
     .map(([date, evidence]) => ({ date, evidence: evidence.sort((a,b) => a.id-b.id) }))]));
@@ -93,7 +83,7 @@ export const flattenEvidence = (repeat:RepeatOccurrence) => repeat.days.flatMap(
 export function evidenceSignature(rows:readonly BreakdownEvidence[]):string {
   // jsonb key order is not stable; canonical arrays avoid comparing serialization order.
   return JSON.stringify([...rows].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
-    .map(e=>[e.id,e.date,e.hm,e.component,e.work]));
+    .map(e=>[e.id,e.date,e.hm,e.component,e.work,(e.workCategory===undefined?inferBuiltinWorkCategory(e.work):e.workCategory)?.code??null]));
 }
 export function evidenceChanged(record:PicaCase, latest:RepeatOccurrence|undefined):boolean {
   return !latest || evidenceSignature(record.evidence)!==evidenceSignature(flattenEvidence(latest));

@@ -1,3 +1,4 @@
+import type { WorkCategory } from "./work-category.ts";
 export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "CEK HM" | "OVERDUE";
 
 export type UnitRec = {
@@ -19,7 +20,7 @@ export type ComponentRec = {
   status: string;
 };
 
-export type ProblemRec = { id: number; nama: string };
+export type ProblemRec = { id: number; nama: string; workCategoryCode?:string|null; workCategory?:WorkCategory|null };
 
 export type CategoryRec = {
   id: number;
@@ -36,6 +37,7 @@ export type EventRec = {
   hm: number | null;
   komponen: string | null;
   problem: string | null;
+  workCategory?:WorkCategory|null;
   mechanicName?: string | null;
   mechanicNameDisplay?: string | null;
 };
