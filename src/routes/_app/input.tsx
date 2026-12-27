@@ -7,7 +7,7 @@ import { BentoGrid } from "@/components/ui/bento-grid";
 import { PageHeader } from "@/components/page-header";
 import { PageControls } from "@/components/ui/page-controls";
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Picker, Toolbar, FormActions, SectionCard, FormGrid, ListRow, Modal } from "@/components/ui";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "
 import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
 
+import { buttonClass } from "@/lib/button-style";
 import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
@@ -246,7 +247,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       <section className="entry-form lg:col-span-6 xl:col-span-5 flex min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         <div className="shrink-0 border-b border-line pb-2.5">
           <PageHeader icon={PageIcon} title="Catat"
-            description="" />
+            description="" actions={<Link to="/planning-service" search={{catat:1,unit:cn||undefined}} className={buttonClass("secondary")}>Catat PS</Link>} />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
         <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin · CN = kode unit.</strong></p>
@@ -496,6 +497,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           }}
           onSaved={async () => {
             setEditing(null);
+            await navigate({ search: {}, replace: true });
             await router.invalidate();
           }}
         />

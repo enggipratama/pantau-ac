@@ -1,3 +1,12 @@
+import { OperationalKpiPanel } from "@/components/operational-kpi-panel";
+import { getOperationalKpiSources } from "@/lib/operational-kpi-api";
+import { emptyKpiSources } from "@/lib/operational-kpi";
+import { DataValidationPanel } from "@/components/data-validation-panel";
+import { validateData, validationChecks } from "@/lib/data-validation";
+import { PostServicePanel } from "@/components/post-service-panel";
+import { getPostServiceWorkspace } from "@/lib/post-service-api";
+import { RepeatBreakdownDashboard } from "@/components/repeat-breakdown-panel";
+import { getPicaWorkspace } from "@/lib/pica-api";
 import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { SectionUnitPanel } from "@/components/section-unit-panel";
@@ -35,8 +44,8 @@ import {
   type StatusCounts,
 } from "@/lib/insights";
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
-import { avgLifetimeRiwayat, eventChecks, lifetimeVsSpo, rankAllPartRows } from "@/lib/analytics";
-import { ChartDetailList, CheckList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
+import { avgLifetimeRiwayat, lifetimeVsSpo, rankAllPartRows } from "@/lib/analytics";
+import { ChartDetailList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaEstimasiHm, displaySisaHm } from "@/lib/part-display";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { RotateCcw } from "lucide-react";
@@ -55,6 +64,12 @@ const SLICE_NUM: Record<StatusName, string> = {
 };
 
 export const Route = createFileRoute("/_app/")({
+  loader: async ({context}) => {
+    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]},operational:emptyKpiSources};
+    const data={site:context.app.active.kode};
+    const [pica,post,operational]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),getOperationalKpiSources({data})]);
+    return {pica,post,operational};
+  },
   component: Dashboard,
 });
 
@@ -64,6 +79,7 @@ const categoryOf=(p:PartRow)=>p.kategori.trim()||"Tanpa kategori";
 function Dashboard() {
   const app = useAppContext();
   const data = useSnapshot();
+  const {pica,post,operational} = Route.useLoaderData();
   const { kpis, parts: allParts, units: allUnits, events: allEvents } = data;
   const labels = STATUS_LABEL;
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
@@ -84,8 +100,9 @@ function Dashboard() {
   const displayName = app.user.name.trim() || "Pengguna";
   const siteName = app.active?.nama || data.site.nama;
   const roleName = app.isSuperAdmin ? "superadmin" : app.sites.some(site => site.role === "admin") ? "admin" : app.user.globalRole === "viewer_all" ? "viewer_all" : "viewer";
-  const checks = useMemo(() => eventChecks(events, parts, units, kpis.today), [events, parts, units, kpis.today]);
-  const perluDicek = useMemo(() => [...checks.values()].filter((value) => value !== "OK").length, [checks]);
+  const validation = useMemo(() => validateData({events, units, components:masterComponents, categories:data.categories, problems:data.problems, today:kpis.today}), [events, units, masterComponents, data.categories, data.problems, kpis.today]);
+  const checks = useMemo(() => validationChecks(validation), [validation]);
+  const perluDicek = checks.size;
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
   const unitTop = useMemo(() => rankAllPartRows(parts, p=>p.cn), [parts]);
   const problemTop = useMemo(() => rankAllPartRows(parts, reasonOf), [parts]);
@@ -213,13 +230,13 @@ function Dashboard() {
             </div>
           </SectionCard>
           <section className="dashboard-quick-metrics grid min-h-0 min-w-0 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
-        {perluDicek > 0 ? (
-          <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan data perlu diperiksa isinya, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label="HM/data inti perlu dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
+        {validation.length > 0 ? (
+          <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan dan ${validation.length-perluDicek} unit master perlu dicek, lihat detail`}>
+            <KpiCardContent icon={ClipboardCheck} tone="prepare" label={perluDicek?"Catatan perlu dicek":"Master perlu dicek"} value={(perluDicek||validation.length).toLocaleString("id-ID")} unit={perluDicek?"catatan":"unit"} />
           </a>
         ) : (
-          <div className={kpiCardClass({ className: QUICK })} aria-label="Semua catatan data OK">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="HM/data inti perlu dicek" value="0" unit="catatan" />
+          <div className={kpiCardClass({ className: QUICK })} aria-label="Tidak ada catatan yang terdeteksi perlu dicek">
+            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu dicek" value="0" unit="catatan" />
           </div>
         )}
         <Link to="/monitoring" search={{ status: "CEK HM", section:selectedSections.join(",")||undefined }} className={kpiCardClass({ interactive: true, className: QUICK })}>
@@ -309,21 +326,20 @@ function Dashboard() {
         </div>
       </section>
 
+      <OperationalKpiPanel units={units} events={events} allEvents={allEvents} components={masterComponents} today={kpis.today} sources={operational} />
+      <RepeatBreakdownDashboard units={units} events={events} today={kpis.today} workspace={pica} />
+      <PostServicePanel units={units} events={events} components={masterComponents} today={kpis.today} workspace={post} dashboard />
       <SectionUnitPanel units={units} events={events} parts={parts} />
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><History className="h-4 w-4 text-steel" aria-hidden="true" />Aktivitas terakhir</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Input terbaru dan pemeriksaan data inti.</p>
+          <p className="mt-0.5 break-words text-xs text-muted">Input terbaru.</p>
         </div>
 
       </div>
       <section aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:[&>*:only-child]:col-span-full">
-        {perluDicek > 0 ? (
-          <div id="catatan-dicek" className="min-w-0 scroll-mt-24">
-            <CheckList events={events} checks={checks} />
-          </div>
-        ) : null}
+        <DataValidationPanel rows={validation} events={events} units={units} />
         <div className="min-w-0">
           <RecentInputs events={events} checks={checks} />
         </div>
