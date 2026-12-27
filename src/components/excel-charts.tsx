@@ -4,7 +4,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/empty-state";
-import { Check, ChevronDown, ClipboardCheck, History, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, History, TriangleAlert } from "lucide-react";
 import { AnalyticsChart } from "@/components/ui/chart";
 import { FitBox } from "@/components/fit-chart";
 import { Panel, barFraction } from "@/components/viz";
@@ -194,7 +194,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-1.5">
+        <ul className="compact-record-grid compact-record-grid--short gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;
@@ -204,9 +204,9 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                 <Link to="/unit/$cn" params={{ cn: row.cn }} className="ui-interactive block min-w-0 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left">
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span title={row.cn} className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold text-ink">{row.cn}</span>
-                    <Badge tone={cek === "OK" ? "ok" : "danger"} className="shrink-0" title={cek === "OK" ? "HM, part dan data inti valid; mekanik diperiksa terpisah" : cek}>
+                    <Badge tone={cek === "OK" ? "ok" : "danger"} className="shrink-0" title={cek === "OK" ? "Tidak ada temuan dari aturan validasi; mekanik diperiksa terpisah" : cek}>
                       {cek === "OK" ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
-                      {cek === "OK" ? "Data inti OK" : "Cek data inti"}
+                      {cek === "OK" ? "Tidak ada temuan" : "Cek data"}
                     </Badge>
                   </span>
                   <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
@@ -222,39 +222,5 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
         </ul>
       )}
     </Panel>
-  );
-}
-
-/** Rows whose CEK is not OK (Excel DASHBOARD "BARIS PERLU DICEK"). */
-export function CheckList({ events, checks }: { events: EventRec[]; checks: Map<number, string> }) {
-  const flagged = events.filter((e) => (checks.get(e.id) ?? "OK") !== "OK");
-  const rows = flagged.slice(0, 20);
-  if (rows.length === 0) return null;
-  return (
-    <section aria-label="Catatan HM dan ganti part yang perlu dicek" className="flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card p-2.5 sm:p-3">
-      <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <ClipboardCheck className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
-        <h3 className="text-[15px] font-semibold text-ink">{flagged.length} catatan data inti perlu dicek</h3>
-        <span className="text-xs text-muted">{flagged.length>rows.length ? `Menampilkan ${rows.length} catatan pertama.` : "Pilih unit untuk memperbaikinya."}</span>
-      </div>
-      <ul className="relative grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-1.5 xl:max-h-[22rem] xl:overflow-y-auto xl:overscroll-contain">
-        {rows.map((row) => (
-          <li key={row.id} className="min-w-0">
-            <Link
-              to="/unit/$cn"
-              params={{ cn: row.cn }}
-              className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block break-words font-mono text-[13px] font-medium text-ink">{row.cn} · {formatDate(row.tanggal)}</span>
-                <span className="mt-0.5 block break-words text-xs leading-snug text-danger">{checks.get(row.id)}</span>
-                {row.jenis === "GANTI KOMPONEN" ? <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted">Mekanik: {row.mechanicName || "Belum dicatat"}</span> : null}
-              </span>
-              <Badge tone="danger" className="mt-0.5"><TriangleAlert aria-hidden="true" />Cek</Badge>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

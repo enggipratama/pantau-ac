@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { PageControls } from "@/components/ui/page-controls";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -5,7 +6,7 @@ import { HeaderChip, PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, FileDown, Upload, ChevronRight, ChevronDown } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -67,8 +68,10 @@ const TAB_META: Record<Tab, { label: string; noun: string }> = {
 
 
 export const Route = createFileRoute("/_app/master")({
-  validateSearch: (search: Record<string, unknown>): { catatan?: "belum"; section?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { catatan?: "belum"; section?: string; tab?: Tab; q?: string } => ({
     catatan: search.catatan === "belum" ? "belum" : undefined,
+    tab: search.tab==="unit"||search.tab==="komponen"||search.tab==="problem"||search.tab==="kategori" ? search.tab : undefined,
+    q: typeof search.q==="string" ? search.q.slice(0,200) : undefined,
     section: typeof search.section === "string" && search.section.trim() ? search.section : undefined,
   }),
   component: MasterPage,
@@ -80,8 +83,9 @@ function MasterPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/master" });
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("unit");
-  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<Tab>(search.tab??"unit");
+  const [query, setQuery] = useState(search.q??"");
+  useEffect(()=>{if(search.tab)setTab(search.tab);if(search.q!==undefined)setQuery(search.q);},[search.tab,search.q]);
   const selectedSections = search.section ? search.section.split(",").map(s=>s.trim()).filter(Boolean) : [];
   const setSelectedSections = (sections:string[]) => navigate({ search: prev=>({...prev,section:sections.length?sections.join(","):undefined}), replace:true });
   const [notice, setNotice] = useState<string | null>(null);
@@ -524,7 +528,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
   const visible = items.slice(start ? start - 1 : 0, end);
   return (
     <div className="min-w-0 space-y-2">
-      <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <CompactRecordGrid as="ul" className="gap-2">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
             <Card className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
@@ -535,7 +539,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
             </Card>
           </li>
         ))}
-      </ul>
+      </CompactRecordGrid>
       <div className="overflow-hidden rounded-2xl border border-line bg-card">
         <PaginationBar total={items.length} start={start} end={end} page={currentPage} pageCount={pageCount} perPage={perPage}
           noun={noun} onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }} />

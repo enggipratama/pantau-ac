@@ -1,3 +1,10 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
+import { DataValidationPanel } from "@/components/data-validation-panel";
+import { validateData } from "@/lib/data-validation";
+import { PostServicePanel } from "@/components/post-service-panel";
+import { getPostServiceWorkspace } from "@/lib/post-service-api";
+import { UnitRepeatBreakdown } from "@/components/repeat-breakdown-panel";
+import { getPicaWorkspace } from "@/lib/pica-api";
 import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -6,7 +13,7 @@ import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
 import { useSnapshot } from "@/lib/role";
 import { AnalyticsChart } from "@/components/ui/chart";
@@ -26,6 +33,12 @@ import { daysFrom } from "@/lib/insights";
 
 
 export const Route = createFileRoute("/_app/unit/$cn")({
+  loader: async ({context,params}) => {
+    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]}};
+    const data={site:context.app.active.kode,cn:params.cn};
+    const [pica,post]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data})]);
+    return {pica,post};
+  },
   component: UnitPage,
 });
 
@@ -33,6 +46,7 @@ function UnitPage() {
   const { cn } = Route.useParams();
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const data = useSnapshot();
+  const {pica,post} = Route.useLoaderData();
   const unit = data.units.find((item) => item.cn === cn);
   const parts = data.parts.filter((part) => part.cn === cn);
   const aktif = parts.filter((part) => part.aktif);
@@ -41,6 +55,7 @@ function UnitPage() {
     .slice()
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id);
   const newest = [...events].reverse();
+  const validation = useMemo(() => validateData({events:data.events.filter(e=>e.cn===cn),units:data.units.filter(u=>u.cn===cn),components:data.components,categories:data.categories,problems:data.problems,today:data.today}), [data.events,data.units,data.components,data.categories,data.problems,data.today,cn]);
   const measured = data.measured.find((item) => item.cn === cn)?.avg ?? null;
   const category = data.categories.find((item) => item.nama === unit?.kategori);
   // One point per date (chart only): the highest HM that day, all of that day's HM notes listed in the drilldown.
@@ -109,6 +124,7 @@ function UnitPage() {
         </>}
         actions={<>
           <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
+          <Link to="/planning-service" search={{unit:cn,catat:undefined}} className={buttonClass("secondary",{size:"sm"})}>Planning PS</Link>
           <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
       {overdue.length > 0 ? (
@@ -181,6 +197,9 @@ function UnitPage() {
         {measured != null && category ? ` Catatan unit ${formatAvg(measured)} HM/hari, kategori ${formatAvg(category.avgHmHari)} HM/hari.` : ""}
       </p>
 
+      <DataValidationPanel key={`validation-${cn}`} rows={validation} events={events} units={[unit]} unitDetail />
+      <UnitRepeatBreakdown key={unit.cn} unit={unit} events={events} today={data.today} workspace={pica} />
+
       <Panel
         title="Riwayat angka HM unit"
         note={
@@ -209,11 +228,12 @@ function UnitPage() {
         {aktif.length === 0 ? (
           <EmptyState compact message="0 part terpasang." />
         ) : (
-          <div className={`grid min-w-0 grid-cols-1 items-start gap-2 ${aktif.length===1?"max-w-[36rem]":(aktif.length===2||aktif.length===4)?"sm:grid-cols-2 2xl:grid-cols-4":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
+          <CompactRecordGrid className="gap-2">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
-          </div>
+          </CompactRecordGrid>
         )}
       </section>
+      <PostServicePanel key={`post-${unit.cn}`} units={[unit]} events={events} components={data.components} today={data.today} workspace={post} />
       <UnitSpoHistory cn={unit.cn} />
       <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">

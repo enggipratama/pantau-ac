@@ -159,7 +159,7 @@ describe("Keterangan data mengikuti prasyarat asli", () => {
   it("notifikasi target HM tidak mengklaim tanggal jadwal lewat; data kurang sesuai status", () => {
     const reached=scenario({hm:100,spo:100,avg:0,actual:200});
     const missing=scenario({hm:null,spo:100,avg:10});
-    const notices=operationalNotices({parts:[reached,missing],events:[],units:[unit],today:"2026-12-24",thresholds:{prepareMonths:2,urgentMonths:0}});
+    const notices=operationalNotices({parts:[reached,missing],events:[],units:[unit],components:[],categories:[],problems:[],today:"2026-12-24",thresholds:{prepareMonths:2,urgentMonths:0}});
     assert.equal(notices.find(n=>n.id==="overdue")?.title,"Ganti part");
     assert.equal(notices.find(n=>n.id==="missing-data")?.count,1);
     assert.equal(notices.find(n=>n.id==="missing-data")?.search?.status,"data");

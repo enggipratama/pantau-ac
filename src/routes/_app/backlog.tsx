@@ -1,3 +1,4 @@
+import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState, type ReactNode } from "react";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -173,7 +174,7 @@ function BacklogPage() {
         />
       </div>
       </> : null}
-      {shown.length ? <ul className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {shown.length ? <CompactRecordGrid as="ul" className="gap-2">
         {shown.map((item)=><li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
           <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-start justify-between gap-2">
@@ -205,7 +206,7 @@ function BacklogPage() {
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
         </li>)}
-      </ul>:
+      </CompactRecordGrid>:
       <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         {items.length === 0 ? (
           <EmptyState compact icon={ClipboardList} title="Belum ada backlog."

@@ -1,0 +1,68 @@
+import { isRealIsoDate, type CategoryRec, type EventRec, type UnitRec } from "@/lib/engine";
+
+/** PS4 covers PS3, PS2 and PS1 at the 2,000 HM milestone. */
+export const PS_INTERVALS = [250, 500, 1000, 2000] as const;
+export type PsInterval = typeof PS_INTERVALS[number];
+export function psIntervalAt(hm: number): PsInterval | null {
+  if (!Number.isInteger(hm) || hm < 250 || hm % 250 !== 0 || hm > 999999750) return null;
+  return hm % 2000 === 0 ? 2000 : hm % 1000 === 0 ? 1000 : hm % 500 === 0 ? 500 : 250;
+}
+export function psFromWork(work: string | null): PsInterval | null {
+  const n = /^PS\s+(250|500|1000|2000)$/i.exec((work ?? "").trim());
+  return n ? Number(n[1]) as PsInterval : null;
+}
+/** Suggest only; the planner must confirm the nominal milestone, not simply use actual HM. */
+export function suggestMilestone(actual: number, ps: PsInterval): number | null {
+  if (!Number.isInteger(actual) || actual < 0) return null;
+  const center = Math.round(actual / 250);
+  const candidates = Array.from({length:17},(_,i)=>(center-8+i)*250).filter(n=>psIntervalAt(n)===ps);
+  return candidates.sort((a,b)=>Math.abs(a-actual)-Math.abs(b-actual)||a-b)[0] ?? null;
+}
+export type PsRecord = {
+  id:number; cn:string; milestone:number; kind:"baseline"|"service"; state:"planned"|"pending"|"verified";
+  plannedDate:string|null; assignedEmployeeId:number|null; assignedName:string;
+  actualDate:string|null; actualHm:number|null; actualMechanicName:string; actualEmployeeId:number|null;
+  sourceEventId:number|null; note:string; returnReason?:string; verifiedAt:string|null; verifiedByName:string|null;
+};
+export type PsStatus = "baseline"|"hm"|"overdue"|"due"|"upcoming"|"pending";
+export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diisi",hm:"Cek HM",overdue:"Lewat HM",due:"Jatuh tempo",upcoming:"Belum jatuh tempo",pending:"Perlu verifikasi"};
+export type PsRow = {
+  unit:UnitRec; history:PsRecord[]; last:PsRecord|null; next:number|null; interval:PsInterval|null;
+  plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null;
+  estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; hmIssue:string|null;
+};
+const validHm = (v:number|null):v is number => v!=null && Number.isInteger(v) && v>=0 && v<=999999999;
+const days = (from:string,to:string)=>Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000);
+function addDays(date:string, count:number) {
+  const at=Date.parse(date+"T00:00:00Z")+count*86400000;
+  return Number.isFinite(at)&&at<=Date.parse("9999-12-31T00:00:00Z")?new Date(at).toISOString().slice(0,10):null;
+}
+export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:EventRec[],records:PsRecord[],today:string):PsRow[] {
+  const eventMap=new Map<string,EventRec[]>(),recordMap=new Map<string,PsRecord[]>();
+  for(const e of events) { const list=eventMap.get(e.cn)??[];list.push(e);eventMap.set(e.cn,list); }
+  for(const r of records) {const list=recordMap.get(r.cn)??[];list.push(r);recordMap.set(r.cn,list);}
+  const categoryAvg=new Map(categories.map(c=>[c.nama,c.avgHmHari]));
+  return units.filter(u=>u.status==="Aktif").map(unit=>{
+    const history=(recordMap.get(unit.cn)??[]).slice().sort((a,b)=>b.milestone-a.milestone);
+    const last=history.find(r=>r.state==="verified")??null;
+    const next=last&&psIntervalAt(last.milestone+250)?last.milestone+250:null;
+    const plan=history.find(r=>r.state!=="verified")??null;
+    const readings=(eventMap.get(unit.cn)??[]).filter(e=>validHm(e.hm)&&isRealIsoDate(e.tanggal)&&e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||(b.hm??0)-(a.hm??0)||b.id-a.id);
+    const latest=readings[0];
+    const hm=latest?.hm??null,hmDate=latest?.tanggal??null;
+    const candidate=readings.find(e=>e.jenis==="GANTI KOMPONEN"&&psFromWork(e.problem)!=null)??null;
+    const override=unit.avgOverride;
+    const acuan=override!=null&&Number.isFinite(override)&&override>0&&override<=24?override:categoryAvg.get(unit.kategori)??null;
+    const avg=acuan!=null&&Number.isFinite(acuan)&&acuan>0&&acuan<=24?acuan:null;
+    let hmIssue:string|null=null;
+    if(latest&&readings.some(e=>e.tanggal<latest.tanggal&&e.hm!>latest.hm!)) hmIssue="HM turun dari riwayat";
+    else if(latest&&readings.some(e=>e.tanggal===latest.tanggal&&e.hm!==latest.hm)) hmIssue="HM tanggal sama berbeda";
+    else if(last&&(!latest||latest.tanggal<last.actualDate!||latest.hm!<last.actualHm!)) hmIssue="HM belum sesuai PS terakhir";
+    const remaining=next!=null&&hm!=null&&!hmIssue?next-hm:null;
+    // Never use a forecast to claim overdue. Only actual HM confirms the due state.
+    const estimate=remaining!=null&&remaining>0&&hmDate&&avg?addDays(hmDate,Math.ceil(remaining/avg)):null;
+    const estimatedPast=estimate!=null&&estimate<=today;
+    const status:PsStatus=plan?.state==="pending"?"pending":!last?"baseline":hmIssue||remaining==null?"hm":remaining<0?"overdue":remaining===0?"due":!hmDate||days(hmDate,today)>7||estimatedPast?"hm":"upcoming";
+    return {unit,history,last,next,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
+  });
+}

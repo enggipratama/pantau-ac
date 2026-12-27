@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const TABLES = ["units", "components", "problems", "categories", "events"];
+const TABLES = ["units", "components", "problems", "categories", "events", "ps_service_plans", "pica_cases", "post_service_reviews"];
 const STATEMENT = /`([^`]*?\b(?:select|insert into|update|delete from)\b[^`]*?)`/gis;
 
 /** @param {string} text */

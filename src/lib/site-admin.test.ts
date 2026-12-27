@@ -90,6 +90,16 @@ describe("purgeSite on PGLite", () => {
       returning id`, [comp])).rows[0].id);
     await pg.query(`insert into backlog_updates(site_id,backlog_id,action) values (${B},${backlogId},'done')`);
     await pg.query(`insert into backlog_receipts(site_id,backlog_id,qty) values (${B},${backlogId},1)`);
+    // Site-specific PS records reference existing HM events. The purge must remove B's
+    // record before deleting its source event, and must preserve MACO's identical schema.
+    for (const site of [B,MACO]) await pg.query(`insert into ps_service_plans(site_id,cn_unit,milestone_hm,kind,state,actual_date,actual_hm,source_event_id,verified_at)
+      select site_id,cn_unit,250,'baseline','verified',tanggal,hm,id,now() from events where site_id=${site} and hm is not null limit 1`);
+
+
+    for (const site of [B,MACO]) await pg.query(`insert into post_service_reviews(site_id,cn_unit,replacement_event_id,evidence)
+      select site_id,cn_unit,1,'{}'::jsonb from units where site_id=${site} limit 1`);
+    for (const site of [B,MACO]) await pg.query(`insert into pica_cases(site_id,cn_unit,anchor_date,evidence)
+      select site_id,cn_unit,'2026-11-03','[{"id":1,"date":"2026-11-01"},{"id":2,"date":"2026-11-03"}]'::jsonb from units where site_id=${site} limit 1`);
 
     await pg.query(`insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ('u-b', 'Admin B', 'b@example.test', true, now(), now())`);
     await pg.query(`insert into user_sites (user_id, site_id, role) values ('u-b', ${B}, 'admin'), ('u-b', ${MACO}, 'viewer')`);
@@ -186,7 +196,7 @@ describe("purgeSite on PGLite", () => {
     const beforeKpis = JSON.stringify(await kpis());
     const beforeMaco = await macoRows();
     const counts = await pg.transaction(async (tx) => purgeSite(wrap(async (text, params) => (await tx.query(text, params)).rows), B));
-    assert.deepEqual(counts, { event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 0 });
+    assert.deepEqual(counts, { post_service_reviews: 1, pica_cases: 1, ps_service_plans: 1, event_mechanic_reviews: 0, event_mechanics: 0, events: 3, units: 2, components: Number(counts.components), problems: Number(counts.problems), categories: Number(counts.categories), user_sites: 1, backlog_receipts: 1, backlog_updates: 1, part_backlogs: 1, employee_sites: 0 });
     assert.ok(counts.components > 0 && counts.problems > 0 && counts.categories > 0);
     for (const t of [...SITE_DATA_TABLES, "user_sites"]) {
       const n = Number((await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where site_id = ${B}`)).rows[0].n);

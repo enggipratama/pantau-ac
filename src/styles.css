@@ -1072,3 +1072,45 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .app-workspace .chat-reaction-pill { min-height: 32px; }
   .app-workspace .chat-message-action { width: 32px; min-height: 32px; height: 32px; }
 }
+
+/* Record collections are independent of fixed KPI grids. Fit the available
+   width, but bound the last/single card instead of turning it into a banner.
+   Natural heights keep long records from inflating the neighboring cards. */
+.compact-record-grid {
+  --record-basis: 20rem;
+  --record-max: 31rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  min-width: 0;
+}
+.compact-record-grid > * {
+  flex: 1 1 min(100%, var(--record-basis));
+  min-width: 0;
+  max-width: min(100%, var(--record-max));
+  height: auto;
+}
+.compact-record-grid--short { --record-basis: 16rem; --record-max: 26rem; }
+.compact-record-grid--wide { --record-basis: 22rem; --record-max: 32rem; }
+.compact-record-grid--log { --record-basis: 28rem; --record-max: 36rem; }
+
+/* Pack only variable-height record collections. Four-pixel row tracks limit
+   implicit grid size even on long mobile lists; no dense reordering. */
+.packed-record-grid[data-packed="true"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
+  grid-auto-rows: 4px;
+  grid-auto-flow: row;
+  row-gap: 0;
+  align-items: start;
+}
+.packed-record-grid[data-packed="true"] > * { align-self: start; width: 100%; }
+
+/* Baseline PS cards contain the same fields; use aligned rows rather than
+   masonry or stretched last-row cards. Schedule rows have their own layout. */
+.ps-baseline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
+  align-items: start;
+}
