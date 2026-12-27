@@ -33,6 +33,7 @@ import { btnSecondary, buttonClass, inlineTouchLinkClass } from "@/lib/button-st
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import {
   countStatus,
+  matchesPeriod,
   daysFrom,
   namesInMonth,
   percent,
@@ -103,10 +104,6 @@ function Dashboard() {
   const checks = useMemo(() => validationChecks(validation), [validation]);
   const perluDicek = checks.size;
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
-  const unitTop = useMemo(() => rankAllPartRows(parts, p=>p.cn), [parts]);
-  const workCategoryRank = useMemo(() => rankWorkCategoryReplacements(events), [events]);
-  const perKategori = useMemo(() => rankAllPartRows(parts, categoryOf, true), [parts]);
-  const lifetime = useMemo(() => lifetimeVsSpo(parts, masterComponents, true), [parts, masterComponents]);
   const aktif = useMemo(() => parts.filter((part) => part.aktif), [parts]);
   const counts = useMemo(() => countStatus(aktif), [aktif]);
   const aksi = counts.OVERDUE + counts["URGENT PREPARE"];
@@ -127,29 +124,42 @@ function Dashboard() {
   const todayYear = Number(kpis.today.slice(0, 4));
   const years = useMemo(() => {
     const found = new Set<number>([todayYear]);
-    for (const part of parts) {
+    for (const part of allParts) {
       if (part.tglGanti) found.add(Number(part.tglGanti.slice(0, 4)));
       if (part.tglPlan) found.add(Number(part.tglPlan.slice(0, 4)));
     }
     return [...found].filter((item) => item > 2000 && item < 2100).sort((a, b) => a - b);
-  }, [parts, todayYear]);
+  }, [allParts, todayYear]);
   const [year, setYear] = useState(todayYear);
   const [span, setSpan] = useState<PeriodSpan>("tahun");
   const [monthNum, setMonthNum] = useState(Number(kpis.today.slice(5, 7)) || 1);
   const picked = `${year}-${String(monthNum).padStart(2, "0")}`;
+  const period = span === "semua" ? "" : span === "tahun" ? String(year) : picked;
+  const periodLabel = span === "semua" ? "Semua tahun" : span === "tahun" ? String(year) : monthLabel(picked);
+  // Use the original computed PartRows, never rebuild lifetime from filtered history.
+  // A period cohort is defined by installation/replacement date; age/status remains current.
+  const periodParts = useMemo(() => parts.filter(p=>matchesPeriod(p.tglGanti,period)),[parts,period]);
+  const periodActive = useMemo(() => periodParts.filter(p=>p.aktif),[periodParts]);
+  const periodEvents = useMemo(() => events.filter(e=>matchesPeriod(e.tanggal,period)),[events,period]);
+  const unitTop = useMemo(() => rankAllPartRows(periodParts, p=>p.cn), [periodParts]);
+  const workCategoryRank = useMemo(() => rankWorkCategoryReplacements(periodEvents), [periodEvents]);
+  const perKategori = useMemo(() => rankAllPartRows(periodActive, categoryOf, true), [periodActive]);
+  const periodComponents = useMemo(() => {
+    const names=new Set(periodParts.map(p=>p.komponen));
+    return masterComponents.filter(c=>names.has(c.nama));
+  },[periodParts,masterComponents]);
+  const lifetime = useMemo(() => lifetimeVsSpo(periodParts, periodComponents, true), [periodParts, periodComponents]);
   const plannedYears = allYearStatus(parts, (part) => part.tglPlan);
   const installedYears = allYearStatus(parts, (part) => part.tglGanti);
   const planned = yearStatus(parts, year, kpis.today, (part) => part.tglPlan);
   const installed = yearStatus(parts, year, kpis.today, (part) => part.tglGanti);
   const plannedNames = namesInMonth(parts, picked, (part) => part.tglPlan, (part) => part.komponen);
   const installedNames = namesInMonth(parts, picked, (part) => part.tglGanti, (part) => part.komponen);
-  const outsidePlan = parts.filter((part) => part.aktif && part.status != null && part.tglPlan && Number(part.tglPlan.slice(0, 4)) !== year).length;
-  const outsideInstall = parts.filter((part) => part.aktif && part.status != null && Number(part.tglGanti.slice(0, 4)) !== year).length;
-  const sections = rankGroups(parts, (part) => sectionOf(part));
-  const components = rankGroups(parts, (part) => part.komponen);
+  const sections = rankGroups(periodActive, (part) => sectionOf(part));
+  const components = rankGroups(periodActive, (part) => part.komponen);
   const sectionRows = pickRanks(sections);
   const componentRows = pickRanks(components);
-  const openParts=(title:string,rows:PartRow[],mode:"plan"|"install"|"lifetime"|"history"="plan",grouped=true,metric?:ChartDetail["metric"],unit?:string)=>setChartDetail({title,description:siteName,rows:partDetailRows(rows,mode),grouped,metric,unit});
+  const openParts=(title:string,rows:PartRow[],mode:"plan"|"install"|"lifetime"|"history"="plan",grouped=true,metric?:ChartDetail["metric"],unit?:string)=>setChartDetail({title,description:siteName+" · "+periodLabel,rows:partDetailRows(rows,mode),grouped,metric,unit});
   const openSchedule=(mode:"plan"|"install",key:string,name?:string)=>{
     const rows=parts.filter(p=>{const date=mode==="plan"?p.tglPlan:p.tglGanti;return p.aktif&&p.status&&date?.startsWith(key)&&(!name||(p.komponen.trim()||"Lainnya")===name);});
     openParts((mode==="plan"?"Perkiraan ganti":"Part masih terpasang")+" · "+(name??(key.length===4?key:monthLabel(key))),rows,mode,!name);
@@ -252,7 +262,7 @@ function Dashboard() {
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ListChecks className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut</h2>
           <p className="mt-0.5 break-words text-xs text-muted">Prioritas dan estimasi ganti.</p>
         </div>
-        <Link to="/monitoring" aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
+        <Link to="/monitoring" search={{section:selectedSections.join(",")||undefined}} aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
       <section aria-label="Tindak lanjut operasional" className="dashboard-actions grid min-w-0 items-start gap-2 lg:col-span-12 lg:grid-cols-2 lg:gap-2">
   <div className="min-w-0">
@@ -284,7 +294,7 @@ function Dashboard() {
         <div className="min-w-0">
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
-          <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part</h2>
+          <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part | Saat ini</h2>
           <p className="mt-0.5 text-xs text-muted">{berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang berstatus{tanpaStatus > 0 ? <> · <Link to="/monitoring" search={{status:"data",section:selectedSections.join(",")||undefined}} title={DATA_INCOMPLETE_HELP} className="font-semibold text-steel underline-offset-2 hover:underline">{tanpaStatus.toLocaleString("id-ID")} part datanya belum lengkap</Link></> : null}.</p>
         </div>
         <ul className="dashboard-status-grid">
@@ -313,7 +323,7 @@ function Dashboard() {
         </div>
         <div className="flex min-w-0 flex-col">
           <div className="mb-2">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartColumnIncreasing className="h-4 w-4 text-steel" aria-hidden="true" />Statistik operasional</h2>
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartColumnIncreasing className="h-4 w-4 text-steel" aria-hidden="true" />Statistik operasional | Saat ini</h2>
             <p className="mt-0.5 text-xs text-muted"></p>
           </div>
           <BentoGrid role="group" aria-label="Statistik operasional">
@@ -325,7 +335,7 @@ function Dashboard() {
         </div>
       </section>
 
-      <OperationalKpiPanel units={units} events={events} allEvents={allEvents} components={masterComponents} today={kpis.today} sources={operational} />
+      <OperationalKpiPanel units={units} events={events} allEvents={allEvents} components={masterComponents} today={kpis.today} sources={operational} selectedSections={selectedSections} />
       <RepeatBreakdownDashboard units={units} events={events} today={kpis.today} workspace={pica} />
       <PostServicePanel units={units} events={events} components={masterComponents} today={kpis.today} workspace={post} dashboard />
       <SectionUnitPanel units={units} events={events} parts={parts} />
@@ -347,7 +357,7 @@ function Dashboard() {
       <section aria-label="Grafik periode" className="min-w-0 space-y-2">
         <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-2">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Perkiraan ganti dan part terpasang</h2>
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><CalendarRange className="h-4 w-4 text-steel" aria-hidden="true" />Grafik periode | {periodLabel}</h2>
             <p className="mt-1 break-words text-xs text-muted"></p>
           </div>
           <PeriodPicker
@@ -363,13 +373,7 @@ function Dashboard() {
         <div className="grid min-w-0 items-start gap-2 lg:grid-cols-2">
         <Panel compact icon={CalendarRange}
           title={span === "semua" ? "Perkiraan ganti · Semua tahun" : span === "tahun" ? `Perkiraan ganti · ${year}` : `Perkiraan ganti · ${monthLabel(picked)}`}
-          note={
-            span === "semua"
-              ? "Part terpasang berstatus."
-              : span === "tahun"
-              ? `Part terpasang berstatus · ${outsidePlan.toLocaleString("id-ID")} part di tahun lain.`
-              : "Part terpasang berstatus."
-          }
+          note="Part terpasang berstatus · tanggal perkiraan ganti."
         >
           {span === "semua" ? (
             <StatusBars labels={labels} months={plannedYears} onPick={i=>openSchedule("plan",String(plannedYears[i].year))} />
@@ -391,13 +395,7 @@ function Dashboard() {
         </Panel>
         <Panel compact icon={PackageCheck}
           title={span === "semua" ? "Part masih terpasang · Semua tahun" : span === "tahun" ? `Part masih terpasang · ${year}` : `Part masih terpasang · ${monthLabel(picked)}`}
-          note={
-            span === "semua"
-              ? "Part terpasang berstatus."
-              : span === "tahun"
-              ? `Masih terpasang, berstatus · ${outsideInstall.toLocaleString("id-ID")} part dipasang di tahun lain.`
-              : "Part terpasang berstatus."
-          }
+          note="Part terpasang berstatus · tanggal pemasangan."
         >
           {span === "semua" ? (
             <StatusBars labels={labels} months={installedYears} onPick={i=>openSchedule("install",String(installedYears[i].year))} />
@@ -418,12 +416,11 @@ function Dashboard() {
           )}
         </Panel>
       </div>
-      </section>
 
       <section aria-label="Peringkat part dan unit" className="min-w-0 space-y-2">
         <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Part perlu tindak lanjut terbanyak</h2>
-          <p className="mt-0.5 break-words text-xs text-muted">Siapkan part, segera siapkan, perbarui HM, atau perlu ganti part. Bukan penilaian keselamatan.</p>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><AlertTriangle className="h-4 w-4 text-steel" aria-hidden="true" />Tindak lanjut | {periodLabel}</h2>
+          <p className="mt-0.5 break-words text-xs text-muted">Status terkini · part dipasang pada periode terpilih.</p>
         </div>
         <section className="grid min-w-0 items-start gap-2 md:grid-cols-2 lg:gap-2">
   <div className="min-w-0">
@@ -433,7 +430,7 @@ function Dashboard() {
           note="6 teratas · pilih baris untuk rincian status."
           rows={sectionRows} labels={labels}
           empty="Belum ada part terpasang."
-          onPick={name=>openParts("Section · "+name,aktif.filter(p=>sectionOf(p)===name))}
+          onPick={name=>openParts("Section · "+name,periodActive.filter(p=>sectionOf(p)===name))}
         />
   </div>
   <div className="min-w-0">
@@ -443,31 +440,31 @@ function Dashboard() {
           note="6 teratas · pilih baris untuk rincian status."
           rows={componentRows} labels={labels}
           empty="Belum ada part terpasang."
-          onPick={name=>openParts("Part · "+name,aktif.filter(p=>(p.komponen.trim()||"Belum diisi")===name),"plan",false)}
+          onPick={name=>openParts("Part · "+name,periodActive.filter(p=>(p.komponen.trim()||"Belum diisi")===name),"plan",false)}
         />
         </div>
 </section>
         <CardGrid gap="gap-2 lg:gap-2" cols="md:grid-cols-2 lg:grid-cols-3">
-        <Panel compact icon={Truck} title="Penggantian part per unit" note="5 unit teratas · seluruh catatan ganti.">
-          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
+        <Panel compact icon={Truck} title="Penggantian part per unit" note={`5 unit teratas · ${periodLabel}.`}>
+          <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,periodParts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
         </Panel>
-        <Panel compact icon={Wrench} title="Penggantian part per kategori" note="5 teratas · catatan ganti, bukan service.">
-          <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan ganti"})} name="Catatan ganti" empty="Belum ada catatan ganti." />
+        <Panel compact icon={Wrench} title="Penggantian part per kategori" note={`5 teratas · ${periodLabel} · catatan ganti.`}>
+          <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName+" · "+periodLabel,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan ganti"})} name="Catatan ganti" empty="Belum ada catatan ganti." />
         </Panel>
         <div className="min-w-0 md:col-span-2 lg:col-span-1">
-          <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="5 kategori teratas · jumlah part, bukan unit.">
-            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,aktif.filter(p=>categoryOf(p)===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." />
+          <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note={`Part terpasang · dipasang ${periodLabel}.`}>
+            <RankBars rows={perKategori} onPick={row=>openParts("Kategori unit · "+row.name,periodActive.filter(p=>categoryOf(p)===row.name),"install")} name="Part terpasang" empty="Belum ada part terpasang." />
           </Panel>
         </div>
       </CardGrid>
       </section>
 
       <section aria-label="Analisis umur part" className="min-w-0 space-y-2">
-        <Panel compact icon={Timer} title="Rata-rata umur part vs target" note="100% = target HM tiap part.">
-        <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur hingga diganti":"Umur part terpasang"),parts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0:p.aktif&&p.aktual!=null&&p.aktual>=0)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatAvg(row[series]!)+" HM"})} />
+        <Panel compact icon={Timer} title="Rata-rata umur part vs target" note={`Dipasang ${periodLabel} · 100% = target HM.`}>
+        <LifetimeBars rows={lifetime} onPick={(row,series)=>openParts(row.komponen+" · "+(series==="riwayat"?"Umur hingga diganti":"Umur part terpasang"),periodParts.filter(p=>p.komponen===row.komponen&&(series==="riwayat"?p.lifetimeRiwayat!=null&&p.lifetimeRiwayat>=0:p.aktif&&p.aktual!=null&&p.aktual>=0)),"lifetime",false,{label:"Rata-rata umur",value:row[series]==null?"—":formatAvg(row[series]!)+" HM"})} />
       </Panel>
       </section>
-
+      </section>
 
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)} />
     </div>

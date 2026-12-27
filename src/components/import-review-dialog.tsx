@@ -42,7 +42,7 @@ export function ImportReviewDialog({
   const duplicate = groups.reduce((sum, v) => sum + v.duplicate, 0);
   const canImport = !reviewing && !busy && !errors.length && (added + updated) > 0;
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
-    <AlertDialogContent className="max-h-[min(92dvh,850px)] max-w-xl overflow-y-auto">
+    <AlertDialogContent className="max-h-[min(90dvh,850px)] max-w-xl">
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>Berkas: {fileName} · Site tujuan: {siteName}. Belum ada data yang disimpan.</AlertDialogDescription>

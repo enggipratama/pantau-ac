@@ -24,7 +24,7 @@ export function DialogHeader({ className, children, ...props }: React.ComponentP
   </div>;
 }
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
+  return <div data-slot="dialog-body" className={cn("min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
   return <BaseDialog.Title data-slot="dialog-title" className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;

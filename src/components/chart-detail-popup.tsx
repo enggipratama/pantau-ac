@@ -78,9 +78,9 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   ];
 
   return (
-    <Modal open title={detail.title} description={detail.description} onClose={onClose} size="lg" scrollList>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-        <div className="shrink-0 space-y-1.5">
+    <Modal open title={detail.title} description={detail.description} onClose={onClose} size="lg">
+      <div className="min-w-0 space-y-1.5">
+        <div className="space-y-1.5">
           {group !== null && (
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <button
@@ -163,8 +163,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           key={group ?? "summary"}
           role="region"
           aria-label="Daftar rincian"
-          tabIndex={0}
-          className="min-h-0 min-w-0 flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
+          className="min-w-0 space-y-1.5"
         >
           {summary ? (
             <ul className="space-y-1.5">

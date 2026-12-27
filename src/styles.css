@@ -501,13 +501,11 @@ html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
 }
 /* Tables, cards with bounded lists, and popovers remain visually scrollbar-free. */
 .app-workspace :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, [data-slot="scroll-area"]),
-[data-slot="dialog-content"] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto),
 [role="listbox"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 .app-workspace :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, [data-slot="scroll-area"])::-webkit-scrollbar,
-[data-slot="dialog-content"] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto)::-webkit-scrollbar,
 [role="listbox"]::-webkit-scrollbar {
   display: none;
   width: 0;
@@ -708,6 +706,30 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
   padding-inline: 0.66rem;
 }
 
+/* Native modal body is the one vertical scroll owner. Keep a visible, subtle
+   scrollbar and enough scroll padding for focused fields above sticky actions. */
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"]) {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-muted) 42%, transparent) transparent;
+  scroll-padding-block: 0.5rem 4rem;
+}
+/* Bounded sublists (e.g. import samples, mechanic history) still scroll, but
+   at their edges the gesture continues in the modal body rather than getting stuck. */
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"])
+  :is(.overflow-y-auto, .overflow-auto) {
+  overscroll-behavior-y: auto;
+}
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"])::-webkit-scrollbar {
+  width: 6px;
+}
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"])::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted) 42%, transparent);
+  border-radius: 999px;
+}
 /* Popup: footer selalu terlihat (sticky di dasar body), satu inset. */
 [data-slot="dialog-footer"], [data-slot="form-actions"] {
   position: sticky; bottom: 0; z-index: 5; margin-top: 0.44rem;
@@ -717,10 +739,10 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 /* Keep an inset even when a popup has no standard action footer.
    The footer itself owns the bottom inset when present; never use negative
    margins or a negative sticky bottom that clips focus rings and buttons. */
-:is([data-slot="dialog-body"], [data-slot="drawer-body"]):not(:has([data-slot="dialog-footer"], [data-slot="form-actions"])) {
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"]):not(:has([data-slot="dialog-footer"], [data-slot="form-actions"])) {
   padding-bottom: 0.625rem;
 }
-:is([data-slot="dialog-body"], [data-slot="drawer-body"]):has([data-slot="dialog-footer"], [data-slot="form-actions"]) {
+:is([data-slot="dialog-body"], [data-slot="drawer-body"], [data-slot="alert-dialog-body"], [data-slot="sheet-body"]):has([data-slot="dialog-footer"], [data-slot="form-actions"]) {
   padding-bottom: 0;
 }
 :is([data-slot="dialog-content"], [data-slot="drawer-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])
