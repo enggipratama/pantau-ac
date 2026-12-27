@@ -1,4 +1,3 @@
-import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { CalendarClock, Gauge, ClipboardCheck, AlertTriangle, Search, History, CalendarDays, Settings2, ChevronRight } from "lucide-react";
@@ -57,6 +56,9 @@ function PlanningWorkspace(){
   }).sort((a,b)=>priorities[a.status]-priorities[b.status]||(a.remaining??Infinity)-(b.remaining??Infinity)||(Number(Boolean(b.candidate))-Number(Boolean(a.candidate)))||(Number(b.hm!=null)-Number(a.hm!=null))||a.unit.cn.localeCompare(b.unit.cn));
   const pages=Math.max(1,Math.ceil(filtered.length/perPage)),currentPage=Math.min(page,pages);
   const visible=filtered.slice((currentPage-1)*perPage,currentPage*perPage);
+  // Keep the existing global priority and pagination; separate the two card shapes
+  // within a page so a long schedule never staggers the baseline grid.
+  const withBaseline=visible.filter(r=>r.last!=null),withoutBaseline=visible.filter(r=>r.last==null);
   const current=modal?rows.find(r=>r.unit.cn===modal.cn):null;
   const choose=(cn:string,mode:Mode)=>setModal({cn,mode});
   const setStatus=(next:Filter)=>{setFilter(next);setPage(1);};
@@ -79,9 +81,20 @@ function PlanningWorkspace(){
     </section>
     <section aria-label="Daftar jadwal PS" className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-1 px-0.5"><h2 className="text-sm font-semibold text-ink">Jadwal per unit</h2><span className="text-xs text-muted">{number(filtered.length)} unit</span></div>
-      {visible.length?<CompactRecordGrid className="gap-2">
-        {visible.map(r=><PsCard key={r.unit.cn} row={r} admin={admin} catat={Boolean(search.catat)} onAction={mode=>choose(r.unit.cn,mode)}/>)}
-      </CompactRecordGrid>:<div className="rounded-xl border border-line bg-card p-2"><EmptyState compact message="Tidak ada unit sesuai filter."/></div>}
+      {visible.length?<div className="space-y-2">
+        {withBaseline.length>0&&<section aria-label="Unit dengan acuan PS" className="min-w-0 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 px-0.5"><h3 className="text-xs font-semibold text-ink">Jadwal PS</h3><span className="text-xs text-muted">{number(withBaseline.length)} unit</span></div>
+          <div className="grid min-w-0 grid-cols-1 gap-1.5">
+            {withBaseline.map(r=><PsCard key={r.unit.cn} row={r} admin={admin} catat={Boolean(search.catat)} onAction={mode=>choose(r.unit.cn,mode)}/>)}
+          </div>
+        </section>}
+        {withoutBaseline.length>0&&<section aria-label="Unit tanpa acuan PS" className="min-w-0 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 px-0.5"><h3 className="text-xs font-semibold text-ink">Acuan belum diisi</h3><span className="text-xs text-muted">{number(withoutBaseline.length)} unit</span></div>
+          <div className="compact-record-grid compact-record-grid--wide ps-baseline-grid gap-2">
+            {withoutBaseline.map(r=><PsCard key={r.unit.cn} row={r} admin={admin} catat={Boolean(search.catat)} onAction={mode=>choose(r.unit.cn,mode)}/>)}
+          </div>
+        </section>}
+      </div>:<div className="rounded-xl border border-line bg-card p-2"><EmptyState compact message="Tidak ada unit sesuai filter."/></div>}
       {visible.length>0?<div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-card p-2"><span className="hidden text-xs text-muted sm:block">{number((currentPage-1)*perPage+1)}–{number(Math.min(filtered.length,currentPage*perPage))} dari {number(filtered.length)} unit</span><PageControls noun="Unit" sizes={[12,24,48]} page={currentPage} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}}/></div>:null}
     </section>
     {current&&modal?<PsDialog key={current.unit.cn+modal.mode} row={current} mode={modal.mode} site={site} today={data.today} admin={admin} employees={employees} events={data.events.filter(e=>e.cn===current.unit.cn)} onMode={mode=>choose(current.unit.cn,mode)} onClose={()=>setModal(null)} onDone={async()=>{setModal(null);await router.invalidate();}}/>:null}
@@ -91,12 +104,12 @@ function Metric({name,value}:{name:string;value:React.ReactNode}){return <div cl
 function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:boolean;onAction:(mode:Mode)=>void}){
   const baseline=!r.last, pending=r.plan?.state==="pending";
   const remaining=r.remaining==null?"—":r.remaining<0?`Lewat ${hmText(-r.remaining)}`:hmText(r.remaining);
-  return <article aria-label={"Planning "+r.unit.cn} className="min-w-0 rounded-xl border border-line bg-card p-2.5 space-y-2">
-    <div className="flex min-w-0 items-start justify-between gap-2">
-      <div className="min-w-0"><Link to="/unit/$cn" params={{cn:r.unit.cn}} className="block truncate font-mono text-sm font-bold text-steel hover:underline" title={r.unit.cn}>{r.unit.cn}</Link><p title={sectionOf(r.unit)+" · "+r.unit.model} className="truncate text-[11px] text-muted">{sectionOf(r.unit)} · {r.unit.model||r.unit.kategori}</p></div>
+  return <article aria-label={"Planning "+r.unit.cn} className={`min-w-0 rounded-xl border border-line bg-card p-2.5 ${baseline?"space-y-2":"grid gap-2 xl:grid-cols-[minmax(9rem,.85fr)_minmax(0,4fr)_auto] xl:items-center"}`}>
+    <div className={`flex min-w-0 items-start justify-between gap-2 ${baseline?"":"xl:col-start-1 xl:row-start-1 xl:flex-col xl:gap-1"}`}>
+      <div className="min-w-0 max-w-full"><Link to="/unit/$cn" params={{cn:r.unit.cn}} className="block truncate font-mono text-sm font-bold text-steel hover:underline" title={r.unit.cn}>{r.unit.cn}</Link><p title={sectionOf(r.unit)+" · "+r.unit.model} className="truncate text-[11px] text-muted">{sectionOf(r.unit)} · {r.unit.model||r.unit.kategori}</p></div>
       <div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5"><Badge tone={statusTone[r.status]}>{PS_STATUS_LABEL[r.status]}</Badge>{pending&&r.remaining!=null&&r.remaining<0?<Badge tone="danger">Lewat HM</Badge>:null}</div>
     </div>
-    <dl className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5">
+    <dl className={`grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5 ${baseline?"":pending?"xl:col-start-2 xl:row-start-1 xl:grid-cols-4":"xl:col-start-2 xl:row-start-1 xl:grid-cols-3 2xl:grid-cols-6"}`}>
       <Metric name="HM aktual" value={r.hm==null?"Belum ada HM":hmText(r.hm)}/>
       {baseline?<Metric name="Usulan acuan PS" value={r.candidate?.hm!=null?`PS ${psFromWork(r.candidate.problem)} · ${hmText(r.candidate.hm)}`:"Belum ada catatan"}/>:<>
       <Metric name="PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
@@ -105,8 +118,8 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
       <Metric name="Jadwal planner" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik | Rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
       {pending?<><Metric name="HM realisasi" value={hmText(r.plan!.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(r.plan!.actualDate)}/></>:null}
     </dl>
-    {r.plan?.returnReason?<p className="truncate text-xs text-danger" title={r.plan.returnReason}>Dikembalikan: {r.plan.returnReason}</p>:null}
-    <div className="flex min-w-0 flex-wrap items-center gap-1 border-t border-line pt-1.5">
+    {r.plan?.returnReason?<p className="truncate text-xs text-danger xl:col-start-2 xl:row-start-2" title={r.plan.returnReason}>Dikembalikan: {r.plan.returnReason}</p>:null}
+    <div className={`flex min-w-0 flex-wrap items-center gap-1 border-t border-line pt-1.5 ${baseline?"":"xl:col-start-3 xl:row-start-1 xl:border-l xl:border-t-0 xl:pl-2 xl:pt-0"}`}>
       {admin?(baseline?<Button variant="primary" onClick={()=>onAction("baseline")}>Isi acuan</Button>:pending?<Button variant="primary" onClick={()=>onAction("review")}>Verifikasi</Button>:r.next!=null?<>
         <Button variant={catat?"secondary":"primary"} onClick={()=>onAction("schedule")}>Atur jadwal</Button>
         <Button variant={catat?"primary":"secondary"} onClick={()=>onAction("actual")}>Catat PS</Button>

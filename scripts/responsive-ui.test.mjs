@@ -357,3 +357,12 @@ test("daftar pendek mengikuti ruang tersedia dan tidak melebar satu baris penuh"
   assert.match(settings,/<SessionSecurity data=\{data\}\/>\s*<DeviceLimits\/>/);
   assert.match(trends,/aria-label="Mekanik dan laporan"/);
 });
+
+test("Planning PS groups schedule rows and baseline cards without masonry staggering",()=>{
+  const ps=file("src/routes/_app/planning-service.tsx");
+  assert.match(ps,/withBaseline=visible\.filter\(r=>r\.last!=null\),withoutBaseline=visible\.filter\(r=>r\.last==null\)/);
+  assert.match(ps,/aria-label="Unit dengan acuan PS"/);
+  assert.match(ps,/aria-label="Unit tanpa acuan PS"/);
+  assert.match(ps,/2xl:grid-cols-6/);
+  assert.doesNotMatch(ps,/<CompactRecordGrid/);
+});
