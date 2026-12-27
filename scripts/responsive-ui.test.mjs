@@ -120,8 +120,8 @@ test("teks Panduan membungkus di dalam card, chip grid rata", () => {
   const panduan = file("src/routes/_app/panduan.tsx");
   // Chip navigasi: grid minmax(0,1fr) rata, label membungkus, bukan nowrap yang melewati chip.
   assert.match(panduan, /grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\]/);
-  assert.match(panduan, /sm:grid-cols-\[repeat\(3,minmax\(0,1fr\)\)\]/);
-  assert.match(panduan, /lg:grid-cols-\[repeat\(6,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /sm:grid-cols-\[repeat\(4,minmax\(0,1fr\)\)\]/);
+  assert.match(panduan, /xl:grid-cols-\[repeat\(8,minmax\(0,1fr\)\)\]/);
   assert.doesNotMatch(panduan, /whitespace-nowrap rounded-lg border border-line bg-card/);
   assert.match(panduan, /min-w-0 flex-1 break-words text-\[13px\] font-semibold/);
   // Judul card menu/halaman/peran dan badge status tidak melewati card.
@@ -130,6 +130,18 @@ test("teks Panduan membungkus di dalam card, chip grid rata", () => {
   // Tabel Arti angka memakai primitif Table satu sistem, bukan table-style legacy.
   assert.match(panduan, /<Table className="[^"]*table-fixed/);
   assert.doesNotMatch(panduan, /table-style/);
+});
+
+test("Panduan mencakup lima fitur operasional dan seluruh indikator KPI", () => {
+  const guide = file("src/routes/_app/panduan.tsx");
+  for (const title of ["Planning Service PS", "Repeat Breakdown &amp; PICA", "Kontrol Pasca-Service", "Validasi data", "KPI Operasional"]) {
+    assert.ok(guide.includes(title), title);
+  }
+  const kpis = [...file("src/lib/operational-kpi.ts").matchAll(/key:"[^"]+",title:"([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(kpis.length, 10);
+  for (const title of kpis) assert.ok(guide.includes(title), title);
+  assert.match(guide, /<Section n=\{7\}/);
+  assert.match(guide, /<Section n=\{8\}/);
 });
 
 test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {
