@@ -22,7 +22,7 @@ import { useAppContext, useSnapshot } from "@/lib/role";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnalyticsChart, type ChartSeries } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
-import { partDetailRows, type ChartDetail } from "@/lib/chart-detail";
+import { partDetailRows, workCategoryDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { wrapAxis } from "@/lib/wrap-label";
 import { FitBox } from "@/components/fit-chart";
 import { PeriodPicker, type PeriodSpan } from "@/components/period-picker";
@@ -44,7 +44,7 @@ import {
   type StatusCounts,
 } from "@/lib/insights";
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
-import { avgLifetimeRiwayat, lifetimeVsSpo, rankAllPartRows } from "@/lib/analytics";
+import { avgLifetimeRiwayat, lifetimeVsSpo, rankAllPartRows, rankWorkCategoryReplacements } from "@/lib/analytics";
 import { ChartDetailList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaEstimasiHm, displaySisaHm } from "@/lib/part-display";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -73,7 +73,6 @@ export const Route = createFileRoute("/_app/")({
   component: Dashboard,
 });
 
-const reasonOf=(p:PartRow)=>p.problem.trim()||"Belum diisi";
 const categoryOf=(p:PartRow)=>p.kategori.trim()||"Tanpa kategori";
 
 function Dashboard() {
@@ -105,7 +104,7 @@ function Dashboard() {
   const perluDicek = checks.size;
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
   const unitTop = useMemo(() => rankAllPartRows(parts, p=>p.cn), [parts]);
-  const problemTop = useMemo(() => rankAllPartRows(parts, reasonOf), [parts]);
+  const workCategoryRank = useMemo(() => rankWorkCategoryReplacements(events), [events]);
   const perKategori = useMemo(() => rankAllPartRows(parts, categoryOf, true), [parts]);
   const lifetime = useMemo(() => lifetimeVsSpo(parts, masterComponents, true), [parts, masterComponents]);
   const aktif = useMemo(() => parts.filter((part) => part.aktif), [parts]);
@@ -452,8 +451,8 @@ function Dashboard() {
         <Panel compact icon={Truck} title="Penggantian part per unit" note="5 unit teratas · seluruh catatan ganti.">
           <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,parts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
         </Panel>
-        <Panel compact icon={Wrench} title="Catatan ganti per jenis pekerjaan" note="5 teratas · jumlah catatan ganti.">
-          <RankBars rows={problemTop} onPick={row=>openParts("Jenis pekerjaan · "+row.name,parts.filter(p=>reasonOf(p)===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." />
+        <Panel compact icon={Wrench} title="Penggantian part per kategori" note="5 teratas · catatan ganti, bukan service.">
+          <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan ganti"})} name="Catatan ganti" empty="Belum ada catatan ganti." />
         </Panel>
         <div className="min-w-0 md:col-span-2 lg:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note="5 kategori teratas · jumlah part, bukan unit.">

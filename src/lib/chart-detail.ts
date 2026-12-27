@@ -41,3 +41,11 @@ export function eventDetailRows(rows: EventRec[], groupByUnit = false): ChartDet
   });
 }
 
+
+/** Drill from work category into the original work label, then each part record. */
+export function workCategoryDetailRows(rows: EventRec[]): ChartDetailRow[] {
+  return eventDetailRows(rows).map((row, index) => ({
+    ...row,
+    group: rows[index].problem?.trim() || "Jenis pekerjaan belum diisi",
+  }));
+}

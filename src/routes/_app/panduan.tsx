@@ -24,7 +24,7 @@ const STEPS = [
 ] as const;
 
 const MENUS = [
-  ["Hari ini", "Prioritas part, Unit per Section, PICA, evaluasi part, validasi data, dan KPI. Klik unit untuk membuka riwayat."],
+  ["Hari ini", "Prioritas part, Unit per Section, PICA, evaluasi part, validasi data, dan KPI. Grafik penggantian part per kategori menghitung catatan ganti, bukan service. Klik kategori untuk melihat jenis pekerjaan; klik unit untuk membuka riwayat."],
   ["Catat", "Tempat mengisi Ganti part dan Catat HM. Menu ini hanya untuk admin."],
   ["Daftar", "Daftar Part terpasang dan riwayatnya. Daftar awal menampilkan part terpasang; filter dapat membuka riwayat."],
   ["HM", "Angka HM terakhir tiap unit dan rata-rata pemakaian HM per hari."],
