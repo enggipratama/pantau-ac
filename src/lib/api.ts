@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { signedIn } from "@/lib/app-auth";
+import { biodataIssue, changedBiodataFields, EMPTY_BIODATA, mergeBiodata } from "@/lib/employee-biodata";
+import { biodataAvailable, readEmployeeBiodata, saveEmployeeBiodata } from "@/lib/employee-biodata-store";
 import {
   buildReport,
   hmLogSummary,
@@ -530,8 +532,12 @@ export const getEmployees = createServerFn({ method: "GET" })
        from employee_sites es join employees e on e.id = es.employee_id
        where es.site_id = ${a.site.id}
        order by e.full_name, e.nrp`;
-    return { employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
-      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.site_active) })) };
+    const admin = a.role === "admin" || a.role === "superadmin";
+    const available = admin && await biodataAvailable(sql);
+    const profiles = available ? await readEmployeeBiodata(sql,a.site.id) : null;
+    return { biodataAvailable: available, employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
+      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.site_active),
+      ...(profiles ? {biodata:profiles.get(Number(e.id))??EMPTY_BIODATA} : {}) })) };
   });
 
 const employeeLookupSchema = siteSchema.extend({ nrp: z.string().trim().min(1).max(40) });
@@ -549,10 +555,18 @@ export const findEmployeeByNrp = createServerFn({ method: "GET" })
       limit 1`;
     if (!rows.length) return { found: false as const };
     const e = rows[0];
+    const available = (a.role === "admin" || a.role === "superadmin") && await biodataAvailable(sql);
+    const profile = available ? (await readEmployeeBiodata(sql,a.site.id,Number(e.id))).get(Number(e.id))??EMPTY_BIODATA : undefined;
     return { found: true as const, employee: { id:Number(e.id), nrp:e.nrp, name:e.full_name,
-      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.active) } };
+      jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.active), ...(profile ? {biodata:profile}: {}) } };
   });
 
+const biodataSchema=z.object({
+  birthDate:z.string().trim().max(10).nullable().optional(),
+  permitNumber:z.string().trim().max(80).nullable().optional(),
+  permitExpiry:z.string().trim().max(10).nullable().optional(),
+  workLocation:z.string().trim().max(160).nullable().optional(),
+});
 const employeePayload = z.object({
   site: siteSchema.shape.site,
   id: z.number().int().positive().nullable().optional(),
@@ -560,6 +574,7 @@ const employeePayload = z.object({
   name: z.string().trim().min(1).max(160),
   jobTitle: z.string().trim().max(120).default(""),
   status: z.enum(["Aktif", "Nonaktif"]).default("Aktif"),
+  biodata:biodataSchema.optional(),
 });
 
 export const saveEmployee = createServerFn({ method: "POST" })
@@ -567,6 +582,8 @@ export const saveEmployee = createServerFn({ method: "POST" })
   .validator(employeePayload)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
+    const issue=biodataIssue(data.biodata,todayInWita());
+    if(issue)return fail(issue);
     const nrp = data.nrp.trim();
     const fullName = data.name.trim().replace(/\s+/g, " ");
     try {
@@ -601,8 +618,17 @@ export const saveEmployee = createServerFn({ method: "POST" })
             values(${employeeId},${a.site.id},true)
             on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
         }
+        let biodataFields:string[]=[];
+        if(data.biodata && Object.keys(data.biodata).length){
+          if(!await biodataAvailable(tx))throw new Reject("Biodata belum tersedia pada database ini.");
+          const previous=(await readEmployeeBiodata(tx,a.site.id,employeeId)).get(employeeId);
+          const next=mergeBiodata(previous,data.biodata,data.id==null);
+          biodataFields=changedBiodataFields(previous,next).map(f=>f.label);
+          if(biodataFields.length)await saveEmployeeBiodata(tx,a.site.id,employeeId,next);
+        }
+        // Audit which fields changed without copying private DOB or permit values into history.
         await writeAudit(tx,a,data.id==null?"tambah":"ubah","employee",employeeId,
-          `${data.id==null?"Tambah":"Ubah"} karyawan ${fullName} (NRP ${nrp})`,before,{nrp,fullName,jobTitle:data.jobTitle,status:data.status});
+          `${data.id==null?"Tambah":"Ubah"} karyawan ${fullName} (NRP ${nrp})`,before,{nrp,fullName,jobTitle:data.jobTitle,status:data.status,biodataFields});
       });
       return {ok:true as const};
     } catch(err) {
@@ -696,6 +722,7 @@ const employeeImportSchema = z.object({
     jobTitle:z.string().trim().max(120).nullable().default(null),
     status:z.enum(["Aktif","Nonaktif"]).nullable().default(null),
     siteActive:z.boolean().nullable().default(null),
+    biodata:biodataSchema.optional(),
   })).min(1).max(2000),
 });
 async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<typeof employeeImportSchema>,lock=false) {
@@ -703,7 +730,11 @@ async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<type
   const keys=[...new Set(data.rows.map(v=>v.nrp.trim().toUpperCase()))];
   const found=await sql.query<{id:number;nrp:string;full_name:string;job_title:string;status:string;site_active:boolean|null}>(
     "select e.id,e.nrp,e.full_name,e.job_title,e.status,es.active as site_active from employees e left join employee_sites es on es.employee_id=e.id and es.site_id=$1 where upper(trim(e.nrp))=any($2::text[]) order by e.nrp"+(lock?" for update of e":""),[siteId,keys]);
-  const plan=planEmployeeImport(data.rows,found.map(v=>({id:Number(v.id),nrp:v.nrp,name:v.full_name,jobTitle:v.job_title,status:v.status==="Nonaktif"?"Nonaktif":"Aktif",siteActive:v.site_active==null?null:Boolean(v.site_active)})));
+  const available=await biodataAvailable(sql);
+  const profiles=available ? await readEmployeeBiodata(sql,siteId) : new Map();
+  const plan=planEmployeeImport(data.rows,found.map(v=>({id:Number(v.id),nrp:v.nrp,name:v.full_name,jobTitle:v.job_title,status:v.status==="Nonaktif"?"Nonaktif":"Aktif",siteActive:v.site_active==null?null:Boolean(v.site_active),
+    biodata:v.site_active==null?undefined:profiles.get(Number(v.id))})),todayInWita());
+  if(!available&&data.rows.some(v=>v.biodata&&Object.values(v.biodata).some(Boolean)))plan.errors.unshift("Biodata belum tersedia pada database ini.");
   if(data.sourceSite&&data.sourceSite!==data.site)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
   const {createHash}=await import("node:crypto");
   const token=createHash("sha256").update(JSON.stringify([data.site,data.rows,plan])).digest("hex");
@@ -721,6 +752,7 @@ export const previewImportEmployees=createServerFn({method:"POST"})
         if(before.jobTitle!==after.jobTitle)fields.push(`Jabatan: ${before.jobTitle||"Kosong"} → ${after.jobTitle||"Kosong"}`);
         if(before.status!==after.status)fields.push(`Status: ${before.status} → ${after.status}`);
       }
+      for(const f of changedBiodataFields(before?.biodata,after.biodata))fields.push(`${f.label}: ${f.before??"Kosong"} → ${f.after??"Kosong"}`);
       return `${after.nrp} · ${after.name} · ${fields.length?fields.join(" · "):"Karyawan baru"}`;
     });
     return {added:plan.added,updated:plan.updated,duplicate:plan.duplicate,errors:plan.errors,changes,reviewToken:token,canImport:!plan.errors.length&&plan.changes.length>0};
@@ -751,7 +783,11 @@ export const importEmployees = createServerFn({method:"POST"})
             await tx`insert into employee_sites(employee_id,site_id,active,ended_at) values(${id},${a.site.id},${after.siteActive},case when ${after.siteActive} then null else now() end)
               on conflict(employee_id,site_id) do nothing`;
           }
-          await writeAudit(tx,a,before?.siteActive!=null?"ubah":"tambah","employee",id,`Impor karyawan ${after.nrp}`,before??undefined,after);
+          const biodataFields=changedBiodataFields(before?.biodata,after.biodata).map(f=>f.label);
+          if(biodataFields.length)await saveEmployeeBiodata(tx,a.site.id,id,after.biodata);
+          const beforeBasic=before?{id:before.id,nrp:before.nrp,name:before.name,jobTitle:before.jobTitle,status:before.status,siteActive:before.siteActive}:undefined;
+          const afterBasic={nrp:after.nrp,name:after.name,jobTitle:after.jobTitle,status:after.status,siteActive:after.siteActive,biodataFields};
+          await writeAudit(tx,a,before?.siteActive!=null?"ubah":"tambah","employee",id,`Impor karyawan ${after.nrp}`,beforeBasic,afterBasic);
         }
         return {ok:true as const,count:plan.changes.length,added:plan.added,updated:plan.updated,skipped:plan.duplicate};
       });

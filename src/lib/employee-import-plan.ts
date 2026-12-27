@@ -1,17 +1,21 @@
+import { biodataIssue, changedBiodataFields, mergeBiodata, normalizeBiodata, type EmployeeBiodata } from "./employee-biodata.ts";
+import { todayInWita } from "./engine.ts";
 import type { EmployeeImportRow } from "./employee-excel.ts";
 type Status = "Aktif"|"Nonaktif";
-export type EmployeeExisting = { id:number; nrp:string; name:string; jobTitle:string; status:Status; siteActive:boolean|null };
-export type EmployeeAfter = Omit<EmployeeExisting,"id"|"siteActive"> & { siteActive:boolean };
+export type EmployeeExisting = { id:number; nrp:string; name:string; jobTitle:string; status:Status; siteActive:boolean|null; biodata?:EmployeeBiodata };
+export type EmployeeAfter = Omit<EmployeeExisting,"id"|"siteActive"|"biodata"> & { siteActive:boolean; biodata:EmployeeBiodata };
 export type EmployeeChange = { before:EmployeeExisting|null; after:EmployeeAfter };
 const key=(v:string)=>v.trim().toUpperCase();
 const nameKey=(v:string)=>v.trim().replace(/\s+/g," ").toLocaleLowerCase("id-ID");
-export function planEmployeeImport(rows:EmployeeImportRow[],existing:EmployeeExisting[]){
+export function planEmployeeImport(rows:EmployeeImportRow[],existing:EmployeeExisting[],today=todayInWita()){
   const errors:string[]=[],changes:EmployeeChange[]=[],seen=new Map<string,string>();
   const known=new Map(existing.map(v=>[key(v.nrp),v]));
   let added=0,updated=0,duplicate=0;
   for(const v of rows){
     const identity=key(v.nrp),old=known.get(identity)??null;
-    const canonical=JSON.stringify({...v,nrp:identity,name:nameKey(v.name)});
+    const issue=biodataIssue(v.biodata,today);
+    if(issue){errors.push(`NRP ${v.nrp}: ${issue}`);continue;}
+    const canonical=JSON.stringify({...v,nrp:identity,name:nameKey(v.name),biodata:normalizeBiodata(v.biodata)});
     if(seen.has(identity)){
       if(seen.get(identity)!==canonical)errors.push(`NRP ${v.nrp}: baris ganda dengan isi berbeda.`);
       else duplicate++;
@@ -33,8 +37,9 @@ export function planEmployeeImport(rows:EmployeeImportRow[],existing:EmployeeExi
     }
     const after:EmployeeAfter={nrp:old?.nrp??v.nrp,name:old?.name??v.name,
       jobTitle:v.jobTitle??old?.jobTitle??"",status:v.status??old?.status??"Aktif",
-      siteActive:old?.siteActive??v.siteActive??true};
-    if(old&&old.siteActive!==null&&after.jobTitle===old.jobTitle&&after.status===old.status){duplicate++;continue;}
+      siteActive:old?.siteActive??v.siteActive??true,
+      biodata:mergeBiodata(old?.siteActive==null?undefined:old.biodata,v.biodata,true)};
+    if(old&&old.siteActive!==null&&after.jobTitle===old.jobTitle&&after.status===old.status&&!changedBiodataFields(old.biodata,after.biodata).length){duplicate++;continue;}
     if(!old||old.siteActive===null)added++;else updated++;
     changes.push({before:old,after});
   }
