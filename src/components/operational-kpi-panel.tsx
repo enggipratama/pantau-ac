@@ -23,7 +23,7 @@ function Details({metric,period,close}:{metric:OperationalMetric;period:string;c
   const sourceRows=employee?.children??metric.rows;
   const rows=sourceRows.filter(r=>[r.cn,r.title,r.meta,r.detail,r.note].join(" ").toLocaleLowerCase("id-ID").includes(query.trim().toLocaleLowerCase("id-ID")));
   const pages=Math.max(1,Math.ceil(rows.length/perPage)),p=Math.min(page,pages);
-  return <Modal open title={employee?.title??metric.title} description={period} onClose={close} size="lg" scrollList>
+  return <Modal open title={employee?.title??metric.title} description={period} onClose={close} size="lg">
     <div className="min-w-0 space-y-2">
       {employee&&<button type="button" onClick={()=>{setEmployee(null);setPage(1);setQuery("")}} className="text-xs font-semibold text-steel underline underline-offset-2">Kembali ke daftar mekanik</button>}
       <div className="rounded-xl border border-line bg-soft/30 p-2.5">
@@ -47,7 +47,7 @@ function Details({metric,period,close}:{metric:OperationalMetric;period:string;c
     </div>
   </Modal>;
 }
-export function OperationalKpiPanel({units,events,components,today,sources,allEvents}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;sources:KpiSources;allEvents:EventRec[]}){
+export function OperationalKpiPanel({units,events,components,today,sources,allEvents,selectedSections=[]}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;sources:KpiSources;allEvents:EventRec[];selectedSections?:string[]}){
   const [month,setMonth]=useState(today.slice(0,7)),[selected,setSelected]=useState<KpiKey|null>(null);
   const months=useMemo(()=>kpiMonths(today,allEvents,sources),[today,allEvents,sources]);
   const data=useMemo(()=>buildOperationalKpis({units,events,components,today,month,sources}),[units,events,components,today,month,sources]);
@@ -63,7 +63,7 @@ export function OperationalKpiPanel({units,events,components,today,sources,allEv
     <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
       {data.monthly.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>
-    <div className="flex min-w-0 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Backlog | Saat ini</h3><Link to="/backlog" search={{unit:undefined,part:undefined,create:undefined}} className="text-xs font-semibold text-steel underline underline-offset-2">Lihat backlog</Link></div>
+    <div className="flex min-w-0 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Backlog | Saat ini</h3><Link to="/backlog" search={{unit:undefined,part:undefined,create:undefined,section:selectedSections.join(",")||undefined}} className="text-xs font-semibold text-steel underline underline-offset-2">Lihat backlog</Link></div>
     <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 lg:grid-cols-4">
       {data.backlog.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>

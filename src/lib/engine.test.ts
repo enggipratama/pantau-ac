@@ -1,5 +1,5 @@
 import { scopedMechanicEvents } from "@/lib/mechanic-scope";
-import { rankGroups } from "@/lib/insights";
+import { rankGroups, matchesPeriod, monthDayCounts } from "@/lib/insights";
 import { sectionUnitSummary } from "@/lib/section-unit-summary";
 /**
  * Parity with the Excel workbook MONITORING_AC_v6.xlsx (fixture = its data plus
@@ -242,5 +242,31 @@ describe("Verified mechanic activity scope",()=>{
     assert.deepEqual(scopedMechanicEvents([1,2,1,4],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[1]);
     assert.deepEqual(scopedMechanicEvents([1,2],eventMap,sectionMap,["PDL"]).map(e=>e.id),[2]);
     assert.deepEqual(scopedMechanicEvents([3],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[3]);
+  });
+});
+
+describe("chart period scopes", () => {
+  it("filters calendar months and years without mutating historical lifetime intervals", () => {
+    const sample = report.parts.find(p=>p.lifetimeRiwayat!=null)!;
+    const period=sample.tglGanti.slice(0,7);
+    const scoped=report.parts.filter(p=>matchesPeriod(p.tglGanti,period));
+    assert.ok(scoped.length<=report.parts.length);
+    assert.equal(scoped.find(p=>p.id===sample.id)?.lifetimeRiwayat,sample.lifetimeRiwayat);
+    const ranked=rankAllPartRows(scoped,p=>p.cn);
+    assert.equal(ranked.reduce((n,r)=>n+r.n,0),scoped.length);
+    assert.equal(scoped.every(p=>p.tglGanti.startsWith(period)),true);
+    assert.equal(matchesPeriod("2025-01-01","2026"),false);
+    assert.equal(matchesPeriod("2026-01-31","2026-01"),true);
+    assert.equal(matchesPeriod(null,"2026-01"),false);
+    assert.equal(matchesPeriod("2025-02-01",""),true);
+  });
+  it("builds daily HM bars with leap days and excludes other months and years",()=>{
+    const days=monthDayCounts(["2024-02-01","2024-02-01","2024-02-29","2024-03-01","2025-02-01"],2024,2);
+    assert.equal(days.length,29);
+    assert.equal(days[0].count,2);
+    assert.equal(days[28].count,1);
+    assert.equal(days[28].month,"2024-02-29");
+    assert.equal(days.reduce((n,r)=>n+r.count,0),3);
+    assert.equal(monthDayCounts([],2026,2).length,28);
   });
 });

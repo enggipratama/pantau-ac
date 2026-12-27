@@ -161,6 +161,23 @@ export function allYearStatus(parts: PartRow[], dateOf: (part: PartRow) => strin
 
 export type YearStatus = StatusCounts & { year: number; label: string; total: number };
 
+/** A period is a year or month prefix; an empty prefix means all dated records. */
+export function matchesPeriod(date: string | null | undefined, period: string): boolean {
+  return !period || Boolean(date?.startsWith(period));
+}
+
+/** Daily counts for exactly one calendar month (including leap days). */
+export function monthDayCounts(dates: string[], year: number, month: number): MonthPoint[] {
+  const prefix = `${year}-${String(month).padStart(2, "0")}`;
+  const counts = new Map<string, number>();
+  for (const date of dates) if (matchesPeriod(date, prefix)) counts.set(date, (counts.get(date) ?? 0) + 1);
+  return Array.from({length: new Date(Date.UTC(year, month, 0)).getUTCDate()}, (_, i) => {
+    const day = i + 1;
+    const key = `${prefix}-${String(day).padStart(2, "0")}`;
+    return { month: key, label: `${day} ${monthLabel(prefix)}`, short: String(day), count: counts.get(key) ?? 0 };
+  });
+}
+
 export function allYearCounts(dates: string[]): MonthPoint[] {
   const counts = new Map<string, number>();
   for (const iso of dates) {
@@ -260,7 +277,7 @@ export function trendStats(rows: { label: string; count: number }[]) {
   };
 }
 
-export function trendSentence(stats: ReturnType<typeof trendStats>, noun: string, unit: "bulan" | "tahun" = "bulan"): string {
+export function trendSentence(stats: ReturnType<typeof trendStats>, noun: string, unit: "hari" | "bulan" | "tahun" = "bulan"): string {
   if (stats.months === 0) return `Belum ada ${noun} pada filter ini.`;
   const avg = Number.isInteger(stats.avg) ? String(stats.avg) : stats.avg.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   const peak = stats.peak ? ` · terbanyak ${stats.peak.label} (${stats.peak.count.toLocaleString("id-ID")})` : "";

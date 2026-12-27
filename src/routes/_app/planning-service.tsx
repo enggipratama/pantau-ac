@@ -212,7 +212,7 @@ function PsDialog({row:r,mode,site,today,admin,employees,events,onMode,onClose,o
       await onDone();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
-  return <Modal open title={title} description={r.unit.cn+" · "+sectionOf(r.unit)} onClose={onClose} size="lg" dismissible={!busy} scrollList={mode==="history"}>
+  return <Modal open title={title} description={r.unit.cn+" · "+sectionOf(r.unit)} onClose={onClose} size="lg" dismissible={!busy}>
     {mode==="history"?<div className="min-w-0 space-y-2">
       <dl className="grid grid-cols-2 gap-2 rounded-xl bg-soft p-2"><Metric name="HM/hari | Acuan" value={r.avg==null?"—":formatAvg(r.avg)+" HM/hari"}/><Metric name="Tanggal HM" value={dateText(r.hmDate)}/><Metric name="PS berikutnya" value={r.next!=null?psText(r.next)+" · "+hmText(r.next):"—"}/><Metric name="Estimasi service" value={dateText(r.estimate)}/></dl>
       {r.hmIssue?<p className="text-xs font-semibold text-danger">{r.hmIssue}</p>:null}

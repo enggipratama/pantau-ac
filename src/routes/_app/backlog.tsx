@@ -4,7 +4,7 @@ import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard, type KpiTone } from "@/components/ui/kpi-card";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3, Trash2 } from "lucide-react";
 import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklog } from "@/lib/backlog-api";
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_app/backlog")({
   validateSearch: (search: Record<string, unknown>) => ({
     unit: typeof search.unit === "string" && search.unit.length <= 40 ? search.unit : undefined,
     part: typeof search.part === "string" && search.part.length <= 120 ? search.part : undefined,
+    section: typeof search.section === "string" && search.section.trim() ? search.section : undefined,
     create: search.create === "1" || search.create === 1 ? 1 as const : undefined,
   }),
   head: ({ matches }) => pageTitle(matches, "Backlog Part"),
@@ -89,7 +90,9 @@ function BacklogPage() {
   const [scope,setScope] = useState<"active" | "history" | "all">("active");
   const [lateOnly,setLateOnly] = useState(false);
   const [kind,setKind] = useState("all");
-  const [selectedSections,setSelectedSections] = useState<string[]>([]);
+  const navigate = useNavigate({from:"/backlog"});
+  const selectedSections = useMemo(()=>search.section?.split(",").map(s=>s.trim()).filter(Boolean)??[],[search.section]);
+  const setSelectedSections = (sections:string[]) => navigate({search:prev=>({...prev,section:sections.join(",")||undefined}),replace:true});
   const [page,setPage] = useState(1);
   const [perPage,setPerPage] = useState(10);
   const [creating,setCreating] = useState(Boolean(search.create));

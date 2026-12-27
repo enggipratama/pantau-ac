@@ -20,7 +20,7 @@ export function AlertDialogHeader({ className, children, ...props }: React.Compo
   </div>;
 }
 export function AlertDialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="alert-dialog-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
+  return <div data-slot="alert-dialog-body" className={cn("min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
 }
 export function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof BaseAlertDialog.Title>) {
   return <BaseAlertDialog.Title className={cn("line-clamp-2 text-[15px] font-semibold leading-snug text-pretty", className)} {...props}/>;

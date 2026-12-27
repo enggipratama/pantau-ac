@@ -85,7 +85,7 @@ test("grafik peringkat ringkas dan SPO 0 dikelompokkan", () => {
   assert.match(charts, /Belum ada umur pakai/);
   assert.match(charts, /withData\.slice\(0, 8\)/);
   const index = file("src/routes/_app/index.tsx");
-  assert.match(index, /5 unit teratas · seluruh catatan ganti/);
+  assert.match(index, /5 unit teratas · \$\{periodLabel\}/);
   assert.doesNotMatch(index, /slots=\{5\}/);
   assert.match(charts, /shown.length/);
 });
@@ -403,4 +403,38 @@ test("Karyawan uses shared DatePicker with month/year selection and clearable op
   assert.match(calendar, /MonthsDropdown: CalendarMonthsDropdown/);
   assert.match(calendar, /YearsDropdown: CalendarYearsDropdown/);
   assert.match(calendar, /<SelectTrigger aria-label=\{year\?"Tahun kalender":"Bulan kalender"\}/);
+});
+
+test("popup use one native vertical scroll surface; KPI and PS history cannot disable it", () => {
+  const modal = file("src/components/ui.tsx");
+  assert.doesNotMatch(modal, /scrollList|overflow-y-hidden/);
+  assert.match(modal, /<DialogBody>\{children\}<\/DialogBody>/);
+  assert.match(modal, /<DrawerBody>\{children\}<\/DrawerBody>/);
+  for (const [name, slot] of [["dialog","dialog-body"],["drawer","drawer-body"],["alert-dialog","alert-dialog-body"],["sheet","sheet-body"]]) {
+    assert.match(file("src/components/ui/"+name+".tsx"), new RegExp('data-slot="'+slot+'"[^\n]*min-h-0[^\n]*overflow-y-auto'), name);
+  }
+  for (const name of ["src/components/operational-kpi-panel.tsx","src/routes/_app/planning-service.tsx","src/components/chart-detail-popup.tsx","src/components/section-unit-panel.tsx","src/components/excel-charts.tsx"]) {
+    assert.doesNotMatch(file(name), /scrollList/, name);
+  }
+  assert.match(file("src/components/confirm-dialog.tsx"), /<AlertDialogBody><AlertDialogDescription>/);
+  const settings = file("src/routes/_app/pengaturan.tsx");
+  assert.equal((settings.match(/<AlertDialogContent>/g) ?? []).length, (settings.match(/<AlertDialogBody><form/g) ?? []).length);
+  assert.match(file("src/components/ui/popover.tsx"), /max-h-\[min\(calc\(100dvh-1rem\),var\(--available-height,90dvh\)\)\][^\n]*overflow-y-auto/);
+  assert.match(file("src/components/ui/select.tsx"), /BaseSelect\.List className="min-h-0 flex-1 overflow-y-auto/);
+});
+
+test("grafik dashboard dan rincian memakai periode dan Section yang sama",()=>{
+  const dashboard=file("src/routes/_app/index.tsx"),trend=file("src/routes/_app/tren.tsx"),kpi=file("src/components/operational-kpi-panel.tsx"),backlog=file("src/routes/_app/backlog.tsx");
+  assert.match(dashboard,/parts\.filter\(p=>matchesPeriod\(p\.tglGanti,period\)\)/);
+  assert.match(dashboard,/rankAllPartRows\(periodParts/);
+  assert.match(dashboard,/rankWorkCategoryReplacements\(periodEvents\)/);
+  assert.match(dashboard,/lifetimeVsSpo\(periodParts, periodComponents/);
+  assert.match(dashboard,/periodParts\.filter\(p=>p\.cn===row\.name\)/);
+  assert.match(dashboard,/periodParts\.filter\(p=>p\.komponen===row\.komponen/);
+  assert.match(dashboard,/to="\/monitoring" search=\{\{section:selectedSections/);
+  assert.match(trend,/monthDayCounts\(hmDates,year,monthNum\)/);
+  assert.match(trend,/\(hm\?hmEvents:events\.filter/);
+  assert.match(trend,/OperationalReport selectedSections=\{selectedSections\} komponen=\{komponen\}/);
+  assert.match(kpi,/section:selectedSections\.join/);
+  assert.match(backlog,/section: typeof search.section/);
 });

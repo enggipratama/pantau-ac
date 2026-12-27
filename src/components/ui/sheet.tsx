@@ -32,7 +32,7 @@ export function SheetHeader({ className, children, ...props }: React.ComponentPr
   </div>;
 }
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
+  return <div data-slot="sheet-body" className={cn("min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 sm:px-3", className)} {...props}/>;
 }
 /** Footer popup sama dengan DialogFooter: sejajar, sama lebar/tinggi. */
 export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {

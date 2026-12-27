@@ -125,7 +125,7 @@ function UnitPage() {
         actions={<>
           <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
           <Link to="/planning-service" search={{unit:cn,catat:undefined}} className={buttonClass("secondary",{size:"sm"})}>Planning PS</Link>
-          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
+          <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined,section:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
       {overdue.length > 0 ? (
         <Alert tone="danger" live="off" title={`${overdue.length} part perlu diganti`}>
