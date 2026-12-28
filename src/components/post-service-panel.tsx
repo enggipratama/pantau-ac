@@ -123,7 +123,7 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
           <SelectTrigger aria-label="Filter evaluasi part" className="w-full"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({counts[key as Filter]})</SelectItem>)}</SelectContent>
         </Select>
-      } pagination={visible.length>4?<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/>:null}/>:null}>
+      } pagination={visible.length>4?<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/>:null}/>:null}>
       <div className="panel-metric-grid min-w-0 gap-1.5">
         {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
       </div>

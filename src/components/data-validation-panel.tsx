@@ -26,14 +26,14 @@ export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:V
   const count=rows.filter(r=>r.event).length, master=rows.length-count;
   const byId=new Map(events.map(e=>[e.id,e])),byUnit=new Map(units.map(u=>[u.cn,u]));
   return <div id="catatan-dicek" aria-label="Validasi catatan dan master" className="min-w-0 scroll-mt-24">
-    <SectionCard className="h-auto panel-list-card" title={<span className="flex min-w-0 flex-wrap items-center gap-1.5"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Validasi data<Badge tone={rows.length?"warning":"ok"}>{rows.length?"Perlu dicek":"Tidak ada temuan"}</Badge></span>}
+    <SectionCard className="h-auto panel-list-card" title={<span className="flex min-w-0 flex-wrap items-center gap-1.5"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Validasi data</span>} titleBadge={<Badge tone={rows.length?"warning":"ok"}>{rows.length?"Perlu dicek":"Tidak ada temuan"}</Badge>}
       description={`${count} catatan perlu dicek · ${master} unit master perlu dicek`}
       actions={rows.length>0?<PanelListControls filter={
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
           <SelectTrigger aria-label="Filter validasi data" className="w-full"><SelectValue>{filters[filter]} ({visible.length})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({rows.filter(r=>matches(r,key as Filter)).length})</SelectItem>)}</SelectContent>
         </Select>
-      } pagination={visible.length>4?<PageControls page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Temuan"/>:null}/>:null}>
+      } pagination={visible.length>4?<PageControls compact page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Temuan"/>:null}/>:null}>
       {visible.length?<ul className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=><li key={row.key} className="min-w-0">
           <button type="button" aria-label={`Periksa ${row.cn} ${subject(row.event)} ${row.event?.id??"master"}`} onClick={()=>setSelected(row.key)}
