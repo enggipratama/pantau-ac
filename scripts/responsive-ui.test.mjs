@@ -245,7 +245,7 @@ test("card aktivitas, tindak lanjut dan form tinggi isi sendiri",()=>{
   const validation=file("src/components/data-validation-panel.tsx");
   assert.match(validation,/compact-record-grid compact-record-grid--four/);
   assert.match(validation,/actions=\{rows.length>0\?<PanelListControls filter=/);
-  assert.match(validation,/pagination=\{visible.length>4\?<PageControls/);
+  assert.match(validation,/pagination=\{visible.length>sizes\[0\]\?<PageControls/);
   assert.doesNotMatch(validation,/lg:col-start-[23] lg:row-start-1/);
   assert.match(file("src/routes/_app/index.tsx"),/dashboard-actions grid min-w-0 items-start/);
   assert.match(file("src/routes/_app/input.tsx"),/title="Unit dan HM" className="h-auto"/);
@@ -465,7 +465,7 @@ test("header controls and page-sized card families avoid phantom tracks",()=>{
   const css=file("src/styles.css");
   for(const component of [post,validation]){
     assert.match(component,/actions=\{rows.length>0\?<PanelListControls filter=/);
-    assert.match(component,/pagination=\{visible.length>4\?<PageControls/);
+    assert.match(component,/pagination=\{visible.length>sizes\[0\]\?<PageControls/);
     assert.match(component,/compact-record-grid--four/);
     assert.doesNotMatch(component,/lg:grid-cols-\[minmax\(0,1fr\)_auto_auto\]/);
   }
@@ -520,4 +520,31 @@ test("fixed summary facts fill complete rows without changing paginated record w
     assert.match(file(name),/compact-record-grid--/);
     assert.doesNotMatch(file(name),/fixed-five-grid/);
   }
+});
+
+test("tanggal ganti dan HM ganti selalu tersedia pada preview part serta tabel",()=>{
+ const monitoring=file("src/routes/_app/monitoring.tsx"),part=file("src/components/part-card.tsx"),dash=file("src/routes/_app/index.tsx"),stamp=file("src/components/part-change-stamp.tsx");
+ assert.match(monitoring,/Tanggal ganti<\/TableHead>/);
+ assert.match(monitoring,/<PartChangeStamp part=\{part\} stacked\/>/);
+ assert.match(monitoring,/metaDetail=\{<div[\s\S]*?<PartChangeStamp part=\{part\}\/>/);
+ assert.match(part,/<PartChangeStamp part=\{part\}/);
+ assert.match(dash,/<PartChangeStamp part=\{row\}/);
+ assert.match(stamp,/formatDate\(part\.tglGanti\)/);
+ assert.match(stamp,/formatHm\(part\.hmGanti\)/);
+ assert.doesNotMatch(stamp,/part\.tglPlan|part\.tglHm/);
+ assert.match(monitoring,/formatDate\(part\.tglHm\)/);
+ assert.match(monitoring,/formatDate\(part\.tglPlan\)/);
+});
+
+test("rincian dan tabel agregat menampilkan angka sumber yang penting",()=>{
+ const chart=file("src/lib/chart-detail.ts"),popup=file("src/components/chart-detail-popup.tsx"),needs=file("src/routes/_app/kebutuhan-part.tsx");
+ assert.match(chart,/label:"Tanggal ganti",value:formatDate\(p\.tglGanti\)/);
+ assert.match(chart,/label:"HM ganti",value:hmText\(p\.hmGanti\)/);
+ assert.match(popup,/r\.facts\.map\(f=>/);
+ assert.match(needs,/scope="col" className="h-10[^"]*" title="Jadwal ganti mendatang \(part\)">Mendatang/);
+ assert.match(needs,/"Tanggal ganti","HM saat ganti \(HM\)","HM terakhir \(HM\)"/);
+ for (const name of ["src/routes/_app/hm.tsx","src/routes/_app/master.tsx","src/routes/_app/input.tsx","src/routes/_app/unit.$cn.tsx"]) assert.match(file(name),/metaDetail=/);
+ assert.match(file("src/routes/_app/karyawan.tsx"),/data-slot="permit-summary"[^\n]*Exp \| /);
+ assert.match(file("src/routes/_app/planning-service.tsx"),/PS terakhir \|/);
+ assert.match(file("src/routes/_app/backlog.tsx"),/Tanggal ganti aktual/);
 });

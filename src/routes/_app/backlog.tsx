@@ -1,3 +1,6 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
+import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields } from "@/lib/backlog-rules";
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState, type ReactNode } from "react";
 import { RowAction } from "@/components/row-action";
@@ -19,7 +22,7 @@ import { buttonClass } from "@/lib/button-style";
 import { Input } from "@/components/ui/input";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
 import { PageControls } from "@/components/ui/page-controls";
-import { showToast, showErrorToast } from "@/lib/toast";
+import { showErrorToast } from "@/lib/toast";
 import { formatDate, formatHm } from "@/lib/format";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { EmptyState } from "@/components/empty-state";
@@ -31,6 +34,7 @@ export const Route = createFileRoute("/_app/backlog")({
     part: typeof search.part === "string" && search.part.length <= 120 ? search.part : undefined,
     section: typeof search.section === "string" && search.section.trim() ? search.section : undefined,
     create: search.create === "1" || search.create === 1 ? 1 as const : undefined,
+    ...(search.source==="catat"?{source:"catat" as const}:{}),
   }),
   head: ({ matches }) => pageTitle(matches, "Backlog Part"),
   loader: async ({ context }) => context.app.active ? listBacklogs({ data: { site: context.app.active.kode } }) : { items: [], updates: [] },
@@ -56,7 +60,6 @@ const workLabels: Record<Item["workStatus"], string> = {
   open:"Belum dikerjakan",scheduled:"Terjadwal",done:"Selesai",cancelled:"Dibatalkan",
 };
 const priorityLabels: Record<Item["priority"], string> = {normal:"Normal",high:"Tinggi",critical:"Kritis"};
-const day = (v: string | null) => formatDate(v);
 function FieldLabel({ label, children }: { label:string; children: ReactNode }) {
   return <label className="block min-w-0 space-y-1"><span className="block text-[13px] font-medium text-ink">{label}</span>{children}</label>;
 }
@@ -95,12 +98,12 @@ function BacklogPage() {
   const selectedSections = useMemo(()=>search.section?.split(",").map(s=>s.trim()).filter(Boolean)??[],[search.section]);
   const setSelectedSections = (sections:string[]) => navigate({search:prev=>({...prev,section:sections.join(",")||undefined}),replace:true});
   const [page,setPage] = useState(1);
-  const [perPage,setPerPage] = useState(10);
-  const [creating,setCreating] = useState(Boolean(search.create));
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
+  const [creating,setCreating] = useState(Boolean(admin&&search.create));
   const [detail,setDetail] = useState<number|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const [draft,setDraft] = useState<DraftCreate>({...blank, cn:search.unit ?? "", component:search.part ?? "", kind:search.part?"preventive":"corrective"});
+  const [draft,setDraft] = useState<DraftCreate>({...blank, cn:search.unit ?? "", component:search.part ?? "", kind:search.part&&search.source!=="catat"?"preventive":"corrective"});
   const current = items.find((item) => item.id === detail) || null;
   const today = data.today;
   const sectionItems = items.filter((x) => matchesSections(sectionOf(x), selectedSections));
@@ -128,7 +131,7 @@ function BacklogPage() {
     try {
       const result = await createBacklog({data:{site,...draft,targetDate:draft.targetDate || null,requiredDate:draft.requiredDate || null}});
       if (!result.ok) {setError(result.message);return;}
-      showToast("Backlog dibuat.");setCreating(false);setDraft(blank);resetPage();await router.invalidate();
+      setCreating(false);setDraft(blank);resetPage();await syncAfterMutation(router,"Backlog dibuat.");
     } catch(e) {setError(adminErrorMessage(e));}
     finally {setBusy(false);}
   }
@@ -178,8 +181,8 @@ function BacklogPage() {
         />
       </div>
       </> : null}
-      {shown.length ? <CompactRecordGrid as="ul" className="gap-2">
-        {shown.map((item)=><li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+      {shown.length ? <CompactRecordGrid as="ul" className="gap-2" gridRef={gridRef}>
+        {shown.map((item)=>{const completion=item.eventId==null?undefined:data.events.find(e=>e.id===item.eventId);return <li key={item.id} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-label={`Lihat detail backlog ${item.cn}`} onClick={()=>setDetail(item.id)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
           <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 sm:p-3">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -198,15 +201,19 @@ function BacklogPage() {
             <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":"text-ink"}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Tanggal target ganti</dt><dd className={item.targetDate&&item.targetDate<today&&item.workStatus!=="done"&&item.workStatus!=="cancelled"?"truncate text-danger":"truncate"} title={day(item.targetDate)}>{day(item.targetDate)}</dd></div>
+            <div className="fact-tile"><dt>Part dibutuhkan</dt><dd className="truncate tabular-nums">{day(item.requiredDate)}</dd></div>
+            <div className="fact-tile"><dt>Perkiraan part tiba</dt><dd className="truncate tabular-nums">{day(item.etaDate)}</dd></div>
             <div className="fact-tile"><dt>Nomor PO / permintaan</dt><dd className="truncate" title={item.poNumber || item.requestNumber || "-"}>{item.poNumber || item.requestNumber || "-"}</dd></div>
-            {item.workStatus==="done"||item.workStatus==="cancelled" ? <div className="fact-tile col-span-2"><dt>Penyelesaian</dt><dd className="truncate" title={item.workStatus==="done"?`Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`:"Dibatalkan"}>{item.workStatus==="done"?`Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`:"Dibatalkan"}</dd></div> : null}
+            <div className="fact-tile"><dt>Dibuat</dt><dd className="truncate tabular-nums">{day(item.createdAt)}</dd></div>
+            <div className="fact-tile"><dt>Jenis pekerjaan</dt><dd className="truncate" title={item.problem||"Belum diisi"}>{item.problem||"Belum diisi"}</dd></div>
+            {item.workStatus==="done"||item.workStatus==="cancelled" ? <div className="fact-tile col-span-2"><dt>{item.workStatus==="done"?"Tanggal ganti aktual":"Penyelesaian"}</dt><dd className="break-words" title={item.eventId?`Catatan #${item.eventId}`:undefined}>{item.workStatus==="done"?(completion?`${formatDate(completion.tanggal)} · ${completion.hm==null?"HM kosong":formatHm(completion.hm)+" HM"}`:"Catatan ganti tidak tersedia"):"Dibatalkan"}</dd></div> : null}
           </dl>
           </div>
           <CardActions className="relative z-[2] mt-auto items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
             <span className="min-w-0 flex-1 truncate text-xs text-muted" title={`PIC: ${item.pic||"belum diisi"}`}>PIC: {item.pic || "belum diisi"}</span>
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
-        </li>)}
+        </li>;})}
       </CompactRecordGrid>:
       <div className="rounded-2xl border border-line bg-card p-2.5 sm:p-3">
         {items.length === 0 ? (
@@ -224,10 +231,10 @@ function BacklogPage() {
       </div>}
       {filtered.length ? <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 p-2.5 sm:p-3 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end rounded-2xl border border-line bg-card">
         <span className="text-xs tabular-nums text-muted">{((currentPage-1)*perPage+1).toLocaleString("id-ID")}–{Math.min(currentPage*perPage,filtered.length).toLocaleString("id-ID")} dari {filtered.length.toLocaleString("id-ID")} backlog</span>
-        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
+        <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={sizes} noun="Kartu" onPage={setPage} onPerPage={(value)=>{setPerPage(value);setPage(1);}}/>
       </div> : null}
     </section>
-    <Modal open={creating} title="Tambah backlog" dirty={JSON.stringify(draft)!==JSON.stringify({...blank,cn:search.unit??"",component:search.part??"",kind:search.part?"preventive":"corrective"})} onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti.">
+    <Modal open={admin&&creating} title="Tambah backlog" dirty={JSON.stringify(draft)!==JSON.stringify({...blank,cn:search.unit??"",component:search.part??"",kind:search.part&&search.source!=="catat"?"preventive":"corrective"})} onClose={()=>setCreating(false)} size="lg" description="Kebutuhan part per unit, bukan catatan ganti.">
       <div className="min-w-0 space-y-2">
         {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</p>:null}
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Unit dan part</h3>
@@ -246,7 +253,7 @@ function BacklogPage() {
         <FormGrid>
           <FieldLabel label="Jumlah dibutuhkan"><Input type="number" min={1} max={100000} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:Number(e.target.value)})}/></FieldLabel>
           <FieldLabel label="Satuan"><Input value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/></FieldLabel>
-          <DateField label="Tanggal part dibutuhkan" value={draft.requiredDate} onChange={v=>setDraft({...draft,requiredDate:v})}/>
+          <DateField label="Tanggal part dibutuhkan" value={draft.requiredDate} onChange={v=>setDraft(d=>({...d,...requiredDateFields(d.requiredDate,d.targetDate,v)}))}/>
           <DateField label="Tanggal target ganti" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})}/>
         </FormGrid>
         </section>
@@ -300,7 +307,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       const result=await updateBacklog({data:{site,id:item.id,procurementStatus:effectiveProcurementStatus,workStatus,priority,targetDate:targetDate||null,etaDate:etaDate||null,
         requestNumber,poNumber,pic,note,receivedDelta:delta,receiptNote,eventId:eventId?Number(eventId):null}});
       if (!result.ok){setError(result.message);return;}
-      showToast("Progres backlog diperbarui.");onClose();await router.invalidate();
+      onClose();await syncAfterMutation(router,"Progres backlog diperbarui.");
     } catch(e){setError(adminErrorMessage(e));showErrorToast("Gagal memperbarui backlog.");}
     finally{setBusy(false);}
   }
@@ -310,16 +317,16 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     try {
       const result=await reopenBacklog({data:{site,id:item.id,reason:reason.trim()}});
       if(!result.ok){setError(result.message);return;}
-      showToast("Backlog aktif lagi.");onClose();await router.invalidate();
+      onClose();await syncAfterMutation(router,"Backlog aktif lagi.");
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   async function remove() {
-    if (busy || deleteConfirm !== `HAPUS ${item.id}`) return;
+    if (busy || !backlogDeleteConfirmed(deleteConfirm)) return;
     setBusy(true);setError("");
     try {
       const result=await deleteBacklog({data:{site,id:item.id,confirmation:deleteConfirm}});
       if (!result.ok){setError(result.message);return;}
-      showToast(`Backlog #${item.id} berhasil dihapus.`);onClose();await router.invalidate();
+      onClose();await syncAfterMutation(router,`Backlog #${item.id} berhasil dihapus.`);
     } catch(e) {setError(adminErrorMessage(e));showErrorToast("Gagal menghapus backlog.");}
     finally {setBusy(false);}
   }
@@ -337,6 +344,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <div className="fact-tile"><dt>Section</dt><dd className="truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div className="fact-tile"><dt>Tanggal part dibutuhkan</dt><dd className="truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div className="fact-tile"><dt>Dibuat</dt><dd className="truncate tabular-nums">{day(item.createdAt)}</dd></div>
+      {!editable?<><div className="fact-tile"><dt>Tanggal target ganti</dt><dd>{day(item.targetDate)}</dd></div><div className="fact-tile"><dt>Perkiraan part tiba</dt><dd>{day(item.etaDate)}</dd></div><div className="fact-tile"><dt>PIC</dt><dd className="detail-value">{item.pic||"Belum diisi"}</dd></div><div className="fact-tile"><dt>PO / permintaan</dt><dd className="detail-value">{item.poNumber||item.requestNumber||"Belum diisi"}</dd></div></>:null}
     </dl>
     {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</p>:null}
     {editable?<div className="border-t border-line pt-2"><FormGrid>
@@ -408,16 +416,16 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         </div>
       </div>:<button type="button" className={btnSecondary+" justify-center"} onClick={()=>setReopening(true)}>Batalkan penyelesaian</button>}
     </div>:null}
-    {admin && item.workStatus!=="done" ? <div className="border-t border-line pt-2">
+    {admin && item.workStatus!=="done" && item.workStatus!=="cancelled" ? <div className="border-t border-line pt-2">
       {deleting ? <div className="space-y-1.5 rounded-xl border border-danger bg-danger-bg/35 px-2.5 py-1.5">
         <p className="text-sm font-semibold text-danger">Hapus Backlog #{item.id}?</p>
         <p className="text-xs leading-relaxed text-muted">Dihapus permanen; riwayat Catat tetap aman.</p>
-        <label className="block space-y-1"><span className="text-xs font-medium">Ketik HAPUS {item.id} untuk konfirmasi</span>
-          <Input value={deleteConfirm} onChange={e=>setDeleteConfirm(e.target.value)} autoComplete="off" placeholder={`HAPUS ${item.id}`}/>
+        <label className="block space-y-1"><span className="text-xs font-medium">Ketik HAPUS untuk menghapus backlog #{item.id}</span>
+          <Input value={deleteConfirm} onChange={e=>setDeleteConfirm(e.target.value)} autoComplete="off" placeholder="HAPUS"/>
         </label>
         <div className="grid grid-cols-2 gap-1.5 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-8">
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setDeleting(false);setDeleteConfirm("");}}>Batal</button>
-          <button type="button" className={buttonClass("danger")} aria-label="Ya, hapus permanen" title="Ya, hapus permanen" disabled={busy || deleteConfirm !== `HAPUS ${item.id}`} onClick={()=>void remove()}>
+          <button type="button" className={buttonClass("danger")} aria-label="Ya, hapus permanen" title="Ya, hapus permanen" disabled={busy || !backlogDeleteConfirmed(deleteConfirm)} onClick={()=>void remove()}>
             {busy ? "Menghapus…" : "Ya, hapus"}
           </button>
         </div>
@@ -426,7 +434,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       </button>}
     </div> : null}
     <div className="border-t border-line pt-2"><h3 className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold"><Clock3 className="size-4 shrink-0 text-steel" aria-hidden="true"/>Riwayat</h3>
-      {history.length?<ul className="space-y-1.5">{history.map(x=><li key={x.id} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 truncate capitalize" title={x.action}>{x.action}</b><span className="shrink-0 tabular-nums text-muted">{formatDate(x.at)}</span></div><p className="mt-1 line-clamp-2 break-words text-muted" title={`${x.detail} · ${x.actor}`}>{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Belum ada riwayat.</p>}
+      {history.length?<ul className="space-y-1.5">{history.map(x=><li key={x.id} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 truncate capitalize" title={x.action}>{x.action}</b><span className="shrink-0 tabular-nums text-muted">{day(x.at,true)}</span></div><p className="mt-1 line-clamp-2 break-words text-muted" title={`${x.detail} · ${x.actor}`}>{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Belum ada riwayat.</p>}
     </div>
   </div>;
 }

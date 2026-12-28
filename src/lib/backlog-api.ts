@@ -3,6 +3,9 @@ import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
+import { backlogDeleteConfirmed } from "@/lib/backlog-rules";
+import { backlogEvidenceIssue, completeBacklogFromEvent, replacementBacklogCandidates } from "@/lib/backlog-completion";
+import { lockEvents } from "@/lib/import-run";
 import { isRealIsoDate } from "@/lib/engine";
 
 const date = z.string().max(10).nullable();
@@ -120,6 +123,7 @@ export const updateBacklog = createServerFn({ method: "POST" })
     if (![data.targetDate, data.etaDate].every(validDate)) return fail("Tanggal tidak valid.");
     try {
       return await withTransaction(async (tx) => {
+        await lockEvents(tx,a.site.id);
         const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         if (!rows.length) return fail("Backlog tidak ditemukan.");
         const old = rows[0];
@@ -137,13 +141,8 @@ export const updateBacklog = createServerFn({ method: "POST" })
         const eventId = data.workStatus === "done" ? data.eventId : null;
         if (data.workStatus === "done") {
           if (eventId == null) return fail("Pilih catatan penggantian aktual untuk menutup backlog.");
-          const match = await tx`select 1 from events where site_id=${a.site.id} and id=${eventId}
-            and jenis='GANTI KOMPONEN' and cn_unit=${old.cn_unit} and komponen=${old.component_name}`;
-          if (!match.length) return fail("Catatan penggantian tidak sesuai unit atau part backlog.");
-        }
-        if (eventId != null) {
-          const taken = await tx`select 1 from part_backlogs where site_id=${a.site.id} and completed_event_id=${eventId} and id<>${data.id}`;
-          if (taken.length) return fail("Catatan penggantian sudah digunakan untuk menutup backlog lain.");
+          const issue=await backlogEvidenceIssue(tx,a.site.id,data.id,old.cn_unit,old.component_name,eventId);
+          if(issue) return fail(issue);
         }
         await tx`update part_backlogs set procurement_status=${procurementStatus},
           work_status=${data.workStatus},priority=${data.priority},target_date=${data.targetDate},
@@ -175,14 +174,14 @@ export const deleteBacklog = createServerFn({ method: "POST" })
   .validator(z.object({ site: siteKode, id, confirmation: z.string().max(40) }))
   .handler(async ({ data, context }) => {
     const a = await authorize(context.userId, data.site, "write");
-    if (data.confirmation.trim() !== `HAPUS ${data.id}`) return fail("Konfirmasi tidak cocok. Ketik HAPUS diikuti nomor backlog.");
+    if (!backlogDeleteConfirmed(data.confirmation)) return fail("Konfirmasi tidak cocok. Ketik HAPUS.");
     try {
       return await withTransaction(async (tx) => {
         const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         if (!rows.length) return fail("Backlog tidak ditemukan di site ini.");
         const previous = rows[0];
         // Closed maintenance records must remain in history. Use cancellation for records that will not be executed.
-        if (previous.work_status === "done") return fail("Backlog selesai tersimpan sebagai histori dan tidak dapat dihapus.");
+        if (previous.work_status === "done" || previous.work_status === "cancelled") return fail("Backlog selesai atau dibatalkan tersimpan sebagai histori dan tidak dapat dihapus.");
         const receipts = await tx<{qty:number;note:string;received_at:string}>`select qty,note,received_at from backlog_receipts where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const history = await tx<{action:string;detail:string;created_at:string}>`select action,detail,created_at from backlog_updates where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const { audit } = await import("@/lib/access.server");
@@ -205,6 +204,7 @@ export const reopenBacklog = createServerFn({ method: "POST" })
     const a=await authorize(context.userId,data.site,"write");
     try {
       return await withTransaction(async tx=>{
+        await lockEvents(tx,a.site.id);
         const rows=await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         const old=rows[0];
         if(!old || old.work_status!=="done") return fail("Hanya backlog selesai yang dapat dibuka kembali.");
@@ -221,4 +221,30 @@ export const reopenBacklog = createServerFn({ method: "POST" })
       if(typeof err==="object" && err && "code" in err && err.code==="23505") return fail("Sudah ada backlog aktif untuk unit dan part ini.");
       return fail("Gagal membatalkan penyelesaian. Silakan ulangi.");
     }
+  });
+
+/** Read just the currently available candidates. User chooses one explicitly after Catat. */
+export const getReplacementBacklogCandidates=createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(z.object({site:siteKode,eventIds:z.array(id).min(1).max(20)}))
+  .handler(async ({data,context})=>{
+    const a=await authorize(context.userId,data.site,"write");
+    return replacementBacklogCandidates(await getSql(),a.site.id,[...new Set(data.eventIds)]);
+  });
+
+export const closeBacklogFromCatat=createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id}))
+  .handler(async ({data,context})=>{
+    const a=await authorize(context.userId,data.site,"write");
+    try {
+      return await withTransaction(async tx=>{
+        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId);
+        if(!result.ok)return fail(result.message);
+        if(!result.alreadyCompleted){
+          const {audit}=await import("@/lib/access.server");
+          await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"backlog",entitasId:data.id,
+            ringkasan:`Tutup backlog #${data.id} dari catatan ganti #${data.eventId}`,before:result.before,after:result.after});
+        }
+        return {ok:true as const};
+      });
+    }catch{return fail("Gagal menutup backlog. Catatan ganti tetap tersimpan. Coba lagi.");}
   });

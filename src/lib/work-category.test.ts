@@ -29,6 +29,12 @@ test("exactly eight protected built-ins, correct PS intervals and explicit sched
  assert.ok(BUILTIN_WORK_CATEGORIES.every(c=>isBuiltinWorkCategory(c.code)&&c.builtin));
  assert.deepEqual(BUILTIN_WORK_CATEGORIES.filter(c=>c.psInterval).map(c=>c.psInterval),[250,500,1000,2000]);
  assert.equal(inferBuiltinWorkCategory("PS 2")?.code,"ps500");
+ assert.equal(inferBuiltinWorkCategory("PS 1 (250 HM)")?.code,"ps250");
+ assert.equal(inferBuiltinWorkCategory("PS 2 (500 HM)")?.code,"ps500");
+ assert.equal(inferBuiltinWorkCategory("PS 1 (500 HM)"),null);
+ assert.equal(inferBuiltinWorkCategory("General Overhaul (GOH)")?.code,"goh");
+ assert.equal(inferBuiltinWorkCategory("Periodic Inspection (PI)")?.code,"pi");
+ assert.equal(resolveWorkCategory("PS 1 (250 HM)","breakdown-schedule",BUILTIN_WORK_CATEGORIES)?.code,"breakdown-schedule");
  assert.equal(inferBuiltinWorkCategory("Periodic Inspection")?.code,"pi");
  assert.equal(inferBuiltinWorkCategory("GOH")?.behavior,"scheduled");
  assert.equal(inferBuiltinWorkCategory("Breakdown Schedule")?.behavior,"scheduled");

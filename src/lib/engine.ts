@@ -1,4 +1,5 @@
 import type { WorkCategory } from "./work-category.ts";
+import { inferUnitCategory } from "./category-integrity.ts";
 export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "CEK HM" | "OVERDUE";
 
 export type UnitRec = {
@@ -370,20 +371,11 @@ export function hmLogSummary(events: EventRec[], cn: string): HmLogSummary {
   return { readings, firstDate, firstHm, lastDate, lastHm, avg, qualifies };
 }
 
-/**
- * Category for an equipment type, as the Excel v6 MASTER_UNIT!D formula:
- * the FIRST category (in master order) whose name appears anywhere in EQ_TYPE,
- * case-insensitive, after collapsing double spaces. "" when none match.
- */
+/** Site master is the authority: exact/unique aliases before the longest
+ * specific category phrase. This is a suggestion only; stored category and
+ * HM calculations remain unchanged until an admin explicitly saves data. */
 export function kategoriFromEqType(eqType: string, categories: { nama: string; sort?: number }[]): string {
-  const text = eqType.replace(/\s+/g, " ").trim().toUpperCase();
-  if (!text) return "";
-  const ordered = [...categories].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
-  for (const category of ordered) {
-    const name = category.nama.trim().toUpperCase();
-    if (name && text.includes(name)) return category.nama;
-  }
-  return "";
+  return inferUnitCategory(eqType,categories);
 }
 
 /** Real calendar date in YYYY-MM-DD (rejects 2025-02-31, month 13, …). */

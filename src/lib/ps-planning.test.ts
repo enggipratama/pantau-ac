@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPsRows, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { buildPsRows, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, psActualMilestone, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 import type { UnitRec, EventRec, CategoryRec } from "@/lib/engine";
 
 const unit:UnitRec={cn:"QA-001",model:"MODEL",eqType:"TRUCK",kategori:"TRUCK",site:"MACO",section:"HAJU",status:"Aktif",avgOverride:15};
@@ -79,4 +81,63 @@ test("usulan massal tidak mengira nominal yang jauh, catatan bertentangan, atau 
  assert.equal(proposal([ev(10000,"2026-12-26",1,"PS 2000")]),null);
  assert.equal(proposal([{...ev(10000,"2026-12-15",1,"PS 2000"),cn:"OTHER"}]),null);
  assert.equal(proposal([ev(10000,"2026-02-30",1,"PS 2000")]),null);
+});
+
+test("realisasi PS 250 pada 2700 HM tidak melompati target 2500",()=>{
+ const baseline:PsRecord={...base,milestone:2000,actualHm:2000};
+ const verified:PsRecord={...baseline,id:2,kind:"service",milestone:2250,actualHm:2700,actualDate:"2026-12-25",sourceEventId:2};
+ const result=row([ev(2000,"2026-12-15"),ev(2700,"2026-12-25",2,"PS 250")],[baseline,verified]);
+ assert.equal(result.next,2500);assert.equal(result.interval,500);assert.equal(result.remaining,-200);assert.equal(result.status,"overdue");
+});
+test("PS susulan only follows a higher nominal tier covering smaller milestones",()=>{
+ assert.deepEqual(psCatchUpTargets(2250,2700),[2500]);
+ assert.deepEqual(psCatchUpTargets(2250,2750),[2500]);
+ assert.deepEqual(psCatchUpTargets(2250,4000),[2500,3000,4000]);
+ assert.deepEqual(psCatchUpTargets(2000,4000),[]);
+ assert.deepEqual(psCatchUpTargets(2250,2400),[]);
+ assert.deepEqual(psCatchUpCovered(2250,2500),[2250]);
+ assert.deepEqual(psCatchUpCovered(2250,3000),[2250,2500,2750]);
+ assert.deepEqual(psCatchUpCovered(2250,2750),[]);
+});
+test("confirmed higher PS advances only on review; original nominal and schedule remain",()=>{
+ const baseline:PsRecord={...base,milestone:2000,actualHm:2000};
+ const pending:PsRecord={...baseline,id:2,kind:"service",milestone:2250,actualTargetHm:2500,catchUpReason:"PS500 benar-benar selesai",plannedDate:"2026-12-20",state:"pending",actualHm:2700,actualDate:"2026-12-25",sourceEventId:2,verifiedAt:null};
+ const readings=[ev(2000,"2026-12-15"),ev(2700,"2026-12-25",2,"PS 500")];
+ const pendingRow=row(readings,[baseline,pending]);assert.equal(pendingRow.next,2250);assert.equal(pendingRow.remaining,-450);assert.equal(pendingRow.status,"pending");
+ const verified:PsRecord={...pending,state:"verified",verifiedAt:"2026-12-25T02:00:00Z"};
+ const final=row(readings,[baseline,verified]);assert.equal(final.next,2750);assert.equal(final.interval,250);assert.equal(final.remaining,50);assert.equal(final.status,"upcoming");assert.equal(final.last?.milestone,2250);assert.equal(final.last?.plannedDate,"2026-12-20");assert.equal(psActualMilestone(final.last!),2500);
+ const corrected=row(readings,[baseline,{...pending,state:"planned",actualTargetHm:null,catchUpReason:"",actualHm:null,actualDate:null,sourceEventId:null}]);assert.equal(corrected.next,2250);
+});
+
+test("PS susulan source evidence rejects HM-only, wrong PS tier, wrong unit/date/HM and backlog",()=>{
+ const good=ev(2700,"2026-12-25",2,"PS 500");
+ const check=(event:EventRec|null)=>psCatchUpEvidenceMatches(event,unit.cn,"2026-12-25",2700,2500);
+ assert.ok(check(good));
+ for(const bad of [null,ev(2700,"2026-12-25"),ev(2700,"2026-12-25",2,"PS 250"),ev(2700,"2026-12-25",2,"PS 500 - BACKLOG"),{...good,cn:"OTHER"},{...good,tanggal:"2026-12-24"},{...good,hm:2699}])assert.equal(check(bad),false);
+});
+
+test("PS catch-up migration preserves old schedules and guards new state",async()=>{
+ const db=new PGlite();
+ try{
+   await db.waitReady;
+   await db.exec(`create table sites(id integer primary key);create table units(site_id integer,cn_unit text,primary key(site_id,cn_unit));
+     create table employees(id bigint primary key);create table events(id integer primary key);create table "user"(id text primary key);
+     insert into sites values(1);insert into units values(1,'QA');insert into events values(1),(2);`);
+   await db.exec(readFileSync(new URL("../../migrations/0023_ps_service_plans.sql",import.meta.url),"utf8"));
+   await db.exec(`insert into ps_service_plans(site_id,cn_unit,milestone_hm,kind,state,actual_date,actual_hm,source_event_id,verified_at)
+     values(1,'QA',2000,'baseline','verified','2026-12-15',2000,1,now());
+     insert into ps_service_plans(site_id,cn_unit,milestone_hm,state,planned_date) values(1,'QA',2250,'planned','2026-12-20');`);
+   await db.exec(readFileSync(new URL("../../migrations/0028_ps_catch_up.sql",import.meta.url),"utf8"));
+   const prior=await db.query<{milestone_hm:number;actual_target_hm:number|null;planned_date:Date}>("select milestone_hm,actual_target_hm,planned_date from ps_service_plans where milestone_hm=2250");
+   assert.equal(prior.rows[0].actual_target_hm,null);assert.equal(prior.rows[0].milestone_hm,2250);
+   assert.equal(prior.rows[0].planned_date.toISOString().slice(0,10),"2026-12-20");
+   await assert.rejects(db.query("update ps_service_plans set actual_target_hm=2500,catch_up_reason='invalid' where milestone_hm=2250"),/constraint/);
+   await db.exec(`update ps_service_plans set state='pending',actual_hm=2700,actual_date='2026-12-25',source_event_id=2 where milestone_hm=2250`);
+   await assert.rejects(db.query("update ps_service_plans set actual_target_hm=2750,catch_up_reason='invalid' where milestone_hm=2250"),/constraint/);
+   await assert.rejects(db.query("update ps_service_plans set actual_target_hm=2500 where milestone_hm=2250"),/constraint/);
+   await db.exec(`update ps_service_plans set actual_target_hm=2500,catch_up_reason='PS 500 dilakukan' where milestone_hm=2250;
+     update ps_service_plans set state='verified',verified_at=now() where milestone_hm=2250`);
+   const done=await db.query<{milestone_hm:number;actual_target_hm:number;planned_date:Date;catch_up_reason:string}>("select milestone_hm,actual_target_hm,planned_date,catch_up_reason from ps_service_plans where milestone_hm=2250");
+   assert.deepEqual([done.rows[0].milestone_hm,done.rows[0].actual_target_hm,done.rows[0].planned_date.toISOString().slice(0,10),done.rows[0].catch_up_reason],[2250,2500,"2026-12-20","PS 500 dilakukan"]);
+ }finally{await db.close();}
 });

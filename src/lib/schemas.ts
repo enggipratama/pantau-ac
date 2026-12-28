@@ -69,6 +69,7 @@ export const eventEditSchema = z.object({
 });
 
 export const importRowSchema = z.object({
+  excelRow: z.number().int().min(1).max(1_048_576).optional(),
   jenis,
   cn: text(40),
   tanggal: text(20),
@@ -85,6 +86,7 @@ export const importSchema = z.object({
   sourceSite:siteKode.optional(),
   rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
   updateMechanics: z.boolean().optional(),
+  selectedRows: z.array(z.number().int().min(0).max(MAX_IMPORT_ROWS-1)).min(1).max(MAX_IMPORT_ROWS).optional(),
 });
 
 export type UnitInput = z.infer<typeof unitSchema>;

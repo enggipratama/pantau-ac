@@ -132,6 +132,8 @@ export type ImportResult = {
   updated: number;
   skipped: number;
   rejected: number;
+  /** Deliberately omitted rows in a successful, explicitly selected import. */
+  excluded?: number;
   /** Every rejected row ("Baris 12 (CN): alasan."), capped at 200 for the summary banner. */
   errors?: string[];
 };
@@ -144,12 +146,23 @@ export async function runImportWith(
   withTx: WithTx, siteId: number, rows: ImportRow[], today: string,
   after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[]) => Promise<void>,
   updateMechanics = false,
+  selectedRows?: readonly number[],
 ): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
       await lockEvents(tx, siteId);
       const masters = await readMasters(tx, siteId);
-      const plan = planImport(rows, masters, today, updateMechanics);
+      let plan = planImport(rows, masters, today, updateMechanics);
+      // Revalidate the original workbook first, even on a partial import. This
+      // prevents accepting conflicting first rows while silently dropping the rest.
+      if (selectedRows !== undefined && !plan.blocked) {
+        const valid = new Set(plan.validIndices);
+        const chosen = new Set(selectedRows);
+        if (!selectedRows.length || chosen.size !== selectedRows.length || selectedRows.some(index => !valid.has(index))) {
+          return {ok:false,message:"Pilihan baris berubah atau tidak valid. Tinjau ulang file sebelum impor.",added:0,updated:0,skipped:0,rejected:rows.length};
+        }
+        plan = planImport(rows.filter((_,index)=>chosen.has(index)), masters, today, updateMechanics);
+      }
       if (plan.errors.length) {
         const preview = plan.errors.slice(0, 5).join(" ");
         const more = plan.errors.length > 5 ? ` +${plan.errors.length - 5} masalah lain.` : "";
@@ -192,6 +205,7 @@ export async function runImportWith(
         updated: plan.updates.length,
         skipped: plan.skipped,
         rejected: 0,
+        excluded: selectedRows ? rows.length-selectedRows.length : 0,
       };
     });
   } catch (err) {

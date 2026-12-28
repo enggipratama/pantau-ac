@@ -1,3 +1,4 @@
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { PanelListControls } from "@/components/panel-list-controls";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -18,7 +19,8 @@ type Filter = keyof typeof filters;
 const subject = (e:EventRec|undefined) => e ? e.jenis==="UPDATE HM"?"Update HM":e.komponen||"Ganti part" : "Master unit";
 export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:ValidationRow[];events:EventRec[];units:UnitRec[];unitDetail?:boolean}){
   const admin=useIsAdmin();
-  const [filter,setFilter]=useState<Filter>("all"),[page,setPage]=useState(1),[perPage,setPerPage]=useState(4),[selected,setSelected]=useState<string|null>(null);
+  const [filter,setFilter]=useState<Filter>("all"),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null);
+  const {gridRef,perPage,setPerPage,sizes}=useCardPagination([4,8,12,24],setPage);
   const matches=(r:ValidationRow,f:Filter)=>f==="all"||r.issues.some(i=>i.kind===f);
   const visible=rows.filter(r=>matches(r,filter));
   const pageCount=Math.max(1,Math.ceil(visible.length/perPage)),p=Math.min(page,pageCount);
@@ -33,8 +35,8 @@ export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:V
           <SelectTrigger aria-label="Filter validasi data" className="w-full"><SelectValue>{filters[filter]} ({visible.length})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({rows.filter(r=>matches(r,key as Filter)).length})</SelectItem>)}</SelectContent>
         </Select>
-      } pagination={visible.length>4?<PageControls compact page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Temuan"/>:null}/>:null}>
-      {visible.length?<ul className="compact-record-grid compact-record-grid--four gap-1.5">
+      } pagination={visible.length>sizes[0]?<PageControls compact page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={sizes} noun="Temuan"/>:null}/>:null}>
+      {visible.length?<ul ref={gridRef} className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=><li key={row.key} className="min-w-0">
           <button type="button" aria-label={`Periksa ${row.cn} ${subject(row.event)} ${row.event?.id??"master"}`} onClick={()=>setSelected(row.key)}
             className="ui-interactive flex w-full min-w-0 items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left">

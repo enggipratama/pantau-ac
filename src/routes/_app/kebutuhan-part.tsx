@@ -1,4 +1,4 @@
-import { missingPartDataText } from "@/lib/part-data-label";
+import { missingPartDataText, partPlanRateText } from "@/lib/part-data-label";
 import { displaySisaHm } from "@/lib/part-display";
 import { STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { filterTriggerLabel } from "@/lib/filter-label";
@@ -77,9 +77,15 @@ function ForecastPage() {
   const biggest = months.length ? [...months].sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,"id"))[0] : null;
   const seriesTotal = (name:string) => [...future,...overdue].filter(p=>p.komponen===name).length;
   const selectedMonth = detail?.startsWith("__month:") ? detail.slice(8) : null;
-  const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
-  const detailTitle = detail==="__unknown" ? "Data jadwal belum lengkap" : detail==="__overdue" ? "Perkiraan ganti lewat" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
-  const modalDescription = "Kebutuhan part · Site "+site+" · "+(rangeOK?formatDate(begin)+" – "+formatDate(end):"periode belum benar")+" · dihitung dari estimasi ganti berikutnya tiap part terpasang.";
+  const selected = detail==="__unknown" ? unknown : detail==="__overdue" ? overdue : detail==="__future" ? future : detail==="__total" ? [...future,...overdue] : selectedMonth ? future.filter(p=>monthKey(p.tglPlan!)===selectedMonth) : [...future,...overdue].filter(p=>p.komponen===detail);
+  const detailTitle = detail==="__unknown" ? "Jadwal belum lengkap" : detail==="__overdue" ? "Perkiraan ganti lewat" : detail==="__future" ? "Perkiraan dalam periode" : detail==="__total" ? "Total kebutuhan terjadwal" : selectedMonth ? monthLabel(selectedMonth) : detail??"";
+  const periodLabel = rangeOK?formatDate(begin)+" – "+formatDate(end):"periode belum benar";
+  const modalDescription = "Site "+site+" · "+(detail==="__unknown"
+    ? "Belum ada tanggal perkiraan · tidak dihitung dalam total."
+    : detail==="__overdue" ? "Seluruh perkiraan sebelum "+formatDate(today)+"."
+    : detail==="__future" || selectedMonth ? "Mendatang dalam periode "+(selectedMonth?monthLabel(selectedMonth):periodLabel)+"."
+    : detail==="__total" ? "Mendatang "+periodLabel+" + seluruh perkiraan lewat."
+    : "Periode "+periodLabel+" + seluruh perkiraan lewat.")+" · Satu penggantian berikutnya per part terpasang.";
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
   async function download(){
@@ -89,8 +95,8 @@ function ForecastPage() {
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
       append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan jadwal lewat",today],["Part","Jadwal ganti mendatang (part)","Perkiraan ganti lewat (part)","Total estimasi terjadwal (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total]]);
-      const header=["Kode unit (unit)","Model","Section","Part","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status part","Data yang kurang"];
-      const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,displaySisaHm(p,today)??"",p.tglPlan??"",p.status?STATUS_SHORT_LABEL[p.status]:"Data belum lengkap",!valid(p)?missingPartDataText(p):""];
+      const header=["Kode unit (unit)","Model","Section","Part","Tanggal ganti","HM saat ganti (HM)","HM terakhir (HM)","Tanggal HM terakhir","Target HM","HM/hari | Acuan","Sisa HM aktual (HM)","Perkiraan tanggal ganti","Status part","Data yang kurang"];
+      const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.tglGanti,p.hmGanti??"",p.hmTerakhir??"",p.hmTerakhir==null?"":p.tglHm,p.spoHm??"",partPlanRateText(p),displaySisaHm(p,today)??"",p.tglPlan??"",p.status?STATUS_SHORT_LABEL[p.status]:"Data belum lengkap",!valid(p)?missingPartDataText(p):""];
       append("Kebutuhan",[header,...future.map(row)]);
       append("Perkiraan ganti lewat",[header,...overdue.map(row)]);
       append("Data jadwal belum lengkap",[header,...unknown.map(row)]);
@@ -123,9 +129,9 @@ function ForecastPage() {
     </Modal>
     {error&&<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-3 py-2.5 text-[13px] text-danger">{error}</p>}
     <BentoGrid className="">
-      <KpiCard icon={Layers3} tone="ok" label="Estimasi | Total" value={rangeOK?num(total):"—"} unit="part" hint="Periode + estimasi lewat"/>
-      <KpiCard icon={CalendarRange} tone="steel" label="Estimasi | Periode" value={rangeOK?num(future.length):"—"} unit="part" hint={rangeOK?undefined:"Periode belum valid"}/>
-      <KpiCard icon={Wrench} tone="danger" label="Estimasi | Lewat" value={num(overdue.length)} unit="part" onClick={()=>openDetail("__overdue")}/>
+      <KpiCard icon={Layers3} tone="ok" label="Estimasi | Total" value={rangeOK?num(total):"—"} unit="part" hint="Periode + semua lewat" onClick={rangeOK?()=>openDetail("__total"):undefined}/>
+      <KpiCard icon={CalendarRange} tone="steel" label="Mendatang | Periode" value={rangeOK?num(future.length):"—"} unit="part" hint={rangeOK?"Mulai hari ini":"Periode belum valid"} onClick={rangeOK?()=>openDetail("__future"):undefined}/>
+      <KpiCard icon={Wrench} tone="danger" label="Estimasi | Lewat" value={num(overdue.length)} unit="part" hint="Semua tanggal lalu" onClick={()=>openDetail("__overdue")}/>
       <KpiCard icon={AlertTriangle} tone="prepare" label="Jadwal belum lengkap" value={num(unknown.length)} unit="part" hint={dueWithoutDate? `${dueWithoutDate} part perlu ganti · di luar total`:"Belum ada tanggal · di luar total"} onClick={()=>openDetail("__unknown")}/>
     </BentoGrid>
     <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -136,30 +142,30 @@ function ForecastPage() {
         <div className="min-w-0"><dt className="break-words text-muted">Kelompok kebutuhan terbesar</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{biggest ? (biggest.label==="Perkiraan ganti lewat" ? `perkiraan ganti lewat (${num(biggest.total)} part)` : `${biggest.label} (${num(biggest.total)} part)`) : "-"}</dd></div>
       </dl></>:<EmptyState compact message="0 part sesuai periode."/>}
     </Panel>
-    <Panel naturalHeight title="Perkiraan kebutuhan per jenis" note="Angka dalam part · ketuk baris = rincian." compact>
+    <Panel naturalHeight title="Perkiraan kebutuhan per jenis" note="Mendatang dalam periode + semua lewat · ketuk baris." compact>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
       {groups.length ? <>
       <div className="min-w-0 overflow-x-auto lg:max-h-[24rem] lg:overflow-auto" role="region" aria-label="Tabel kebutuhan part per jenis" tabIndex={0}>
-      <table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="hidden w-24 sm:table-column"/><col className="w-24"/><col className="w-20"/></colgroup>
+      <table className="w-full min-w-[20rem] table-fixed text-left text-[13px] sm:min-w-[24rem]"><colgroup><col/><col className="w-[5rem] sm:w-24"/><col className="w-[4.5rem] sm:w-24"/><col className="w-[4.5rem] sm:w-20"/></colgroup>
         <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
           <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 font-semibold">Part</th>
-          <th scope="col" className="hidden h-10 whitespace-nowrap px-3 py-2 text-right font-semibold sm:table-cell" title="Jadwal ganti mendatang (part)">Mendatang</th>
-          <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Perkiraan ganti lewat (part)">Perkiraan lewat</th>
+          <th scope="col" className="h-10 whitespace-nowrap px-1.5 py-2 text-right font-semibold sm:px-3" title="Jadwal ganti mendatang (part)">Mendatang</th>
+          <th scope="col" className="h-10 whitespace-nowrap px-1.5 py-2 text-right font-semibold sm:px-3" title="Perkiraan ganti lewat (part)">Lewat</th>
           <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total estimasi terjadwal (part)">Total</th>
         </tr></thead>
         <tbody>
         {groups.slice((current-1)*perPage,current*perPage).map(g=><tr key={g.name} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft" onClick={()=>openDetail(g.name)}>
           <td className="min-w-0 px-3 py-2 font-semibold"><button type="button" className="block min-h-8 w-full min-w-0 truncate text-left font-semibold leading-8" title={g.name} aria-label={"Lihat detail kebutuhan "+g.name} onClick={(e)=>{e.stopPropagation();openDetail(g.name);}}>{g.name}</button></td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-steel sm:table-cell">{num(g.future.length)} part</td>
-          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} part</td>
-          <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums">{num(g.future.length+g.overdue.length)} part</td>
+          <td className="whitespace-nowrap px-1.5 py-2 text-right tabular-nums text-steel sm:px-3">{num(g.future.length)} part</td>
+          <td className={`whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3 ${g.overdue.length>0?"font-bold text-danger":"text-muted"}`}>{num(g.overdue.length)} part</td>
+          <td className="whitespace-nowrap px-1.5 py-2 text-right font-bold tabular-nums sm:px-3">{num(g.future.length+g.overdue.length)} part</td>
         </tr>)}
         </tbody>
         <tfoot><tr className="border-t border-line bg-soft/50 text-[13px] font-bold">
           <td className="truncate px-3 py-2" title="Total semua jenis part">Total</td>
-          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums sm:table-cell">{num(future.length)} part</td>
-          <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} part</td>
-          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{num(total)} part</td>
+          <td className="whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3">{num(future.length)} part</td>
+          <td className={`whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3 ${overdue.length>0?"text-danger":""}`}>{num(overdue.length)} part</td>
+          <td className="whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3">{num(total)} part</td>
         </tr></tfoot>
       </table>
       </div>
@@ -174,7 +180,7 @@ function ForecastPage() {
     <dl className="grid min-w-0 grid-cols-2 items-stretch gap-2 rounded-xl border border-line bg-soft px-3 py-2.5 text-xs sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
       <div className="flex min-w-0 flex-col"><dt className="font-medium text-muted">Cakupan</dt><dd className="mt-0.5 font-semibold text-ink">Satu penggantian berikutnya per part</dd></div>
       <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Perkiraan kebutuhan</dt><dd className="mt-0.5 font-semibold text-ink">Belum memperhitungkan stok atau PO</dd></div>
-      <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Tanpa estimasi</dt><dd className="mt-0.5 font-semibold text-ink">Kebutuhan belum bisa dihitung</dd></div>
+      <div className="flex h-full min-w-0 flex-col"><dt className="font-medium text-muted">Jadwal belum lengkap</dt><dd className="mt-0.5 font-semibold text-ink">Di luar total · buka rincian</dd></div>
     </dl>
     <ChartDetailPopup detail={detail===null?null:{title:detailTitle,description:modalDescription,rows:partDetailRows([...selected].sort((a,b)=>(a.tglPlan??"9999").localeCompare(b.tglPlan??"9999"))),unit:"part",groupLabel:"Jenis Part",grouped:true}} onClose={()=>setDetail(null)}/>
   </div>;

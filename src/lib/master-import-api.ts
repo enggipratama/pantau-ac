@@ -45,7 +45,7 @@ export const previewMasters = createServerFn({ method: "POST" })
     const mismatch = siteError(data);
     if (mismatch) plan.errors.unshift(mismatch);
     const counts = summary(plan);
-    return {groups:plan.groups, changes:plan.changes, errors:plan.errors, canImport:!plan.errors.length && counts.added+counts.updated>0,
+    return {groups:plan.groups, changes:plan.changes, categoryNotes:plan.categoryNotes, errors:plan.errors, canImport:!plan.errors.length && counts.added+counts.updated>0,
       reviewToken:await fingerprint(data,plan)};
   });
 

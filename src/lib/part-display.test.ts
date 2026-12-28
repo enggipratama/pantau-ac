@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
 import { partDetailRows } from "@/lib/chart-detail";
 import { rankGroups } from "@/lib/insights";
-import { missingPartData, partDataAction } from "@/lib/part-data-label";
+import { missingPartData, partDataAction, partPlanRateText } from "@/lib/part-data-label";
 import { hmRows } from "@/lib/hm-summary";
 import { operationalNotices } from "@/lib/ui-notifications";
 import { STATUS_LABEL, STATUS_SHORT_LABEL, STATUS_EXPLANATION } from "@/lib/status-label";
@@ -177,5 +177,42 @@ describe("Operational status wording", () => {
     assert.deepEqual(STATUS_LABEL, {AMAN:"Pantau HM", "PREPARE PART":"Siapkan part", "URGENT PREPARE":"Segera siapkan", "CEK HM":"Update HM", OVERDUE:"Ganti part"});
     assert.deepEqual(STATUS_SHORT_LABEL, STATUS_LABEL);
     assert.ok(Object.values(STATUS_LABEL).every(label=>label.length<=14));
+  });
+});
+
+describe("Rincian grafik memakai tanggal dan HM sumber, bukan tanggal lain",()=>{
+  it("semua mode menampilkan tanggal ganti dan HM ganti yang sama, plan tetap terpisah",()=>{
+    const p={...part("DT030-0159","AIR FILTER"),tglGanti:"2026-09-26",hmGanti:6998,tglHm:"2026-10-31",hmTerakhir:7504,tglPlan:"2027-01-01",spoHm:1000,aktual:506};
+    for(const mode of ["plan","install","history","lifetime"] as const){
+      const facts=Object.fromEntries(partDetailRows([p],mode)[0].facts!.map(f=>[f.label,f.value]));
+      assert.equal(facts["Tanggal ganti"],"26 Sep 2026");
+      assert.equal(facts["HM ganti"],"6.998 HM");
+    }
+    const facts=Object.fromEntries(partDetailRows([p],"plan")[0].facts!.map(f=>[f.label,f.value]));
+    assert.equal(facts["Tanggal HM"],"31 Okt 2026");
+    assert.equal(facts["HM terakhir"],"7.504 HM");
+    assert.equal(facts["Perkiraan ganti"],"1 Jan 2027");
+    assert.equal(facts["Sisa HM | Aktual"],"494 HM");
+    const absent=Object.fromEntries(partDetailRows([{...p,hmGanti:null,tglPlan:null}],"plan")[0].facts!.map(f=>[f.label,f.value]));
+    assert.equal(absent["HM ganti"],"Belum diisi");
+    assert.equal(absent["Perkiraan ganti"],"Belum tersedia");
+  });
+});
+
+describe("Acuan HM/hari untuk estimasi kebutuhan part",()=>{
+  it("menjelaskan acuan yang benar-benar dipakai tanpa mengubah angka",()=>{
+    const p=part("DT030-0159","AIR FILTER");
+    const manual={...p,avg:7.5,avgSumber:"unit" as const};
+    const category={...p,avg:12,avgSumber:"kategori" as const,kategori:"DUMP TRUCK"};
+    const legacy={...category,avg:0,tglPlan:null};
+    assert.equal(partPlanRateText(manual),"7,5 HM/hari · Khusus unit");
+    assert.equal(partPlanRateText(category),"12 HM/hari · Kategori DUMP TRUCK");
+    assert.match(partPlanRateText(legacy),/0 HM\/hari.*Acuan belum valid/);
+    assert.equal(partPlanRateText({...p,avg:null,avgSumber:"kosong"}),"Belum ada acuan yang valid");
+    assert.match(partDataAction(legacy),/Master Kategori DUMP TRUCK/);
+    const row=partDetailRows([legacy],"plan")[0];
+    assert.match(row.missingData??"",/HM\/hari/);
+    assert.match(row.fixData??"",/Master Kategori DUMP TRUCK/);
+    assert.equal(row.facts?.find(f=>f.label==="HM/hari | Acuan")?.value,partPlanRateText(legacy));
   });
 });

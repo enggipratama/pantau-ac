@@ -1,3 +1,4 @@
+import { resolveWorkName } from "./work-name-alias.ts";
 /** Work classification is separate from the unit's EQ category and HM/hari. */
 export type WorkBehavior="scheduled"|"breakdown";
 export type WorkPsInterval=250|500|1000|2000;
@@ -22,6 +23,10 @@ const BREAKDOWN=new Set(["AC PANAS","AC TIDAK DINGIN","AC KURANG DINGIN","AC TID
 const SCHEDULED_LEGACY=new Set(["SCHEDULE","SCH OVH","SCHEDULE SERVICE","SERVICE RUTIN","PREVENTIVE SERVICE"]);
 export function inferBuiltinWorkCategory(name:string|null|undefined):WorkCategory|null {
   const label=normalize(name);
+  // Standard long names (PS 1 (250 HM), GOH, PI) share the same narrow alias
+  // rules as import. Explicit per-site assignments still take precedence.
+  const alias=resolveWorkName(label,["PS 250","PS 500","PS 1000","PS 2000","GOH","PI"]).name;
+  if(alias)return getBuiltinWorkCategory(alias.startsWith("PS ")?"ps"+alias.slice(3):alias.toLowerCase());
   const ps=/^PS\s*(250|500|1000|2000|[1-4])(?:\s*[-–].*)?$/.exec(label);
   if(ps){const n=Number(ps[1]);return getBuiltinWorkCategory("ps"+([250,500,1000,2000][n-1]??n));}
   if(BREAKDOWN.has(label))return getBuiltinWorkCategory("breakdown-unschedule");

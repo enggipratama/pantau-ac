@@ -26,13 +26,16 @@ pdfmetrics.registerFont(TTFont("GuideSans",str(regular)))
 pdfmetrics.registerFont(TTFont("GuideBold",str(bold)))
 pdfmetrics.registerFontFamily("GuideSans",normal="GuideSans",bold="GuideBold",italic="GuideSans",boldItalic="GuideBold")
 W,H=A4
+appendix_start=next((i for i,ch in enumerate(data["chapters"]) if ch["id"]==data.get("appendixStart")),len(data["chapters"]))
+has_appendix=appendix_start<len(data["chapters"])
+page_count=len(data["chapters"])+1+int(has_appendix)
 M=40; RW=W-2*M
 NAVY="#153549"; TEAL="#087C88"; INK="#203747"; MUTED="#4A606D"; LINE="#D8E3E8"; SOFT="#F0F6F7"; WHITE="#FFFFFF"; AMBER="#B66C09"
 out=ROOT/"public/panduan-pantau-ac.pdf"
 c=canvas.Canvas(str(out),pagesize=A4,pageCompression=1,invariant=1)
 c.setTitle("Pedoman Penggunaan Pantau AC | PT Mektek Tanjung Lestari")
 c.setAuthor("PT Mektek Tanjung Lestari")
-c.setSubject("Panduan menu, grafik, indikator, input, filter dan alur kerja")
+c.setSubject("Panduan menu, grafik, indikator, input, filter, alur kerja dan rumus perhitungan")
 c.setCreator("Pantau AC guide renderer")
 
 def txt(t,x,y,size=10,color=INK,font="GuideSans"):
@@ -53,7 +56,7 @@ def rule(x1,x2,y):
 def footer(page):
     rule(M,W-M,38)
     txt("PANTAU AC  /  PEDOMAN PENGGUNAAN",M,23,8,MUTED,"GuideBold")
-    right(f"{page:02d} / {len(data['chapters'])+1:02d}",W-M,23,8,MUTED,"GuideBold")
+    right(f"{page:02d} / {page_count:02d}",W-M,23,8,MUTED,"GuideBold")
 def cover():
     box(0,H-190,W,190,NAVY)
     txt("PT MEKTEK TANJUNG LESTARI",M,H-40,10,"#B6DEE1","GuideBold")
@@ -64,8 +67,8 @@ def cover():
     y=H-218
     txt("Daftar isi",M,y,16,NAVY,"GuideBold"); y-=22
     # One clear list, two columns; PDF bookmarks and links are available.
-    n=len(data["chapters"]);cut=(n+1)//2; cw=(RW-18)/2; gap=5
-    for col,subset in enumerate((data["chapters"][:cut],data["chapters"][cut:])):
+    main=data["chapters"][:appendix_start];n=len(main);cut=(n+1)//2; cw=(RW-18)/2; gap=5
+    for col,subset in enumerate((main[:cut],main[cut:])):
         ty=y; x=M+col*(cw+18)
         for offset,ch in enumerate(subset):
             idx=offset+(cut if col else 0)+1
@@ -81,9 +84,41 @@ def cover():
     box(M,bottom,RW,75,SOFT,LINE,8)
     txt("CARA MEMAKAI PEDOMAN",M+12,bottom+54,10,TEAL,"GuideBold")
     drawp(para("Pilih topik sesuai menu, baca arti angka, lalu ikuti lokasi input. Klik judul di daftar isi untuk menuju halaman. Angka contoh adalah ilustrasi, bukan data produksi.",RW-24,10.5,14),M+12,bottom+43)
+    if has_appendix:
+        box(M,116,RW,29,"#E9F4F3",LINE,6)
+        txt("LAMPIRAN  |  SUMBER DATA, RUMUS & CONTOH GRAFIK",M+12,126,9.4,TEAL,"GuideBold")
+        right(f"Hal. {appendix_start+2:02d}",W-M-12,126,9.4,TEAL,"GuideBold")
+        c.linkRect("","lampiran-rumus",(M,116,W-M,145),relative=0,thickness=0)
     txt("Website: mektek.site  •  Panduan juga tersedia di menu Panduan.",M,94,10,NAVY,"GuideBold")
     txt("Disusun berdasarkan kode aplikasi development yang sudah diuji.",M,77,9,MUTED)
     footer(1);c.showPage()
+def appendix_index():
+    number=appendix_start+2
+    c.bookmarkPage("lampiran-rumus")
+    c.addOutlineEntry("Lampiran | Sumber data, rumus dan grafik","lampiran-rumus",level=0,closed=False)
+    box(0,H-135,W,135,NAVY)
+    txt("PANTAU AC  /  LAMPIRAN TEKNIS",M,H-35,10,"#B6DEE1","GuideBold")
+    txt("Dari input ke angka",M,H-72,24,WHITE,"GuideBold")
+    txt("Sumber data, rumus dan interpretasi per grafik",M,H-100,12,"#D2E8EA")
+    y=H-160
+    intro=para("Lampiran menjelaskan data yang digunakan, cara sistem menghitung indikator, serta alasan angka pada dua grafik bisa berbeda. Contoh menggunakan angka ilustrasi; tidak menggantikan data aktual site.",RW,10.8,15,MUTED)
+    y=drawp(intro,M,y)-18
+    for offset,ch in enumerate(data["chapters"][appendix_start:]):
+        idx=appendix_start+offset+1
+        title=para(ch["title"],RW-82,11,15,INK,True)
+        height=max(35,title.height+16)
+        box(M,y-height,RW,height,SOFT if offset%2==0 else WHITE,LINE,5)
+        txt(f"{offset+1:02d}",M+10,y-22,10,TEAL,"GuideBold")
+        drawp(title,M+40,y-8)
+        right(f"{idx+2:02d}",W-M-12,y-22,10,MUTED,"GuideBold")
+        c.linkRect("",ch["id"],(M,y-height,W-M,y),relative=0,thickness=0)
+        y-=height+5
+    y-=13
+    box(M,y-64,RW,64,"#E9F4F3",None,6)
+    txt("TIGA HAL SEBELUM MEMAKAI ANGKA",M+12,y-17,9,TEAL,"GuideBold")
+    drawp(para("Pastikan cakupan site/Section dan periode tepat. Baca satuannya. Buka rincian grafik untuk mencocokkan dengan catatan sumber.",RW-24,10.5,14),M+12,y-25)
+    footer(number);c.showPage()
+
 def sample_chart(ch,y):
     # Graphic illustrations use explicit sample values, never production data.
     kind=ch["id"]
@@ -171,9 +206,12 @@ def page(ch,idx):
     drawp(example,M+12,y-18);y-=height+10
     y=sample_chart(ch,y)
     if y<45:raise ValueError(f"Graphic overflow: {ch['id']} {y}")
-    footer(idx+1);c.showPage()
-    print(f"{idx+1:02d} {ch['id']}: font {size:.2f}, bottom {y:.1f}")
+    page_number=idx+1+int(has_appendix and idx>appendix_start)
+    footer(page_number);c.showPage()
+    print(f"{page_number:02d} {ch['id']}: font {size:.2f}, bottom {y:.1f}")
 cover()
-for idx,ch in enumerate(data["chapters"],1):page(ch,idx)
+for idx,ch in enumerate(data["chapters"],1):
+    if has_appendix and idx==appendix_start+1:appendix_index()
+    page(ch,idx)
 c.save()
 print(out, out.stat().st_size)

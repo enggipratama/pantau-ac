@@ -9,7 +9,7 @@ import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
 import { sectionOf } from "@/components/section-filter";
 import { sectionUnitSummary } from "@/lib/section-unit-summary";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatHm } from "@/lib/format";
 import type { EventRec, PartRow, UnitRec } from "@/lib/engine";
 import { buttonClass } from "@/lib/button-style";
 
@@ -51,7 +51,7 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
                 <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[13px] font-bold text-steel">{row.unit.cn}</span><Badge tone={row.unit.status==="Aktif"?"ok":"history"}>{row.unit.status}</Badge></div>
                 <p className="break-words text-xs text-muted">{[row.unit.model,row.unit.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}</p>
                 <p className="break-words text-xs text-muted">{n(row.replacements)} catatan ganti · {n(row.hmUpdates)} catatan HM · {n(row.installed)} part terpasang</p>
-                <p className="break-words text-xs text-ink">{row.latest?`Terakhir: ${row.latest.jenis==="UPDATE HM"?"Catat HM":`Ganti ${row.latest.komponen||"part"}`} · ${formatDate(row.latest.tanggal)}`:"Belum pernah dicatat"}</p>
+                <p className="break-words text-xs text-ink">{row.latest?`Terakhir: ${row.latest.jenis==="UPDATE HM"?"Catat HM":`Ganti ${row.latest.komponen||"part"}`} · ${formatDate(row.latest.tanggal)} · ${row.latest.hm==null?"HM kosong":formatHm(row.latest.hm)+" HM"}`:"Belum pernah dicatat"}</p>
               </div>
               <div className="max-w-[5.5rem] shrink-0 text-right"><span className="block break-words text-[11px] font-semibold text-muted">{row.followUp? `${n(row.followUp)} part perlu tindak lanjut`:""}</span><ChevronRight className="ml-auto size-4 text-muted" aria-hidden="true"/></div>
             </Link>):<EmptyState compact message="Tidak ada unit sesuai pencarian."/>}

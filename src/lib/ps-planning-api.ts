@@ -8,13 +8,13 @@ import { dateIssue, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { isRealIsoDate, todayInWita } from "@/lib/engine";
 import { attachWorkCategories, readWorkTaxonomy, type WorkTaxonomy } from "@/lib/work-category-store";
-import { psIntervalAt, psFromEvent, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
+import { psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 
 type DbRow = {
   id:number;cn_unit:string;milestone_hm:number;kind:PsRecord["kind"];state:PsRecord["state"];
   planned_date:string|null;assigned_employee_id:number|null;assigned_name:string;
   actual_date:string|null;actual_hm:number|null;actual_mechanic_name:string;actual_employee_id:number|null;
-  source_event_id:number|null;note:string;return_reason:string;verified_at:string|null;verified_by_name?:string|null;
+  source_event_id:number|null;note:string;actual_target_hm?:number|null;catch_up_reason?:string;return_reason:string;verified_at:string|null;verified_by_name?:string|null;
 };
 const numberOrNull=(n:number|null)=>n==null?null:Number(n);
 const mapRecord=(r:DbRow):PsRecord=>({
@@ -22,15 +22,20 @@ const mapRecord=(r:DbRow):PsRecord=>({
   plannedDate:r.planned_date,assignedEmployeeId:numberOrNull(r.assigned_employee_id),assignedName:r.assigned_name,
   actualDate:r.actual_date,actualHm:numberOrNull(r.actual_hm),actualMechanicName:r.actual_mechanic_name,
   actualEmployeeId:numberOrNull(r.actual_employee_id),sourceEventId:numberOrNull(r.source_event_id),
-  note:r.note,returnReason:r.return_reason,verifiedAt:r.verified_at?new Date(r.verified_at).toISOString():null,verifiedByName:r.verified_by_name??null,
+  note:r.note,actualTargetHm:numberOrNull(r.actual_target_hm??null),catchUpReason:r.catch_up_reason??"",returnReason:r.return_reason,verifiedAt:r.verified_at?new Date(r.verified_at).toISOString():null,verifiedByName:r.verified_by_name??null,
 });
 const unitSchema=z.object({site:siteKode,cn:z.string().trim().min(1).max(40)});
 const milestone=z.number().int().min(0).max(999999750);
 const id=z.number().int().positive();
 const hm=z.number().int().min(0).max(999999999);
 const actual=unitSchema.extend({milestone,actualDate:z.string().max(10),actualHm:hm,sourceEventId:id.nullable(),actualEmployeeId:id.nullable(),note:z.string().trim().max(1000)});
+const actualWithCatchUp=actual.extend({
+  actualTargetHm:milestone.nullable().optional(),
+  catchUpReason:z.string().trim().max(500).optional(),
+  catchUpConfirmed:z.boolean().optional(),
+});
 const planSchema=unitSchema.extend({milestone,plannedDate:z.string().max(10).nullable(),employeeId:id.nullable()});
-const decisionSchema=unitSchema.extend({id,decision:z.enum(["verify","return"]),reason:z.string().trim().max(500).default("")});
+const decisionSchema=unitSchema.extend({id,decision:z.enum(["verify","return"]),reason:z.string().trim().max(500).default(""),catchUpConfirmed:z.boolean().optional()});
 class Reject extends Error {}
 const fail=(message:string)=>({ok:false as const,message});
 const errorResult=(err:unknown)=>err instanceof Reject?fail(err.message):fail("Gagal menyimpan Planning Service. Silakan ulangi.");
@@ -54,7 +59,7 @@ async function unitEvents(tx:Sql,siteId:number,cn:string,taxonomy?:WorkTaxonomy)
   const events=await tx<EventRow>`select id,jenis,cn_unit,tanggal,hm,komponen,problem,mechanic_name from events where site_id=${siteId} and cn_unit=${cn}`;
   return attachWorkCategories(events.map(mapEvent),taxonomy??await readWorkTaxonomy(tx,siteId));
 }
-async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:number,sourceId:number|null,target:number,recordId:number|null,employeeId:number|null,materialize:boolean,taxonomy?:WorkTaxonomy) {
+async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:number,sourceId:number|null,target:number,recordId:number|null,employeeId:number|null,materialize:boolean,taxonomy?:WorkTaxonomy,requireMatchingPs=false,rejectDifferentPs=false) {
   const issue=dateIssue(date,todayInWita());if(issue)throw new Reject(issue);
   const events=await unitEvents(tx,siteId,cn,taxonomy);
   const hmIssue=hmIssues(events,date,actualHm);if(hmIssue)throw new Reject(hmIssue);
@@ -67,6 +72,8 @@ async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:n
   const used=await tx<{source_event_id:number}>`select source_event_id from ps_service_plans where site_id=${siteId} and cn_unit=${cn}
     and source_event_id is not null and (${recordId}::bigint is null or id<>${recordId}::bigint)`;
   const taken=new Set(used.map(e=>Number(e.source_event_id)));
+  if(requireMatchingPs&&!psCatchUpEvidenceMatches(explicit,cn,date,actualHm,target))throw new Reject("Pilih catatan Catat pada tanggal/HM yang sama dengan jenis PS aktual yang lebih tinggi.");
+  if(rejectDifferentPs&&explicit&&psFromEvent(explicit)!=null&&psFromEvent(explicit)!==ps)throw new Reject("Jenis PS pada catatan sumber berbeda dari target PS aktual.");
   if(explicit&&taken.has(explicit.id))throw new Reject("Catatan sumber sudah digunakan untuk PS lain.");
   const chosen=explicit??[...psMatches,...match.filter(e=>e.jenis==="UPDATE HM"),...match].find(e=>!taken.has(e.id))??null;
   let eventId=chosen?.id??null;
@@ -90,22 +97,35 @@ async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:n
 function requireNext(rows:DbRow[],target:number){
   const last=rows.find(r=>r.state==="verified");
   if(!last)throw new Reject("Isi dan konfirmasi acuan PS terakhir terlebih dahulu.");
-  if(Number(last.milestone_hm)+250!==target||psIntervalAt(target)==null)throw new Reject("Jadwal PS telah berubah. Muat ulang daftar.");
+  if(psActualMilestone({milestone:Number(last.milestone_hm),actualTargetHm:numberOrNull(last.actual_target_hm??null)})+250!==target||psIntervalAt(target)==null)throw new Reject("Jadwal PS telah berubah. Muat ulang daftar.");
   return last;
+}
+async function hasPsCatchUpSchema(sql:Sql):Promise<boolean>{
+  const cols=await sql<{available:boolean}>`select count(*)=2 as available from information_schema.columns
+    where table_schema='public' and table_name='ps_service_plans' and column_name in ('actual_target_hm','catch_up_reason')`;
+  return cols[0]?.available===true;
+}
+function validateCatchUp(target:number,actualTarget:number,actualHm:number,reason:string,confirmed:boolean|undefined){
+  if(!psCatchUpTargets(target,actualHm).includes(actualTarget))throw new Reject("PS susulan harus mencakup seluruh target PS yang lebih kecil dan tidak boleh melampaui HM aktual.");
+  if(!confirmed||reason.trim().length<3)throw new Reject("Konfirmasi cakupan PS dan isi alasan PS susulan.");
+}
+async function clearCatchUp(tx:Sql,siteId:number,row:DbRow){
+  if(row.actual_target_hm!=null)await tx`update ps_service_plans set actual_target_hm=null,catch_up_reason='' where site_id=${siteId} and id=${row.id}`;
 }
 export const getPsWorkspace=createServerFn({method:"GET"}).middleware([signedIn]).validator(z.object({site:siteKode})).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"read");const sql=await getSql();
   // During failover, a standby may lag a new expand-only migration until the next sync.
   // Isolate an unavailable Planning feature rather than break the rest of the app.
   const exists=await sql<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
-  if(!exists[0]?.name)return {available:false,records:[] as PsRecord[],employees:[] as {id:number;name:string;nrp:string}[]};
-  const [records,employees]=await Promise.all([
+  if(!exists[0]?.name)return {available:false,catchUpAvailable:false,records:[] as PsRecord[],employees:[] as {id:number;name:string;nrp:string}[]};
+  const [records,employees,catchUpAvailable]=await Promise.all([
     sql<DbRow>`select p.*,u.name as verified_by_name from ps_service_plans p left join "user" u on u.id=p.verified_by
       where p.site_id=${a.site.id} order by p.cn_unit,p.milestone_hm desc`,
     sql<{id:number;full_name:string;nrp:string}>`select e.id,e.full_name,e.nrp from employees e join employee_sites es on es.employee_id=e.id
       where es.site_id=${a.site.id} and es.active=true and e.status='Aktif' order by e.full_name`,
+    hasPsCatchUpSchema(sql),
   ]);
-  return {available:true,records:records.map(mapRecord),employees:employees.map(e=>({id:Number(e.id),name:e.full_name,nrp:e.nrp}))};
+  return {available:true,catchUpAvailable,records:records.map(mapRecord),employees:employees.map(e=>({id:Number(e.id),name:e.full_name,nrp:e.nrp}))};
 });
 export const savePsBaseline=createServerFn({method:"POST"}).middleware([signedIn]).validator(actual).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"write");
@@ -165,7 +185,7 @@ export const setPsSchedule=createServerFn({method:"POST"}).middleware([signedIn]
     return {ok:true as const};
   });}catch(err){return errorResult(err);}
 });
-export const submitPsActual=createServerFn({method:"POST"}).middleware([signedIn]).validator(actual).handler(async({data,context})=>{
+export const submitPsActual=createServerFn({method:"POST"}).middleware([signedIn]).validator(actualWithCatchUp).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"write");
   try{return await withTransaction(async tx=>{
     await lockUnit(tx,a.site.id,data.cn);const rows=await rowsFor(tx,a.site.id,data.cn);const last=requireNext(rows,data.milestone);
@@ -173,13 +193,21 @@ export const submitPsActual=createServerFn({method:"POST"}).middleware([signedIn
     if(data.actualHm===Number(last.actual_hm)&&data.actualDate===last.actual_date)throw new Reject("Realisasi sama dengan PS terakhir.");
     const old=rows.find(r=>r.state!=="verified");
     if(old?.state==="pending")throw new Reject("Realisasi sudah menunggu verifikasi. Kembalikan dahulu jika perlu koreksi.");
-    const result=await checkActual(tx,a.site.id,data.cn,data.actualDate,data.actualHm,data.sourceEventId,data.milestone,old?.id??null,data.actualEmployeeId,false);
+    const higherTarget=data.actualTargetHm??null;
+    const reason=data.catchUpReason??"";
+    if(higherTarget!=null){
+      if(!await hasPsCatchUpSchema(tx))throw new Reject("PS susulan belum tersedia di database aktif.");
+      validateCatchUp(data.milestone,higherTarget,data.actualHm,reason,data.catchUpConfirmed);
+    }
+    const result=await checkActual(tx,a.site.id,data.cn,data.actualDate,data.actualHm,data.sourceEventId,higherTarget??data.milestone,old?.id??null,data.actualEmployeeId,false,undefined,higherTarget!=null,true);
     if(old)await tx`update ps_service_plans set state='pending',actual_date=${data.actualDate},actual_hm=${data.actualHm},actual_mechanic_name=${result.mechanicName},
       actual_employee_id=${data.actualEmployeeId},source_event_id=${result.eventId},note=${data.note},return_reason='',updated_by=${context.userId},updated_at=now()
       where site_id=${a.site.id} and id=${old.id}`;
     else await tx`insert into ps_service_plans(site_id,cn_unit,milestone_hm,state,actual_date,actual_hm,actual_mechanic_name,actual_employee_id,source_event_id,note,created_by,updated_by)
       values(${a.site.id},${data.cn},${data.milestone},'pending',${data.actualDate},${data.actualHm},${result.mechanicName},${data.actualEmployeeId},${result.eventId},${data.note},${context.userId},${context.userId})`;
-    await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"catat",entitas:"planning_ps",entitasId:data.cn,ringkasan:"Ajukan realisasi PS "+data.cn,before:old,after:{...data,...result}});
+    if(higherTarget!=null)await tx`update ps_service_plans set actual_target_hm=${higherTarget},catch_up_reason=${reason}
+      where site_id=${a.site.id} and cn_unit=${data.cn} and milestone_hm=${data.milestone}`;
+    await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"catat",entitas:"planning_ps",entitasId:data.cn,ringkasan:"Ajukan realisasi PS "+data.cn,before:old,after:{...data,...result,coveredNominalHm:higherTarget!=null?psCatchUpCovered(data.milestone,higherTarget):[]}});
     return {ok:true as const};
   });}catch(err){return errorResult(err);}
 });
@@ -192,17 +220,20 @@ export const reviewPsActual=createServerFn({method:"POST"}).middleware([signedIn
     const last=requireNext(rows,Number(old.milestone_hm));
     if(data.decision==="return"){
       if(data.reason.trim().length<3)throw new Reject("Isi alasan pengembalian.");
+      await clearCatchUp(tx,a.site.id,old);
       await tx`update ps_service_plans set state='planned',actual_date=null,actual_hm=null,actual_mechanic_name='',actual_employee_id=null,source_event_id=null,return_reason=${data.reason},updated_by=${context.userId},updated_at=now()
         where site_id=${a.site.id} and id=${old.id}`;
       await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"planning_ps",entitasId:old.id,ringkasan:"Kembalikan realisasi PS "+data.cn,before:old,after:{reason:data.reason}});
       return {ok:true as const};
     }
     if(old.actual_date!<last.actual_date!||Number(old.actual_hm)<Number(last.actual_hm))throw new Reject("Realisasi lebih awal dari PS terakhir.");
-    const result=await checkActual(tx,a.site.id,data.cn,old.actual_date!,Number(old.actual_hm),numberOrNull(old.source_event_id),Number(old.milestone_hm),Number(old.id),numberOrNull(old.actual_employee_id),true);
+    const higherTarget=numberOrNull(old.actual_target_hm??null);
+    if(higherTarget!=null)validateCatchUp(Number(old.milestone_hm),higherTarget,Number(old.actual_hm),old.catch_up_reason??"",data.catchUpConfirmed);
+    const result=await checkActual(tx,a.site.id,data.cn,old.actual_date!,Number(old.actual_hm),numberOrNull(old.source_event_id),higherTarget??Number(old.milestone_hm),Number(old.id),numberOrNull(old.actual_employee_id),true,undefined,higherTarget!=null);
     // The source reading and the approval commit in one transaction.
     await tx`update ps_service_plans set state='verified',source_event_id=${result.eventId},actual_mechanic_name=${result.mechanicName},verified_by=${context.userId},verified_at=now(),updated_by=${context.userId},updated_at=now()
       where site_id=${a.site.id} and id=${old.id}`;
-    await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"verifikasi",entitas:"planning_ps",entitasId:old.id,ringkasan:"Verifikasi realisasi PS "+data.cn,before:old,after:{...old,...result,state:"verified"}});
+    await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"verifikasi",entitas:"planning_ps",entitasId:old.id,ringkasan:"Verifikasi realisasi PS "+data.cn,before:old,after:{...old,...result,state:"verified",coveredNominalHm:higherTarget!=null?psCatchUpCovered(Number(old.milestone_hm),higherTarget):[]}});
     return {ok:true as const};
   });}catch(err){return errorResult(err);}
 });
@@ -218,6 +249,7 @@ export const reopenLatestPs=createServerFn({method:"POST"}).middleware([signedIn
     if(old.kind==="baseline"){
       await tx`delete from ps_service_plans where site_id=${a.site.id} and id=${old.id}`;
     }else{
+      await clearCatchUp(tx,a.site.id,old);
       await tx`update ps_service_plans set state='planned',actual_date=null,actual_hm=null,actual_mechanic_name='',actual_employee_id=null,
         source_event_id=null,verified_by=null,verified_at=null,return_reason=${data.reason},updated_by=${context.userId},updated_at=now()
         where site_id=${a.site.id} and id=${old.id}`;

@@ -1,3 +1,7 @@
+import { SiteSetupChecklist } from "@/components/site-setup-checklist";
+import { getSiteSetupEmployeeCount } from "@/lib/site-onboarding-api";
+import { siteSetupProgress } from "@/lib/site-onboarding";
+import { PartChangeStamp } from "@/components/part-change-stamp";
 import { OperationalKpiPanel } from "@/components/operational-kpi-panel";
 import { getOperationalKpiSources } from "@/lib/operational-kpi-api";
 import { emptyKpiSources } from "@/lib/operational-kpi";
@@ -66,10 +70,11 @@ const SLICE_NUM: Record<StatusName, string> = {
 
 export const Route = createFileRoute("/_app/")({
   loader: async ({context}) => {
-    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]},operational:emptyKpiSources};
+    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]},operational:emptyKpiSources,activeEmployees:null};
     const data={site:context.app.active.kode};
-    const [pica,post,operational]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),getOperationalKpiSources({data})]);
-    return {pica,post,operational};
+    const canSetup=context.app.active.role==="admin"||context.app.active.role==="superadmin";
+    const [pica,post,operational,activeEmployees]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),getOperationalKpiSources({data}),canSetup?getSiteSetupEmployeeCount({data}).catch(()=>null):Promise.resolve(null)]);
+    return {pica,post,operational,activeEmployees};
   },
   component: Dashboard,
 });
@@ -79,7 +84,8 @@ const categoryOf=(p:PartRow)=>p.kategori.trim()||"Tanpa kategori";
 function Dashboard() {
   const app = useAppContext();
   const data = useSnapshot();
-  const {pica,post,operational} = Route.useLoaderData();
+  const {pica,post,operational,activeEmployees} = Route.useLoaderData();
+  const setup=activeEmployees==null?null:siteSetupProgress({...data,activeEmployees});
   const { kpis, parts: allParts, units: allUnits, events: allEvents } = data;
   const labels = STATUS_LABEL;
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
@@ -181,6 +187,7 @@ function Dashboard() {
         </div>}
       />
 
+      {setup?<SiteSetupChecklist steps={setup}/>:null}
       <BentoGrid layout="workspace" aria-label="Ringkasan operasional hari ini" className="dashboard-top">
         <div className="dashboard-priority min-w-0 lg:col-span-7">
           <section className="flex h-auto min-w-0 flex-col rounded-2xl bg-steel p-2.5 text-steel-ink sm:p-3">
@@ -664,7 +671,9 @@ function PartList({
                     <span className="min-w-0 flex-1 truncate text-[13px] font-bold leading-tight text-ink" title={row.komponen}>{row.komponen}</span>
                     <StatusBadge status={row.status}/>
                   </span>
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-snug text-muted"><span className="min-w-0 flex-1 truncate" title={[row.cn,row.section].filter(Boolean).join(" · ")}><span className="font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""}</span><span className="shrink-0">{days==null?formatDate(row.tglPlan):relativeDay(days)}</span></span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-snug text-muted"><span className="min-w-0 flex-1 truncate" title={[row.cn,row.section].filter(Boolean).join(" · ")}><span className="font-mono font-semibold text-steel">{row.cn}</span>{row.section ? ` · ${row.section}` : ""}</span><span className="shrink-0" title={row.tglPlan?formatDate(row.tglPlan):"Perkiraan belum tersedia"}>{days==null?"Belum tersedia":relativeDay(days)}</span></span>
+                  <PartChangeStamp part={row} className="mt-0.5 text-[11px]"/>
+                  <span className="block text-[11px] text-muted">Perkiraan | {row.tglPlan?formatDate(row.tglPlan):"Belum tersedia"}</span>
                   <span className="mt-1 block border-t border-line pt-1"><RemainingHm inline actual={sisa} estimate={sisaEst} status={row.status} date={row.tglDasar?formatDate(row.tglDasar):undefined}/></span>
                 </button>
               </li>

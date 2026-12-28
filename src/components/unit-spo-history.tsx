@@ -65,7 +65,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="HM saat ganti">HM ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti">Umur</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Batas HM</TableHead>
@@ -76,7 +76,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="min-w-0"><span className="flex min-w-0 items-baseline gap-1.5"><span className="min-w-0 truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="shrink-0 whitespace-nowrap text-[11px] text-muted">Ke-{row.sequence}</span></span></TableCell>
+                    <TableCell className="min-w-0"><span className="flex min-w-0 items-baseline gap-1.5"><span className="min-w-0 truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="shrink-0 whitespace-nowrap text-[11px] text-muted">Ke-{row.sequence}</span></span><span className="block truncate text-[11px] text-muted lg:hidden" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</TableCell>
                     <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? "—" : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? "—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>

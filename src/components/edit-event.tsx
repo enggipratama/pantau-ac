@@ -35,7 +35,7 @@ export function EditEvent({
   problems: string[];
   today: string;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: () => Promise<boolean|void>;
 }) {
   const site = useSiteKode();
   const [tanggal, setTanggal] = useState(event.tanggal);
@@ -73,8 +73,7 @@ export function EditEvent({
                 setFailure({ title: "Belum bisa disimpan", text: result.message });
                 return;
               }
-              await onSaved();
-              showToast("Perubahan tersimpan.");
+              if(await onSaved()!==false) showToast("Perubahan tersimpan.");
             },
             (err: unknown) => {
               setSaving(false);
@@ -143,8 +142,7 @@ export function EditEvent({
                 setFailure({ title: "Tidak bisa dihapus", text: result.message });
                 return;
               }
-              await onSaved();
-              showToast(`Catatan ${event.cn} ${formatDate(event.tanggal)} dihapus.`);
+              if(await onSaved()!==false) showToast(`Catatan ${event.cn} ${formatDate(event.tanggal)} dihapus.`);
             },
             (err: unknown) => {
               setDeleting(false);

@@ -1,3 +1,4 @@
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { filterTriggerLabel } from "@/lib/filter-label";
 import { DeviceLimits } from "@/components/device-sessions";
 import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest, getDatabaseStatus } from "@/lib/github-backup-api";
@@ -162,7 +163,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const [maintenanceBusy,setMaintenanceBusy]=useState(false);
   async function toggleMaintenance(enabled:boolean){
     setMaintenanceBusy(true);
-    try{await saveMaintenance({data:{enabled,note}});await router.invalidate();showToast(enabled?"Pemeliharaan aktif.":"Pemeliharaan berakhir.");}catch{setMessage("Status pemeliharaan gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
+    try{await saveMaintenance({data:{enabled,note}});await router.invalidate({sync:true});showToast(enabled?"Pemeliharaan aktif.":"Pemeliharaan berakhir.");}catch{setMessage("Status pemeliharaan gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
   }
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
@@ -350,7 +351,7 @@ function WebsiteTab({ data }: { data: Data }) {
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast("Tampilan web tersimpan.");
   }
 
@@ -449,7 +450,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       return;
     }
     setDraft(null);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`${label} tersimpan.`);
   }
 
@@ -537,7 +538,7 @@ function UsersTab({ data }: { data: Data }) {
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
   const [detail, setDetail] = useState<SettingsUser | null>(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.users.filter((u) => {
@@ -611,7 +612,7 @@ function UsersTab({ data }: { data: Data }) {
 
       <p className="mb-1.5 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna</p>
       {users.length ? (
-        <ul className="settings-collection">
+        <ul ref={gridRef} className="settings-collection">
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
               <Card className="relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors ui-interactive focus-within:border-steel sm:p-0">
@@ -659,11 +660,11 @@ function UsersTab({ data }: { data: Data }) {
           ))}
         </ul>
       ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 pengguna sesuai filter.</div>}
-      {(pageCount>1 || users.length>10 || perPage!==10) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
+      {(pageCount>1 || users.length>sizes[0] || perPage!==sizes[0]) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{users.length ? start + 1 : 0}–{Math.min(start + perPage, users.length)} dari {users.length} pengguna</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
-          sizes={[10, 20, 50]} noun="Pengguna" />
+          sizes={sizes} noun="Pengguna" />
       </div> : null}
       <Modal open={detail !== null} title={detail ? `Detail pengguna · ${detail.name}` : "Detail pengguna"}
         description={detail ? detail.email : undefined} onClose={() => setDetail(null)}>
@@ -742,7 +743,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           setMessage(result.message);
           return;
         }
-        await router.invalidate();
+        await router.invalidate({sync:true});
         if (result.tempPassword) setSecret(result.tempPassword);
         else {
           showToast("User dibuat.");
@@ -755,7 +756,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         setMessage(result.message);
         return;
       }
-      await router.invalidate();
+      await router.invalidate({sync:true});
       showToast("Akses tersimpan. Berlaku di permintaan berikutnya.");
       onClose();
     } catch (err) {
@@ -776,7 +777,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       setBadgeCatalog(latest.customBadges);
       const created = latest.customBadges.find((b) => b.label.toLocaleLowerCase("id-ID") === newBadgeLabel.trim().toLocaleLowerCase("id-ID"));
       if (created && badgeIds.length < 2) setBadgeIds((current) => current.includes(created.id) ? current : [...current, created.id]);
-      setNewBadgeLabel(""); await router.invalidate(); showToast("Label chat kustom berhasil dibuat.");
+      setNewBadgeLabel(""); await router.invalidate({sync:true}); showToast("Label chat kustom berhasil dibuat.");
     } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
   }
 
@@ -788,7 +789,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       if (!result.ok) { setMessage(result.message); return; }
       setBadgeIds((current) => current.filter((id) => id !== pendingBadgeDelete.id));
       setBadgeCatalog((current) => current.filter((b) => b.id !== pendingBadgeDelete.id));
-      setPendingBadgeDelete(null); await router.invalidate(); showToast("Label chat dihapus dari semua pengguna.");
+      setPendingBadgeDelete(null); await router.invalidate({sync:true}); showToast("Label chat dihapus dari semua pengguna.");
     } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
   }
 
@@ -803,7 +804,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    await router.invalidate({sync:true});
     if (result.tempPassword) setSecret(result.tempPassword);
     else showToast("Tautan reset dikirim ke email user.");
   }
@@ -814,7 +815,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
     await revokeUserSessions({ data: { id: user.id } }).catch(() => undefined);
     setBusy(false);
     setConfirm(null);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast("Semua sesi user dicabut.");
   }
 
@@ -1034,7 +1035,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
       return;
     }
     onOpenChange(false);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`Email diganti ke ${result.email}. Semua sesi user ini keluar.`);
     onDone();
   }
@@ -1097,7 +1098,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
       return;
     }
     onOpenChange(false);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`User ${result.email} dihapus.`);
     onDone();
   }
@@ -1143,7 +1144,7 @@ function SitesTab({ data }: { data: Data }) {
   const [detail, setDetail] = useState<Data["sites"][number] | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
   const sites = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("id-ID");
     return data.sites.filter((item) => !needle || `${item.nama} ${item.kode} ${item.lokasi ?? ""}`.toLocaleLowerCase("id-ID").includes(needle));
@@ -1177,7 +1178,7 @@ function SitesTab({ data }: { data: Data }) {
 
       <p className="mb-1.5 text-xs tabular-nums text-muted">{sites.length} site</p>
       {sites.length ? (
-        <ul className="settings-collection">
+        <ul ref={gridRef} className="settings-collection">
           {visibleSites.map((s) => (
             <li key={s.id} className="min-w-0">
               <Card className="relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors ui-interactive focus-within:border-steel sm:p-0">
@@ -1213,11 +1214,11 @@ function SitesTab({ data }: { data: Data }) {
           ))}
         </ul>
       ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 site sesuai filter.</div>}
-      {(pageCount>1 || sites.length>10 || perPage!==10) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
+      {(pageCount>1 || sites.length>sizes[0] || perPage!==sizes[0]) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{sites.length ? start + 1 : 0}–{Math.min(start + perPage, sites.length)} dari {sites.length} site</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
-          sizes={[10, 20, 50]} noun="Site" />
+          sizes={sizes} noun="Site" />
       </div> : null}
       <Modal open={detail !== null} title={detail ? `Detail site · ${detail.nama}` : "Detail site"}
         description={detail ? [detail.kode, detail.lokasi].filter(Boolean).join(" · ") : undefined} onClose={() => setDetail(null)}>
@@ -1273,7 +1274,7 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast("Site tersimpan.");
     onClose();
   }
@@ -1374,7 +1375,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
       return;
     }
     onOpenChange(false);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`${result.nama} dihapus beserta datanya (${result.counts.units.toLocaleString("id-ID")} unit, ${result.counts.events.toLocaleString("id-ID")} riwayat).`);
     onDeleted();
   }
@@ -1561,6 +1562,6 @@ function SessionSecurity({data}:{data:Data}){
  </FormGrid>
  <p className="text-xs leading-relaxed text-muted">Tidak aktif melewati batas = keluar otomatis (tercatat di Log).</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
- <FormActions><button type="button" disabled={busy} aria-label="Simpan pengaturan sesi" className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan sesi"}</button></FormActions>
+ <FormActions><button type="button" disabled={busy} aria-label="Simpan pengaturan sesi" className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate({sync:true});}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan sesi"}</button></FormActions>
  </div></Section>;
 }

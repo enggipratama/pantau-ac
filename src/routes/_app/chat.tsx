@@ -49,11 +49,22 @@ type Overview = Awaited<ReturnType<typeof getChatOverview>>;
 type MentionTrigger = { start: number; end: number; query: string };
 
 function ChatPage() {
+  const {active}=useAppContext();
+  // Discard room/draft/message state immediately on site switch; any
+  // in-flight completion belongs to the previous mounted site workspace.
+  return <SiteChatPage key={active?.kode??""}/>;
+}
+
+function SiteChatPage() {
   const app = useAppContext();
   const siteCode = app.active?.kode ?? "";
+  const siteName = app.active?.nama ?? siteCode;
+  const activeSiteRef = useRef(siteCode);
+  activeSiteRef.current = siteCode;
   const [onlineSite, setOnlineSite] = useState(siteCode);
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [selection, setSelection] = useState<Selection>({ kind: "general" });
+  const [loadedOverview, setOverview] = useState<Overview | null>(null);
+  const overview=loadedOverview?.site.kode===siteCode?loadedOverview:null;
+  const [selection, setSelection] = useState<Selection>({ kind: "site" });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [firstUnreadId, setFirstUnreadId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -61,7 +72,7 @@ function ChatPage() {
   const [activeMention, setActiveMention] = useState<MentionTrigger | null>(null);
   const [activeMentionIndex, setActiveMentionIndex] = useState(0);
   const [contactFilter, setContactFilter] = useState("");
-  const [mobileRoomOpen, setMobileRoomOpen] = useState(false);
+  const [mobileRoomOpen, setMobileRoomOpen] = useState(true);
   const [activeList, setActiveList] = useState<"chats" | "people">("chats");
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(true);
@@ -93,18 +104,19 @@ function ChatPage() {
     if (!siteCode) return;
     try {
       const next = await getChatOverview({ data: { site: siteCode, onlineSite } });
+      if (activeSiteRef.current !== siteCode) return;
       setOverview(next);
       setProblem("");
     } catch {
-      setProblem("Chat belum bisa dimuat. Coba buka lagi sebentar lagi.");
+      if (activeSiteRef.current === siteCode) setProblem("Chat belum bisa dimuat. Coba buka lagi sebentar lagi.");
     }
   }, [onlineSite, siteCode]);
 
   useEffect(() => {
     setOnlineSite(siteCode);
     setOverview(null);
-    setSelection({ kind: "general" });
-    setMobileRoomOpen(false);
+    setSelection({ kind: "site" });
+    setMobileRoomOpen(true);
     setActiveList("chats");
     setMessages([]);
     setFirstUnreadId(null);
@@ -143,11 +155,13 @@ function ChatPage() {
   }, [refreshOverview, siteCode, onlineSite]);
 
   const roomId = useMemo(() => {
-    if (!overview) return null;
+    if (!overview || overview.site.kode !== siteCode) return null;
     if (selection.kind === "general") return overview.generalRoomId;
     if (selection.kind === "site") return overview.siteRoomId;
     return selection.roomId;
-  }, [overview, selection]);
+  }, [overview, selection, siteCode]);
+  const activeRoomRef=useRef<number|null>(roomId);
+  activeRoomRef.current=roomId;
 
   useEffect(() => {
     if (!siteCode || !roomId) return;
@@ -172,7 +186,7 @@ function ChatPage() {
         if (latest.conversations.some((conversation) => conversation.roomId === roomId)) return false;
         messagesRef.current = [];
         setMessages([]);
-        setSelection({ kind: "general" });
+        setSelection({ kind: "site" });
         setDraft("");
         setMentionIds([]);
         setActiveMention(null);
@@ -233,7 +247,7 @@ function ChatPage() {
   const isSelectedRoom = (kind: Selection["kind"], id?: number) => selection.kind === kind && (id === undefined || (selection.kind === "dm" && selection.roomId === id));
   const conversations = overview?.conversations ?? [];
   const selectedConversation = selection.kind === "dm" ? conversations.find((item) => item.roomId === selection.roomId) : undefined;
-  const roomTitle = selection.kind === "general" ? "Umum" : selection.kind === "site" ? (overview?.site.nama ?? "Site") : (selectedConversation?.peerName ?? selection.peerName);
+  const roomTitle = selection.kind === "general" ? "Umum | Semua site" : selection.kind === "site" ? siteName : (selectedConversation?.peerName ?? selection.peerName);
   const selectedPeerName = selection.kind === "dm" ? selection.peerName : "";
   const mentionPeople = useMemo<ChatPerson[]>(() => selection.kind === "general" ? (overview?.generalPeople ?? []) : selection.kind === "site" ? (overview?.sitePeople ?? []) : [], [overview, selection]);
   const filteredPeople = useMemo(() => {
@@ -253,6 +267,7 @@ function ChatPage() {
     if (window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
     setMobileRoomOpen(true);
     if (selection.kind === next.kind && (selection.kind !== "dm" || (next.kind === "dm" && selection.roomId === next.roomId))) return;
+    activeRoomRef.current=null;
     setMessagesLoading(true);
     setDraft("");
     setMentionIds([]);
@@ -288,8 +303,8 @@ function ChatPage() {
     try {
       await deleteDirectChat({ data: { site: siteCode, roomId: deletedRoomId } });
       setDeleteDialogOpen(false);
-      setSelection({ kind: "general" });
-      setMobileRoomOpen(false);
+      setSelection({ kind: "site" });
+      setMobileRoomOpen(true);
       messagesRef.current = [];
       setMessages([]);
       setDraft("");
@@ -361,6 +376,7 @@ function ChatPage() {
   async function refreshMessages() {
     if (!roomId || !siteCode) return;
     const result = await getChatMessages({ data: { site: siteCode, roomId } });
+    if(activeRoomRef.current!==roomId)return;
     messagesRef.current = result.messages;
     setMessages(result.messages);
     await refreshOverview();
@@ -370,7 +386,9 @@ function ChatPage() {
     setMessageBusy(true);
     try {
       await action();
+      if(activeRoomRef.current!==roomId)return;
       await refreshMessages();
+      if(activeRoomRef.current!==roomId)return;
       setMessageMenu(null);
       setReactionMenu(null);
       setConfirmMessageDelete(null);
@@ -395,12 +413,14 @@ function ChatPage() {
     setSending(true);
     try {
       await sendChatMessage({ data: { site: siteCode, roomId, body, mentionUserIds: roomMentions, replyToId: replyingTo?.id ?? null } });
+      if(activeRoomRef.current!==roomId)return;
       setDraft("");
       setMentionIds([]);
       setActiveMention(null);
       setActiveMentionIndex(0);
       setReplyingTo(null);
       const result = await getChatMessages({ data: { site: siteCode, roomId } });
+      if(activeRoomRef.current!==roomId)return;
       messagesRef.current = result.messages;
       setMessages(result.messages);
       await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
@@ -427,7 +447,7 @@ function ChatPage() {
       <PageHeader
         icon={PageIcon}
         title="Chat tim"
-        description="Umum, site, dan pribadi."
+        description={`Site aktif: ${siteName} · Ruang site dibuka otomatis.`}
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
           <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
@@ -452,7 +472,7 @@ function ChatPage() {
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-[15px] font-semibold leading-snug text-ink" title={chatLoading ? "Memuat…" : roomTitle}>{chatLoading ? "Memuat…" : roomTitle}</h2>
               <p className="break-words text-[11px] leading-snug text-muted">
-                {chatLoading ? "Memuat percakapan…" : selection.kind === "general" ? "Semua site" : selection.kind === "site" ? overview?.site.nama : "Pesan pribadi"}
+                {chatLoading ? "Memuat percakapan…" : selection.kind === "general" ? "Semua site · Site aktif: "+siteName : selection.kind === "site" ? "Ruang site aktif" : "Pesan pribadi · Site aktif: "+siteName}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft/50 p-0.5">
@@ -623,7 +643,7 @@ function ChatPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
-                <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Memuat…"}>{overview?.site.nama ?? "Memuat…"}</p>
+                <p className="break-words text-[11px] leading-snug text-muted" title={siteName}>Site aktif: {siteName}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
             </div>
@@ -639,17 +659,6 @@ function ChatPage() {
                 <Badge tone="info" className="tabular-nums">2 ruang</Badge>
               </div>
               <div className="space-y-1">
-                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("general") ? "bg-soft" : "hover:bg-soft"}`}>
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("general") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-semibold text-ink" title="Umum">Umum</span>
-                    <span className="block break-words text-xs text-muted">Semua site</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    {overview?.generalRoomId && unread(overview.generalRoomId) > 0 ? <UnreadBadge count={unread(overview.generalRoomId)} /> : isSelectedRoom("general") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-                  </span>
-                </button>
                 <button type="button" onClick={() => selectRoom({ kind: "site" })} aria-pressed={isSelectedRoom("site")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("site") ? "bg-soft" : "hover:bg-soft"}`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("site") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><Users className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
@@ -658,6 +667,17 @@ function ChatPage() {
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {overview?.siteRoomId && unread(overview.siteRoomId) > 0 ? <UnreadBadge count={unread(overview.siteRoomId)} /> : isSelectedRoom("site") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
+                  </span>
+                </button>
+                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("general") ? "bg-soft" : "hover:bg-soft"}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("general") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-semibold text-ink" title="Umum | Semua site">Umum | Semua site</span>
+                    <span className="block break-words text-xs text-muted">Pesan terlihat lintas site</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {overview?.generalRoomId && unread(overview.generalRoomId) > 0 ? <UnreadBadge count={unread(overview.generalRoomId)} /> : isSelectedRoom("general") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
                   </span>
                 </button>

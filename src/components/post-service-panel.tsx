@@ -1,3 +1,5 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { PanelListControls } from "@/components/panel-list-controls";
 import { useMemo, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -12,7 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { buttonClass } from "@/lib/button-style";
 import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
-import { showToast } from "@/lib/toast";
 import { savePostService } from "@/lib/post-service-api";
 import { buildLifetimeIntervals, evaluationRows, needsEvaluation, isScheduledEarly, lifetimeEvidence, lifetimeSignature, displayEvidence,
   type EvaluationRow, type EvaluationStatus, type LifetimeEvidence, type PostServiceReview, type ReviewOutcome } from "@/lib/post-service";
@@ -58,7 +59,7 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       const result=await savePostService({data:{site,cn:row.cn,replacementId:row.replacementId,id:record?.id??null,revision:record?.revision??null,evidence:lifetimeSignature(fresh),
         refreshEvidence:draft.refreshEvidence,outcome,cause:draft.cause,action:draft.action,verification:draft.verification,reason:draft.reason,state}});
       if(!result.ok){setError(result.message);return;}
-      await router.invalidate();showToast(state==="done"?"Evaluasi selesai.":state==="cancelled"?"Evaluasi dibatalkan.":"Evaluasi tersimpan.");close();
+      await syncAfterMutation(router,state==="done"?"Evaluasi selesai.":state==="cancelled"?"Evaluasi dibatalkan.":"Evaluasi tersimpan.");close();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   return <Modal open title={record?`Evaluasi part #${record.id}`:row.status==="scheduled"?"Umur pakai part":"Evaluasi umur pakai"} description={`${row.cn} · ${evidence?.component??row.interval?.component??"Part"}`} onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
@@ -106,7 +107,8 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
 type Filter="pending"|"scheduled"|"done"|"invalid"|"cancelled"|"all";
 const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal < target",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
 export function PostServicePanel({units,events,components,today,workspace,dashboard=false}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;workspace:{available:boolean;reviews:PostServiceReview[]};dashboard?:boolean}){
-  const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[perPage,setPerPage]=useState(4),[selected,setSelected]=useState<number|null>(null);
+  const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[selected,setSelected]=useState<number|null>(null);
+  const {gridRef,perPage,setPerPage,sizes}=useCardPagination([4,8,12,24],setPage);
   const lookup=useMemo(()=>new Map(units.map(u=>[u.cn,u])),[units]);
   const intervals=useMemo(()=>buildLifetimeIntervals(events,components,today).filter(i=>lookup.has(i.cn)),[events,components,today,lookup]);
   const rows=useMemo(()=>evaluationRows(intervals,workspace.reviews.filter(r=>lookup.has(r.cn))),[intervals,workspace.reviews,lookup]);
@@ -123,25 +125,28 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
           <SelectTrigger aria-label="Filter evaluasi part" className="w-full"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({counts[key as Filter]})</SelectItem>)}</SelectContent>
         </Select>
-      } pagination={visible.length>4?<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/>:null}/>:null}>
+      } pagination={visible.length>sizes[0]?<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={sizes} noun="Catatan"/>:null}/>:null}>
       <div className="panel-metric-grid min-w-0 gap-1.5">
         {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
       </div>
       <div className="mt-1.5 min-w-0 space-y-1.5">
       {!workspace.available&&<p className="text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}
-      {visible.length?<div className="compact-record-grid compact-record-grid--four gap-1.5">
+      {visible.length?<div ref={gridRef} className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=>{
           const unit=lookup.get(row.cn)!;const e=displayEvidence(row),interval=row.interval;
           const component=e?.component??interval?.component??"Part";
           const life=e&&e.installed.hm!=null&&e.replaced.hm!=null?e.replaced.hm-e.installed.hm:interval?.lifetimeHm;
           const target=e?.targetHm??interval?.targetHm;const percentage=life!=null&&target?life/target*100:null;
           const date=e?.replaced.date??interval?.replaced.date;
+          const installedDate=e?.installed.date??interval?.installed.date;
           return <button type="button" key={row.replacementId} aria-label={`Evaluasi ${row.cn} ${component} ${row.replacementId}`} onClick={()=>setSelected(row.replacementId)}
             className="ui-interactive flex min-w-0 items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold text-ink" title={component}>{component}</p>
               {dashboard&&<p className="truncate font-mono text-xs font-medium text-ink" title={row.cn}>{row.cn}</p>}
-              <p className="truncate text-xs text-muted" title={`${unit.section||"Section belum diisi"} · ${date?formatDate(date):"Tanggal kosong"}`}>{dashboard?unit.section||"Section belum diisi":""}{dashboard?" · ":""}{formatDate(date)}</p>
+              {dashboard?<p className="truncate text-xs text-muted" title={unit.section||"Section belum diisi"}>{unit.section||"Section belum diisi"}</p>:null}
+              <p className="break-words text-[11px] tabular-nums text-muted">Pasang | {formatDate(installedDate)}</p>
+              <p className="break-words text-[11px] tabular-nums text-muted">Ganti | {formatDate(date)}</p>
               {life!=null&&target!=null?<p className="text-xs tabular-nums text-muted" title={row.review?"Umur aktual dan target HM saat evaluasi":"Umur aktual dibanding target HM Master"}>{formatHm(life)} / {formatHm(target)} HM{row.status==="changed"?" · tersimpan":""}</p>:<p className="truncate text-xs text-muted" title={interval?.issue}>{interval?.issue||"Data tidak tersedia"}</p>}
               {e&&<p className="truncate text-xs text-muted" title={e.replaced.work}>{e.replaced.work||"Jenis belum diisi"} · {workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:e.replaced.work,workCategory:e.replaced.workCategory})]}</p>}
             </div>

@@ -191,3 +191,49 @@ test("master store persists batch edits in a transaction without affecting anoth
     assert.deepEqual(await readExistingMasters(asSql(db),1),after);
   }finally{await db.close();}
 });
+
+test("master review accepts unique category aliases and categories added in same workbook, rejects site-unknown categories",async()=>{
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  const unit=(cn:string,kategori:string,eqType="")=>({cn,model:"",eqType,kategori,section:"A",status:null,avgOverride:null});
+  const existing={units:[],components:[],problems:[],categories:[{nama:"WASHING TRUCK",avgHmHari:8,sort:1},{nama:"DUMP TRUCK",avgHmHari:12,sort:2}]};
+  const base={units:[unit("W1","WASH TRUCK"),unit("A1","","ARTICULATED DUMP TRUCK VOLVO"),unit("W1","WASHING TRUCK")],components:[],problems:[],categories:[{nama:"ARTICULATED DUMP TRUCK",avgHmHari:0}]};
+  const plan=planMasterImport(base,existing,"upsert");
+  assert.deepEqual(plan.errors,[]);
+  assert.deepEqual(plan.units.map(v=>v.after.kategori),["WASHING TRUCK","ARTICULATED DUMP TRUCK"]);
+  assert.equal(plan.groups[0].duplicate,1);
+  assert.ok(plan.categoryNotes.some(note=>note.includes("WASH TRUCK → WASHING TRUCK")));
+  assert.equal(plan.categories[0].after.avgHmHari,0);
+  const invalid=planMasterImport({...base,units:[unit("X1","EXTERNAL CATEGORY")]},existing,"add-only");
+  assert.ok(invalid.errors.some(e=>e.includes("EXTERNAL CATEGORY")&&e.includes("Master Kategori site ini")));
+  assert.equal(invalid.units.length,0);
+  assert.equal(invalid.groups.find(g=>g.label==="Unit")?.total,1);
+});
+test("blank existing category retains legacy value, explicitly supplying its alias repairs only that unit",async()=>{
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  const old={cn:"WT01",model:"M",eqType:"WASH TRUCK HINO",kategori:"WASH TRUCK",section:"B",status:"Aktif" as const,avgOverride:4};
+  const existing={units:[old],components:[],problems:[],categories:[{nama:"WASHING TRUCK",avgHmHari:0,sort:1}]};
+  const blank={...old,model:"",eqType:"",kategori:"",section:"A",status:null,avgOverride:null};
+  const plan=planMasterImport({units:[blank],components:[],problems:[],categories:[]},existing,"upsert");
+  assert.equal(plan.units[0].after.kategori,old.kategori);
+  assert.ok(plan.categoryNotes.some(note=>note.includes("dipertahankan")));
+  const repair=planMasterImport({units:[{...blank,kategori:old.kategori}],components:[],problems:[],categories:[]},existing,"upsert");
+  assert.equal(repair.units[0].after.kategori,"WASHING TRUCK");
+  assert.equal(repair.units[0].after.eqType,old.eqType);
+  assert.equal(repair.units[0].after.avgOverride,4);
+});
+test("known spelling corrections never merge separate master identities or change input without explicit rename",async()=>{
+  const {correctedPartName,correctedWorkName,masterRenameCollision}=await import("./master-spelling.ts");
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  assert.equal(correctedPartName("EXPANTION VALVE"),"EXPANSION VALVE");
+  assert.equal(correctedPartName("IDLE PULLY"),"IDLER PULLEY");
+  assert.equal(correctedPartName("EVAPORATOR (ROTABLE)"),"EVAPORATOR (ROTABLE)");
+  assert.equal(correctedWorkName("schedule overhoul"),"SCHEDULED OVERHAUL");
+  assert.equal(masterRenameCollision("expansion valve",[{nama:"EXPANTION VALVE"}],"part"),"EXPANTION VALVE");
+  assert.equal(masterRenameCollision("scheduled overhaul",[{nama:"SCHEDULE OVERHOUL"}],"work"),"SCHEDULE OVERHOUL");
+  const existing={units:[],components:[{nama:"EXPANTION VALVE",spoHm:1000,brand:"",status:"Aktif" as const}],categories:[],problems:[{nama:"SCHEDULE OVERHOUL"}]};
+  const plan=planMasterImport({units:[],components:[{nama:"EXPANSION VALVE",spoHm:1000,brand:"",status:"Aktif"}],categories:[],problems:[{nama:"SCHEDULED OVERHAUL"}]},existing,"upsert");
+  assert.equal(plan.errors.length,2);
+  assert.equal(plan.components.length,0);
+  assert.equal(plan.problems.length,0);
+  assert.equal(existing.components[0].nama,"EXPANTION VALVE");
+});

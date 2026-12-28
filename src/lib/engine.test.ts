@@ -270,3 +270,26 @@ describe("chart period scopes", () => {
     assert.equal(monthDayCounts([],2026,2).length,28);
   });
 });
+
+describe("site-specific unit category resolution",()=>{
+  it("normalizes exact Master labels and resolves unique known aliases",async()=>{
+    const {resolveUnitCategory,chooseUnitCategory}=await import("./category-integrity.ts");
+    const master=["WASHING TRUCK","MAN LIFT","LOWBOY TRUCK","TOWER LAMP","WASTE OIL TRUCK"].map(nama=>({nama}));
+    for(const [i,input] of ["wash truck","MANLIFT","LOWBOY","TOWER LIGHT","WASTE TRUCK"].entries()){
+      assert.equal(resolveUnitCategory(input,master).name,master[i].nama);
+    }
+    assert.equal(resolveUnitCategory(" washING  truck ",master).name,"WASHING TRUCK");
+    assert.equal(resolveUnitCategory("WASH TRUCK",[...master,{nama:"WASH TRUCK"}]).name,"WASH TRUCK");
+    assert.equal(resolveUnitCategory("wash truck",[{nama:"WASHING TRUCK"},{nama:"Washing Truck"}]).kind,"ambiguous");
+    assert.equal(resolveUnitCategory("LOWBOY",[{nama:"DUMP TRUCK"}]).kind,"unknown");
+    assert.equal(chooseUnitCategory("EXTERNAL","",master).ok,false);
+    assert.deepEqual(chooseUnitCategory("","",master,"LEGACY UNKNOWN"),{ok:true,name:"LEGACY UNKNOWN"});
+  });
+  it("selects the longest specific equipment type, never a word substring",()=>{
+    const cats=[{nama:"DUMP TRUCK",sort:1},{nama:"ARTICULATED DUMP TRUCK",sort:2},{nama:"TRUCK",sort:3},{nama:"WASHING TRUCK",sort:4}];
+    assert.equal(kategoriFromEqType("ARTICULATED DUMP TRUCK VOLVO",cats),"ARTICULATED DUMP TRUCK");
+    assert.equal(kategoriFromEqType("WASH TRUCK HINO",cats),"WASHING TRUCK");
+    assert.equal(kategoriFromEqType("DUMP TRUCKS",cats),"");
+    assert.equal(kategoriFromEqType("ARTICULATED DUMP TRUCK",cats),"ARTICULATED DUMP TRUCK");
+  });
+});

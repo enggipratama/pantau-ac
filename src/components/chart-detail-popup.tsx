@@ -62,7 +62,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   const shownRows = summary
     ? []
     : selected.filter((r) =>
-        [r.cn, r.title, r.group, r.description, r.note, r.missingData].join(" ").toLocaleLowerCase("id").includes(needle),
+        [r.cn, r.title, r.group, r.description, r.note, r.missingData,...(r.facts??[]).map(f=>f.value)].join(" ").toLocaleLowerCase("id").includes(needle),
       );
 
   const backToSummary = () => {
@@ -206,7 +206,13 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     </Link>
                     {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
-                  <dl className="detail-card-grid chart-row-facts mt-1.5 grid-cols-2 gap-1.5">
+                  {r.facts?<div className="mt-1.5 space-y-1.5">
+                    <p className="min-w-0 break-words font-semibold text-ink">{r.title}</p>
+                    <dl className="detail-card-grid summary-facts-grid chart-row-facts gap-1.5">
+                      {r.facts.map(f=><div className="fact-tile" key={f.label}><dt>{f.label}</dt><dd className="detail-value" title={f.value} tabIndex={f.value.length>60?0:undefined}>{f.value}</dd></div>)}
+                    </dl>
+                    {r.missingData?<div className="fact-tile"><dt>Data yang kurang</dt><dd className="detail-value text-amber">{r.missingData}</dd>{r.fixData?<p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p>:null}</div>:null}
+                  </div>:<dl className="detail-card-grid chart-row-facts mt-1.5 grid-cols-2 gap-1.5">
                     <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd className="detail-value" tabIndex={r.title.length>60?0:undefined}>{r.title}</dd>
                     </div>
                     <div className="fact-tile"><dt>Keterangan</dt><dd className="detail-value" tabIndex={(r.description?.length??0)>60?0:undefined}>{r.description || "-"}</dd>
@@ -222,7 +228,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                       <div className="fact-tile col-span-2"><dt>Catatan</dt><dd className="detail-value detail-value--note" tabIndex={r.note.length>60?0:undefined}>{r.note}</dd>
                       </div>
                     ) : null}
-                  </dl>
+                  </dl>}
                 </li>
               ))}
             </ul>

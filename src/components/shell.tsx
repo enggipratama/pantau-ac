@@ -86,7 +86,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
         setBusy(true);
         setActiveSite({ data: { site: next } })
           .then(async () => {
-            await router.invalidate();
+            await router.invalidate({sync:true});
             if (onCompare) await router.navigate({ to: "/" });
             showSiteSwitchToast(app.sites.find((s) => s.kode === next)?.nama ?? next);
           })
