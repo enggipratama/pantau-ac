@@ -1,3 +1,4 @@
+import { PanelListControls } from "@/components/panel-list-controls";
 import { useMemo, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { ClipboardCheck, ChevronRight } from "lucide-react";
@@ -115,20 +116,20 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
   const count=Math.max(1,Math.ceil(visible.length/perPage)),p=Math.min(page,count);
   const selection=rows.find(r=>r.replacementId===selected);
   return <div id="pasca-service" className="min-w-0 scroll-mt-24">
-    <SectionCard title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
-      description="Seluruh riwayat · Target HM Master saat ini">
-      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:col-start-1 lg:row-start-1">
-        {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
-      </div>
-      {rows.length>0&&<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end">
+    <SectionCard className="panel-list-card" title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
+      description="Seluruh riwayat · Target HM Master saat ini"
+      actions={rows.length>0?<PanelListControls filter={
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
-          <SelectTrigger aria-label="Filter evaluasi part" className="w-full lg:w-56"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
+          <SelectTrigger aria-label="Filter evaluasi part" className="w-full"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({counts[key as Filter]})</SelectItem>)}</SelectContent>
         </Select>
-      </div>}
-      <div className="min-w-0 space-y-1.5 lg:col-span-full lg:row-start-2">
+      } pagination={visible.length>4?<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/>:null}/>:null}>
+      <div className="panel-metric-grid min-w-0 gap-1.5">
+        {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
+      </div>
+      <div className="mt-1.5 min-w-0 space-y-1.5">
       {!workspace.available&&<p className="text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}
-      {visible.length?<div className="compact-record-grid gap-1.5">
+      {visible.length?<div className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=>{
           const unit=lookup.get(row.cn)!;const e=displayEvidence(row),interval=row.interval;
           const component=e?.component??interval?.component??"Part";
@@ -136,7 +137,7 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
           const target=e?.targetHm??interval?.targetHm;const percentage=life!=null&&target?life/target*100:null;
           const date=e?.replaced.date??interval?.replaced.date;
           return <button type="button" key={row.replacementId} aria-label={`Evaluasi ${row.cn} ${component} ${row.replacementId}`} onClick={()=>setSelected(row.replacementId)}
-            className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
+            className="ui-interactive flex min-w-0 items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold text-ink" title={component}>{component}</p>
               {dashboard&&<p className="truncate font-mono text-xs font-medium text-ink" title={row.cn}>{row.cn}</p>}
@@ -147,12 +148,10 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
             <div className="min-w-0 shrink-0 text-right">
               {percentage!=null&&<p className={`text-[13px] font-semibold tabular-nums ${row.status==="scheduled"?"text-muted":"text-s-urgent"}`}>{ratio(percentage)} <span className="text-[11px] font-normal text-muted">target</span></p>}
               {workspace.available&&<Status status={row.status}/>}
-            </div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
+            </div><ChevronRight className="size-4 shrink-0 self-center text-muted" aria-hidden="true"/>
           </button>;
         })}
       </div>:<div><EmptyState compact message={filter==="pending"?"Tidak ada evaluasi tertunda.": "Tidak ada catatan pada filter ini."}/></div>}
-      </div>
-      {visible.length>4&&<div className="flex min-w-0 justify-end lg:col-start-3 lg:row-start-1"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/></div>}
       </div>
     </SectionCard>
     {selection&&<ReviewEditor key={selection.replacementId} row={selection} available={workspace.available} dashboard={dashboard} close={()=>setSelected(null)}/>}

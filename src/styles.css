@@ -1246,3 +1246,73 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 .mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {min-block-size:2.5lh;max-block-size:2.5lh;-webkit-line-clamp:3;}
 /* Guide steps link inside semantic list items, so fill the aligned outer row. */
 .equal-card-grid > li > :is([data-slot="card"],[data-slot="list-row"],a,button) {height:100%;width:100%;}
+
+/* Header controls belong to the list, not to the metric grid. The same
+   compact toolbar is used in dashboard panels, unit panels and popups. */
+.panel-list-card { container: panel-list / inline-size; }
+.panel-list-card > header { align-items:center; }
+.panel-list-card > header > [data-slot="section-card-actions"] {
+  max-width:100%; flex:0 1 auto; min-width:0;
+}
+.panel-list-card > header > [data-slot="section-card-actions"] > [data-slot="panel-list-controls"] {
+  flex:0 1 auto; max-width:100%;
+}
+[data-slot="panel-list-controls"] {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+  gap:.375rem; max-width:100%;
+}
+[data-slot="panel-list-filter"] {
+  flex:0 1 13rem; width:13rem; min-width:0; max-width:100%;
+}
+[data-slot="panel-list-pagination"], [data-slot="panel-list-context"] {
+  flex:0 1 auto; min-width:0; max-width:100%;
+}
+.panel-list-inline { container: panel-inline / inline-size; min-width:0; }
+.panel-list-inline [data-slot="panel-list-controls"] { justify-content:space-between; }
+.panel-list-inline [data-slot="panel-list-filter"] { flex:1 1 14rem; width:auto; }
+@container panel-list (max-width: 42rem) {
+  .panel-list-card > header > [data-slot="section-card-actions"] {
+    flex:1 1 100%; width:100%; margin-left:0;
+  }
+  .panel-list-card [data-slot="panel-list-controls"] { width:100%; }
+  .panel-list-card [data-slot="panel-list-filter"],
+  .panel-list-card [data-slot="panel-list-pagination"] { flex:1 1 100%; width:100%; }
+  .panel-list-card [data-slot="page-controls"] { width:100%; justify-content:space-between; }
+}
+@container panel-inline (max-width: 32rem) {
+  .panel-list-inline [data-slot="panel-list-filter"],
+  .panel-list-inline [data-slot="panel-list-pagination"] { flex:1 1 100%; width:100%; }
+  .panel-list-inline [data-slot="page-controls"] { width:100%; justify-content:space-between; }
+}
+
+/* A full page of 4/5/6 previews should occupy the row(s) it was designed
+   for, not leave extra unused tracks. Partial pages keep stable tracks. */
+.compact-record-grid--four {
+  --record-basis: 17rem; --record-max: 31rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - 1.125rem) / 4))), 1fr));
+}
+.compact-record-grid--five {
+  --record-basis: 16rem; --record-max: 26rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - 1.5rem) / 5))), 1fr));
+}
+.compact-record-grid--three {
+  --record-basis: 20rem; --record-max: 35rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - .75rem) / 3))), 1fr));
+}
+.panel-metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+@container panel-list (min-width: 70rem) {
+  .panel-list-card .panel-metric-grid,
+  .panel-list-card .compact-record-grid--four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container panel-list (min-width: 35rem) and (max-width: 69.999rem) {
+  .panel-list-card .compact-record-grid--four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container panel-list (max-width: 34.999rem) {
+  .panel-list-card .compact-record-grid--four { grid-template-columns:minmax(0,1fr); }
+}
+
+/* The select fills its assigned toolbar cell, not the label width. */
+[data-slot="panel-list-filter"] [data-slot="select-trigger"] { width:100%; }
+/* Generic action toolbars center action buttons, but field triggers always
+   keep their label left and chevron right (Select, Picker, Section, DatePicker). */
+.ui-field-trigger { justify-content:space-between; text-align:left; }
