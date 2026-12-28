@@ -242,15 +242,18 @@ export function CardActions({ children, className }: { children: ReactNode; clas
 }
 
 /** Form section card: header (title + description) and body. */
-export function SectionCard({ title, description, actions, children, className }: {
-  title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+export function SectionCard({ title, titleBadge, description, actions, children, className }: {
+  title: ReactNode; titleBadge?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
     <section data-slot="section-card" className={cn("flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
-          <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p title={typeof description==="string"?description:undefined} className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
+          <div data-slot="section-card-heading" className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <h2 data-slot="section-card-title" title={typeof title==="string"?title:undefined} className={cn("min-w-0 break-words text-[15px] font-semibold leading-snug text-ink", typeof title==="string"&&"line-clamp-2")}>{title}</h2>
+            {titleBadge}
+          </div>
+          {description ? <p title={typeof description==="string"?description:undefined} className={cn("mt-0.5 break-words text-xs leading-snug text-muted",typeof description==="string"&&"line-clamp-2")}>{description}</p> : null}
         </div>
         {actions ? <div data-slot="section-card-actions" className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
@@ -266,8 +269,8 @@ export function FormGrid({ children, className }: { children: ReactNode; classNa
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
  *  actions (when given) on a full-width equal row underneath. */
-export function ListRow({ title, meta, value, valueLabel, badge, actions, className, onOpen, openLabel }: {
-  title: ReactNode; meta?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
+export function ListRow({ title, meta, metaDetail, value, valueLabel, badge, actions, className, onOpen, openLabel }: {
+  title: ReactNode; meta?: ReactNode; metaDetail?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
   badge?: ReactNode; actions?: ReactNode; className?: string;
   /** Seluruh card clickable membuka detail; tombol Lihat tidak perlu. Aksi sekunder tetap terpisah. */
   onOpen?: () => void; openLabel?: string;
@@ -279,6 +282,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
         <div className="min-w-0 flex-1">
           <div data-slot="list-row-title" className="min-w-0 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
           {meta ? <div data-slot="list-row-meta" title={typeof meta==="string"?meta:undefined} className="mt-0.5 min-w-0 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:anywhere] [word-break:normal]">{meta}</div> : null}
+          {metaDetail ? <div data-slot="list-row-meta-detail" className="mt-0.5 min-w-0 text-xs text-muted">{metaDetail}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end gap-1 text-right">

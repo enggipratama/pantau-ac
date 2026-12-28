@@ -39,7 +39,7 @@ export function RepeatBreakdownDashboard({units,events,today,workspace}:{units:U
   const rows=[...repeats.map(r=>({cn:r.cn,repeat:r})),...[...picaByUnit.keys()].filter(cn=>!repeats.some(r=>r.cn===cn)).map(cn=>({cn,repeat:null}))];
   const count=Math.max(1,Math.ceil(rows.length/perPage));const p=Math.min(page,count);
   return <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={`Breakdown Unschedule · ${formatDate(windowStart(today))}–${formatDate(today)}`}
-    actions={rows.length>6?<PanelListControls pagination={<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[6,12,24]} noun="Unit"/>}/>:null}>
+    actions={rows.length>6?<PanelListControls pagination={<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[6,12,24]} noun="Unit"/>}/>:null}>
     <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
       <div className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">Breakdown berulang</p><p className="font-semibold text-ink tabular-nums">{repeats.length} <small>unit</small></p></div>
       <div className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">PICA terbuka</p><p className="font-semibold text-ink tabular-nums">{workspace.available?`${openCases.length} PICA`:"Tidak tersedia"}</p></div>
@@ -156,7 +156,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
   const selection=rows.find(r=>r.anchor===selected);
   const count=Math.max(1,Math.ceil(rows.length/perPage));const p=Math.min(page,count);
   return <div id="repeat-breakdown" className="min-w-0 scroll-mt-24">
-    <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"} actions={rows.length>5?<PanelListControls pagination={<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[5,10,20]} noun="Riwayat"/>}/>:null}>
+    <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"} actions={rows.length>5?<PanelListControls pagination={<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[5,10,20]} noun="Riwayat"/>}/>:null}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
         <Badge tone={current?"danger":"ok"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
         <span className="text-muted">{windowStart(today)&&formatDate(windowStart(today))}–{formatDate(today)}</span>

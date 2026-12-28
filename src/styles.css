@@ -1242,8 +1242,21 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 :is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .chart-row-facts {grid-auto-rows:auto;}
 .detail-value--note {min-block-size:3lh;max-block-size:3lh;}
 
-/* The employee row includes a 20px permit badge under the identity line. */
-.mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {min-block-size:2.5lh;max-block-size:2.5lh;-webkit-line-clamp:3;}
+/* Clamp text, never the badge row. WebKit line-clamp can clip taller
+   inline-flex descendants even when a heading appears to fit. */
+:is([data-slot="card-title"],[data-slot="section-card-title"],[data-slot="dialog-title"],[data-slot="drawer-title"],[data-slot="sheet-title"],[data-slot="alert-dialog-title"]):has([data-slot="badge"]) {
+  display:block; -webkit-line-clamp:unset; overflow:visible; max-block-size:none;
+}
+[data-slot="section-card-heading"] {max-width:100%; min-block-size:20px;}
+.mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+  min-block-size:1lh;max-block-size:1lh;-webkit-line-clamp:1;
+}
+[data-slot="list-row-meta-detail"] {min-block-size:20px;overflow:visible;}
+/* Badge-containing preview text must not crop a status at the line boundary.
+   Employee permit is in its own fixed-height row; clamp text separately. */
+.mobile-record-list [data-slot="list-row"][data-preview="true"] :is([data-slot="list-row-title"],[data-slot="list-row-meta"]):has([data-slot="badge"]) {
+  display:block;-webkit-line-clamp:unset;overflow:visible;max-block-size:none;
+}
 /* Guide steps link inside semantic list items, so fill the aligned outer row. */
 .equal-card-grid > li > :is([data-slot="card"],[data-slot="list-row"],a,button) {height:100%;width:100%;}
 
@@ -1270,14 +1283,37 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 .panel-list-inline { container: panel-inline / inline-size; min-width:0; }
 .panel-list-inline [data-slot="panel-list-controls"] { justify-content:space-between; }
 .panel-list-inline [data-slot="panel-list-filter"] { flex:1 1 14rem; width:auto; }
+/* A compact pager combines the page size and its unit, rather than
+   spending a full separate row on a repeated noun. Keep all controls
+   at the existing height and allow wrapping only where width requires it. */
+[data-slot="page-controls"][data-compact="true"] {
+  width:auto; flex-wrap:nowrap; gap:.375rem; justify-content:flex-end;
+}
+[data-slot="page-controls"][data-compact="true"] [data-slot="select-trigger"] {
+  width:5.15rem;min-width:5.15rem;padding-inline:.375rem;gap:.15rem;
+}
+[data-slot="page-controls"][data-compact="true"] [data-slot="pagination"] {
+  margin-left:0;gap:.25rem;
+}
+[data-slot="page-controls"][data-compact="true"] [aria-live="polite"] {
+  min-width:2.2rem;white-space:nowrap;
+}
 @container panel-list (max-width: 42rem) {
   .panel-list-card > header > [data-slot="section-card-actions"] {
     flex:1 1 100%; width:100%; margin-left:0;
   }
-  .panel-list-card [data-slot="panel-list-controls"] { width:100%; }
+  .panel-list-card [data-slot="panel-list-controls"] {width:100%;justify-content:space-between;}
+  .panel-list-card [data-slot="panel-list-filter"] {
+    flex:1 1 10.25rem; width:auto;min-width:min(100%,10.25rem);
+  }
+  .panel-list-card [data-slot="panel-list-pagination"] {flex:0 0 auto; width:auto;}
+  .panel-list-card [data-slot="panel-list-pagination"]:only-child {flex:1 1 100%;}
+  .panel-list-card [data-slot="panel-list-pagination"]:only-child [data-slot="page-controls"] {width:100%;justify-content:space-between;}
+}
+@container panel-list (max-width: 22.5rem) {
   .panel-list-card [data-slot="panel-list-filter"],
-  .panel-list-card [data-slot="panel-list-pagination"] { flex:1 1 100%; width:100%; }
-  .panel-list-card [data-slot="page-controls"] { width:100%; justify-content:space-between; }
+  .panel-list-card [data-slot="panel-list-pagination"] {flex:1 1 100%;width:100%;}
+  .panel-list-card [data-slot="page-controls"] {width:100%;justify-content:space-between;}
 }
 @container panel-inline (max-width: 32rem) {
   .panel-list-inline [data-slot="panel-list-filter"],

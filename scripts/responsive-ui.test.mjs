@@ -478,3 +478,27 @@ test("header controls and page-sized card families avoid phantom tracks",()=>{
   assert.match(css,/@container panel-list \(max-width: 42rem\)/);
   assert.match(css,/\.ui-field-trigger\s*\{ justify-content:space-between; text-align:left; \}/);
 });
+
+test("badge heading and employee permit never sit inside a clipped text preview", () => {
+  const ui=file("src/components/ui.tsx"), styles=file("src/styles.css");
+  const validation=file("src/components/data-validation-panel.tsx"),employee=file("src/routes/_app/karyawan.tsx");
+  assert.match(ui,/data-slot="section-card-heading"[^\n]*flex-wrap items-center/);
+  assert.match(ui,/typeof title==="string"&&"line-clamp-2"/);
+  assert.match(validation,/Validasi data<\/span>\} titleBadge=\{<Badge/);
+  assert.match(ui,/data-slot="list-row-meta-detail"[^\n]*\{metaDetail\}/);
+  assert.match(employee,/metaDetail=\{admin&&biodataReady\?<PermitLine/);
+  assert.match(styles,/\[data-slot="list-row-meta-detail"\] \{min-block-size:20px;overflow:visible/);
+  assert.match(styles,/:has\(\[data-slot="badge"\]\) \{\s*display:block;\s*-webkit-line-clamp:unset;\s*overflow:visible/);
+});
+
+test("panel filter and paging use one compact row when space permits", () => {
+  const styles=file("src/styles.css"),pager=file("src/components/ui/page-controls.tsx");
+  assert.match(pager,/compact\? "true":undefined/);
+  assert.match(pager,/\$\{perPage\}\/hlm/);
+  assert.match(pager,/\$\{noun\} per halaman/);
+  assert.match(styles,/@container panel-list \(max-width: 22\.5rem\)/);
+  assert.match(styles,/flex:1 1 10\.25rem; width:auto;min-width:min\(100%,10\.25rem\)/);
+  for(const name of ["data-validation-panel","post-service-panel","repeat-breakdown-panel","operational-kpi-panel","section-unit-panel"]){
+    assert.match(file("src/components/"+name+".tsx"),/<PageControls compact page=/);
+  }
+});

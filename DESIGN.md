@@ -195,3 +195,5 @@ Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua si
 - Metrik ringkasan tidak menjadi kolom di sebelah filter. Kontrol Pasca-Service memakai empat metrik sejajar dengan empat track kartu desktop; Validasi data memakai ringkasan hitungan di header, bukan dua tile lebar yang menyisakan ruang kosong.
 - Daftar ringkas empat/lima/enam item memakai track terencana sesuai kapasitas halaman: empat, lima, atau tiga kolom (enam item dua baris). Track responsif tidak berubah saat data difilter, judul panjang, atau halaman terakhir tidak penuh. Jangan menarik satu kartu untuk mengisi sisa baris.
 - Input terakhir: tanggal dan angka HM berada pada satu baris terpisah dari jenis pekerjaan; semua kode unit dan badge sejajar, detail masih dapat dibuka.
+
+- Judul kartu dan badge memakai satu baris flex yang boleh membungkus. Clamp hanya teks, bukan badge atau komponen di dalam judul; badge permit karyawan berada di baris khusus 20px. Filter dan pagination panel memakai ukuran kontrol tetap dan ukuran halaman berlabel /hlm; satu baris bila muat, dua baris sejajar jika panel sempit.
