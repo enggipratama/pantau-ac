@@ -4,6 +4,7 @@ import { ClipboardCheck, ChevronRight } from "lucide-react";
 import { SectionCard, Modal, Picker } from "@/components/ui";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { EVALUATION_BADGE_TONE } from "@/lib/badge-semantics";
 import { Textarea } from "@/components/ui/textarea";
 import { PageControls } from "@/components/ui/page-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,7 +23,7 @@ const outcomeLabel:Record<ReviewOutcome,string>={planned:"Ganti terjadwal",failu
 const workLabel={breakdown:"Breakdown tercatat",scheduled:"Terjadwal",unknown:"Jenis belum pasti",ignored:"Jenis belum pasti"};
 const ratio=(p:number)=>p>0&&p<0.05?"<0,1%":p<100&&p>=99.95?"<100%":formatAvg(p)+"%";
 function Status({status}:{status:EvaluationStatus}){
-  return <Badge tone={status==="done"?"ok":status==="cancelled"||status==="scheduled"?"info":"warning"}>{statusLabel[status]}</Badge>;
+  return <Badge tone={EVALUATION_BADGE_TONE[status]}>{statusLabel[status]}</Badge>;
 }
 function EvidenceDetails({evidence,stored}:{evidence:LifetimeEvidence;stored:boolean}){
   const lifetime=evidence.replaced.hm!-evidence.installed.hm!;

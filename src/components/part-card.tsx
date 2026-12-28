@@ -6,7 +6,7 @@ import { Modal, StatusBadge } from "@/components/ui";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
-import { buttonClass, inlineTouchLinkClass } from "@/lib/button-style";
+import { buttonClass } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
 import { cardNumbers, displaySisaHm, hmFigure, STALE_HM_DAYS, type AvgCheck } from "@/lib/part-display";
@@ -69,25 +69,20 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article data-preview="true" className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+    <article data-preview="true" data-card-kind={part.aktif?"active-part":"history-part"} className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
       <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
-      <div className="pointer-events-none relative z-[1] min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
+      <div className="pointer-events-none relative z-[1] part-preview-summary min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
         <div className="flex min-w-0 flex-col items-start gap-1">
-          <h3 className="w-full min-w-0 line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={showUnit ? `${part.cn} · ${part.komponen}` : part.komponen}>
-            {showUnit ? (
-              <Link to="/unit/$cn" params={{ cn: part.cn }} title={part.cn} className={"pointer-events-auto relative z-[2] font-mono text-[13px] font-semibold text-steel "+inlineTouchLinkClass}>
-                <span className="whitespace-nowrap">{part.cn}</span>
-              </Link>
-            ) : null}
-            {showUnit ? <span className="text-muted"> · </span> : null}
-            {displayPartName(part.komponen)}
-          </h3>
+          <div className="w-full min-w-0">
+            {showUnit ? <Link to="/unit/$cn" params={{cn:part.cn}} title={part.cn} className="pointer-events-auto relative z-[2] inline-flex min-h-6 w-fit max-w-full items-center font-mono text-[13px] font-semibold leading-snug text-steel hover:underline"><span className="block truncate">{part.cn}</span></Link>:null}
+            <h3 className="w-full min-w-0 truncate text-[15px] font-semibold leading-snug text-ink" title={part.komponen}>{displayPartName(part.komponen)}</h3>
+          </div>
           <div className="flex min-w-0 max-w-full justify-start">
-            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="history" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 line-clamp-2 hyphens-none text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+        <p className="mt-0.5 truncate text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
           {[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
       </div>
@@ -128,26 +123,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         {part.aktif ? <p className="text-xs text-muted">Perkiraan ganti: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
       </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur sampai diganti: <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
-      {avgCheck?.suspect ? (
-        <p className="mx-2.5 mt-1.5 sm:mx-3">
-          <Badge
-            tone="warning"
-            className="max-w-full whitespace-normal text-left [&>span]:line-clamp-2"
-            title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}
-          >
-            <span>Cek rata-rata HM/hari</span>
-          </Badge>
-        </p>
-      ) : null}
-      {part.aktif && (part.status == null || !part.tglPlan) ? (
-        <Alert tone="warning" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="Data jadwal belum lengkap">
-          {partDataAction(part)}.
-        </Alert>
-      ) : null}
-      {part.hmGanti != null && part.cek !== "OK" ? (
-        <Alert tone="danger" compact live="off" className="mx-2.5 mt-1.5 sm:mx-3" title="Data catatan bermasalah">
-          {part.cek}
-        </Alert>
+      {(avgCheck?.suspect || (part.aktif&&part.status!=null&&!part.tglPlan) || (part.hmGanti!=null&&part.cek!=="OK")) ? (
+        <div className="part-preview-alerts mx-2.5 mt-1.5 sm:mx-3">
+          {avgCheck?.suspect?<Badge tone="warning" title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}>Cek rata-rata HM/hari</Badge>:null}
+          {part.aktif&&part.status!=null&&!part.tglPlan?<Badge tone="warning" title={partDataAction(part)}>Data jadwal belum lengkap</Badge>:null}
+          {part.hmGanti!=null&&part.cek!=="OK"?<Badge tone="danger" title={part.cek}>Catatan perlu dicek</Badge>:null}
+        </div>
       ) : null}
 
       
@@ -158,7 +139,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         description={[part.problem, part.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || undefined}
         onClose={() => setOpen(false)}
       >
-        <PartDetailContent part={part} today={today} isAdmin={isAdmin} canEdit={Boolean(editRecord)} onEdit={() => { setOpen(false); setEditing(true); }} />
+        <PartDetailContent part={part} today={today} avgCheck={avgCheck} isAdmin={isAdmin} canEdit={Boolean(editRecord)} onEdit={() => { setOpen(false); setEditing(true); }} />
       </Modal>
       {editing && editRecord ? (
         <EditEvent
@@ -178,14 +159,16 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   );
 }
 
-export function PartDetailContent({ part, today, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
+export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; avgCheck?:AvgCheck|null; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   const figure = hmFigure(part, today);
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="neutral" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
+            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="history" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
           {part.aktif && (part.status == null || !part.tglPlan) ? <Alert tone="warning" compact title="Data jadwal belum lengkap">{missingPartDataText(part)}. {partDataAction(part)}.</Alert> : null}
+          {avgCheck?.suspect?<Alert tone="warning" compact title="Cek rata-rata HM/hari">Perkiraan naik {formatHm(avgCheck.predicted)} HM, hour meter naik {formatHm(avgCheck.actual)} HM ({formatDate(avgCheck.fromDate)} sampai {formatDate(avgCheck.toDate)}).</Alert>:null}
+          {part.hmGanti!=null&&part.cek!=="OK"?<Alert tone="danger" compact title="Data catatan bermasalah">{part.cek}</Alert>:null}
           <FactGroup
             title="Unit"
             rows={[
@@ -259,11 +242,11 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
   return (
     <section>
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
-      <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      <dl className="detail-card-grid mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="fact-tile [&:nth-last-child(1):nth-child(odd)]:col-span-2 sm:[&:nth-last-child(1):nth-child(3n+1)]:col-span-3">
+          <div key={label} className="fact-tile">
             <dt title={label}>{label}</dt>
-            <dd title={value}>{value}</dd>
+            <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
           </div>
         ))}
       </dl>

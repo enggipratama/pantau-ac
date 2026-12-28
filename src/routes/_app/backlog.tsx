@@ -10,6 +10,7 @@ import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklo
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
 import { Badge } from "@/components/ui/badge";
+import { PRIORITY_BADGE_TONE, WORK_BADGE_TONE, PROCUREMENT_BADGE_TONE } from "@/lib/badge-semantics";
 import { Modal, Picker, Toolbar, CardActions, FormGrid } from "@/components/ui";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
@@ -72,9 +73,9 @@ function DateField({label,value,onChange}: {label:string;value:string;onChange:(
   </div>;
 }
 const textareaClass = "min-h-[4.5rem] w-full min-w-0 resize-y rounded-lg border border-field bg-card px-3 py-2 text-base text-ink md:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
-const priorityTone = (p: Item["priority"]) => p==="critical"?"danger" as const:p==="high"?"warning" as const:"info" as const;
-const workTone = (p: Item["workStatus"]) => p==="done"?"ok" as const:p==="cancelled"?"danger" as const:p==="scheduled"?"info" as const:"warning" as const;
-const procurementTone = (p: Item["procurementStatus"]) => p==="available"?"ok" as const:p==="partial"?"warning" as const:p==="shipping"?"steel" as const:p==="ordered"?"prepare" as const:p==="requested"?"warning" as const:"info" as const;
+const priorityTone = (p: Item["priority"]) => PRIORITY_BADGE_TONE[p];
+const workTone = (p: Item["workStatus"]) => WORK_BADGE_TONE[p];
+const procurementTone = (p: Item["procurementStatus"]) => PROCUREMENT_BADGE_TONE[p];
 function Summary({ icon, title, count, unit = "backlog", tone = "steel", hint }: {icon:typeof ClipboardList;title:string;count:number;unit?:string;tone?:KpiTone;hint?:string}) {
   return <KpiCard label={title} value={count.toLocaleString("id-ID")} unit={unit} hint={hint} icon={icon} tone={tone} />;
 }
@@ -135,7 +136,7 @@ function BacklogPage() {
     <PageHeader icon={ClipboardList} title="Backlog Part"
       description="Pantau part yang dibutuhkan hingga pekerjaan selesai."
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
-    {items.length ? <section className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
+    {items.length ? <section className="equal-card-grid grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · Section terpilih" count={active.length}/>
       <Summary title="Backlog menunggu part" icon={Truck} tone="prepare" hint="Status pengadaan belum lengkap" count={active.filter(x=>x.procurementStatus!=="available").length}/>
       <Summary title="Backlog dengan part tersedia" icon={PackageCheck} tone="ok" hint="Pengadaan ditandai tersedia" count={active.filter(x=>x.procurementStatus==="available").length}/>
@@ -183,7 +184,7 @@ function BacklogPage() {
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-xs font-bold text-steel" title={item.cn}>{item.cn}</div>
-              <div className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={item.component}>{displayPartName(item.component)}</div>
+              <div className="mt-1 truncate text-[15px] font-semibold leading-snug" title={item.component}>{displayPartName(item.component)}</div>
               <div className="mt-0.5 truncate text-xs text-muted" title={`${item.model || "Unit"} · ${item.section || "Tanpa Section"}`}>{item.model || "Unit"} · {item.section || "Tanpa Section"}</div>
             </div>
             <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
@@ -191,20 +192,17 @@ function BacklogPage() {
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
             <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
-            <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
+            <Badge className="shrink-0" tone={item.kind==="corrective"?"danger":"scheduled"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
           </div>
           <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
             <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":"text-ink"}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Tanggal target ganti</dt><dd className={item.targetDate&&item.targetDate<today&&item.workStatus!=="done"&&item.workStatus!=="cancelled"?"truncate text-danger":"truncate"} title={day(item.targetDate)}>{day(item.targetDate)}</dd></div>
             <div className="fact-tile"><dt>Nomor PO / permintaan</dt><dd className="truncate" title={item.poNumber || item.requestNumber || "-"}>{item.poNumber || item.requestNumber || "-"}</dd></div>
-            {item.workStatus==="done" ? <div className="fact-tile col-span-2"><dt>Penyelesaian</dt>
-              <dd className="line-clamp-2 text-ok" title={`Terhubung ke Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`}>Catat Ganti Part {item.eventId ? `#${item.eventId}` : ""}</dd>
-            </div> : null}
-            {item.workStatus==="cancelled" ? <div className="fact-tile col-span-2 text-[13px] font-semibold text-danger">Dibatalkan</div> : null}
+            {item.workStatus==="done"||item.workStatus==="cancelled" ? <div className="fact-tile col-span-2"><dt>Penyelesaian</dt><dd className="truncate" title={item.workStatus==="done"?`Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`:"Dibatalkan"}>{item.workStatus==="done"?`Catat Ganti Part ${item.eventId ? `#${item.eventId}` : ""}`:"Dibatalkan"}</dd></div> : null}
           </dl>
           </div>
-          <CardActions className="relative z-[2] items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
+          <CardActions className="relative z-[2] mt-auto items-center justify-between [&_a]:!w-auto [&_button]:!w-auto">
             <span className="min-w-0 flex-1 truncate text-xs text-muted" title={`PIC: ${item.pic||"belum diisi"}`}>PIC: {item.pic || "belum diisi"}</span>
             <Link to="/unit/$cn" params={{cn:item.cn}} className={buttonClass("secondary", { size: "sm" })} aria-label={`Lihat unit ${item.cn}`} title={`Lihat unit ${item.cn}`}>Lihat unit</Link>
           </CardActions>
@@ -327,7 +325,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   }
   return <div className="min-w-0 w-full max-w-full space-y-2 overflow-x-clip">
     <div className="flex flex-wrap gap-1.5">
-      <Badge className="shrink-0" tone={item.kind==="corrective"?"warning":"info"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
+      <Badge className="shrink-0" tone={item.kind==="corrective"?"danger":"scheduled"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
       <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
       <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
       <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>

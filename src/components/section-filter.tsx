@@ -5,6 +5,7 @@ import { fieldTriggerClass, btnSecondary, btnPrimary } from "@/lib/button-style"
 import { Field, FieldLabel } from "@/components/ui/field";
 import { useFloatingBars } from "@/lib/use-floating-bars";
 import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
 
 /** Label Section; site bukan pengganti Section. */
 export function sectionOf(row: { section?: string | null; site?: string | null }): string {
@@ -82,7 +83,7 @@ export function SectionMultiPicker({
         >
           <span className={cn("min-w-0 truncate", value.length === 0 ? "text-muted" : "font-semibold")}>{compactText}</span>
           {value.length > 1 ? (
-            <span className="shrink-0 h-[20px] rounded-md bg-soft px-1.5 py-0 text-[11px] leading-none whitespace-nowrap inline-flex items-center font-semibold tabular-nums text-steel">+{value.length-1}</span>
+            <Badge tone="info" className="tabular-nums">+{value.length-1}</Badge>
           ) : null}
           <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
         </BaseCombobox.Trigger>

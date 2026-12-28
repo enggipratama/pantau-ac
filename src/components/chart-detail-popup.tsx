@@ -102,7 +102,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           <div
-            className={`grid items-stretch gap-1.5 [&>*]:min-w-0 ${tiles.length>3?"grid-cols-2 sm:grid-cols-4":tiles.length===3?"grid-cols-3":"grid-cols-2"}`}
+            className="detail-card-grid grid-cols-2 gap-1.5 sm:grid-cols-4"
           >
             {tiles.map((tile, index) => (
               <div key={tile.label} className="fact-tile">
@@ -192,7 +192,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
               ))}
             </ul>
           ) : (
-            <ul className="grid items-start gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
+            <ul className="detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {shownRows.map((r) => (
                 <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px] sm:p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,20 +206,20 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     </Link>
                     {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
-                  <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
-                    <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd>{r.title}</dd>
+                  <dl className="detail-card-grid chart-row-facts mt-1.5 grid-cols-2 gap-1.5">
+                    <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd className="detail-value" tabIndex={r.title.length>60?0:undefined}>{r.title}</dd>
                     </div>
-                    <div className="fact-tile"><dt>Keterangan</dt><dd>{r.description || "-"}</dd>
+                    <div className="fact-tile"><dt>Keterangan</dt><dd className="detail-value" tabIndex={(r.description?.length??0)>60?0:undefined}>{r.description || "-"}</dd>
                     </div>
                     {!grouped && r.group && r.group !== r.title ? (
-                      <div className="fact-tile"><dt>{groupLabel}</dt><dd>{r.group}</dd>
+                      <div className="fact-tile"><dt>{groupLabel}</dt><dd className="detail-value" tabIndex={r.group.length>60?0:undefined}>{r.group}</dd>
                       </div>
                     ) : null}
                     {r.missingData ? (
-                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="text-amber">{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
+                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="detail-value text-amber" tabIndex={r.missingData.length>60?0:undefined}>{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
                     ) : null}
                     {r.note ? (
-                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd>{r.note}</dd>
+                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd className="detail-value detail-value--note" tabIndex={r.note.length>60?0:undefined}>{r.note}</dd>
                       </div>
                     ) : null}
                   </dl>

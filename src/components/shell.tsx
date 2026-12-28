@@ -331,7 +331,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
                 <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                 <span className="block truncate text-xs text-muted">{item.detail || item.type}</span>
               </span>
-              <Badge tone="info" className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
+              <Badge tone={item.type==="Unit"?"info":item.type==="Part"?"steel":"hm"} className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
             </button>
           )) : <p className="px-2.5 py-2 text-[13px] text-muted">0 hasil sesuai cari.</p>}
           {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-md border border-steel/45 bg-card px-1.5 py-1.5 text-[11px] font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
@@ -434,7 +434,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
                 <Link key={link.to} to={link.to} aria-label={link.label} aria-current={active ? "page" : undefined} className={"group relative flex size-[clamp(40px,6dvh,48px)] shrink-0 items-center justify-center rounded-xl transition-colors " + (active ? "bg-white/25 text-white" : "text-white/80 hover:bg-white/15 hover:text-white focus-visible:bg-white/15")}>
                   <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">{link.label}</span>
-                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
+                  {link.to === "/chat" && chatUnread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-unread px-1.5 text-[11px] font-semibold leading-none tabular-nums text-white ring-2 ring-steel" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>{chatUnread.toLocaleString("id-ID")}</span> : null}
                 </Link>
               );
             })}
@@ -528,7 +528,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
               <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                 <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={restActive || open ? 2.3 : 1.85} aria-hidden="true" />
                 {chatUnread > 0 ? (
-                  <span className="absolute -right-3 -top-2 inline-flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-card" aria-hidden="true">
+                  <span className="absolute -right-3 -top-2 inline-flex h-[20px] min-w-[20px] items-center justify-center whitespace-nowrap rounded-full bg-unread px-1.5 text-[11px] font-semibold leading-none tabular-nums text-white ring-2 ring-card" aria-hidden="true">
                     {chatUnread.toLocaleString("id-ID")}
                   </span>
                 ) : null}
@@ -549,7 +549,7 @@ function PhoneNav({ pathname, isAdmin, chatUnread, isSuperAdmin, canCompare }: {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-soft text-steel"><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1 truncate">{link.label}</span>
                       {link.to === "/chat" && chatUnread > 0 ? (
-                        <span className="inline-flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-s-prepare px-1.5 text-[11px] font-semibold leading-none tabular-nums text-ink ring-2 ring-card" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>
+                        <span className="inline-flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-unread px-1.5 text-[11px] font-semibold leading-none tabular-nums text-white ring-2 ring-card" aria-label={chatUnread.toLocaleString("id-ID") + " pesan belum dibaca"}>
                           {chatUnread.toLocaleString("id-ID")}
                         </span>
                       ) : null}

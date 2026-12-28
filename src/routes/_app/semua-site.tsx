@@ -154,13 +154,13 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className={`site-comparison-grid grid min-w-0 items-start gap-2 ${visible.length===1?"site-single":visible.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
+          <div className="site-comparison-grid grid min-w-0 items-stretch gap-2">
             {visible.map((row) => (
               <article key={row.kode} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]">{row.nama}</h3>
-                    <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
+                    <p title={row.kode} className="mt-0.5 truncate font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
                 </header>

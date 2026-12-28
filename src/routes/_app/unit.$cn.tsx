@@ -20,6 +20,7 @@ import { AnalyticsChart } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
+import { activityBadgeTone } from "@/lib/badge-semantics";
 import { ListRow, Modal, SectionCard } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
@@ -261,14 +262,14 @@ function History({ events }: { events: EventRec[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Riwayat unit mobile">
+        <div className="mobile-record-list bg-soft/50 p-2 md:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
               meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>}
               value={event.hm==null?"—":formatHm(event.hm)+" HM"}
               valueLabel="Saat dicatat"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
+              badge={<Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
               onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
@@ -287,7 +288,7 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="cursor-pointer" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
                   <TableCell className="hidden tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
+                  <TableCell className="hidden xl:table-cell"><Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
                   <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span></TableCell>
                   <TableCell className="hidden min-w-0 truncate text-muted xl:table-cell" title={event.problem || undefined}>{event.problem || "-"}</TableCell>
                   <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
@@ -319,7 +320,7 @@ function History({ events }: { events: EventRec[] }) {
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="break-words text-muted">{label}</dt>
-                <dd className="mt-0.5 break-words font-semibold tabular-nums text-ink" title={value}>{value}</dd>
+                <dd className="detail-value mt-0.5 break-words font-semibold tabular-nums text-ink" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
               </div>
             ))}
           </dl>

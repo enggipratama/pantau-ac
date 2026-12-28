@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, Truck } from "lucide-react";
@@ -43,7 +44,7 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
           <div className="min-w-0 rounded-xl border border-line divide-y divide-line">
             {visible.length?visible.map(row=><Link key={row.unit.cn} to="/unit/$cn" params={{cn:row.unit.cn}} onClick={()=>setSelected(null)} className="flex min-w-0 items-center gap-2 px-2.5 py-2 text-left hover:bg-soft" aria-label={`Lihat riwayat unit ${row.unit.cn}`}>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[13px] font-bold text-steel">{row.unit.cn}</span><span className="text-[11px] text-muted">{row.unit.status}</span></div>
+                <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[13px] font-bold text-steel">{row.unit.cn}</span><Badge tone={row.unit.status==="Aktif"?"ok":"history"}>{row.unit.status}</Badge></div>
                 <p className="break-words text-xs text-muted">{[row.unit.model,row.unit.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}</p>
                 <p className="break-words text-xs text-muted">{n(row.replacements)} catatan ganti · {n(row.hmUpdates)} catatan HM · {n(row.installed)} part terpasang</p>
                 <p className="break-words text-xs text-ink">{row.latest?`Terakhir: ${row.latest.jenis==="UPDATE HM"?"Catat HM":`Ganti ${row.latest.komponen||"part"}`} · ${formatDate(row.latest.tanggal)}`:"Belum pernah dicatat"}</p>

@@ -521,7 +521,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
       </div>
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-1.5 rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</div>:null}
-    <div className="grid min-w-0 grid-cols-2 items-stretch gap-1.5 md:grid-cols-4 [&>*]:h-full">
+    <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 md:grid-cols-4 [&>*]:h-full">
       <KpiCard label="Nama mekanik tercatat" value={knownMechanics.length} unit="orang" hint={monthLabel(month)} icon={UsersRound}/>
       <KpiCard label="Catatan ganti part" value={replacements.length} unit="catatan" hint={monthLabel(month)} icon={Activity}/>
       <KpiCard label="Unit dengan catatan ganti" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Bulan laporan" icon={Truck}/>

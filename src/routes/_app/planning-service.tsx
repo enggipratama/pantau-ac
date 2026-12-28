@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { Badge } from "@/components/ui/badge";
+import { PS_BADGE_TONE } from "@/lib/badge-semantics";
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import { Field, FormGrid, Modal, Picker } from "@/components/ui";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_app/planning-service")({
 type Workspace=Awaited<ReturnType<typeof getPsWorkspace>>;
 type Mode="baseline"|"schedule"|"actual"|"review"|"history"|"correct";
 type Filter="all"|"baseline"|"hm"|"due"|"overdue"|"pending"|"upcoming"|"scheduled";
-const statusTone:Record<PsStatus,"neutral"|"hm"|"danger"|"urgent"|"ok"|"prepare">={baseline:"neutral",hm:"hm",overdue:"danger",due:"urgent",upcoming:"ok",pending:"prepare"};
+const statusTone=PS_BADGE_TONE;
 const priorities:Record<PsStatus,number>={pending:0,overdue:1,due:2,hm:3,upcoming:4,baseline:5};
 const number=(v:number)=>v.toLocaleString("id-ID");
 const hmText=(v:number|null)=>v==null?"—":formatHm(v)+" HM";
@@ -142,14 +143,14 @@ export function BulkBaselineDialog({rows,site,onClose,onDone,save=savePsBaseline
     </div>
   </Modal>;
 }
-function Metric({name,value}:{name:string;value:React.ReactNode}){return <div className="min-w-0"><dt className="text-[11px] text-muted break-words">{name}</dt><dd className="min-w-0 break-words text-[13px] font-semibold tabular-nums text-ink">{value}</dd></div>;}
+function Metric({name,value}:{name:string;value:React.ReactNode}){return <div className="min-w-0"><dt className="text-[11px] text-muted break-words">{name}</dt><dd className="min-w-0 line-clamp-2 break-words text-[13px] font-semibold tabular-nums text-ink" title={typeof value==="string"?value:undefined}>{value}</dd></div>;}
 function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:boolean;onAction:(mode:Mode)=>void}){
   const baseline=!r.last, pending=r.plan?.state==="pending";
   const remaining=r.remaining==null?"—":r.remaining<0?`Lewat ${hmText(-r.remaining)}`:hmText(r.remaining);
-  return <article aria-label={"Planning "+r.unit.cn} className={`min-w-0 rounded-xl border border-line bg-card p-2.5 ${baseline?"space-y-2":"grid gap-2 xl:grid-cols-[minmax(9rem,.85fr)_minmax(0,4fr)_auto] xl:items-center"}`}>
+  return <article aria-label={"Planning "+r.unit.cn} className={`min-w-0 rounded-xl border border-line bg-card p-2.5 ${baseline?"":"grid gap-2 xl:grid-cols-[minmax(9rem,.85fr)_minmax(0,4fr)_auto] xl:items-center"}`}>
     <div className={`flex min-w-0 items-start justify-between gap-2 ${baseline?"":"xl:col-start-1 xl:row-start-1 xl:flex-col xl:gap-1"}`}>
       <div className="min-w-0 max-w-full"><Link to="/unit/$cn" params={{cn:r.unit.cn}} className="block truncate font-mono text-sm font-bold text-steel hover:underline" title={r.unit.cn}>{r.unit.cn}</Link><p title={sectionOf(r.unit)+" · "+r.unit.model} className="truncate text-[11px] text-muted">{sectionOf(r.unit)} · {r.unit.model||r.unit.kategori}</p></div>
-      <div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5"><Badge tone={statusTone[r.status]}>{PS_STATUS_LABEL[r.status]}</Badge>{pending&&r.remaining!=null&&r.remaining<0?<Badge tone="danger">Lewat HM</Badge>:null}</div>
+      <div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5"><Badge tone={statusTone[r.status]}>{PS_STATUS_LABEL[r.status]}</Badge>{pending&&r.remaining!=null&&r.remaining<0?<Badge tone="overdue">Lewat HM</Badge>:null}</div>
     </div>
     <dl className={`grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5 ${baseline?"":pending?"xl:col-start-2 xl:row-start-1 xl:grid-cols-4":"xl:col-start-2 xl:row-start-1 xl:grid-cols-3 2xl:grid-cols-6"}`}>
       <Metric name="HM aktual" value={r.hm==null?"Belum ada HM":hmText(r.hm)}/>
@@ -216,7 +217,7 @@ function PsDialog({row:r,mode,site,today,admin,employees,events,onMode,onClose,o
     {mode==="history"?<div className="min-w-0 space-y-2">
       <dl className="grid grid-cols-2 gap-2 rounded-xl bg-soft p-2"><Metric name="HM/hari | Acuan" value={r.avg==null?"—":formatAvg(r.avg)+" HM/hari"}/><Metric name="Tanggal HM" value={dateText(r.hmDate)}/><Metric name="PS berikutnya" value={r.next!=null?psText(r.next)+" · "+hmText(r.next):"—"}/><Metric name="Estimasi service" value={dateText(r.estimate)}/></dl>
       {r.hmIssue?<p className="text-xs font-semibold text-danger">{r.hmIssue}</p>:null}
-      {r.history.length?<ul className="grid min-w-0 gap-2 sm:grid-cols-2">{r.history.map(h=><li key={h.id} className="min-w-0 rounded-xl border border-line p-2"><div className="flex min-w-0 flex-wrap justify-between gap-1"><strong className="text-sm">{psText(h.milestone)} · {hmText(h.milestone)}</strong><Badge tone={h.state==="verified"?"ok":h.state==="pending"?"prepare":"neutral"}>{h.kind==="baseline"?"Acuan":h.state==="verified"?"Selesai":h.state==="pending"?"Perlu verifikasi":"Rencana"}</Badge></div><dl className="mt-1.5 grid grid-cols-2 gap-1.5"><Metric name="Jadwal" value={dateText(h.plannedDate)}/><Metric name="HM realisasi" value={hmText(h.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(h.actualDate)}/><Metric name="Mekanik | Aktual" value={h.actualMechanicName||"—"}/></dl>{h.note?<p className="mt-1 break-words text-xs text-muted">{h.note}</p>:null}{h.returnReason?<p className="mt-1 break-words text-xs text-danger">Dikembalikan: {h.returnReason}</p>:null}{h.verifiedByName?<p className="mt-1 break-words text-xs text-muted">Verifikasi: {h.verifiedByName}</p>:null}</li>)}</ul>:<EmptyState compact message="Belum ada acuan PS."/>}
+      {r.history.length?<ul className="grid min-w-0 gap-2 sm:grid-cols-2">{r.history.map(h=><li key={h.id} className="min-w-0 rounded-xl border border-line p-2"><div className="flex min-w-0 flex-wrap justify-between gap-1"><strong className="text-sm">{psText(h.milestone)} · {hmText(h.milestone)}</strong><Badge tone={h.kind==="baseline"?"info":h.state==="verified"?"ok":h.state==="pending"?"prepare":"scheduled"}>{h.kind==="baseline"?"Acuan":h.state==="verified"?"Selesai":h.state==="pending"?"Perlu verifikasi":"Rencana"}</Badge></div><dl className="mt-1.5 grid grid-cols-2 gap-1.5"><Metric name="Jadwal" value={dateText(h.plannedDate)}/><Metric name="HM realisasi" value={hmText(h.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(h.actualDate)}/><Metric name="Mekanik | Aktual" value={h.actualMechanicName||"—"}/></dl>{h.note?<p className="mt-1 break-words text-xs text-muted">{h.note}</p>:null}{h.returnReason?<p className="mt-1 break-words text-xs text-danger">Dikembalikan: {h.returnReason}</p>:null}{h.verifiedByName?<p className="mt-1 break-words text-xs text-muted">Verifikasi: {h.verifiedByName}</p>:null}</li>)}</ul>:<EmptyState compact message="Belum ada acuan PS."/>}
       <DialogFooter>{admin&&r.history.length===1&&r.history[0].kind==="baseline"?<Button onClick={()=>onMode("baseline")}><Settings2 className="size-4"/> Ubah acuan</Button>:null}{admin&&r.history[0]?.state==="verified"?<Button onClick={()=>onMode("correct")}>Koreksi PS terakhir</Button>:null}<Button variant="primary" onClick={onClose}>Tutup</Button></DialogFooter>
     </div>:<form className="min-w-0 space-y-2" onSubmit={e=>{e.preventDefault();void submit();}}>
       {mode==="correct"?<>

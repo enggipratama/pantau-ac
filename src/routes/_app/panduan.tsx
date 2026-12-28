@@ -184,7 +184,7 @@ function Panduan() {
       </nav>
 
       <Section n={1} title="Menu dan alur kerja" description="Menu bawah HP: Hari ini, Catat, Daftar, HM, Lainnya.">
-        <ol className="grid grid-cols-[minmax(0,1fr)] items-start gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(6,minmax(0,1fr))]">
+        <ol className="equal-card-grid grid grid-cols-[minmax(0,1fr)] items-stretch gap-2 min-[560px]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(6,minmax(0,1fr))]">
           {STEPS.map((step, index) => (
             <li key={step.title} className="min-w-0">
               <Link to={step.to} aria-label={`Buka ${step.link}`} title={`Buka ${step.link}`} className="flex h-auto min-w-0 flex-col overflow-hidden rounded-xl bg-soft/50 transition-colors hover:bg-soft">
@@ -288,7 +288,7 @@ function Panduan() {
       </Section>
 
       <Section n={4} title="Status dan cara memakai Daftar" description="Warna status = tindakan.">
-        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-start gap-2 text-xs sm:grid-cols-6 sm:text-sm xl:grid-cols-[repeat(5,minmax(0,1fr))] max-sm:[&>*:last-child]:col-span-2 sm:[&>*]:col-span-2 sm:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1">
+        <ul className="equal-card-grid grid grid-cols-2 items-stretch gap-2 text-xs sm:grid-cols-3 sm:text-sm xl:grid-cols-5">
           <li className="flex h-auto min-w-0 flex-col items-start gap-1 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <StatusBadge status="AMAN" />
             <span className="min-w-0 break-words leading-relaxed">Perkiraan ganti belum masuk batas persiapan site, misalnya lebih dari 2 bulan jika batasnya 2 bulan. Tetap pantau HM.</span>

@@ -55,7 +55,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                 meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "—" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
                 value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
                 valueLabel="Dari batas HM"
-                badge={<Badge tone="info" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
+                badge={<Badge tone="history" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
               />
             ))}
           </div>

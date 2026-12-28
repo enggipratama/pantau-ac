@@ -15,6 +15,7 @@ import { useAppContext } from "@/lib/role";
 import { Button } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { Modal, RoleBadge, Toolbar } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { SelectField } from "@/components/select-field";
 import { Popover, PopoverTrigger, PopoverContent, ActionPopoverContent, ActionPopoverItem } from "@/components/ui/popover";
@@ -506,7 +507,7 @@ function ChatPage() {
                 && new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000);
               return <div key={message.id} className="mx-auto w-full min-w-0 max-w-3xl lg:max-w-4xl">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[11px] text-muted"><span className="h-px flex-1 bg-line"/><time className="rounded-md bg-soft px-2 py-0.5 font-medium" dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
-                {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[11px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/><span className="rounded-md bg-steel/10 px-2 py-0.5">Pesan belum dibaca</span><span className="h-px flex-1 bg-steel/30"/></div> : null}
+                {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[11px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/><Badge tone="unread">Pesan belum dibaca</Badge><span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
                   {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[11px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className={`flex min-w-0 flex-1 flex-col ${mine ? "items-end" : "items-start"}`}>
@@ -635,7 +636,7 @@ function ChatPage() {
             <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
-                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">2 ruang</span>
+                <Badge tone="info" className="tabular-nums">2 ruang</Badge>
               </div>
               <div className="space-y-1">
                 <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("general") ? "bg-soft" : "hover:bg-soft"}`}>
@@ -677,7 +678,7 @@ function ChatPage() {
             <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
-                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</span>
+                <Badge tone="steel" className="tabular-nums">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</Badge>
               </div>
               {conversations.length ? (
                 <ul className="space-y-1">
@@ -698,7 +699,7 @@ function ChatPage() {
             <section className={`px-2.5 py-1.5 sm:px-3 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink"><Users className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="min-w-0 break-words">{overview ? `Orang di ${overview.site.nama}` : "Orang di site ini"}</span></h2>
-                <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${filteredPeople.length.toLocaleString("id-ID")} orang` : "Memuat…"}</span>
+                <Badge tone="scheduled" className="tabular-nums">{overview ? `${filteredPeople.length.toLocaleString("id-ID")} orang` : "Memuat…"}</Badge>
               </div>
               <Toolbar
                 search={(
@@ -841,7 +842,7 @@ function ConversationButton({ conversation, active, onClick, online }: { convers
 }
 
 function UnreadBadge({ count }: { count: number }) {
-  return <span className="inline-flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-steel px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-steel-ink" aria-label={`${count.toLocaleString("id-ID")} pesan belum dibaca`}>{count.toLocaleString("id-ID")}</span>;
+  return <Badge tone="unread" className="min-w-[20px] justify-center tabular-nums" aria-label={`${count.toLocaleString("id-ID")} pesan belum dibaca`}>{count.toLocaleString("id-ID")}</Badge>;
 }
 
 function findMentionTrigger(value: string, caret: number): MentionTrigger | null {

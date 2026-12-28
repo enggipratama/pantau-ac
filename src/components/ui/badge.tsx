@@ -5,16 +5,16 @@ import { badgeVariants, type BadgeTone } from "@/lib/button-style";
 import { cn } from "@/lib/cn";
 
 export function Badge({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span data-slot="badge" className={cn(badgeVariants({ tone }), className)} {...props} />;
+  return <span {...props} data-slot="badge" data-tone={tone ?? "neutral"} className={cn(badgeVariants({ tone: tone ?? "neutral" }), className)} />;
 }
 
 export type AppRole = "superadmin" | "admin" | "viewer_all" | "viewer";
 
 /** One role badge everywhere: short coloured label, full meaning in title/aria-label. */
 const ROLE_BADGE: Record<AppRole, { label: string; full: string; tone: BadgeTone; icon: LucideIcon }> = {
-  superadmin: { label: "Super admin", full: "Super admin", tone: "danger", icon: ShieldCheck },
-  admin: { label: "Admin site", full: "Admin site", tone: "warning", icon: Shield },
-  viewer_all: { label: "Lihat semua site", full: "Lihat semua site", tone: "steel", icon: Globe },
+  superadmin: { label: "Super admin", full: "Super admin", tone: "privilege", icon: ShieldCheck },
+  admin: { label: "Admin site", full: "Admin site", tone: "steel", icon: Shield },
+  viewer_all: { label: "Lihat semua site", full: "Lihat semua site", tone: "scheduled", icon: Globe },
   viewer: { label: "Lihat saja", full: "Lihat saja", tone: "info", icon: Eye },
 };
 
