@@ -141,11 +141,11 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       })}
     </li>
   );
-  const groupChips = (label: string, group: LifetimeRow[]) => group.length === 0 ? null : (
+  const groupChips = (label: string, group: LifetimeRow[], tone: "warning"|"neutral") => group.length === 0 ? null : (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <span className="font-semibold text-ink">{label} ({group.length} jenis):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
+        <Badge key={row.komponen} title={row.komponen} tone={tone}><span className="truncate">{row.komponen}</span></Badge>
       ))}
     </p>
   );
@@ -163,8 +163,8 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           Lihat semua {withData.length} jenis part
         </button>
       ) : null}
-      {groupChips("Target HM belum diisi", noTarget)}
-      {groupChips("Belum ada umur pakai", noData)}
+      {groupChips("Target HM belum diisi", noTarget, "warning")}
+      {groupChips("Belum ada umur pakai", noData, "neutral")}
       <Modal
         open={openAll}
         title="Rata-rata umur part vs target"

@@ -14,7 +14,7 @@ import {buildOperationalKpis,kpiMonths,kpiNumber,type KpiKey,type KpiSources,typ
 const symbols:Record<KpiKey,LucideIcon>={psAchievement:CalendarCheck,psDone:ClipboardCheck,breakdown:Activity,repeat:Repeat2,lifetime:Timer,mechanic:UsersRound,backlog:ClipboardList,backlogLate:AlertTriangle,waiting:Truck,available:PackageCheck};
 const tones:Record<KpiKey,KpiTone>={psAchievement:"steel",psDone:"ok",breakdown:"prepare",repeat:"danger",lifetime:"steel",mechanic:"neutral",backlog:"steel",backlogLate:"danger",waiting:"prepare",available:"ok"};
 function KpiTile({metric,onClick}:{metric:OperationalMetric;onClick:()=>void}){
-  return <button type="button" aria-label={`Detail KPI ${metric.title}`} onClick={onClick} className={kpiCardClass({interactive:true,className:"w-full min-w-0 self-start"})}>
+  return <button type="button" aria-label={`Detail KPI ${metric.title}`} onClick={onClick} className={kpiCardClass({interactive:true,className:"w-full min-w-0 self-stretch"})}>
     <KpiCardContent icon={symbols[metric.key]} tone={metric.unavailable?"neutral":tones[metric.key]} label={metric.title} value={metric.value==null?"—":kpiNumber(metric.value)} unit={metric.unit} hint={metric.hint||undefined}/>
   </button>;
 }
@@ -60,11 +60,11 @@ export function OperationalKpiPanel({units,events,components,today,sources,allEv
         <SelectContent>{months.map(m=><SelectItem value={m} key={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
-    <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
       {data.monthly.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Backlog | Saat ini</h3><Link to="/backlog" search={{unit:undefined,part:undefined,create:undefined,section:selectedSections.join(",")||undefined}} className="text-xs font-semibold text-steel underline underline-offset-2">Lihat backlog</Link></div>
-    <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 lg:grid-cols-4">
+    <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 lg:grid-cols-4">
       {data.backlog.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>
     {detail&&<Details key={detail.key+data.period.month} metric={detail} period={data.backlog.some(m=>m.key===detail.key)?"Status saat ini":data.period.label} close={()=>setSelected(null)}/>}

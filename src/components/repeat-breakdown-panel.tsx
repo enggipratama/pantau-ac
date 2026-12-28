@@ -21,7 +21,7 @@ const stateLabel = {open:"PICA terbuka",done:"PICA selesai",cancelled:"PICA diba
 const countDays=(e:readonly BreakdownEvidence[])=>new Set(e.map(r=>r.date)).size;
 const title=(label:string)=> <span className="flex min-w-0 items-center gap-2"><AlertTriangle className="size-4 shrink-0 text-s-urgent" aria-hidden="true"/>{label}</span>;
 function CaseBadge({record}:{record:PicaCase|undefined}) {
-  return <Badge tone={record?.state==="done"?"ok":record?.state==="cancelled"?"info":"warning"}>{record?stateLabel[record.state]:"Belum ada PICA"}</Badge>;
+  return <Badge tone={record?.state==="done"?"ok":record?.state==="cancelled"?"history":record?.state==="open"?"progress":"prepare"}>{record?stateLabel[record.state]:"Belum ada PICA"}</Badge>;
 }
 type Workspace={available:boolean;cases:PicaCase[]};
 
@@ -158,7 +158,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
   return <div id="repeat-breakdown" className="min-w-0 scroll-mt-24">
     <SectionCard title={title("Repeat Breakdown & PICA")} actions={<span className="text-xs font-medium text-muted">{workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"}</span>}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-        <Badge tone={current?"warning":"info"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
+        <Badge tone={current?"danger":"ok"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
         <span className="text-muted">{windowStart(today)&&formatDate(windowStart(today))}–{formatDate(today)}</span>
       </div>
       {rows.length?<div className="compact-record-grid mt-2 gap-1.5">

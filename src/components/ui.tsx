@@ -29,7 +29,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
  * Badge status: label tindakan singkat.
  */
 export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
-  if (!status) return <Badge tone="neutral" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
+  if (!status) return <Badge tone="warning" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
     <Badge tone={STATUS_TONE[status]} title={STATUS_SHORT_LABEL[status]} aria-label={STATUS_SHORT_LABEL[status]}>
       <StatusIcon status={status} className="h-3 w-3" />
@@ -294,7 +294,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
+        <div data-slot="record-actions" className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
           {actions}
         </div>
       ) : null}

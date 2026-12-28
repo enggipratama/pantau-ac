@@ -15,7 +15,7 @@ export function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p data-slot="card-description" className={cn("mt-0.5 break-words text-xs leading-relaxed text-pretty text-muted", className)} {...props} />;
+  return <p data-slot="card-description" title={typeof props.children==="string"?props.children:undefined} className={cn("mt-0.5 break-words text-xs leading-relaxed text-pretty text-muted", className)} {...props} />;
 }
 
 export function CardAction({ className, ...props }: React.ComponentProps<"div">) {

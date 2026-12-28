@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, FormGrid, ListRow } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
+import { workCategoryBadgeTone } from "@/lib/badge-semantics";
 import { Input } from "@/components/ui/input";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { SelectField } from "@/components/select-field";
@@ -356,8 +357,8 @@ function MasterPage() {
             <>
               <div className="min-w-0 p-2.5">
                 <div className="flex min-w-0 items-start justify-between gap-2 pr-6">
-                  <p title={item.nama} className="min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{displayPartName(item.nama)}</p>
-                  {item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}
+                  <p title={item.nama} className="master-record-title min-w-0 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{displayPartName(item.nama)}</p>
+                  <Badge tone={item.status==="Aktif"?"ok":"history"} className="shrink-0 whitespace-nowrap">{item.status}</Badge>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Target umur part">Target umur</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={item.spoHm>0?`${formatHm(item.spoHm)} HM`:"Target HM belum diisi"}>{item.spoHm>0?`${formatHm(item.spoHm)} HM`:"Belum diisi"}</dd></div>
@@ -376,8 +377,8 @@ function MasterPage() {
           <PagedMasterList key="problem" items={problems} noun={tabMeta.problem.noun} onOpen={(item) => setDetail({ kind: "problem", item })} openLabel={(item) => `Lihat detail ${tabMeta.problem.noun} ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
-                <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
-                <div className="mt-1"><Badge tone={item.workCategory?item.workCategory.behavior==="breakdown"?"warning":"info":"neutral"}>{item.workCategory?.label??"Belum berkategori"}</Badge></div>
+                <p title={item.nama} className="master-record-title min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
+                <div className="mt-1"><Badge tone={workCategoryBadgeTone(item.workCategory)}>{item.workCategory?.label??"Belum berkategori"}</Badge></div>
                 <dl className="mt-1 grid grid-cols-2 gap-1.5 text-xs">
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Jumlah catatan dengan jenis pekerjaan ini">Catatan terkait</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.events.filter((event) => event.problem === item.nama).length.toLocaleString("id-ID")} catatan</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit pernah tercatat">Unit tercatat</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{new Set(data.events.filter((event) => event.problem === item.nama).map((event) => event.cn)).size.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
@@ -394,7 +395,7 @@ function MasterPage() {
           <PagedMasterList key="kategori" items={categories} noun="kategori" onOpen={(item) => setDetail({ kind: "kategori", item })} openLabel={(item) => `Lihat detail kategori ${item.nama}`} render={(item) => (
             <>
               <div className="min-w-0 p-2.5">
-                <p title={item.nama} className="min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
+                <p title={item.nama} className="master-record-title min-w-0 line-clamp-2 pr-5 text-[15px] font-semibold leading-snug text-ink">{item.nama}</p>
                 <dl className="mt-1 grid grid-cols-2 gap-1.5 text-xs">
                   <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted">HM/hari | Acuan</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel" title={`${formatAvg(item.avgHmHari)} HM/hari`}>{item.avgHmHari>0?`${formatAvg(item.avgHmHari)} HM/hari`:"Belum diisi atau 0"}</dd></div><div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] font-medium text-muted" title="Unit terdaftar dalam kategori ini">Unit dalam kategori</dt><dd className="mt-0.5 truncate text-sm font-bold tabular-nums text-steel">{data.units.filter((unit) => unit.kategori === item.nama).length.toLocaleString("id-ID")} unit</dd></div>
                 </dl>
@@ -418,7 +419,7 @@ function MasterPage() {
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
-                  <dd className="mt-0.5 break-words font-semibold leading-snug" title={value}>{value}</dd>
+                  <dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>
@@ -543,7 +544,7 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
       <CompactRecordGrid as="ul" className="gap-2">
         {visible.map((item, index) => (
           <li key={start + index} className="min-w-0">
-            <Card className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
+            <Card data-card-kind="master-record" className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden p-0 transition-colors ui-interactive focus-within:border-steel">
               <button type="button" aria-haspopup="dialog" aria-label={openLabel(item)} onClick={() => onOpen(item)}
                 className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
               <ChevronRight className="pointer-events-none absolute right-2 top-2.5 z-[1] size-4 text-muted" aria-hidden="true" />
@@ -575,12 +576,12 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar unit mobile">
+        <div className="mobile-record-list bg-soft/50 p-2 md:hidden" aria-label="Daftar unit mobile">
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
               meta={[item.model, item.kategori, item.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || "Model, kategori, dan Section belum diisi"}
-              badge={<span className="flex items-center gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}{item.status !== "Aktif" ? <Badge tone="danger" className="shrink-0 whitespace-nowrap">{item.status}</Badge> : null}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
+              badge={<span className="flex min-w-0 flex-wrap items-center justify-end gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}<Badge tone={item.status==="Aktif"?"ok":"history"} className="shrink-0 whitespace-nowrap">{item.status}</Badge><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
           ))}
@@ -607,8 +608,8 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}</td>
                   <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi"}>{item.section?.trim() || "Section belum diisi"}</td>
-                  <td className="px-3 py-2">{item.status === "Aktif" ? <span className="text-muted">Aktif</span> : <Badge tone="danger" className="whitespace-nowrap">{item.status}</Badge>}</td>
-                  <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <span className="text-muted">Sudah dicatat</span>}</td>
+                  <td className="px-3 py-2">{item.status === "Aktif" ? <Badge tone="ok">Aktif</Badge> : <Badge tone="history" className="whitespace-nowrap">{item.status}</Badge>}</td>
+                  <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <Badge tone="ok">Sudah dicatat</Badge>}</td>
                   <td className="px-2 py-2 text-muted"><ChevronRight className="size-4" aria-hidden="true" /></td>
                 </tr>
               ))}
@@ -635,7 +636,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="text-[11px] leading-tight text-muted">{label}</dt>
-                <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value}>{value}</dd>
+                <dd className="detail-value mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
               </div>
             ))}
           </dl>

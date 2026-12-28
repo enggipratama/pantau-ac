@@ -12,6 +12,7 @@ import { Field, Picker, Toolbar, FormActions, SectionCard, FormGrid, ListRow, Mo
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { activityBadgeTone } from "@/lib/badge-semantics";
 import { DatePicker } from "@/components/date-picker";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { Button, SegmentedControl } from "@/components/button";
@@ -408,7 +409,7 @@ function InputForm({draftKey}:{draftKey:string}) {
       <section className="entry-history lg:col-span-6 xl:col-span-7 flex h-auto min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
           <h2 className="min-w-0 truncate text-[15px] font-semibold">{jenis === "UPDATE HM" ? "Daftar catatan HM" : "Riwayat catatan ganti"}</h2>
-          <span className="inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-md bg-soft px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-muted">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</span>
+          <Badge tone={activityBadgeTone(jenis)} className="tabular-nums">{`${filteredEvents.length.toLocaleString("id-ID")} ${jenis === "UPDATE HM" ? "catatan HM" : "catatan ganti part"}`}</Badge>
         </div>
         <div className="shrink-0 border-b border-line px-2.5 py-2 sm:px-3">
           <Toolbar className="[&_[data-slot='field-label']]:sr-only [&_[data-slot='field']]:space-y-0 [&_[data-slot='field']>button]:!mt-0" filters={<SectionMultiPicker value={selectedSections} options={sectionOptions(data.units)} onChange={(value) => { setSelectedSections(value); setPage(1); }} />} search={
@@ -430,7 +431,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 value={event.hm == null ? undefined : formatHm(event.hm)+" HM"}
                 valueLabel={event.hm == null ? undefined : "Saat dicatat"}
                 badge={<span className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1">
-                  <Badge className="shrink-0" tone={event.jenis === "UPDATE HM" ? "steel" : "info"} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
+                  <Badge className="shrink-0" tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
                   {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi">HM kosong</Badge> : null}
                   <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
                 </span>}
@@ -474,7 +475,7 @@ function InputForm({draftKey}:{draftKey:string}) {
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="fact-tile">
                   <dt className="truncate">{label}</dt>
-                  <dd title={value}>{value}</dd>
+                  <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>

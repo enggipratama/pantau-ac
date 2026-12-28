@@ -360,11 +360,11 @@ test("daftar pendek mengikuti ruang tersedia dan tidak melebar satu baris penuh"
     assert.match(source,/compact-record-grid|CompactRecordGrid/);
   }
   assert.match(input,/entry-history-list compact-record-grid/);
-  assert.match(file("src/components/compact-record-grid.tsx"),/ResizeObserver/);
-  assert.match(file("src/styles.css"),/\.packed-record-grid\[data-packed="true"\]\s*\{[^}]*grid-auto-flow: row;[^}]*row-gap: 0;/);
+  assert.doesNotMatch(file("src/components/compact-record-grid.tsx"),/ResizeObserver|gridRowEnd/);
+  assert.doesNotMatch(file("src/styles.css"),/\.packed-record-grid/);
   const css=file("src/styles.css");
-  assert.match(css,/\.compact-record-grid\s*\{[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/);
-  assert.match(css,/\.compact-record-grid > \*\s*\{[^}]*max-width: min\(100%, var\(--record-max\)\);[^}]*height: auto;/);
+  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-template-columns: repeat\(auto-fill[^;]*;[^}]*grid-auto-rows: 1fr;[^}]*align-items: stretch;/);
+  assert.match(css,/\.compact-record-grid > \*\s*\{[^}]*max-width: min\(100%, var\(--record-max\)\);[^}]*height: 100%;/);
   assert.doesNotMatch(input,/entry-history-list[^"]*lg:grid-cols-1/);
   assert.match(settings,/<SessionSecurity data=\{data\}\/>\s*<DeviceLimits\/>/);
   assert.match(trends,/aria-label="Mekanik dan laporan"/);
@@ -437,4 +437,17 @@ test("grafik dashboard dan rincian memakai periode dan Section yang sama",()=>{
   assert.match(trend,/OperationalReport selectedSections=\{selectedSections\} komponen=\{komponen\}/);
   assert.match(kpi,/section:selectedSections\.join/);
   assert.match(backlog,/section: typeof search.section/);
+});
+
+
+test("preview collections, comparable KPIs and popup facts use stable tracks without clipping long details",()=>{
+  const css=file("src/styles.css"),kpi=file("src/components/operational-kpi-panel.tsx"),part=file("src/components/part-card.tsx"),charts=file("src/components/chart-detail-popup.tsx");
+  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-auto-rows: 1fr;/);
+  assert.match(css,/\.settings-collection\s*\{[^}]*auto-fill/);
+  assert.doesNotMatch(css,/\.settings-collection:has\(>:only-child\)|\.site-comparison-grid\.site-single/);
+  assert.match(kpi,/equal-card-grid grid min-w-0 grid-cols-2 items-stretch/);
+  assert.match(css,/\.detail-value\s*\{[^}]*max-block-size:2lh;overflow-y:auto;overscroll-behavior-y:auto/);
+  assert.match(part,/className="detail-value" title=\{value\} tabIndex=/);
+  assert.match(charts,/detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2/);
+  assert.match(css,/\.mobile-record-list\s*\{[^}]*grid-auto-rows:1fr/);
 });

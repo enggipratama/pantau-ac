@@ -138,17 +138,17 @@ function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"
   const styles = {
     normal: {tone:"ok",label:"Pemeliharaan nonaktif",Icon:CheckCircle2},
     maintenance: {tone:"warning",label:"Pemeliharaan aktif",Icon:Wrench},
-    queued: {tone:"neutral",label:"Menunggu",Icon:Clock},
-    running: {tone:"warning",label:"Berjalan",Icon:LoaderCircle},
+    queued: {tone:"prepare",label:"Menunggu",Icon:Clock},
+    running: {tone:"progress",label:"Berjalan",Icon:LoaderCircle},
     success: {tone:"ok",label:restore?"Lulus":"Berhasil",Icon:CheckCircle2},
     failure: {tone:"danger",label:"Gagal",Icon:CircleX},
-    cancelled: {tone:"neutral",label:"Dibatalkan",Icon:Ban},
-    skipped: {tone:"neutral",label:"Dilewati",Icon:MinusCircle},
-    expired: {tone:"warning",label:"Kedaluwarsa",Icon:Clock},
+    cancelled: {tone:"history",label:"Dibatalkan",Icon:Ban},
+    skipped: {tone:"history",label:"Dilewati",Icon:MinusCircle},
+    expired: {tone:"overdue",label:"Kedaluwarsa",Icon:Clock},
     available: {tone:"ok",label:"Tersedia",Icon:ShieldCheck},
     online: {tone:"ok",label:"Online",Icon:CheckCircle2},
     offline: {tone:"danger",label:"Offline",Icon:CircleX},
-    unconfigured: {tone:"neutral",label:"Belum terhubung",Icon:MinusCircle},
+    unconfigured: {tone:"warning",label:"Belum terhubung",Icon:MinusCircle},
   } as const;
   const {tone,label,Icon}=styles[status];
   return <Badge tone={tone} className="shrink-0 whitespace-nowrap"><Icon aria-hidden="true" strokeWidth={2.25} className={`h-3.5 w-3.5 shrink-0 ${status==="running"?"motion-safe:animate-spin":""}`}/>{label}</Badge>;
@@ -218,7 +218,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status database</h3>
       <p className="mt-0.5 text-xs leading-relaxed text-muted">{dbStatus ? (dbStatus.failoverEnabled ? "Saat database utama bermasalah, aplikasi otomatis pindah ke Prisma cadangan." : "Perpindahan otomatis tidak aktif di lingkungan ini.") : "Memeriksa database utama dan cadangan."}</p>
       {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-start gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-auto min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Database utama":"Prisma cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></span></div>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Database utama":"Prisma cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="history" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></span></div>
         <p className="text-xs text-muted">{db.active?"Sumber data yang dipakai aplikasi.":db.role==="Utama"?"Aplikasi tidak sedang memakai database ini.":dbStatus.failoverEnabled?"Siaga bila database utama bermasalah.":"Perpindahan otomatis nonaktif."}</p>
         {db.role==="Cadangan"?<p className="text-xs text-muted">Jadwal sinkron cadangan: 03.00 WITA. Pencadangan berhasil terakhir: {success[0]?date(success[0].updated_at):"belum tercatat"}. Waktu sinkron aktual tidak tersedia.</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
       </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs font-semibold">Mode cadangan aktif{dbStatus.stickyStandby?"; catatan baru perlu digabung ke utama.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status database…":"Status database belum dapat dimuat."}</p>}
@@ -627,7 +627,7 @@ function UsersTab({ data }: { data: Data }) {
                     <p className="truncate text-xs font-semibold text-steel" title={u.username || "belum diatur"}>@{u.username || "belum diatur"}</p>
                     <p className="truncate text-xs leading-snug text-muted" title={u.email}>{u.email}</p>
                   </div>
-                  {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
+                  {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="history" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
                 <dl className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-2 gap-1.5 sm:mx-3">
                   <div className="fact-tile col-span-2">
@@ -682,7 +682,7 @@ function UsersTab({ data }: { data: Data }) {
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="fact-tile">
                   <dt className="truncate">{label}</dt>
-                  <dd title={value}>{value}</dd>
+                  <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>
@@ -1191,7 +1191,7 @@ function SitesTab({ data }: { data: Data }) {
                       {s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}
                     </p>
                   </div>
-                  {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
+                  {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="history" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
                 <div className="settings-facts pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-3 items-stretch gap-1.5 sm:mx-3">
                   <div className="fact-tile">
@@ -1235,7 +1235,7 @@ function SitesTab({ data }: { data: Data }) {
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="fact-tile">
                   <dt className="truncate">{label}</dt>
-                  <dd title={value}>{value}</dd>
+                  <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>

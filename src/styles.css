@@ -377,8 +377,6 @@ body {
   }
 }
 
-
-
 /* Layout rombak 2026-12-15: opt-in sticky action column for plain tables.
    Add className="table-sticky-action" to a Table whose last column is actions. */
 @layer components {
@@ -676,7 +674,46 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
   max-width: 100%; padding: 0 calc(var(--spacing) * 1.5);
   border-radius: 0.375rem; font-size: 11px; font-weight: 600; line-height: 1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  box-sizing: border-box;
+  background-color: var(--badge-bg, #e2e8f0); color: var(--badge-fg, #334155);
+  border: 1px solid var(--badge-border, #94a3b8);
 }
+/* Semantic badge palette is independent of the site accent; solid fills remain
+   legible even on selected/hovered rows. All tones share the same 20px geometry. */
+.badge-tone-neutral   { --badge-bg: #e2e8f0; --badge-fg: #334155; --badge-border: #94a3b8; }
+.badge-tone-ok        { --badge-bg: #d1fae5; --badge-fg: #065f46; --badge-border: #34d399; }
+.badge-tone-prepare   { --badge-bg: #fef3c7; --badge-fg: #78350f; --badge-border: #eab308; }
+.badge-tone-urgent    { --badge-bg: #a8370a; --badge-fg: #ffffff; --badge-border: #a8370a; }
+.badge-tone-hm        { --badge-bg: #ede9fe; --badge-fg: #5b21b6; --badge-border: #a78bfa; }
+.badge-tone-overdue   { --badge-bg: #7f1d1d; --badge-fg: #ffffff; --badge-border: #7f1d1d; }
+.badge-tone-warning   { --badge-bg: #ffedd5; --badge-fg: #9a3412; --badge-border: #fb923c; }
+.badge-tone-danger    { --badge-bg: #fee2e2; --badge-fg: #991b1b; --badge-border: #f87171; }
+.badge-tone-info      { --badge-bg: #dbeafe; --badge-fg: #1e40af; --badge-border: #60a5fa; }
+.badge-tone-steel     { --badge-bg: #ccfbf1; --badge-fg: #115e59; --badge-border: #2dd4bf; }
+.badge-tone-progress  { --badge-bg: #cffafe; --badge-fg: #155e75; --badge-border: #22d3ee; }
+.badge-tone-scheduled { --badge-bg: #e0e7ff; --badge-fg: #3730a3; --badge-border: #818cf8; }
+.badge-tone-history   { --badge-bg: #e7e5e4; --badge-fg: #44403c; --badge-border: #a8a29e; }
+.badge-tone-privilege { --badge-bg: #fae8ff; --badge-fg: #86198f; --badge-border: #e879f9; }
+.badge-tone-unread    { --badge-bg: #1d4ed8; --badge-fg: #ffffff; --badge-border: #1d4ed8; }
+
+/* Explicit dark-theme surfaces (the current branded app is light by default).
+   Do not switch a light app merely because a device prefers dark browser chrome. */
+:where(.dark,[data-theme="dark"]) .badge-tone-neutral   { --badge-bg: #334155; --badge-fg: #e2e8f0; --badge-border: #94a3b8; }
+:where(.dark,[data-theme="dark"]) .badge-tone-ok        { --badge-bg: #064e3b; --badge-fg: #a7f3d0; --badge-border: #34d399; }
+:where(.dark,[data-theme="dark"]) .badge-tone-prepare   { --badge-bg: #713f12; --badge-fg: #fef08a; --badge-border: #eab308; }
+:where(.dark,[data-theme="dark"]) .badge-tone-urgent    { --badge-bg: #9a3412; --badge-fg: #fff7ed; --badge-border: #fb923c; }
+:where(.dark,[data-theme="dark"]) .badge-tone-hm        { --badge-bg: #4c1d95; --badge-fg: #ede9fe; --badge-border: #a78bfa; }
+:where(.dark,[data-theme="dark"]) .badge-tone-overdue   { --badge-bg: #7f1d1d; --badge-fg: #fff1f2; --badge-border: #f87171; }
+:where(.dark,[data-theme="dark"]) .badge-tone-warning   { --badge-bg: #431407; --badge-fg: #fed7aa; --badge-border: #fb923c; }
+:where(.dark,[data-theme="dark"]) .badge-tone-danger    { --badge-bg: #450a0a; --badge-fg: #fecaca; --badge-border: #f87171; }
+:where(.dark,[data-theme="dark"]) .badge-tone-info      { --badge-bg: #1e3a8a; --badge-fg: #dbeafe; --badge-border: #60a5fa; }
+:where(.dark,[data-theme="dark"]) .badge-tone-steel     { --badge-bg: #134e4a; --badge-fg: #99f6e4; --badge-border: #2dd4bf; }
+:where(.dark,[data-theme="dark"]) .badge-tone-progress  { --badge-bg: #164e63; --badge-fg: #a5f3fc; --badge-border: #22d3ee; }
+:where(.dark,[data-theme="dark"]) .badge-tone-scheduled { --badge-bg: #312e81; --badge-fg: #e0e7ff; --badge-border: #818cf8; }
+:where(.dark,[data-theme="dark"]) .badge-tone-history   { --badge-bg: #44403c; --badge-fg: #e7e5e4; --badge-border: #a8a29e; }
+:where(.dark,[data-theme="dark"]) .badge-tone-privilege { --badge-bg: #701a75; --badge-fg: #fae8ff; --badge-border: #e879f9; }
+:where(.dark,[data-theme="dark"]) .badge-tone-unread    { --badge-bg: #1d4ed8; --badge-fg: #ffffff; --badge-border: #93c5fd; }
+
 [data-slot="badge"] > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-slot="badge"] svg { width: 12px; height: 12px; flex-shrink: 0; }
 
@@ -790,6 +827,7 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 @theme {
   --color-hm-bg: #ede9fe;
   --color-hm-ink: #5421ad;
+  --color-unread: #1d4ed8;
 }
 .status-kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0.5rem; }
 .status-kpi-grid>* { grid-column:span 2; min-width:0; }
@@ -798,11 +836,7 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 @media (min-width:1024px) {
   .status-kpi-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .status-kpi-grid>*, .status-kpi-grid>*:nth-child(n+4) { grid-column:auto; }
-  .site-comparison-grid.site-single { grid-template-columns:minmax(0,1fr); }
-  .site-comparison-grid.site-single article { flex-direction:row; align-items:stretch; }
-  .site-comparison-grid.site-single article>header { flex:0 0 22%; flex-direction:column; justify-content:center; align-items:flex-start; border-bottom:0; border-right:1px solid var(--color-line); }
-  .site-comparison-grid.site-single article>dl { flex:1; margin:0.6rem; display:grid; grid-template-columns:minmax(150px,.75fr) minmax(0,2fr); align-items:stretch; }
-  .site-comparison-grid.site-single article>dl>div { border-top:0; }
+
 }
 @media (max-width:767.98px) {
   .dashboard-top { display:flex; flex-direction:column; gap:0.5rem; }
@@ -855,15 +889,15 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 }
 [data-slot="bento-grid"] { display:grid; min-width:0; gap:.5rem; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
 [data-slot="bento-grid"] > * {min-width:0;min-height:0;}
-[data-slot="bento-grid"][data-layout="metrics"] > :only-child {grid-column:1/-1;}
-[data-slot="bento-grid"][data-layout="metrics"] > :last-child:nth-child(odd) {grid-column:1/-1;}
-[data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(6,minmax(0,1fr));}
-[data-slot="bento-grid"][data-layout="status"] > * {grid-column:span 2;}
-[data-slot="bento-grid"][data-layout="status"] > :nth-child(n+4) {grid-column:span 3;}
+
+
+[data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+[data-slot="bento-grid"][data-layout="status"] > * {grid-column:auto;}
+[data-slot="bento-grid"][data-layout="status"] > :nth-child(n+4) {grid-column:auto;}
 [data-slot="bento-grid"][data-layout="split"],
 [data-slot="bento-grid"][data-layout="workspace"] {grid-template-columns:minmax(0,1fr);align-items:start;}
-[data-slot="bento-grid"][data-layout="collection"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:start;}
-[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:auto;}
+[data-slot="bento-grid"][data-layout="collection"] {grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));align-items:stretch;}
+[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:100%;}
 @media (min-width: 520px) {
   [data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(5,minmax(0,1fr));}
   [data-slot="bento-grid"][data-layout="status"] > *,
@@ -871,10 +905,7 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 }
 @media (min-width: 768px) {
   [data-slot="bento-grid"][data-layout="metrics"] {grid-template-columns:repeat(4,minmax(0,1fr));}
-  [data-slot="bento-grid"][data-layout="metrics"] > :last-child:nth-child(odd) {grid-column:auto;}
-  [data-slot="bento-grid"][data-layout="metrics"] > :only-child {grid-column:1/-1;}
-  [data-slot="bento-grid"][data-layout="metrics"]:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr));}
-  [data-slot="bento-grid"][data-layout="metrics"]:has(> :nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr));}
+
   [data-slot="bento-grid"][data-layout="split"] {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media (min-width: 1024px) {
@@ -954,25 +985,19 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .master-tabs[data-slot="tabs-list"] {grid-template-columns:repeat(2,minmax(0,1fr));}
   .master-toolbar [data-slot="toolbar"] > div:nth-child(2) > * {flex-basis:100%;}
 }
-@media (min-width:1024px) {
-  .site-comparison-grid.site-single article>header {flex:0 0 auto;width:min(25%,15rem);justify-content:center;gap:.45rem;}
-  .site-comparison-grid.site-single article>header>div {flex:0 0 auto;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] {display:grid;grid-template-columns:minmax(12rem, 1fr) minmax(0,2fr);align-items:center;gap:.5rem;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > :is(dl,div.settings-facts) {margin-block:.5rem;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > .settings-card-spacer {display:none;}
-}
+
 /* Keep intentional page background whitespace; do not stretch cards with no
    content simply to fill the viewport. */
-.settings-collection {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.5rem;align-items:start;}
+.settings-collection {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.5rem;align-items:stretch;}
 .settings-collection > li {min-width:0;}
-.settings-collection > li > [data-slot="card"] {height:auto;}
+.settings-collection > li > [data-slot="card"] {height:100%;}
 @media (max-height:650px) and (max-width:767.98px) {
   [data-slot="drawer-content"] {max-height:min(90dvh,calc(100dvh - 8px));}
   [data-slot="drawer-body"] {min-height:0;overscroll-behavior:contain;}
 }
 .dashboard-status-grid {display:grid;min-width:0;gap:.5rem;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;}
-.dashboard-status-grid > li {grid-column:span 2;}
-.dashboard-status-grid > li:nth-child(n+4){grid-column:span 3;}
+.dashboard-status-grid > li {grid-column:auto;}
+.dashboard-status-grid > li:nth-child(n+4){grid-column:auto;}
 @media (min-width:600px) {
   .dashboard-status-grid {grid-template-columns:repeat(5,minmax(0,1fr));}
   .dashboard-status-grid > li,.dashboard-status-grid > li:nth-child(n+4){grid-column:auto;}
@@ -1015,12 +1040,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 }
 
 [data-slot="bento-grid"][data-layout="workspace"] > :only-child {grid-column:1/-1;}
-@media (min-width:1024px) {
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] {grid-template-columns:minmax(12rem,.75fr) minmax(0,2.25fr);}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > dl {grid-template-columns:repeat(3,minmax(0,1fr));}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > dl > .col-span-2 {grid-column:auto;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > .pointer-events-none:first-of-type {padding-block:.5rem;}
-}
+
 
 /* Long content must not change grid track widths. Bound preview text, not the
    card's interactive controls or detail content; actual HM/counts keep their
@@ -1095,44 +1115,134 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .app-workspace .chat-message-action { width: 32px; min-height: 32px; height: 32px; }
 }
 
-/* Record collections are independent of fixed KPI grids. Fit the available
-   width, but bound the last/single card instead of turning it into a banner.
-   Natural heights keep long records from inflating the neighboring cards. */
+/* Stable record tracks: auto-fill retains empty tracks after filtering,
+   so the last/single card never expands into a banner. Comparable previews
+   use equal auto rows; full-text/variable panels keep their natural height. */
 .compact-record-grid {
   --record-basis: 20rem;
   --record-max: 31rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  align-content: start;
   min-width: 0;
 }
 .compact-record-grid > * {
-  flex: 1 1 min(100%, var(--record-basis));
+  width: 100%;
   min-width: 0;
   max-width: min(100%, var(--record-max));
-  height: auto;
+  height: 100%;
+  min-height: 0;
 }
+.compact-record-grid > li > :is([data-slot="card"],[data-slot="list-row"],button,a) {
+  width: 100%;
+  height: 100%;
+}
+.compact-record-grid > :is(article,li) > [data-slot="card-footer"],
+.compact-record-grid [data-slot="record-actions"] {margin-top:auto;}
+.compact-record-grid [data-slot="list-row"] > [data-slot="record-actions"] {margin-top:auto;}
 .compact-record-grid--short { --record-basis: 16rem; --record-max: 26rem; }
 .compact-record-grid--wide { --record-basis: 22rem; --record-max: 32rem; }
 .compact-record-grid--log { --record-basis: 28rem; --record-max: 36rem; }
 
-/* Pack only variable-height record collections. Four-pixel row tracks limit
-   implicit grid size even on long mobile lists; no dense reordering. */
-.packed-record-grid[data-packed="true"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
-  grid-auto-rows: 4px;
-  grid-auto-flow: row;
-  row-gap: 0;
-  align-items: start;
-}
-.packed-record-grid[data-packed="true"] > * { align-self: start; width: 100%; }
+/* Baseline PS uses the same bounded record tracks; scheduled/pending rows
+   are distinct layouts with different fields and remain natural. */
+.ps-baseline-grid {align-items:stretch;}
+.ps-baseline-grid > article {display:flex;flex-direction:column;gap:.5rem;}
+.ps-baseline-grid > article > :last-child {margin-top:auto;}
 
-/* Baseline PS cards contain the same fields; use aligned rows rather than
-   masonry or stretched last-row cards. Schedule rows have their own layout. */
-.ps-baseline-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
-  align-items: start;
+/* Repeated metrics have equal rows, independent dashboards and forms do not.
+   Fixed tracks do not collapse or span when the visible count changes. */
+[data-slot="bento-grid"][data-layout="metrics"],
+[data-slot="bento-grid"][data-layout="status"],
+[data-slot="bento-grid"][data-layout="collection"],
+.equal-card-grid,
+.dashboard-status-grid {
+  grid-auto-rows:1fr; align-items:stretch;
 }
+.equal-card-grid > * {min-width:0;max-width:100%;}
+.equal-card-grid > :is([data-slot="card"],[data-slot="list-row"],.app-kpi-card,article,button) {height:100%;align-self:stretch;}
+[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:100%;}
+[data-slot="bento-grid"][data-layout="metrics"] > *,
+[data-slot="bento-grid"][data-layout="status"] > *,
+.dashboard-status-grid > li {grid-column:auto;min-width:0;}
+.dashboard-status-grid > li:nth-child(n+4) {grid-column:auto;}
+[data-slot="bento-grid"][data-layout="metrics"] > :only-child,
+
+[data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+.dashboard-status-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+@media (min-width:380px) {
+  [data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media (min-width:600px) {
+  [data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid {grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+[data-slot="bento-grid"][data-layout="collection"] {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));
+}
+
+/* Same dimensions for settings cards whether one or many are visible. */
+.settings-collection {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));
+  grid-auto-rows:1fr;
+  align-items:stretch;
+}
+.settings-collection > li {min-width:0;max-width:min(100%,28rem);}
+.settings-collection > li > [data-slot="card"] {display:flex;height:100%;}
+.site-comparison-grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));
+  grid-auto-rows:1fr;align-items:stretch;
+}
+.site-comparison-grid > article {width:100%;height:100%;max-width:30rem;}
+.site-comparison-grid > article > dl {margin-top:auto;}
+
+/* Full detail values stay readable in the popup, without a huge word or
+   free-text note changing the entire card geometry. Scroll only long fields;
+   the popup's parent body remains the primary vertical scroll area. */
+.detail-card-grid {display:grid;align-items:stretch;grid-auto-rows:1fr;min-width:0;}
+.detail-card-grid > * {min-width:0;max-width:100%;}
+.detail-value {
+  min-width:0;max-width:100%;
+  overflow-wrap:anywhere;white-space:normal;
+  min-block-size:2lh;max-block-size:2lh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;
+}
+.detail-value:focus-visible {outline:2px solid var(--color-steel);outline-offset:2px;}
+.fact-tile, [data-slot="fact-tile"] {min-inline-size:0;max-inline-size:100%;}
+.fact-tile :is(dt,dd),[data-slot="fact-tile"] :is(dt,dd) {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+
+/* Normal and log mobile rows still have a single stable column. */
+@media (max-width:767.98px) {
+  .mobile-record-list {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:calc(var(--spacing)*1.5);align-items:stretch;}
+  .mobile-record-list > [data-slot="list-row"] {height:100%;}
+}
+
+.part-preview-summary h3 {min-block-size:1lh;}
+.part-preview-alerts {min-width:0;display:flex;flex-wrap:wrap;gap:.25rem;}
+
+/* A grid of read-only popup facts is comparable; free-form sections and inputs
+   are intentionally not subject to the equal-height rule. */
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid {
+  min-width:0;grid-auto-rows:1fr;align-items:stretch;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid > * {min-width:0;max-width:100%;}
+
+/* Stable text budgets for comparable clickable previews; full text on title
+   and in the record popup. Do not truncate numbers, controls or free-form panels. */
+:is(.compact-record-grid,.mobile-record-list) [data-slot="list-row"][data-preview="true"] [data-slot="list-row-title"] {
+  -webkit-line-clamp:1;min-block-size:1lh;max-block-size:1lh;
+}
+:is(.compact-record-grid,.mobile-record-list) [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] {
+  min-block-size:2lh;max-block-size:2lh;
+}
+.mobile-record-list [data-slot="list-row"].hm-preview-row[data-preview="true"] [data-slot="list-row-meta"] {min-block-size:3lh;max-block-size:3lh;}
+[data-card-kind="master-record"] .master-record-title {min-block-size:1lh;max-block-size:1lh;-webkit-line-clamp:1;}
+:is([data-slot="bento-grid"][data-layout="metrics"],[data-slot="bento-grid"][data-layout="status"],.equal-card-grid) [data-slot="kpi-label"] {min-block-size:2lh;max-block-size:2lh;}
+
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .chart-row-facts {grid-auto-rows:auto;}
+.detail-value--note {min-block-size:3lh;max-block-size:3lh;}
+
+/* The employee row includes a 20px permit badge under the identity line. */
+.mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {min-block-size:2.5lh;max-block-size:2.5lh;-webkit-line-clamp:3;}
+/* Guide steps link inside semantic list items, so fill the aligned outer row. */
+.equal-card-grid > li > :is([data-slot="card"],[data-slot="list-row"],a,button) {height:100%;width:100%;}

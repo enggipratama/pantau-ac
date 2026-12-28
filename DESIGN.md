@@ -179,3 +179,13 @@ Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua si
 - Card, SectionCard, Panel, ListRow, kartu part, backlog, master dan site selalu mengikuti tinggi isi (`h-auto`); grid konten `items-start`. Dilarang aturan global `height:100%` pada anak BentoGrid, termasuk jika utility `h-auto` ada. Kartu tetangga yang lebih tinggi tidak boleh meregangkan card pendek.
 - Hanya KPI/status yang sejenis, kontrol satu baris, atau workspace terikat viewport (mis. percakapan chat) boleh rata tinggi. Jangan pakai `flex-1`, `mt-auto`, `auto-rows-fr` untuk mengisi ruang kosong di kartu data/list; footer mengikuti konten, chart punya tinggi plot sendiri.
 - Uji kondisi jumlah data tidak sama, kosong, halaman terakhir, dan teks panjang; ukur gap dari konten terakhir ke footer dan batas kartu di desktop serta mobile.
+
+## Warna badge semantik (28 Des 2026)
+- Badge tetap 20px, ukuran dan radius tidak berubah. Semua badge memakai palet tetap `badge-tone-*`, permukaan solid dan border berbeda; warna tidak ikut accent site sehingga tidak menyatu saat hover/terpilih. Rasio kontras teks minimal 4,5:1 pada palet terang dan gelap.
+- Hijau untuk aktif/selesai/tersedia; emas untuk persiapan/menunggu; oranye untuk perlu perhatian atau segera; merah untuk gagal/breakdown, merah tua untuk lewat batas; ungu untuk HM; biru untuk informasi, biru muda untuk proses/pengiriman; indigo untuk jadwal; teal untuk aksi penggantian dan admin site; slate/batu untuk riwayat/nonaktif; magenta untuk super admin. Kategori PS memakai warna terpisah, GOH/PI dan breakdown mengikuti jenis pekerjaan. Label chat kustom tetap pilihan pengguna. Badge notifikasi tindakan amber dan pesan belum dibaca biru solid.
+- Teks tetap menentukan arti, bukan warna semata. Jangan menambah paragraf, mengubah ukuran kontrol, atau menyamarkan status gagal sebagai berhasil. Warna pada kategori bukan penilaian risiko.
+
+## Dimensi kartu responsif (28 Des 2026)
+- Kumpulan kartu sejenis memakai grid track stabil (auto-fill, bukan flex-grow, auto-fit, masonry) dan baris seragam. Filter/pagination dengan 1 atau beberapa hasil tidak mengubah lebar kartu. Jangan paksa sisa kartu melebar demi mengisi baris.
+- Preview judul dan meta dibatasi dengan anggaran baris tetap; detail lengkap tetap pada popup. Angka HM, satuan, status, dan kontrol tidak dipotong. Kartu aktif/riwayat dan panel grafik/form yang fungsinya berbeda tidak dipaksa tinggi sama.
+- Di popup, grid facts dan ringkasan memakai lebar dan tinggi seimbang; nilai panjang tetap dapat digulir/fokus keyboard, tidak hilang. Catatan bebas dan form tetap tinggi natural; body popup dapat digulir sampai akhir.
