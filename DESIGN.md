@@ -197,3 +197,5 @@ Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua si
 - Input terakhir: tanggal dan angka HM berada pada satu baris terpisah dari jenis pekerjaan; semua kode unit dan badge sejajar, detail masih dapat dibuka.
 
 - Judul kartu dan badge memakai satu baris flex yang boleh membungkus. Clamp hanya teks, bukan badge atau komponen di dalam judul; badge permit karyawan berada di baris khusus 20px. Filter dan pagination panel memakai ukuran kontrol tetap dan ukuran halaman berlabel /hlm; satu baris bila muat, dua baris sejajar jika panel sempit.
+
+- Lima kartu status tetap memakai 3+2 di mobile, lima kolom di layar lebar; baris penuh seimbang, ukuran tidak bergantung angka/teks. Fakta ringkasan di popup mengisi baris sesuai jumlah bidang tetap (bukan jumlah hasil filter), sedangkan grid daftar/pagination mempertahankan lebar track pada halaman parsial.

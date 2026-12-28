@@ -410,7 +410,7 @@ function MasterPage() {
         onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
@@ -622,7 +622,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail unit · ${selected.cn}` : "Detail unit"}
         description={selected ? [selected.model, selected.kategori].filter(Boolean).join(" · ") : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+          <dl className="summary-facts-grid gap-2 text-sm">
             {([
               ["Kode unit", selected.cn],
               ["Model", selected.model || "-"],

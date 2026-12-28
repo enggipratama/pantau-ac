@@ -102,7 +102,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           <div
-            className="detail-card-grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+            className="detail-card-grid summary-facts-grid summary-facts-grid--wide gap-1.5"
           >
             {tiles.map((tile, index) => (
               <div key={tile.label} className="fact-tile">

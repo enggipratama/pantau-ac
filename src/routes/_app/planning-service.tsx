@@ -134,7 +134,7 @@ export function BulkBaselineDialog({rows,site,onClose,onDone,save=savePsBaseline
         {options.map(({unit,proposal:p})=><label key={unit.cn} className={`flex min-w-0 items-start gap-2 rounded-xl border px-2.5 py-1.5 ${selected.has(unit.cn)?"border-steel bg-soft":"border-line bg-card"}`}>
           <input type="checkbox" className="mt-1 size-4 shrink-0 accent-steel" aria-label={`Pilih ${unit.cn}`} checked={selected.has(unit.cn)} disabled={busy} onChange={()=>toggle(unit.cn)}/>
           <div className="min-w-0 flex-1"><div className="flex min-w-0 flex-wrap items-baseline justify-between gap-1"><span className="truncate font-mono text-sm font-bold text-steel" title={unit.cn}>{unit.cn}</span><span className="truncate text-xs text-muted">{sectionOf(unit)}</span></div>
-            <dl className="mt-1 grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3"><Metric name="Target PS terakhir" value={psText(p.milestone)+" · "+hmText(p.milestone)}/><Metric name="HM aktual" value={hmText(p.actualHm)}/><Metric name="Tanggal aktual" value={dateText(p.actualDate)}/></dl>
+            <dl className="summary-facts-grid mt-1 gap-1.5"><Metric name="Target PS terakhir" value={psText(p.milestone)+" · "+hmText(p.milestone)}/><Metric name="HM aktual" value={hmText(p.actualHm)}/><Metric name="Tanggal aktual" value={dateText(p.actualDate)}/></dl>
           </div>
         </label>)}
       </div>:<EmptyState compact message="Tidak ada usulan yang masih sesuai. Muat ulang daftar."/>}

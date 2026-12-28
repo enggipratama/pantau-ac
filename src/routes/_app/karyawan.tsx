@@ -247,8 +247,8 @@ function EmployeePage(){
   <Modal open={importReview!==null} size="lg" title="Tinjau impor karyawan" description={importReview?"File: "+importReview.fileName+" · Site tujuan: "+(app.active?.nama??site)+". Belum ada data yang disimpan.":""} onClose={()=>!busy&&setImportReview(null)}>
    {importReview?<div className="space-y-2">
     {importError?<Alert tone="danger" title="Impor belum berhasil">{importError}</Alert>:null}
-    <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 lg:grid-cols-5">
-     {[{label:"Total baris",value:importReview.total,tone:"text-ink"},{label:"Karyawan baru",value:importReview.added,tone:"text-ok"},{label:"Data diperbarui",value:importReview.updated,tone:"text-steel"},{label:"Dilewati",value:importReview.duplicate,tone:importReview.duplicate?"text-amber":"text-muted"},{label:"Baris bermasalah",value:importReview.errors.length,tone:importReview.errors.length?"text-danger":"text-muted"}].map((item,index)=><div key={item.label} className={`flex min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 ${index===4?"col-span-2 flex-row items-center justify-between gap-2 min-[420px]:col-span-1 min-[420px]:flex-col min-[420px]:items-stretch":"flex-col"}`}><p className="text-xs leading-tight text-muted">{item.label}</p><p className={`text-lg font-bold tabular-nums ${item.tone} ${index===4?"min-[420px]:mt-auto min-[420px]:pt-1":"mt-auto pt-1"}`}>{item.value.toLocaleString("id-ID")}</p></div>)}
+    <div className="fixed-five-grid">
+     {[{label:"Total baris",value:importReview.total,tone:"text-ink"},{label:"Karyawan baru",value:importReview.added,tone:"text-ok"},{label:"Data diperbarui",value:importReview.updated,tone:"text-steel"},{label:"Dilewati",value:importReview.duplicate,tone:importReview.duplicate?"text-amber":"text-muted"},{label:"Baris bermasalah",value:importReview.errors.length,tone:importReview.errors.length?"text-danger":"text-muted"}].map(item=><div key={item.label} className="flex min-w-0 flex-col rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><p className="text-xs leading-tight text-muted">{item.label}</p><p className={`mt-auto pt-1 text-lg font-bold tabular-nums ${item.tone}`}>{item.value.toLocaleString("id-ID")}</p></div>)}
     </div>
     {importReview.samples.length?<div className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><p className="text-xs font-semibold">Rincian perubahan</p><ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">{importReview.samples.map((s,i)=><li key={i} className="break-words" title={s}>{s}</li>)}</ul></div>:null}
     {importReview.errors.length?<div className="rounded-xl border border-danger/40 bg-danger-bg p-2.5" role="alert"><p className="text-xs font-bold text-danger">{importReview.errors.length} masalah ditemukan. Tidak ada data yang disimpan.</p><ul className="mt-2 max-h-36 list-disc space-y-1 overflow-y-auto pl-4 text-xs text-danger">{importReview.errors.slice(0,15).map((s,i)=><li key={i}>{s}</li>)}</ul>{importReview.errors.length>15?<p className="mt-1 text-xs text-danger">+{importReview.errors.length-15} error lainnya.</p>:null}</div>:null}
@@ -263,12 +263,12 @@ function EmployeePage(){
   </Modal>
   <Modal open={detail!==null} title={detail?"Detail karyawan · "+detail.name:"Detail karyawan"} description={detail?detail.nrp+" · "+(jobLabel(detail.jobTitle)||"Jabatan belum diisi"):undefined} onClose={()=>setDetail(null)}>
    {detail?<div className="space-y-2">
-    <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+    <dl className="summary-facts-grid gap-1.5 text-sm">
      {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status karyawan",detail.status],["Status site",detail.siteActive?"Aktif di site":"Tidak aktif di site"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd></div>)}
     </dl>
     {admin&&biodataReady?<div className="space-y-1.5">
       <h3 className="text-sm font-semibold">Biodata</h3>
-      <dl className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 text-sm">
+      <dl className="summary-facts-grid gap-1.5 text-sm">
        {([
          ["Tanggal lahir",detail.biodata?.birthDate?formatDate(detail.biodata.birthDate):"Belum diisi"],
          ["Umur",ageInYears(detail.biodata?.birthDate,today)==null?"Belum diisi":ageInYears(detail.biodata?.birthDate,today)+" tahun"],
