@@ -5,6 +5,7 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { dropdownOptionClass, fieldTriggerClass } from "@/lib/button-style";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { matchesWorkName } from "@/lib/work-name-alias";
 
 export type ComboOption = { value: string; label: string; hint?: string };
 
@@ -26,7 +27,10 @@ export function Combobox({
   const [open, setOpen] = useState(false);
   const bars = useFloatingBars(open, () => setOpen(false));
 
-  return <BaseCombobox.Root items={items} open={open} onOpenChange={(next) => setOpen(next)} value={value || null} onValueChange={(next) => {
+  const isWorkPicker = /^jenis pekerjaan/i.test(label);
+  return <BaseCombobox.Root items={items} autoHighlight
+    filter={isWorkPicker ? (option:ComboOption,query:string)=>matchesWorkName(option.label,query)||matchesWorkName(option.hint??"",query) : undefined}
+    open={open} onOpenChange={(next) => setOpen(next)} value={value || null} onValueChange={(next) => {
     if (typeof next === "string") onChange(next);
   }}>
     <Field>
@@ -43,7 +47,13 @@ export function Combobox({
         <BaseCombobox.Popup className="flex min-w-0 max-h-[min(24rem,var(--available-height,65dvh))] flex-col overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg">
           <div className="flex shrink-0 items-center gap-2 border-b border-line bg-card px-2.5">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-            <BaseCombobox.Input autoFocus={options.length > 8} aria-label={`Cari ${label}`} placeholder={placeholder} className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-8 outline-none placeholder:text-muted md:text-[13px]"/>
+            <BaseCombobox.Input autoFocus={options.length > 8}
+              onKeyDown={event=>{
+                if(event.key==="Enter" && open && !event.nativeEvent.isComposing && !event.currentTarget.getAttribute("aria-activedescendant")){
+                  // No matching item: do not submit the enclosing Catat/Master form.
+                  event.preventDefault();event.stopPropagation();event.preventBaseUIHandler();
+                }
+              }} aria-label={`Cari ${label}`} placeholder={placeholder} className="h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium md:h-8 outline-none placeholder:text-muted md:text-[13px]"/>
           </div>
           <BaseCombobox.Empty className="px-2.5 py-2 text-center text-[13px] text-muted empty:hidden">0 pilihan sesuai cari.</BaseCombobox.Empty>
           <BaseCombobox.List className="min-h-0 flex-1 max-h-72 overflow-y-auto overscroll-contain p-2">

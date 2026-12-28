@@ -1,3 +1,4 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Plus, LockKeyhole } from "lucide-react";
@@ -12,7 +13,6 @@ import { DeleteButton } from "@/components/confirm-dialog";
 import { saveWorkCategory,deleteWorkCategory } from "@/lib/work-category-api";
 import { adminErrorMessage,useIsAdmin,useSiteKode,useSnapshot } from "@/lib/role";
 import { WORK_BEHAVIOR_LABEL,type WorkBehavior,type WorkCategory } from "@/lib/work-category";
-import { showToast } from "@/lib/toast";
 
 type Draft={code:string|null;label:string;behavior:WorkBehavior};
 export function WorkCategoryManager({onClose}:{onClose:()=>void}){
@@ -25,13 +25,13 @@ export function WorkCategoryManager({onClose}:{onClose:()=>void}){
     setBusy(true);setError("");
     try{const r=await saveWorkCategory({data:{site,...draft}});
       if(!r.ok){setError(r.message);return;}
-      showToast("Kategori tersimpan.");setDraft(null);await router.invalidate();
+      setDraft(null);await syncAfterMutation(router,"Kategori tersimpan.");
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   async function remove(code:string){
     if(busy)return;setBusy(true);setError("");
     try{const r=await deleteWorkCategory({data:{site,code}});
-      if(!r.ok){setError(r.message);return;}setDraft(null);showToast("Kategori dihapus.");await router.invalidate();
+      if(!r.ok){setError(r.message);return;}setDraft(null);await syncAfterMutation(router,"Kategori dihapus.");
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   return <Modal open title={draft?(draft.code?"Ubah kategori tambahan":"Kategori pekerjaan baru"):"Kategori pekerjaan"} description={draft?undefined:`${data.workCategories.length} kategori · ${data.problems.filter(p=>!p.workCategory).length} jenis belum berkategori`} onClose={draft?()=>{setDraft(null);setError("");}:onClose} size="lg" dismissible={!busy}>

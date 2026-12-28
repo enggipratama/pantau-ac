@@ -1,3 +1,6 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
+import { CatatBacklogFollowup, CatatBacklogRequest } from "@/components/catat-backlog";
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MechanicPicker } from "@/components/mechanic-picker";
 import { ClipboardPenLine as PageIcon, Info, CircleAlert, Plus, Search, ChevronDown, ChevronRight, FileSpreadsheet, Trash2 } from "lucide-react";
@@ -19,7 +22,6 @@ import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
 
 import { buttonClass } from "@/lib/button-style";
-import { showToast } from "@/lib/toast";
 import { ExcelBar } from "@/components/excel-bar";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { saveInput } from "@/lib/api";
@@ -31,9 +33,10 @@ import { displayPartName } from "@/components/part-card";
 
 
 export const Route = createFileRoute("/_app/input")({
-  validateSearch: (search: Record<string, unknown>): { edit?: number } => {
+  validateSearch: (search: Record<string, unknown>): { edit?: number; jenis?: "UPDATE HM" | "GANTI KOMPONEN" } => {
     const edit = typeof search.edit === "number" ? search.edit : typeof search.edit === "string" ? Number(search.edit) : NaN;
-    return Number.isInteger(edit) && edit > 0 ? { edit } : {};
+    const jenis = search.jenis==="UPDATE HM"||search.jenis==="GANTI KOMPONEN"?search.jenis:undefined;
+    return { ...(Number.isInteger(edit)&&edit>0?{edit}:{}), ...(jenis?{jenis}:{}) };
   },
   component: InputPage,
 });
@@ -93,7 +96,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const search = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate({ from: "/input" });
-  const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">("GANTI KOMPONEN");
+  const [jenis, setJenis] = useState<"GANTI KOMPONEN" | "UPDATE HM">(search.jenis??"GANTI KOMPONEN");
   const [cn, setCn] = useState("");
   const [tanggal, setTanggal] = useState(data.today);
   // HM is never prefilled from the last record: a stale reading must not be
@@ -110,10 +113,12 @@ function InputForm({draftKey}:{draftKey:string}) {
   const [find, setFind] = useState("");
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
   const [draftReady,setDraftReady]=useState(false);
   const [restored,setRestored]=useState(false);
   const [confirmDiscard,setConfirmDiscard]=useState(false);
+  const [savedEventIds,setSavedEventIds]=useState<number[]>([]);
+  const [recentReplacement,setRecentReplacement]=useState<{cn:string;parts:string[]}|null>(null);
   useEffect(()=>{
     try{
       const raw=sessionStorage.getItem(draftKey);
@@ -158,6 +163,9 @@ function InputForm({draftKey}:{draftKey:string}) {
   const hasDraft = Boolean(cn || mechanicName || hm || lines.some(l=>l.komponen||l.problem) || lines.length>1 || tanggal!==data.today);
   const filledLines = lines.filter((line) => line.komponen && line.problem).length;
   const components = data.components.filter((item) => item.status === "Aktif");
+  const backlogUnit=cn||recentReplacement?.cn||"";
+  const replacedParts=new Set([...(recentReplacement?.cn===backlogUnit?recentReplacement.parts:[]),...(jenis==="GANTI KOMPONEN"&&cn===backlogUnit?lines.map(l=>l.komponen):[])]);
+  const backlogParts=components.filter(c=>!replacedParts.has(c.nama)).map(c=>({value:c.nama,label:c.nama}));
   const needle = find.trim().toLowerCase();
   const unitSection = new Map(data.units.map((unit) => [unit.cn, sectionOf(unit)]));
   const filteredEvents = [...data.events]
@@ -231,16 +239,20 @@ function InputForm({draftKey}:{draftKey:string}) {
       thrown = failureOf(err);
       return { ok: false as const, message: thrown.text };
     });
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setFailure(thrown ?? { title: "Belum bisa disimpan", text: result.message });
       return;
     }
+    if(jenis==="GANTI KOMPONEN"){
+      setRecentReplacement({cn,parts:lines.map(l=>l.komponen)});
+      setSavedEventIds(result.savedEvents);
+    }else setSavedEventIds([]);
     discardDraft();
     setLines([{ komponen: "", problem: "" }]);
     if (jenis === "GANTI KOMPONEN") setMechanicName("");
-    showToast("Catatan tersimpan.");
-    await router.invalidate();
+    try{await syncAfterMutation(router,"Catatan tersimpan.");}
+    finally{setBusy(false);}
   }
 
   return (
@@ -251,6 +263,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             description="" actions={<Link to="/planning-service" search={{catat:1,unit:cn||undefined}} className={buttonClass("secondary")}>Catat PS</Link>} />
         </div>
         <div className="min-w-0 space-y-2 pt-2">
+        <CatatBacklogFollowup site={site} eventIds={savedEventIds}/>
         <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-ink/75"><strong className="text-ink">HM = jam kerja mesin · CN = kode unit.</strong></p>
         {restored ? <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 flex-1 basis-40">Draf dipulihkan. Periksa kembali.</span><button type="button" className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 font-semibold text-steel hover:bg-card" onClick={()=>setConfirmDiscard(true)}>Hapus draf</button></div> : null}
         {failure ? (
@@ -390,6 +403,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             </SectionCard>
           )}
         </div>
+          <CatatBacklogRequest key={backlogUnit} cn={backlogUnit} parts={backlogParts}/>
           <details className="group rounded-xl border border-line bg-soft/50">
             <summary className="flex min-h-11 cursor-pointer md:min-h-10 list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
@@ -419,16 +433,16 @@ function InputForm({draftKey}:{draftKey:string}) {
             </label>
           } />
         </div>
-        <ul className="entry-history-list compact-record-grid gap-1.5 bg-soft/50 p-2.5 sm:p-3">
+        <ul ref={gridRef} className="entry-history-list compact-record-grid gap-1.5 bg-soft/50 p-2.5 sm:p-3">
           {recent.map((event) => (
             <li key={event.id} className="min-w-0">
               <ListRow onOpen={() => setDetail(event)} openLabel={`Lihat detail catatan ${event.cn} ${formatDate(event.tanggal)}`}
                 title={<span className="font-mono">{event.cn}</span>}
                 meta={<span title={`${formatDate(event.tanggal)} · ${event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen ?? ""}${event.jenis === "GANTI KOMPONEN" ? ` · Mekanik: ${(event.mechanicNameDisplay ?? event.mechanicName) || "Belum dicatat"}` : ""}`}>
                   <span className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</span> · {event.jenis === "UPDATE HM" ? "Catat HM" : displayPartName(event.komponen ?? "")}
-                  {event.jenis === "GANTI KOMPONEN" ? <> · {(event.mechanicNameDisplay ?? event.mechanicName) || "Mekanik belum dicatat"}</> : null}
                 </span>}
                 value={event.hm == null ? undefined : formatHm(event.hm)+" HM"}
+                metaDetail={event.jenis==="GANTI KOMPONEN"?<div className="space-y-0.5 text-[11px]"><p className="truncate" title={event.problem||"Jenis pekerjaan belum diisi"}>Pekerjaan | {event.problem||"Belum diisi"}</p><p className="truncate" title={(event.mechanicNameDisplay??event.mechanicName)||"Mekanik belum dicatat"}>Mekanik | {(event.mechanicNameDisplay??event.mechanicName)||"Belum dicatat"}</p></div>:undefined}
                 valueLabel={event.hm == null ? undefined : "Saat dicatat"}
                 badge={<span className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1">
                   <Badge className="shrink-0" tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
@@ -453,7 +467,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         </ul>
         <div className="grid min-w-0 grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-2.5 py-2 sm:px-3 [&_[data-slot=page-controls]]:w-full [&_[data-slot=page-controls]]:justify-end shrink-0 border-t border-line bg-card">
           <p className="text-xs tabular-nums text-muted" aria-live="polite">{start.toLocaleString("id-ID")}–{end.toLocaleString("id-ID")} dari {filteredEvents.length.toLocaleString("id-ID")} catatan</p>
-          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]}
+          <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={sizes} noun="Kartu"
             onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
         </div>
       </section>
@@ -498,8 +512,8 @@ function InputForm({draftKey}:{draftKey:string}) {
           }}
           onSaved={async () => {
             setEditing(null);
-            await navigate({ search: {}, replace: true });
-            await router.invalidate();
+            await navigate({ search: {}, replace: true }).catch(()=>undefined);
+            return syncAfterMutation(router);
           }}
         />
       )}

@@ -62,7 +62,7 @@ export function ProfileEditor({ open, onClose, initialMode = "profile" }: { open
     try {
       const result = await updateOwnProfile({ data: { name, username, image } });
       if (!result.ok) { setError(result.message); return; }
-      await router.invalidate();
+      await router.invalidate({sync:true});
       showToast("Profil berhasil diperbarui."); onClose();
     } catch { setError("Profil tidak tersimpan. Coba lagi."); }
     finally { setBusy(false); }

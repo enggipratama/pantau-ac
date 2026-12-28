@@ -4,14 +4,16 @@ import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { signedIn } from "@/lib/app-auth";
 import { biodataIssue, changedBiodataFields, EMPTY_BIODATA, mergeBiodata } from "@/lib/employee-biodata";
 import { biodataAvailable, readEmployeeBiodata, saveEmployeeBiodata } from "@/lib/employee-biodata-store";
+import { updateEmployeeMembership } from "@/lib/employee-membership";
 import {
   buildReport,
   hmLogSummary,
-  kategoriFromEqType,
   todayInWita,
   type EventRec,
 } from "@/lib/engine";
 import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
+import { chooseUnitCategory } from "@/lib/category-integrity";
+import { masterRenameCollision } from "@/lib/master-spelling";
 import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
 import { readWorkTaxonomy } from "@/lib/work-category-store";
 import { resolveWorkCategory } from "@/lib/work-category";
@@ -79,12 +81,14 @@ export const saveUnit = createServerFn({ method: "POST" })
     const status = data.status === "Nonaktif" ? "Nonaktif" : "Aktif";
     try {
       await withTransaction(async (tx) => {
-        let kategori = clean(data.kategori);
-        if (!kategori) {
-          // Excel MASTER_UNIT!D: category follows EQ_TYPE unless set by hand.
-          const categories = await tx<{ nama: string; sort_order: number }>`select nama, sort_order from categories where site_id = ${siteId}`;
-          kategori = kategoriFromEqType(data.eqType, categories.map((c) => ({ nama: c.nama, sort: Number(c.sort_order) })));
-        }
+        // Same per-site lock as master import, category rename, and delete.
+        await lockEvents(tx,siteId);
+        const categories = await tx<{ nama: string }>`select nama from categories where site_id = ${siteId}`;
+        const before = data.originalCn ? await tx<{kategori:string}>`select cn_unit, eq_model, eq_type, kategori, section, status, avg_override from units where site_id = ${siteId} and cn_unit = ${data.originalCn}` : [];
+        if (data.originalCn && !before.length) throw new Reject("Unit tidak ditemukan.");
+        const choice = chooseUnitCategory(data.kategori,data.eqType,categories,before[0]?.kategori);
+        if (!choice.ok) throw new Reject(choice.error);
+        const kategori = choice.name;
         const after = { cn, model: clean(data.model), eqType: clean(data.eqType), kategori, section: clean(data.section), status, avgOverride: data.avgOverride };
         if (!data.originalCn) {
           await tx`insert into units (site_id, cn_unit, eq_model, eq_type, kategori, section, status, avg_override)
@@ -92,8 +96,6 @@ export const saveUnit = createServerFn({ method: "POST" })
           await writeAudit(tx, a, "tambah", "unit", cn, `Tambah unit ${cn}`, undefined, after);
           return;
         }
-        const before = await tx`select cn_unit, eq_model, eq_type, kategori, section, status, avg_override from units where site_id = ${siteId} and cn_unit = ${data.originalCn}`;
-        if (!before.length) throw new Reject("Unit tidak ditemukan.");
         await tx`update units set
           cn_unit = ${cn},
           eq_model = ${after.model},
@@ -125,6 +127,13 @@ export const saveComponent = createServerFn({ method: "POST" })
     const after = { nama, spoHm: data.spoHm, brand: clean(data.brand), status };
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,siteId);
+        const names = await tx<{id:number;nama:string}>`select id,nama from components where site_id = ${siteId}`;
+        const old = names.find(v=>Number(v.id)===data.id);
+        if (!old || old.nama!==nama) {
+          const collision = masterRenameCollision(nama,names.filter(v=>Number(v.id)!==data.id),"part");
+          if (collision) throw new Reject(`Nama part sudah dipakai: "${collision}". Data tidak digabung.`);
+        }
         if (data.id == null) {
           await tx`insert into components (site_id, nama, spo_hm, brand, status) values (${siteId}, ${nama}, ${data.spoHm}, ${after.brand}, ${status})`;
           await writeAudit(tx, a, "tambah", "komponen", nama, `Tambah komponen ${nama}`, undefined, after);
@@ -149,6 +158,7 @@ export const deleteComponent = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,a.site.id);
         const removed = await tx<{ nama: string }>`delete from components where site_id = ${a.site.id} and id = ${data.id} returning nama`;
         if (!removed.length) throw new Reject("Komponen tidak ditemukan.");
         await writeAudit(tx, a, "hapus", "komponen", data.id, `Hapus komponen ${removed[0].nama}`, removed[0]);
@@ -173,6 +183,10 @@ export const saveProblem = createServerFn({ method: "POST" })
         const taxonomy=await readWorkTaxonomy(tx,a.site.id);
         const old=taxonomy.problems.find(p=>p.id===data.id);
         if(data.id!=null&&!old)throw new Reject("Jenis pekerjaan tidak ditemukan.");
+        if(!old||old.nama!==nama){
+          const collision=masterRenameCollision(nama,taxonomy.problems.filter(v=>v.id!==data.id),"work");
+          if(collision)throw new Reject(`Jenis pekerjaan sudah dipakai: "${collision}". Riwayat tidak digabung.`);
+        }
         if(!taxonomy.available&&data.workCategoryCode!=null)throw new Reject("Kategori pekerjaan belum tersedia pada database aktif.");
         const code=data.workCategoryCode!==undefined?data.workCategoryCode:old?.workCategoryCode??null;
         if(code&&!taxonomy.categories.some(c=>c.code===code))throw new Reject("Kategori pekerjaan tidak ditemukan di site ini.");
@@ -200,6 +214,7 @@ export const deleteProblem = createServerFn({ method: "POST" })
     const a = await access(context.userId, data.site, "write");
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,a.site.id);
         const removed = await tx<{ nama: string }>`delete from problems where site_id = ${a.site.id} and id = ${data.id} returning nama`;
         if (!removed.length) throw new Reject("Jenis pekerjaan tidak ditemukan.");
         await writeAudit(tx, a, "hapus", "kerusakan", data.id, `Hapus jenis pekerjaan ${removed[0].nama}`, removed[0]);
@@ -221,6 +236,13 @@ export const saveCategory = createServerFn({ method: "POST" })
     if (!nama) return fail("Nama kategori wajib diisi.");
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,siteId);
+        const names = await tx<{id:number;nama:string}>`select id,nama from categories where site_id = ${siteId}`;
+        const current = names.find(v=>Number(v.id)===data.id);
+        if(!current||current.nama!==nama){
+          const collision=masterRenameCollision(nama,names.filter(v=>Number(v.id)!==data.id));
+          if(collision)throw new Reject(`Kategori sudah dipakai: "${collision}". Pilih nama unik.`);
+        }
         if (data.id == null) {
           const max = await tx<{ sort_order: number }>`select coalesce(max(sort_order), 0) as sort_order from categories where site_id = ${siteId}`;
           await tx`insert into categories (site_id, nama, avg_hm_hari, sort_order) values (${siteId}, ${nama}, ${data.avgHmHari}, ${Number(max[0]?.sort_order ?? 0) + 1})`;
@@ -248,6 +270,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
     const siteId = a.site.id;
     try {
       await withTransaction(async (tx) => {
+        await lockEvents(tx,siteId);
         const rows = await tx<{ nama: string }>`select nama from categories where site_id = ${siteId} and id = ${data.id}`;
         if (!rows.length) throw new Reject("Kategori tidak ditemukan.");
         const used = await tx<{ n: number }>`select count(*)::int as n from units where site_id = ${siteId} and kategori = ${rows[0].nama}`;
@@ -310,7 +333,7 @@ export const saveInput = createServerFn({ method: "POST" })
     const mechanicName = data.jenis === "GANTI KOMPONEN" ? clean(data.mechanicName ?? "") : "";
     if (data.jenis === "GANTI KOMPONEN" && !mechanicName) return fail("Nama mekanik wajib diisi untuk pergantian komponen.");
     try {
-      await withTransaction(async (tx) => {
+      const savedEvents = await withTransaction(async (tx) => {
         await lockEvents(tx, siteId);
         const unit = await tx<{ status: string }>`select status from units where site_id = ${siteId} and cn_unit = ${cn}`;
         if (!unit.length) throw new Reject("Unit belum ada di data master. Tambahkan dulu di Data master.");
@@ -327,7 +350,7 @@ export const saveInput = createServerFn({ method: "POST" })
           await tx`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem)
             values (${siteId}, 'UPDATE HM', ${cn}, ${data.tanggal}, ${hm}, null, null)`;
           await writeAudit(tx, a, "catat", "event", cn, `Catat HM ${cn} ${data.tanggal}: ${hm}`, undefined, { jenis: data.jenis, tanggal: data.tanggal, hm });
-          return;
+          return [] as number[];
         }
         const lines = data.lines.map((l) => ({ komponen: clean(l.komponen), problem: clean(l.problem) }));
         if (!lines.length) throw new Reject("Isi minimal satu komponen.");
@@ -354,9 +377,11 @@ export const saveInput = createServerFn({ method: "POST" })
         if (!mechanicNames.length) throw new Reject("Pilih minimal satu mekanik dari master karyawan.");
         const linked = mechanicNames.map(name => employeeRows.find(e => e.full_name.trim().toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID")));
         if (linked.some(e => !e)) throw new Reject("Ada nama mekanik yang tidak terdaftar aktif di master karyawan site ini.");
+        const savedIds: number[] = [];
         for (const line of lines) {
           const inserted = await tx<{id:number}>`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name)
             values (${siteId}, 'GANTI KOMPONEN', ${cn}, ${data.tanggal}, ${hm}, ${line.komponen}, ${line.problem}, ${mechanicName}) returning id`;
+          savedIds.push(Number(inserted[0].id));
           for (const employee of linked) {
             if (!employee) continue;
             await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
@@ -365,8 +390,9 @@ export const saveInput = createServerFn({ method: "POST" })
           }
         }
         await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines, mechanicName });
+        return savedIds;
       });
-      return { ok: true as const };
+      return { ok: true as const, savedEvents };
     } catch (err) {
       if (err instanceof Reject) return fail(err.message);
       return fail(dbMessage(err));
@@ -486,7 +512,8 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const { planImport } = await import("@/lib/import-plan");
     const masters = await readMasters(await getSql(), a.site.id);
     const plan = planImport(data.rows, masters, todayInWita(), data.updateMechanics === true);
-    if(data.sourceSite&&data.sourceSite!==data.site)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
+    const wrongSite=Boolean(data.sourceSite&&data.sourceSite!==data.site);
+    if(wrongSite)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
     const hmTotal = data.rows.filter((x) => x.jenis === "UPDATE HM").length;
     const partTotal = data.rows.length - hmTotal;
     const hmNew = plan.pending.filter((x) => x.jenis === "UPDATE HM").length;
@@ -499,7 +526,11 @@ export const previewImportEvents = createServerFn({ method: "POST" })
       updates: plan.updates.slice(0, 20).map((c) => ({ id: c.id, cn: c.cn, tanggal: c.tanggal, hm: c.hm,
         komponen: c.komponen, before: c.before, after: c.after })),
       errors: plan.errors,
-      canImport: plan.errors.length === 0 && (plan.pending.length + plan.updates.length) > 0,
+      invalidRows: plan.invalidRows,
+      validIndices: plan.validIndices,
+      blocked: wrongSite || plan.blocked,
+      canImport: !wrongSite && plan.errors.length === 0 && (plan.pending.length + plan.updates.length) > 0,
+      canImportValid: !wrongSite && !plan.blocked && (plan.pending.length + plan.updates.length) > 0,
     };
   });
 
@@ -519,9 +550,10 @@ export const importEvents = createServerFn({ method: "POST" })
         writeAudit(tx, a, "impor", "event", null,
           `Impor ${added} aktivitas baru dan perbarui ${updated} nama mekanik di ${a.site.nama}`,
           undefined,
-          { rows: data.rows.length, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
+          { rows: data.rows.length, selectedRows: data.selectedRows?.length ?? data.rows.length, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
             ({ id, cn, tanggal, komponen, before, after })) }),
       data.updateMechanics === true,
+      data.selectedRows,
     );
     return { ...result, site: a.site.nama };
   });
@@ -583,6 +615,9 @@ const employeePayload = z.object({
   name: z.string().trim().min(1).max(160),
   jobTitle: z.string().trim().max(120).default(""),
   status: z.enum(["Aktif", "Nonaktif"]).default("Aktif"),
+  // Membership is site-scoped, distinct from the global employment status.
+  siteActive: z.boolean().optional(),
+  updateGlobal: z.boolean().default(true),
   biodata:biodataSchema.optional(),
 });
 
@@ -591,6 +626,7 @@ export const saveEmployee = createServerFn({ method: "POST" })
   .validator(employeePayload)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
+    if(data.id == null && (data.siteActive !== undefined || !data.updateGlobal))return fail("Status site hanya dapat diubah pada karyawan yang sudah terdaftar.");
     const issue=biodataIssue(data.biodata,todayInWita());
     if(issue)return fail(issue);
     const nrp = data.nrp.trim();
@@ -599,16 +635,28 @@ export const saveEmployee = createServerFn({ method: "POST" })
       await withTransaction(async tx => {
         let employeeId: number;
         let before: unknown;
+        let auditIdentity={nrp,fullName,jobTitle:data.jobTitle,status:data.status};
         if (data.id != null) {
-          const member = await tx<{id:number}>`select e.id from employees e
+          const member = await tx<{id:number;active:boolean}>`select e.id,es.active from employees e
             join employee_sites es on es.employee_id=e.id
             where e.id=${data.id} and es.site_id=${a.site.id} for update`;
           if (!member.length) throw new Reject("Karyawan tidak ditemukan pada site ini.");
-          const duplicate = await tx`select id from employees where upper(trim(nrp))=upper(trim(${nrp})) and id<> ${data.id}`;
-          if (duplicate.length) throw new Reject("NRP sudah digunakan karyawan lain.");
-          const old = await tx`select nrp,full_name,job_title,status from employees where id=${data.id}`;
-          before = old[0];
-          await tx`update employees set nrp=${nrp},full_name=${fullName},job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${data.id}`;
+          const old = await tx<{nrp:string;full_name:string;job_title:string;status:"Aktif"|"Nonaktif"}>`select nrp,full_name,job_title,status from employees where id=${data.id}`;
+          before = {...old[0],siteActive:member[0].active};
+          if(data.updateGlobal){
+            const duplicate = await tx`select id from employees where upper(trim(nrp))=upper(trim(${nrp})) and id<> ${data.id}`;
+            if (duplicate.length) throw new Reject("NRP sudah digunakan karyawan lain.");
+            await tx`update employees set nrp=${nrp},full_name=${fullName},job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${data.id}`;
+          }else{
+            // A membership/biodata-only save must not overwrite a concurrent
+            // global identity/status change made at another site.
+            auditIdentity={nrp:old[0].nrp,fullName:old[0].full_name,jobTitle:old[0].job_title,status:old[0].status};
+          }
+          // A site membership may be inactive even when historical links exist.
+          // The row remains in place and other sites/global status are not changed by this flag.
+          if(data.siteActive !== undefined && data.siteActive !== member[0].active){
+            if(!await updateEmployeeMembership(tx,a.site.id,data.id,data.siteActive))throw new Reject("Keanggotaan site berubah. Muat ulang data.");
+          }
           employeeId = data.id;
         } else {
           const existing = await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${nrp}))`;
@@ -637,7 +685,7 @@ export const saveEmployee = createServerFn({ method: "POST" })
         }
         // Audit which fields changed without copying private DOB or permit values into history.
         await writeAudit(tx,a,data.id==null?"tambah":"ubah","employee",employeeId,
-          `${data.id==null?"Tambah":"Ubah"} karyawan ${fullName} (NRP ${nrp})`,before,{nrp,fullName,jobTitle:data.jobTitle,status:data.status,biodataFields});
+          `${data.id==null?"Tambah":"Ubah"} karyawan ${auditIdentity.fullName} (NRP ${auditIdentity.nrp})`,before,{...auditIdentity,...(data.id==null?{siteActive:true}:data.siteActive!==undefined?{siteActive:data.siteActive}:{}),biodataFields});
       });
       return {ok:true as const};
     } catch(err) {

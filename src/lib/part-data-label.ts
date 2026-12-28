@@ -1,6 +1,7 @@
+import { formatAvg } from "@/lib/format";
 import type { PartRow } from "@/lib/engine";
 
-type PlanInputs = Pick<PartRow, "hmGanti" | "aktual" | "spoHm" | "avg"> & Partial<Pick<PartRow,"hmTerakhir">>;
+type PlanInputs = Pick<PartRow, "hmGanti" | "aktual" | "spoHm" | "avg"> & Partial<Pick<PartRow,"hmTerakhir" | "avgSumber" | "kategori">>;
 
 /** The actual prerequisites used by buildReport, not a guess from a blank cell. */
 export function missingPartData(part: PlanInputs): string[] {
@@ -9,7 +10,7 @@ export function missingPartData(part: PlanInputs): string[] {
   else if (part.aktual == null) reasons.push("HM terbaru perlu dicek");
   if (part.spoHm == null || part.spoHm <= 0) reasons.push("Target umur part belum diisi");
   if (part.avg == null) reasons.push("Rata-rata HM/hari belum diisi");
-  else if (part.avg <= 0) reasons.push("Rata-rata HM/hari harus lebih dari 0");
+  else if (!Number.isFinite(part.avg) || part.avg <= 0 || part.avg > 24) reasons.push(part.avg > 24 ? "Rata-rata HM/hari maksimal 24" : "Rata-rata HM/hari harus lebih dari 0");
   return reasons;
 }
 
@@ -18,12 +19,29 @@ export function missingPartDataText(part: PlanInputs): string {
   return reasons.length ? reasons.join(" · ") : "Periksa catatan dan target HM";
 }
 
+/** Explain the actual rate selected by buildReport, not the measured historical rate. */
+export function partPlanRateText(part: Pick<PartRow, "avg" | "avgSumber" | "kategori">): string {
+  const valid = part.avg != null && Number.isFinite(part.avg) && part.avg > 0 && part.avg <= 24;
+  if (part.avgSumber === "unit" && valid) return formatAvg(part.avg) + " HM/hari · Khusus unit";
+  if (part.avgSumber === "kategori") {
+    const category = part.kategori.trim() || "Master Kategori";
+    return valid
+      ? formatAvg(part.avg) + " HM/hari · Kategori " + category
+      : (part.avg === 0 ? "0 HM/hari · Kategori " + category : "Kategori " + category) + " · Acuan belum valid";
+  }
+  return "Belum ada acuan yang valid";
+}
+
 export function partDataAction(part: PlanInputs): string {
   const actions: string[] = [];
   if (part.hmGanti == null) actions.push("Isi HM ganti di Catat");
   else if (part.aktual == null) actions.push("Periksa HM terbaru di Catat");
   if (part.spoHm == null || part.spoHm <= 0) actions.push("Isi target HM di Master Part");
-  if (part.avg == null || part.avg <= 0) actions.push("Isi HM/hari di Master Unit atau Kategori");
+  if (part.avg == null || !Number.isFinite(part.avg) || part.avg <= 0 || part.avg > 24) {
+    actions.push(part.avgSumber === "kategori" && part.kategori?.trim()
+      ? "Isi HM/hari di Master Kategori " + part.kategori.trim() + " atau acuan khusus di Master Unit"
+      : "Isi HM/hari di Master Unit atau Kategori");
+  }
   return actions.length ? actions.join(" · ") : "Periksa catatan dan target HM";
 }
 

@@ -167,7 +167,13 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {visible.map((row) => (
             <ListRow key={row.cn} className="hm-preview-row"
               title={<Link to="/unit/$cn" params={{ cn: row.cn }} className={`${inlineTouchLinkClass} break-all font-mono text-steel hover:underline`}>{row.cn}</Link>}
-              meta={<><span className="block break-words" title={`${row.kategori || "Tanpa kategori"} · ${row.section || "-"}`}>{row.kategori || "Tanpa kategori"} · {row.section || "-"}</span><span className="block break-words tabular-nums">HM {formatDate(row.tglTerakhir)}</span><span className="block break-words tabular-nums">{row.readings.toLocaleString("id-ID")} catatan HM</span>{!row.qualifies && row.reason ? <span className="block break-words text-[11px] text-muted">{row.reason}</span> : null}</>}
+              meta={<span className="block break-words" title={`${row.kategori || "Tanpa kategori"} · ${row.section || "-"}`}>{row.kategori || "Tanpa kategori"} · {row.section || "-"}</span>}
+              metaDetail={<div className="space-y-0.5 text-[11px] tabular-nums">
+                <p>Tanggal HM | {formatDate(row.tglTerakhir)}</p>
+                <p>HM/hari | Acuan: {row.avgUsed==null||row.avgUsed<=0?"Belum diisi":formatAvg(row.avgUsed)}</p>
+                <p>HM/hari | Update: {row.avgLog==null?"—":formatAvg(row.avgLog)}</p>
+                <p>{row.readings.toLocaleString("id-ID")} catatan HM</p>
+              </div>}
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{row.hmTerakhir==null?"—":formatHm(row.hmTerakhir)+" HM"}</span>}
               valueLabel="Terakhir"
               badge={<HmBadge row={row} />}
@@ -187,7 +193,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={th} title="Tanggal HM terakhir">Tanggal HM</TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`} title="Jumlah catatan UPDATE HM">Catat HM</TableHead>
-                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata dari kategori atau angka khusus unit untuk perkiraan ganti">HM/hari | Acuan</TableHead>
+                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata acuan dan catatan HM">HM/hari <span className="hidden 2xl:inline">| Acuan</span></TableHead>
                 <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`} title="Rata-rata dari catatan UPDATE HM">HM/hari | Update</TableHead>
                 <TableHead scope="col" className={th} title="Status data HM">Rata-rata catatan</TableHead>
                 <TableHead scope="col" className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
@@ -198,12 +204,12 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableRow key={row.cn} className="cursor-pointer" onClick={() => setSelected(row)} title={`Lihat detail HM ${row.cn}`}>
                   <TableCell className={`${td} hidden tabular-nums text-muted lg:table-cell`}>{start + index}</TableCell>
                   <TableCell className={`${td} min-w-0 font-mono font-bold text-steel`}><Link to="/unit/$cn" params={{ cn: row.cn }} className="block min-h-8 truncate leading-8 hover:underline" title={row.cn} onClick={(event) => event.stopPropagation()}>{row.cn}</Link></TableCell>
-                  <TableCell className={`${td} truncate text-muted`} title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</TableCell>
+                  <TableCell className={`${td} truncate text-muted`} title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}<span className="block truncate text-[11px] text-muted xl:hidden" title={row.section||"Section belum diisi"}>{row.section||"Section belum diisi"}</span></TableCell>
                   <TableCell className={`${td} hidden truncate text-muted xl:table-cell`} title={row.section || undefined}>{row.section || "-"}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-bold tabular-nums ${row.hmTerakhir == null ? "text-danger" : "text-ink"}`}>{row.hmTerakhir == null ? "—" : <>{formatHm(row.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings.toLocaleString("id-ID")} catatan</TableCell>
-                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null || row.avgUsed <= 0 ? "Belum diisi" : formatAvg(row.avgUsed)+" HM/hari"}</TableCell>
+                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}><span className="font-normal text-muted 2xl:hidden">Acuan | </span>{row.avgUsed == null || row.avgUsed <= 0 ? "Belum diisi" : formatAvg(row.avgUsed)+" HM/hari"}<span className="block text-[11px] font-normal text-muted 2xl:hidden">Update | {row.avgLog==null?"—":formatAvg(row.avgLog)+" HM/hari"}</span></TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)+" HM/hari"}</TableCell>
                   <TableCell className={td}><HmBadge row={row} />{!row.qualifies&&row.reason?<span className="mt-0.5 block break-words text-[11px] text-muted">{row.reason}</span>:null}</TableCell>
                   <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>

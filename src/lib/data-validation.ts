@@ -1,3 +1,4 @@
+import { resolveUnitCategory } from "@/lib/category-integrity";
 import { isRealIsoDate, type ComponentRec, type CategoryRec, type EventRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
 export type ValidationKind = "hm" | "duplicate" | "master" | "work" | "date";
@@ -96,9 +97,12 @@ export function validateData({events,units,components,categories,problems,today}
     const issue=(i:ValidationIssue)=>add(u.cn,undefined,i);
     if(!u.section?.trim())issue({kind:"master",label:"Section belum diisi",master});
     const category=categoryMap.get(u.kategori);
-    if(!category)issue({kind:"master",label:u.kategori?.trim()?"Kategori tidak ada di Master":"Kategori belum diisi",master});
+    if(!category){
+      const match=resolveUnitCategory(u.kategori??"",categories);
+      issue({kind:"master",label:u.kategori?.trim()?"Kategori tidak ada di Master":"Kategori belum diisi",detail:match.name?`Gunakan kategori Master: ${match.name}.`:undefined,master});
+    }
     if(u.avgOverride!=null&&u.avgOverride!==0&&!goodAvg(u.avgOverride))issue({kind:"master",label:"HM/hari | Acuan unit tidak valid",detail:fmt(u.avgOverride)+" HM/hari",master});
-    else if(!goodAvg(u.avgOverride)&&!goodAvg(category?.avgHmHari))issue({kind:"master",label:"HM/hari | Acuan belum valid",detail:category?fmt(category.avgHmHari)+" HM/hari":undefined,master:category?{tab:"kategori",q:category.nama}:master});
+    else if(!goodAvg(u.avgOverride)&&!goodAvg(category?.avgHmHari))issue({kind:"master",label:"HM/hari | Acuan belum valid",detail:category?category.avgHmHari===0?"0 HM/hari · Acuan kategori belum tersedia":fmt(category.avgHmHari)+" HM/hari":undefined,master:category?{tab:"kategori",q:category.nama}:master});
   }
   return [...findings.values()].sort((a,b)=>(b.event?.tanggal??"").localeCompare(a.event?.tanggal??"")||a.cn.localeCompare(b.cn)||(a.event?.id??0)-(b.event?.id??0));
 }

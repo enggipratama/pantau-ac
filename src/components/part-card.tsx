@@ -1,3 +1,5 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
+import { PartChangeStamp } from "@/components/part-change-stamp";
 import { missingPartDataText, partDataAction } from "@/lib/part-data-label";
 import { useState } from "react";
 import { ChevronRight, ClipboardPenLine } from "lucide-react";
@@ -82,9 +84,10 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="history" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
           </div>
         </div>
-        <p className="mt-0.5 truncate text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
-          {[part.problem, part.section?.trim() || "Section belum diisi", !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
+        <p className="mt-0.5 truncate text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.section?.trim() || "Section belum diisi", part.problem, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
+          {[part.section?.trim() || "Section belum diisi", part.problem, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}
         </p>
+        <PartChangeStamp part={part} className="mt-1"/>
       </div>
 
       {part.aktif ? <div className="pointer-events-none relative z-[1] min-w-0 space-y-1 px-2.5 pt-1.5 sm:px-3">
@@ -105,11 +108,9 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           <span>Target <strong className="tabular-nums text-ink">{part.spoHm == null || part.spoHm<=0 ? "belum diisi" : `${formatHm(part.spoHm)} HM`}</strong></span>
           <span className={`font-semibold tabular-nums ${(remainingHm ?? 0)<0?"text-danger":"text-ink"}`}>{hmMundur?"Cek data HM":sisaText(remainingHm)}</span>
         </div>
-        {fig ? (
-          <p className={`text-xs ${fig.days > STALE_HM_DAYS ? "font-semibold text-danger" : "text-muted"}`}>
-            HM tercatat {formatDate(fig.actualDate)}{fig.days > STALE_HM_DAYS ? ` · ${fmtNum(fig.days)} hari lalu, perbarui HM` : ""}
-          </p>
-        ) : null}
+        <p className={`text-xs ${(fig?.days??0)>STALE_HM_DAYS ? "font-semibold text-danger" : "text-muted"}`}>
+          HM terakhir | {part.hmTerakhir==null?"—":formatHm(part.hmTerakhir)+" HM"} · {part.hmTerakhir==null?"Belum dicatat":formatDate(part.tglHm)}{fig&&fig.days>STALE_HM_DAYS ? ` · ${fmtNum(fig.days)} hari lalu, perbarui HM` : ""}
+        </p>
         {fig?.estimatedUsed != null && !hmMundur ? (
           <div className="rounded-lg bg-soft/50 px-2 py-1.5 text-xs leading-snug">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
@@ -151,7 +152,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           onClose={() => setEditing(false)}
           onSaved={async () => {
             setEditing(false);
-            await router.invalidate();
+            return syncAfterMutation(router);
           }}
         />
       ) : null}

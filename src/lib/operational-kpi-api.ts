@@ -14,7 +14,8 @@ export const getOperationalKpiSources=createServerFn({method:"GET"}).middleware(
   const existing=tables[0];
   const [ps,backlogs,mechanics]=await Promise.all([
     existing?.ps?sql<KpiPs>`select id,cn_unit as cn,kind,state,milestone_hm as milestone,planned_date::text as "plannedDate",
-      actual_date::text as "actualDate",actual_hm as "actualHm",source_event_id as "sourceEventId"
+      actual_date::text as "actualDate",actual_hm as "actualHm",source_event_id as "sourceEventId",
+      (to_jsonb(ps_service_plans)->>'actual_target_hm')::integer as "actualTargetHm"
       from ps_service_plans where site_id=${a.site.id} order by actual_date desc nulls last,id desc`:Promise.resolve(null),
     existing?.backlog?sql<KpiBacklog>`select id,cn_unit as cn,component_name as component,work_status as "workStatus",
       procurement_status as "procurementStatus",target_date::text as "targetDate",qty_needed as "qtyNeeded",qty_received as "qtyReceived",unit_name as "unitName"
@@ -24,7 +25,7 @@ export const getOperationalKpiSources=createServerFn({method:"GET"}).middleware(
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id
       where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN' order by emp.full_name,ev.id`:Promise.resolve(null),
   ]);
-  return {ps:ps?.map(p=>({...p,id:Number(p.id),milestone:Number(p.milestone),actualHm:p.actualHm==null?null:Number(p.actualHm),sourceEventId:p.sourceEventId==null?null:Number(p.sourceEventId)}))??null,
+  return {ps:ps?.map(p=>({...p,id:Number(p.id),milestone:Number(p.milestone),actualHm:p.actualHm==null?null:Number(p.actualHm),actualTargetHm:p.actualTargetHm==null?null:Number(p.actualTargetHm),sourceEventId:p.sourceEventId==null?null:Number(p.sourceEventId)}))??null,
     backlogs:backlogs?.map(b=>({...b,id:Number(b.id),qtyNeeded:Number(b.qtyNeeded),qtyReceived:Number(b.qtyReceived)}))??null,
     mechanics:mechanics?.map(m=>({...m,employeeId:Number(m.employeeId),eventId:Number(m.eventId)}))??null};
 });

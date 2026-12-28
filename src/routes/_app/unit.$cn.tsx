@@ -266,7 +266,7 @@ function History({ events }: { events: EventRec[] }) {
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"?<p className="truncate text-[11px]" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>Mekanik | {event.mechanicNameDisplay||event.mechanicName||"Belum dicatat"}</p>:undefined}
               value={event.hm==null?"—":formatHm(event.hm)+" HM"}
               valueLabel="Saat dicatat"
               badge={<Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
@@ -289,7 +289,7 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="hidden tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
                   <TableCell className="hidden xl:table-cell"><Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
-                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span></TableCell>
+                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span>{event.jenis==="GANTI KOMPONEN"?<><span className="block truncate text-[11px] text-muted xl:hidden" title={event.problem||"Jenis pekerjaan belum diisi"}>{event.problem||"Jenis pekerjaan belum diisi"}</span><span className="block truncate text-[11px] text-muted 2xl:hidden" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>{event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}</span></>:null}</TableCell>
                   <TableCell className="hidden min-w-0 truncate text-muted xl:table-cell" title={event.problem || undefined}>{event.problem || "-"}</TableCell>
                   <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
                   <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>

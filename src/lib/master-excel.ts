@@ -91,7 +91,7 @@ export async function downloadMasterTemplate() {
     ["3. Pilih Tambah & perbarui untuk mengubah data yang ada. Pilih Tambah saja untuk melewati data yang ada."],
     ["4. Kolom kosong mempertahankan data lama. Untuk menghapus nilai yang sudah terisi, gunakan Ubah pada aplikasi."],
     ["5. STATUS: Aktif atau Nonaktif. AVG_HM_HARI: 0–24. SPO_HM: bilangan bulat 0–1.000.000."],
-    ["6. Pada unit baru, KATEGORI kosong mengikuti EQ_TYPE. Untuk part/kategori baru, target HM/HM per hari wajib terisi."],
+    ["6. Pada unit baru, KATEGORI kosong mengikuti EQ_TYPE. KATEGORI terisi wajib ada di Master Kategori site (alias unik dikenali). HM/hari kategori 0 = acuan belum tersedia."],
     ["7. Tinjau perubahan sebelum menyimpan. Maksimal 2.000 baris, tidak ada penghapusan otomatis."],
     ["8. Pastikan site tujuan benar. File ekspor dari site lain ditolak."],
     [],

@@ -1,3 +1,4 @@
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -51,7 +52,7 @@ function CompareSites() {
   const [sort, setSort] = useState<SiteSort>("tindakan");
   const [selected, setSelected] = useState<CompareRow | null>(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
 
   const total = useMemo(() => rows.reduce<Omit<CompareRow, "kode" | "nama">>(
     (acc, row) => ({
@@ -154,7 +155,7 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className="site-comparison-grid grid min-w-0 items-stretch gap-2">
+          <div ref={gridRef} className="site-comparison-grid grid min-w-0 items-stretch gap-2">
             {visible.map((row) => (
               <article key={row.kode} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
                 <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
@@ -198,10 +199,10 @@ function CompareSites() {
           </div>
         )}
 
-        {(pageCount > 1 || filtered.length > 10 || perPage !== 10) ? (
+        {(pageCount > 1 || filtered.length > sizes[0] || perPage !== sizes[0]) ? (
           <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
             <p className="text-xs tabular-nums text-muted" aria-live="polite">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
-            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Site"
+            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={sizes} noun="Site"
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
           </div>
         ) : null}

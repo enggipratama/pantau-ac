@@ -8,6 +8,32 @@ export function psIntervalAt(hm: number): PsInterval | null {
   if (!Number.isInteger(hm) || hm < 250 || hm % 250 !== 0 || hm > 999999750) return null;
   return hm % 2000 === 0 ? 2000 : hm % 1000 === 0 ? 1000 : hm % 500 === 0 ? 500 : 250;
 }
+/** A higher-tier service may cover missed smaller services in this one
+ * nominal cycle only. Actual HM by itself is never permission to skip. */
+export function psCatchUpTargets(next:number|null,actualHm:number|null):number[]{
+  const nextTier=next==null?null:psIntervalAt(next);
+  if(next==null||nextTier==null||!validHm(actualHm)||actualHm<=next)return [];
+  const targets:number[]=[];
+  let highestMissed=nextTier;
+  // A PS2000 spans at most 8 consecutive nominal milestones; no equal or
+  // larger missed service can be claimed covered by a later, smaller one.
+  for(let target=next+250;target<=actualHm&&target-next<2000;target+=250){
+    const tier=psIntervalAt(target);
+    if(tier==null)break;
+    if(tier>highestMissed)targets.push(target);
+    highestMissed=Math.max(highestMissed,tier) as PsInterval;
+    if(highestMissed===2000)break;
+  }
+  return targets;
+}
+export function psCatchUpCovered(next:number,target:number):number[]{
+  if(!psCatchUpTargets(next,target).includes(target))return [];
+  return Array.from({length:(target-next)/250},(_,i)=>next+i*250);
+}
+/** Verified actual target is separate from original scheduled nominal HM. */
+export function psActualMilestone(record:{milestone:number;actualTargetHm?:number|null}):number{
+  return record.actualTargetHm??record.milestone;
+}
 export function psFromWork(work: string | null): PsInterval | null {
   const n = /^PS\s+(250|500|1000|2000)$/i.exec((work ?? "").trim());
   return n ? Number(n[1]) as PsInterval : null;
@@ -16,6 +42,12 @@ export function psFromWork(work: string | null): PsInterval | null {
 export function psFromEvent(event:Pick<EventRec,"jenis"|"problem"|"workCategory">):PsInterval|null{
   if(event.jenis!=="GANTI KOMPONEN"||/\bBACKLOG\b/i.test(event.problem??""))return null;
   return event.workCategory!==undefined?event.workCategory?.psInterval??null:psFromWork(event.problem);
+}
+/** Evidence must identify the actual service category and the same reading.
+ * A pure HM update, BACKLOG, or another unit's event cannot prove catch-up. */
+export function psCatchUpEvidenceMatches(event:EventRec|null|undefined,cn:string,date:string,hm:number,target:number):boolean{
+  const tier=psIntervalAt(target);
+  return !!event&&tier!=null&&event.cn===cn&&event.tanggal===date&&event.hm===hm&&psFromEvent(event)===tier;
 }
 export function suggestMilestone(actual: number, ps: PsInterval): number | null {
   if (!Number.isInteger(actual) || actual < 0) return null;
@@ -49,7 +81,7 @@ export type PsRecord = {
   id:number; cn:string; milestone:number; kind:"baseline"|"service"; state:"planned"|"pending"|"verified";
   plannedDate:string|null; assignedEmployeeId:number|null; assignedName:string;
   actualDate:string|null; actualHm:number|null; actualMechanicName:string; actualEmployeeId:number|null;
-  sourceEventId:number|null; note:string; returnReason?:string; verifiedAt:string|null; verifiedByName:string|null;
+  sourceEventId:number|null; note:string; actualTargetHm?:number|null; catchUpReason?:string; returnReason?:string; verifiedAt:string|null; verifiedByName:string|null;
 };
 export type PsStatus = "baseline"|"hm"|"overdue"|"due"|"upcoming"|"pending";
 export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diisi",hm:"Cek HM",overdue:"Lewat HM",due:"Jatuh tempo",upcoming:"Belum jatuh tempo",pending:"Perlu verifikasi"};
@@ -72,7 +104,7 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
   return units.filter(u=>u.status==="Aktif").map(unit=>{
     const history=(recordMap.get(unit.cn)??[]).slice().sort((a,b)=>b.milestone-a.milestone);
     const last=history.find(r=>r.state==="verified")??null;
-    const next=last&&psIntervalAt(last.milestone+250)?last.milestone+250:null;
+    const next=last&&psIntervalAt(psActualMilestone(last)+250)?psActualMilestone(last)+250:null;
     const plan=history.find(r=>r.state!=="verified")??null;
     const readings=(eventMap.get(unit.cn)??[]).filter(e=>validHm(e.hm)&&isRealIsoDate(e.tanggal)&&e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||(b.hm??0)-(a.hm??0)||b.id-a.id);
     const latest=readings[0];
