@@ -1,3 +1,4 @@
+import { PanelListControls } from "@/components/panel-list-controls";
 import { useMemo, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, History } from "lucide-react";
@@ -37,14 +38,14 @@ export function RepeatBreakdownDashboard({units,events,today,workspace}:{units:U
   // Keep earlier open PICA visible even after the 30-day operational window expires.
   const rows=[...repeats.map(r=>({cn:r.cn,repeat:r})),...[...picaByUnit.keys()].filter(cn=>!repeats.some(r=>r.cn===cn)).map(cn=>({cn,repeat:null}))];
   const count=Math.max(1,Math.ceil(rows.length/perPage));const p=Math.min(page,count);
-  return <SectionCard title={title("Repeat Breakdown & PICA")} description={`Breakdown Unschedule · ${formatDate(windowStart(today))}–${formatDate(today)}`}
-    actions={<span className="text-xs font-semibold text-muted">{repeats.length} unit berulang</span>}>
+  return <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={`Breakdown Unschedule · ${formatDate(windowStart(today))}–${formatDate(today)}`}
+    actions={rows.length>6?<PanelListControls pagination={<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[6,12,24]} noun="Unit"/>}/>:null}>
     <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
       <div className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">Breakdown berulang</p><p className="font-semibold text-ink tabular-nums">{repeats.length} <small>unit</small></p></div>
       <div className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">PICA terbuka</p><p className="font-semibold text-ink tabular-nums">{workspace.available?`${openCases.length} PICA`:"Tidak tersedia"}</p></div>
       <div className="col-span-2 min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5 sm:col-span-1"><p className="text-xs text-muted">Pekerjaan belum berkategori</p><p className="font-semibold text-ink tabular-nums">{unknown.length} <small>catatan</small></p></div>
     </div>
-    {rows.length ? <div className="compact-record-grid mt-2 gap-1.5">
+    {rows.length ? <div className="compact-record-grid compact-record-grid--three mt-2 gap-1.5">
       {rows.slice((p-1)*perPage,p*perPage).map(({cn,repeat})=>{
         const unit=unitMap.get(cn)!;const active=picaByUnit.get(cn)??0;
         const record=repeat?scopedCases.find(c=>c.cn===cn&&c.anchor===repeat.anchor):undefined;
@@ -61,7 +62,6 @@ export function RepeatBreakdownDashboard({units,events,today,workspace}:{units:U
         </Link>;
       })}
     </div>:<div className="mt-2"><EmptyState compact message="Tidak ada breakdown berulang dalam 30 hari atau PICA terbuka."/></div>}
-    {rows.length>6&&<div className="mt-2 flex justify-end"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[6,12,24]} noun="Unit"/></div>}
     {unknown.length>0&&<details className="mt-2 min-w-0 rounded-lg border border-line px-2.5 py-1.5"><summary className="cursor-pointer text-xs font-medium text-ink">Lihat {unknown.length} catatan belum berkategori</summary>
       <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{unknown.map(e=><Link key={e.id} to="/master" search={{tab:"problem",q:e.problem??undefined}} className="ui-interactive flex min-w-0 items-center gap-1 rounded-md border-t border-line py-1 text-xs text-ink"><span className="min-w-0 flex-1 break-words">{e.cn} · {formatDate(e.tanggal)} · {e.problem||"Belum diisi"}</span><ChevronRight className="size-3 shrink-0 text-muted" aria-hidden="true"/></Link>)}</div>
     </details>}
@@ -156,12 +156,12 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
   const selection=rows.find(r=>r.anchor===selected);
   const count=Math.max(1,Math.ceil(rows.length/perPage));const p=Math.min(page,count);
   return <div id="repeat-breakdown" className="min-w-0 scroll-mt-24">
-    <SectionCard title={title("Repeat Breakdown & PICA")} actions={<span className="text-xs font-medium text-muted">{workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"}</span>}>
+    <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"} actions={rows.length>5?<PanelListControls pagination={<PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[5,10,20]} noun="Riwayat"/>}/>:null}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
         <Badge tone={current?"danger":"ok"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
         <span className="text-muted">{windowStart(today)&&formatDate(windowStart(today))}–{formatDate(today)}</span>
       </div>
-      {rows.length?<div className="compact-record-grid mt-2 gap-1.5">
+      {rows.length?<div className="compact-record-grid compact-record-grid--five mt-2 gap-1.5">
         {rows.slice((p-1)*perPage,p*perPage).map(row=>{
           const e=row.record?.evidence??(row.repeat?flattenEvidence(row.repeat):[]);
           return <button type="button" key={row.anchor} onClick={()=>setSelected(row.anchor)} aria-label={`Lihat repeat breakdown ${row.anchor}`} className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
@@ -173,7 +173,6 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
           </button>;
         })}
       </div>:<div className="mt-2"><EmptyState compact message="Belum ada breakdown berulang dalam riwayat unit."/></div>}
-      {rows.length>5&&<div className="mt-2 flex justify-end"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[5,10,20]} noun="Riwayat"/></div>}
       {unknown.length>0&&<details className="mt-2 min-w-0 rounded-lg border border-line px-2.5 py-1.5"><summary className="cursor-pointer text-xs font-medium text-ink">{unknown.length} catatan belum berkategori</summary>
         <p className="mt-1 text-xs text-muted">Tidak dihitung sebagai breakdown. Tentukan kategori di Master Data.</p>
         <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{unknown.map(e=><p key={e.id} className="break-words border-t border-line pt-1 text-xs text-muted">{formatDate(e.tanggal)} · {e.problem||"Belum diisi"} · {e.komponen||"Part belum diisi"}</p>)}</div>

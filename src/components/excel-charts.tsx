@@ -192,7 +192,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="compact-record-grid compact-record-grid--short gap-1.5">
+        <ul className="compact-record-grid compact-record-grid--five gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
             const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;
@@ -207,11 +207,11 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                       {cek === "OK" ? "Tidak ada temuan" : "Cek data"}
                     </Badge>
                   </span>
-                  <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-                    <span className="whitespace-nowrap text-muted">{formatDate(row.tanggal)}</span>
-                    <span title={subject ?? undefined} className="min-w-0 truncate font-medium text-ink">{subject}</span>
-                    <span className="ml-auto whitespace-nowrap font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
+                  <span className="mt-0.5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-xs">
+                    <span className="truncate text-muted" title={formatDate(row.tanggal)}>{formatDate(row.tanggal)}</span>
+                    <span className="whitespace-nowrap text-right font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
                   </span>
+                  <span title={subject ?? undefined} className="mt-0.5 block min-w-0 truncate text-xs font-medium text-ink">{subject}</span>
                   {row.jenis === "GANTI KOMPONEN" ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
                 </Link>
               </li>

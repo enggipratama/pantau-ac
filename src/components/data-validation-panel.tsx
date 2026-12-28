@@ -1,3 +1,4 @@
+import { PanelListControls } from "@/components/panel-list-controls";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ClipboardCheck, ChevronRight } from "lucide-react";
@@ -25,33 +26,28 @@ export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:V
   const count=rows.filter(r=>r.event).length, master=rows.length-count;
   const byId=new Map(events.map(e=>[e.id,e])),byUnit=new Map(units.map(u=>[u.cn,u]));
   return <div id="catatan-dicek" aria-label="Validasi catatan dan master" className="min-w-0 scroll-mt-24">
-    <SectionCard className="h-auto" title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel"/>Validasi data</span>}
-      actions={<Badge tone={rows.length?"warning":"ok"}>{rows.length?"Perlu dicek":"Tidak ada temuan"}</Badge>}>
-      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:col-start-1 lg:row-start-1 lg:max-w-[34rem]">
-        {[[ "Catatan perlu dicek",count+" catatan"],["Master perlu dicek",master+" unit"]].map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold text-ink tabular-nums">{value}</p></div>)}
-      </div>
-      {rows.length>0?<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end">
+    <SectionCard className="h-auto panel-list-card" title={<span className="flex min-w-0 flex-wrap items-center gap-1.5"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Validasi data<Badge tone={rows.length?"warning":"ok"}>{rows.length?"Perlu dicek":"Tidak ada temuan"}</Badge></span>}
+      description={`${count} catatan perlu dicek · ${master} unit master perlu dicek`}
+      actions={rows.length>0?<PanelListControls filter={
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
-          <SelectTrigger aria-label="Filter validasi data" className="w-full lg:w-56"><SelectValue>{filters[filter]} ({visible.length})</SelectValue></SelectTrigger>
+          <SelectTrigger aria-label="Filter validasi data" className="w-full"><SelectValue>{filters[filter]} ({visible.length})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({rows.filter(r=>matches(r,key as Filter)).length})</SelectItem>)}</SelectContent>
         </Select>
-      </div>:null}
-      {visible.length?<ul className="compact-record-grid compact-record-grid--short gap-1.5 lg:col-span-full lg:row-start-2">
+      } pagination={visible.length>4?<PageControls page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Temuan"/>:null}/>:null}>
+      {visible.length?<ul className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=><li key={row.key} className="min-w-0">
           <button type="button" aria-label={`Periksa ${row.cn} ${subject(row.event)} ${row.event?.id??"master"}`} onClick={()=>setSelected(row.key)}
-            className="ui-interactive flex w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left">
+            className="ui-interactive flex w-full min-w-0 items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-left">
             <span className="min-w-0 flex-1">
               {!unitDetail&&<span className="block truncate font-mono text-xs font-semibold text-ink" title={row.cn}>{row.cn}</span>}
               <span className="block truncate text-[13px] font-semibold text-ink" title={subject(row.event)}>{subject(row.event)}</span>
               <span className="block truncate text-xs text-muted">{row.event?`${formatDate(row.event.tanggal)} · ${row.event.hm==null?"HM kosong":formatHm(row.event.hm)+" HM"}`:byUnit.get(row.cn)?.section||"Section belum diisi"}</span>
               <span className="block truncate text-xs text-s-urgent" title={row.issues.map(i=>i.label).join(" · ")}>{row.issues[0].label}{row.issues.length>1?` +${row.issues.length-1}`:""}</span>
             </span>
-            <ChevronRight className="size-4 shrink-0 text-muted"/>
+            <ChevronRight className="size-4 shrink-0 self-center text-muted" aria-hidden="true"/>
           </button>
         </li>)}
-      </ul>:<div className="lg:col-span-full lg:row-start-2"><EmptyState compact message={rows.length?"Tidak ada temuan untuk filter ini.":"Tidak ada temuan dari aturan validasi."}/></div>}
-      {visible.length>4&&<div className="flex min-w-0 justify-end lg:col-start-3 lg:row-start-1"><PageControls page={p} pageCount={pageCount} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Temuan"/></div>}
-      </div>
+      </ul>:<div><EmptyState compact message={rows.length?"Tidak ada temuan untuk filter ini.":"Tidak ada temuan dari aturan validasi."}/></div>}
     </SectionCard>
     {selectedRow&&<Modal open title={`Periksa data · ${selectedRow.cn}`} description={subject(selectedRow.event)} onClose={()=>setSelected(null)}>
       <div className="min-w-0 space-y-2">

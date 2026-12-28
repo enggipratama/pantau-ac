@@ -252,7 +252,7 @@ export function SectionCard({ title, description, actions, children, className }
           <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
           {description ? <p title={typeof description==="string"?description:undefined} className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
         </div>
-        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
+        {actions ? <div data-slot="section-card-actions" className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
       <div className="flex min-w-0 flex-col px-2.5 py-2 sm:px-3">{children}</div>
     </section>

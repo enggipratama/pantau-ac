@@ -116,32 +116,34 @@ test("form dropdown tombol satu ukuran mengikuti tombol kecil", () => {
 });
 
 
-test("teks Panduan membungkus di dalam card, chip grid rata", () => {
-  const panduan = file("src/routes/_app/panduan.tsx");
-  // Chip navigasi: grid minmax(0,1fr) rata, label membungkus, bukan nowrap yang melewati chip.
-  assert.match(panduan, /grid-cols-\[repeat\(2,minmax\(0,1fr\)\)\]/);
-  assert.match(panduan, /sm:grid-cols-\[repeat\(4,minmax\(0,1fr\)\)\]/);
-  assert.match(panduan, /xl:grid-cols-\[repeat\(8,minmax\(0,1fr\)\)\]/);
-  assert.doesNotMatch(panduan, /whitespace-nowrap rounded-lg border border-line bg-card/);
-  assert.match(panduan, /min-w-0 flex-1 break-words text-\[13px\] font-semibold/);
-  // Judul card menu/halaman/peran dan badge status tidak melewati card.
-  assert.match(panduan, /<dt className="min-w-0 break-words text-sm font-semibold leading-snug">\{name\}<\/dt>/);
-  assert.match(file("src/lib/button-style.ts"), /max-w-full[^\n]*whitespace-nowrap/);
-  // Tabel Arti angka memakai primitif Table satu sistem, bukan table-style legacy.
-  assert.match(panduan, /<Table className="[^"]*table-fixed/);
-  assert.doesNotMatch(panduan, /table-style/);
+test("Panduan per halaman tetap kompak dan dapat dicari", () => {
+  const view = file("src/routes/_app/panduan.tsx");
+  const guide = JSON.parse(file("src/lib/guide-content.json"));
+  assert.match(view, /lg:grid-cols-\[minmax\(0,15rem\)_minmax\(0,1fr\)\]/);
+  assert.match(view, /sm:grid-cols-\[minmax\(0,1fr\)_minmax\(0,2.2fr\)\]/);
+  assert.match(view, /min-w-0 break-words text-\[13px\]/);
+  assert.match(view, /aria-label="Cari topik panduan"/);
+  assert.match(view, /terms.every\(term => searchText\(c\).includes\(term\)\)/);
+  assert.match(view, /href="\/panduan-pantau-ac.pdf" download/);
+  assert.equal(new Set(guide.chapters.map(c => c.id)).size, guide.chapters.length);
+  assert.ok(guide.chapters.every(c => c.intro && c.groups.length && c.example));
+  for (const route of ["/", "/input", "/monitoring", "/hm", "/planning-service", "/backlog", "/kebutuhan-part", "/tren", "/master", "/karyawan", "/chat", "/pengaturan", "/semua-site"]) {
+    assert.ok(guide.chapters.some(c => c.route === route), route);
+  }
 });
 
-test("Panduan mencakup lima fitur operasional dan seluruh indikator KPI", () => {
-  const guide = file("src/routes/_app/panduan.tsx");
-  for (const title of ["Planning Service PS", "Repeat Breakdown &amp; PICA", "Kontrol Pasca-Service", "Validasi data", "KPI Operasional"]) {
-    assert.ok(guide.includes(title), title);
+test("Panduan mencakup lima fitur operasional, grafik dan seluruh indikator KPI", () => {
+  const guide = JSON.parse(file("src/lib/guide-content.json"));
+  const flat = guide.chapters.flatMap(c => [c.title, ...c.groups.flatMap(g=>g.rows.map(r=>r.label))]);
+  for (const title of ["Planning Service PS", "Hari ini & Detail unit | PICA", "Hari ini & Detail unit | Kontrol Pasca-Service", "Hari ini & Detail unit | Validasi data", "Hari ini | KPI Operasional"]) {
+    assert.ok(flat.includes(title), title);
   }
   const kpis = [...file("src/lib/operational-kpi.ts").matchAll(/key:"[^"]+",title:"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(kpis.length, 10);
-  for (const title of kpis) assert.ok(guide.includes(title), title);
-  assert.match(guide, /<Section n=\{7\}/);
-  assert.match(guide, /<Section n=\{8\}/);
+  for (const title of kpis) assert.ok(flat.some(label => label === title || label.startsWith(title + " (")), title);
+  for (const title of ["Perkiraan ganti", "Part masih terpasang", "Penggantian part per unit", "Penggantian part per kategori", "Rata-rata umur part vs target", "Catatan HM", "Perkiraan kebutuhan per bulan", "Riwayat angka HM unit"]) {
+    assert.ok(flat.includes(title), title);
+  }
 });
 
 test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {
@@ -236,11 +238,12 @@ test("filter tidak diulang sebagai chip di halaman; semua deep-link filter ada d
 
 test("card aktivitas, tindak lanjut dan form tinggi isi sendiri",()=>{
   assert.match(file("src/routes/_app/index.tsx"),/aria-label="Riwayat dan pemeriksaan catatan" className="grid min-w-0 items-start/);
-  assert.match(file("src/components/data-validation-panel.tsx"),/<SectionCard className="h-auto"/);
+  assert.match(file("src/components/data-validation-panel.tsx"),/<SectionCard className="h-auto panel-list-card"/);
   const validation=file("src/components/data-validation-panel.tsx");
-  assert.match(validation,/compact-record-grid compact-record-grid--short/);
-  assert.match(validation,/lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end/);
-  assert.match(validation,/lg:col-start-3 lg:row-start-1"><PageControls/);
+  assert.match(validation,/compact-record-grid compact-record-grid--four/);
+  assert.match(validation,/actions=\{rows.length>0\?<PanelListControls filter=/);
+  assert.match(validation,/pagination=\{visible.length>4\?<PageControls/);
+  assert.doesNotMatch(validation,/lg:col-start-[23] lg:row-start-1/);
   assert.match(file("src/routes/_app/index.tsx"),/dashboard-actions grid min-w-0 items-start/);
   assert.match(file("src/routes/_app/input.tsx"),/title="Unit dan HM" className="h-auto"/);
 });
@@ -450,4 +453,28 @@ test("preview collections, comparable KPIs and popup facts use stable tracks wit
   assert.match(part,/className="detail-value" title=\{value\} tabIndex=/);
   assert.match(charts,/detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2/);
   assert.match(css,/\.mobile-record-list\s*\{[^}]*grid-auto-rows:1fr/);
+});
+
+
+test("header controls and page-sized card families avoid phantom tracks",()=>{
+  const post=file("src/components/post-service-panel.tsx");
+  const validation=file("src/components/data-validation-panel.tsx");
+  const css=file("src/styles.css");
+  for(const component of [post,validation]){
+    assert.match(component,/actions=\{rows.length>0\?<PanelListControls filter=/);
+    assert.match(component,/pagination=\{visible.length>4\?<PageControls/);
+    assert.match(component,/compact-record-grid--four/);
+    assert.doesNotMatch(component,/lg:grid-cols-\[minmax\(0,1fr\)_auto_auto\]/);
+  }
+  assert.match(post,/panel-metric-grid/);
+  assert.match(validation,/catatan perlu dicek · .*unit master perlu dicek/);
+  for(const fileName of ["repeat-breakdown-panel","operational-kpi-panel","section-unit-panel"]){
+    assert.match(file("src/components/"+fileName+".tsx"),/<PanelListControls/);
+  }
+  assert.match(file("src/components/excel-charts.tsx"),/compact-record-grid--five/);
+  assert.match(file("src/components/section-unit-panel.tsx"),/compact-record-grid--five/);
+  assert.match(css,/\.compact-record-grid--five\s*\{[^}]*calc\(\(100% - 1.5rem\) \/ 5\)/);
+  assert.match(css,/@container panel-list \(min-width: 70rem\)/);
+  assert.match(css,/@container panel-list \(max-width: 42rem\)/);
+  assert.match(css,/\.ui-field-trigger\s*\{ justify-content:space-between; text-align:left; \}/);
 });

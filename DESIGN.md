@@ -189,3 +189,9 @@ Pertahankan komponen, palet, alur, dan navigasi existing. Fokus: status Semua si
 - Kumpulan kartu sejenis memakai grid track stabil (auto-fill, bukan flex-grow, auto-fit, masonry) dan baris seragam. Filter/pagination dengan 1 atau beberapa hasil tidak mengubah lebar kartu. Jangan paksa sisa kartu melebar demi mengisi baris.
 - Preview judul dan meta dibatasi dengan anggaran baris tetap; detail lengkap tetap pada popup. Angka HM, satuan, status, dan kontrol tidak dipotong. Kartu aktif/riwayat dan panel grafik/form yang fungsinya berbeda tidak dipaksa tinggi sama.
 - Di popup, grid facts dan ringkasan memakai lebar dan tinggi seimbang; nilai panjang tetap dapat digulir/fokus keyboard, tidak hilang. Catatan bebas dan form tetap tinggi natural; body popup dapat digulir sampai akhir.
+
+## Tata letak filter dan daftar ringkas (28 Des 2026)
+- Pada panel dengan daftar, filter dan pagination berada dalam satu kelompok kontrol di kanan header, sebelum isi. Pada ruang sempit kontrol turun dan memenuhi lebar tanpa memperbesar tinggi tombol. Pencarian popup dan pagination dikelompokkan di atas daftar; isi tetap dapat digulir.
+- Metrik ringkasan tidak menjadi kolom di sebelah filter. Kontrol Pasca-Service memakai empat metrik sejajar dengan empat track kartu desktop; Validasi data memakai ringkasan hitungan di header, bukan dua tile lebar yang menyisakan ruang kosong.
+- Daftar ringkas empat/lima/enam item memakai track terencana sesuai kapasitas halaman: empat, lima, atau tiga kolom (enam item dua baris). Track responsif tidak berubah saat data difilter, judul panjang, atau halaman terakhir tidak penuh. Jangan menarik satu kartu untuk mengisi sisa baris.
+- Input terakhir: tanggal dan angka HM berada pada satu baris terpisah dari jenis pekerjaan; semua kode unit dan badge sejajar, detail masih dapat dibuka.
