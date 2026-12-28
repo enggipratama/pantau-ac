@@ -244,14 +244,14 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
         <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
         <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
       </div>
-      <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3 [&>*]:h-full">
+      <dl className="summary-facts-grid gap-2 text-xs [&>*]:h-full">
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Catatan HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari | Acuan</dt><dd className="font-semibold tabular-nums">{selected.avgUsed==null||selected.avgUsed<=0?"Belum diisi":formatAvg(selected.avgUsed)+" HM/hari"}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari | Update</dt><dd className="font-semibold tabular-nums">{selected.avgLog==null?"Belum tersedia":formatAvg(selected.avgLog)+" HM/hari"+(selected.avgLog>24?" · Cek":"")}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Data cukup menghitung rata-rata dari catatan HM?">Syarat rata-rata</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Siap hitung HM/hari | Update" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Memenuhi syarat" : selected.reason || "Belum memenuhi syarat"}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Sumber acuan</dt><dd className="break-words font-semibold">{selected.avgUsed==null||selected.avgUsed<=0?"Belum ada angka yang valid":selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
-        <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Status di Master Unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Status di Master Unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
       </dl>
       <UnitSpoHistory cn={selected.cn} />
       <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM/hari | Update: dari Catat HM. Acuan: dari Master.</p>

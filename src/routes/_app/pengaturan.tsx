@@ -669,7 +669,7 @@ function UsersTab({ data }: { data: Data }) {
         description={detail ? detail.email : undefined} onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {([
                 ["Nama", detail.name],
                 ["Username", detail.username ? `@${detail.username}` : "Belum diatur"],
@@ -1223,7 +1223,7 @@ function SitesTab({ data }: { data: Data }) {
         description={detail ? [detail.kode, detail.lokasi].filter(Boolean).join(" · ") : undefined} onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {([
                 ["Nama site", detail.nama],
                 ["Kode", detail.kode],

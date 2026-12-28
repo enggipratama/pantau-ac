@@ -66,7 +66,7 @@ export function ImportReviewDialog({
           </span>
         </label>
       </div> : null}
-      <div className="detail-card-grid mt-2 grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="detail-card-grid summary-facts-grid summary-facts-grid--wide mt-2 gap-2">
         {[
           { label: "Total baris Excel", value: total },
           { label: "Data baru", value: added },

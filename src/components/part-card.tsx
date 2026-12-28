@@ -242,7 +242,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
   return (
     <section>
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
-      <dl className="detail-card-grid mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      <dl className="detail-card-grid summary-facts-grid mt-1.5 gap-1.5">
         {rows.map(([label, value]) => (
           <div key={label} className="fact-tile">
             <dt title={label}>{label}</dt>

@@ -156,10 +156,13 @@ test("bottom nav mobile: Lainnya sejajar 4 menu lain, pill simetris", () => {
   assert.match(shell, /Menu lainnya/);
 });
 
-test("audit: status card grid uses five equal desktop tracks and no residual spans", () => {
+test("audit: fixed status cards fill every row, 3+2 mobile and 5 desktop", () => {
   const styles=file("src/styles.css");
-  assert.match(styles,/\.status-kpi-grid\s*\{ grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
-  assert.match(styles,/\.status-kpi-grid>\*, \.status-kpi-grid>\*:nth-child\(n\+4\) \{ grid-column:auto/);
+  assert.match(styles,/\.fixed-five-grid,\[data-slot="bento-grid"\]\[data-layout="status"\],\.dashboard-status-grid\) \{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(styles,/\.dashboard-status-grid\) > :nth-child\(n\+4\) \{\s*grid-column:span 3/);
+  assert.match(styles,/@media \(min-width:600px\) \{\s*:is\(\.fixed-five-grid[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(styles,/\.dashboard-status-grid\) > :nth-child\(n\+4\) \{\s*grid-column:auto/);
+  assert.doesNotMatch(styles,/\.status-kpi-grid/);
   const site=file("src/routes/_app/semua-site.tsx");
   assert.match(site,/part dengan status/);
   assert.match(site,/total.partAktif-total.aman-total.prepare-total.urgent-total.cekHm-total.overdue/);
@@ -500,5 +503,21 @@ test("panel filter and paging use one compact row when space permits", () => {
   assert.match(styles,/flex:1 1 10\.25rem; width:auto;min-width:min\(100%,10\.25rem\)/);
   for(const name of ["data-validation-panel","post-service-panel","repeat-breakdown-panel","operational-kpi-panel","section-unit-panel"]){
     assert.match(file("src/components/"+name+".tsx"),/<PageControls compact page=/);
+  }
+});
+
+
+test("fixed summary facts fill complete rows without changing paginated record widths", () => {
+  const styles=file("src/styles.css");
+  assert.match(styles,/\.summary-facts-grid > :last-child:nth-child\(odd\) \{grid-column:1\/-1/);
+  assert.match(styles,/\.summary-facts-grid:has\(> :nth-child\(14\):last-child\) > :nth-child\(n\+13\) \{grid-column:span 3/);
+  assert.match(styles,/\.unit-summary:has\(> :nth-child\(2\):last-child\) \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  for(const name of ["src/components/chart-detail-popup.tsx","src/components/import-review-dialog.tsx","src/components/part-card.tsx","src/routes/_app/master.tsx","src/routes/_app/hm.tsx","src/routes/_app/input.tsx","src/routes/_app/karyawan.tsx","src/routes/_app/pengaturan.tsx","src/routes/_app/planning-service.tsx","src/routes/_app/semua-site.tsx","src/routes/_app/unit.$cn.tsx"]){
+    assert.match(file(name),/summary-facts-grid/,name);
+  }
+  assert.match(file("src/routes/_app/karyawan.tsx"),/className="fixed-five-grid"/);
+  for(const name of ["src/components/data-validation-panel.tsx","src/components/post-service-panel.tsx","src/components/section-unit-panel.tsx"]){
+    assert.match(file(name),/compact-record-grid--/);
+    assert.doesNotMatch(file(name),/fixed-five-grid/);
   }
 });

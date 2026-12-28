@@ -212,7 +212,7 @@ function CompareSites() {
         onClose={() => setSelected(null)}>
         {selected ? (
           <div className="space-y-2">
-            <dl className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5">
               {([
                 ["Unit", selected.units, "text-ink"],
                 ["Part terpasang", selected.partAktif, "text-steel"],

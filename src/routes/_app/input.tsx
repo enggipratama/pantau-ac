@@ -462,7 +462,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {([
                 ["Unit", detail.cn],
                 ["Tanggal", formatDate(detail.tanggal)],

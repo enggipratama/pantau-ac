@@ -309,7 +309,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
+          <dl className="summary-facts-grid gap-2 text-xs">
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],
