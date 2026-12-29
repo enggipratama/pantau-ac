@@ -43,10 +43,11 @@ import { formatAvg, formatHm } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { displayPartName } from "@/components/part-card";
 import { UnitSpoHistory } from "@/components/unit-spo-history";
-import { adminErrorMessage, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
+import { adminErrorMessage, useIsAdmin, useSiteKode, useSiteName, useSnapshot } from "@/lib/role";
 import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 import { resolveUnitCategory } from "@/lib/category-integrity";
 import { correctedPartName, correctedWorkName } from "@/lib/master-spelling";
+import { normalizeUnitSection, readUnitSection, SECTION_MAX_LENGTH } from "@/lib/unit-section";
 
 type Tab = "unit" | "komponen" | "problem" | "kategori";
 
@@ -220,7 +221,7 @@ function MasterPage() {
   return (
     <div className="min-w-0 space-y-2">
       <PageHeader icon={PageIcon} title="Data Master"
-        description={<>Unit, part, {tabMeta.problem.noun}, dan kategori.</>}
+        description={<><strong className="font-semibold text-ink">Site: {data.site.nama}</strong> · Master site ini, bukan global.</>}
         actions={<>
           <HeaderChip><span className="font-semibold tabular-nums text-ink">{currentCount.toLocaleString("id-ID")}</span> {tabMeta[tab].noun}{currentCount!==counts[tab]? ` dari ${counts[tab].toLocaleString("id-ID")} di site` : ""}</HeaderChip>
           {isAdmin ? (
@@ -316,7 +317,7 @@ function MasterPage() {
         open={pendingMaster !== null}
         title="Tinjau impor data master"
         fileName={pendingMaster?.fileName ?? ""}
-        siteName={pendingMaster?.targetSite ?? site}
+        siteName={pendingMaster?.targetSite===site ? data.site.nama : pendingMaster?.targetSite??data.site.nama}
         masterMode={masterMode}
         onMasterMode={(mode)=>{if(pendingMaster&&!masterBusy&&!pendingMaster.errors.length){setMasterMode(mode);void reviewMaster(pendingMaster,mode);}}}
         masterChanges={masterReview?.changes ?? []}
@@ -697,21 +698,27 @@ function UnitModal({
   const [kategori, setKategori] = useState(source?.kategori ?? "");
   // Excel MASTER_UNIT!D: category follows the equipment type until picked by hand.
   const [kategoriManual, setKategoriManual] = useState(Boolean(source?.kategori) && source?.kategori !== kategoriFromEqType(source?.eqType ?? "", categories));
+  // The native input owns the value so a rapid submit cannot capture an
+  // earlier React render. State is used only for dirty-state and the preview.
   const [section, setSection] = useState(source?.section ?? "");
+  const sectionPreview=normalizeUnitSection(section);
+  const siteName=useSiteName();
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   const [avg, setAvg] = useState(source?.avgOverride == null ? "" : String(source.avgOverride));
-  const [fieldErrors, setFieldErrors] = useState<{ cn?: string; avg?: string; kategori?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ cn?: string; avg?: string; kategori?: string; section?:string }>({});
   const categoryMatch=resolveUnitCategory(kategori,categories);
   const measuredAvg = source ? measured.find((item) => item.cn === source.cn)?.avg : null;
   return (
-    <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} dirty={cn!==(source?.cn??"")||model!==(source?.model??"")||eqType!==(source?.eqType??"")||kategori!==(source?.kategori??"")||section!==(source?.section??"")||status!==(source?.status??"Aktif")||avg!==(source?.avgOverride==null?"":String(source.avgOverride))} onClose={onClose}>
+    <Modal key={source?.cn ?? "new-unit"} open={draft != null} title={source ? "Ubah unit" : "Unit baru"} description={`Site: ${siteName} · Hanya site ini.`} dirty={cn!==(source?.cn??"")||model!==(source?.model??"")||eqType!==(source?.eqType??"")||kategori!==(source?.kategori??"")||section!==(source?.section??"")||status!==(source?.status??"Aktif")||avg!==(source?.avgOverride==null?"":String(source.avgOverride))} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
           const avgValue = avg.trim() === "" ? null : parseDecimalId(avg);
-          const errors: { cn?: string; avg?: string; kategori?: string } = {};
+          const submittedSection=readUnitSection(new FormData(event.currentTarget));
+          const errors: { cn?: string; avg?: string; kategori?: string; section?:string } = {};
+          if(!submittedSection.ok)errors.section=submittedSection.message;
           if (!cn.trim()) errors.cn = "Kode unit (CN) wajib diisi.";
           if (kategori.trim()&&!categoryMatch.name) errors.kategori = "Pilih kategori yang ada di Master Kategori.";
           if (avgValue != null && (!Number.isFinite(avgValue) || avgValue < 0 || avgValue > 24)) errors.avg = "HM per hari harus 0–24. Kosongkan atau isi 0 untuk ikut kategori.";
@@ -719,6 +726,7 @@ function UnitModal({
           if (errors.cn) { focusMasterField("master-unit-cn"); return; }
           if (errors.avg) { focusMasterField("master-unit-avg"); return; }
           if (errors.kategori) return;
+          if(!submittedSection.ok){focusMasterField("master-unit-section");return;}
           onSave({
             originalCn: source?.cn ?? "",
             cn: cn.trim(),
@@ -727,7 +735,7 @@ function UnitModal({
             // must not replace EQ_TYPE (e.g. DUMP TRUCK HINO).
             eqType: eqType || categoryMatch.name,
             kategori: categoryMatch.name || kategori,
-            section,
+            section:submittedSection.value,
             status,
             avgOverride: avgValue,
           });
@@ -762,8 +770,10 @@ function UnitModal({
             setFieldErrors(e=>({...e,kategori:undefined}));
           }} />}
         </div>
-        <Field label="Section">
-          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={section} onChange={(event) => setSection(event.target.value)} />
+        <Field label="Section" error={fieldErrors.section}>
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-section" name="section" defaultValue={source?.section??""}
+            maxLength={SECTION_MAX_LENGTH} onInput={event=>{setSection(event.currentTarget.value);setFieldErrors(e=>({...e,section:undefined}));}}/>
+          {sectionPreview?<p className="mt-1 min-w-0 truncate text-xs text-muted" title={sectionPreview}>Disimpan: {sectionPreview}</p>:null}
         </Field>
         <SelectField triggerClassName="h-9 min-h-9 md:h-8 md:min-h-8"
           label="Status pakai"
@@ -810,12 +820,13 @@ function ComponentModal({
 }) {
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
+  const siteName=useSiteName();
   const [spo, setSpo] = useState(source ? String(source.spoHm) : "");
   const [brand, setBrand] = useState(source?.brand ?? "");
   const [status, setStatus] = useState(source?.status ?? "Aktif");
   const [fieldErrors, setFieldErrors] = useState<{ nama?: string; spo?: string }>({});
   return (
-    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} dirty={nama!==(source?.nama??"")||spo!==(source?String(source.spoHm):"")||brand!==(source?.brand??"")||status!==(source?.status??"Aktif")} onClose={onClose}>
+    <Modal key={source?.id ?? "new-comp"} open={draft != null} title={source ? "Ubah part" : "Part baru"} description={`Site: ${siteName} · Hanya site ini.`} dirty={nama!==(source?.nama??"")||spo!==(source?String(source.spoHm):"")||brand!==(source?.brand??"")||status!==(source?.status??"Aktif")} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -886,13 +897,14 @@ function NameModal({
 }) {
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
+  const siteName=useSiteName();
   const initialCode=source?.workCategory?.code??"";
   const [choice,setChoice]=useState<string|null>(source?initialCode:null);
   const code=choice??inferBuiltinWorkCategory(nama)?.code??"";
   const selectedCategory=workCategories.find(c=>c.code===code)??(!code?inferBuiltinWorkCategory(nama):null);
   const [namaError, setNamaError] = useState<string | null>(null);
   return (
-    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} dirty={nama!==(source?.nama??"")||code!==initialCode} onClose={onClose}>
+    <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} description={`Site: ${siteName} · Hanya site ini.`} dirty={nama!==(source?.nama??"")||code!==initialCode} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"
@@ -942,10 +954,11 @@ function CategoryModal({
 }) {
   const source = draft && draft !== "new" ? draft : null;
   const [nama, setNama] = useState(source?.nama ?? "");
+  const siteName=useSiteName();
   const [avg, setAvg] = useState(source ? String(source.avgHmHari) : "");
   const [fieldErrors, setFieldErrors] = useState<{ nama?: string; avg?: string }>({});
   return (
-    <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} dirty={nama!==(source?.nama??"")||avg!==(source?String(source.avgHmHari):"")} onClose={onClose}>
+    <Modal key={source?.id ?? "new-cat"} open={draft != null} title={source ? "Ubah kategori" : "Kategori baru"} description={`Site: ${siteName} · Hanya site ini.`} dirty={nama!==(source?.nama??"")||avg!==(source?String(source.avgHmHari):"")} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
       <form
         className="space-y-2"

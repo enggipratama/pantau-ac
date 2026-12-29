@@ -34,11 +34,11 @@ export function WorkCategoryManager({onClose}:{onClose:()=>void}){
       if(!r.ok){setError(r.message);return;}setDraft(null);await syncAfterMutation(router,"Kategori dihapus.");
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
-  return <Modal open title={draft?(draft.code?"Ubah kategori tambahan":"Kategori pekerjaan baru"):"Kategori pekerjaan"} description={draft?undefined:`${data.workCategories.length} kategori · ${data.problems.filter(p=>!p.workCategory).length} jenis belum berkategori`} onClose={draft?()=>{setDraft(null);setError("");}:onClose} size="lg" dismissible={!busy}>
+  return <Modal open title={draft?(draft.code?"Ubah kategori tambahan":"Kategori pekerjaan baru"):"Kategori pekerjaan"} description={draft?`Site: ${data.site.nama} · Hanya site ini.`:`Site: ${data.site.nama} · ${data.workCategories.length} kategori · ${data.problems.filter(p=>!p.workCategory).length} jenis belum berkategori`} onClose={draft?()=>{setDraft(null);setError("");}:onClose} size="lg" dismissible={!busy}>
     {draft?<form className="min-w-0 space-y-2" onSubmit={e=>{e.preventDefault();void save();}}>
       <FormGrid><Field label="Nama kategori"><Input required value={draft.label} maxLength={80} onChange={e=>setDraft({...draft,label:e.target.value})}/></Field>
       <SelectField label="Aturan perhitungan" value={draft.behavior} options={Object.entries(WORK_BEHAVIOR_LABEL).map(([value,label])=>({value,label}))} onChange={v=>setDraft({...draft,behavior:v as WorkBehavior})}/></FormGrid>
-      {draft.code?<p className="text-xs text-muted">Aturan baru berlaku untuk seluruh riwayat jenis pekerjaan yang memakai kategori ini.</p>:null}
+      {draft.code?<p className="text-xs text-muted">Aturan baru berlaku untuk riwayat jenis pekerjaan di site ini.</p>:null}
       {error?<p role="alert" className="text-xs font-semibold text-danger">{error}</p>:null}
       <DialogFooter>
         {draft.code&&!count(draft.code)?<DeleteButton showLabel label="Hapus" title="Hapus kategori tambahan?" description="Hanya kategori yang tidak dipakai jenis pekerjaan dapat dihapus." onConfirm={()=>void remove(draft.code!)}/>:null}

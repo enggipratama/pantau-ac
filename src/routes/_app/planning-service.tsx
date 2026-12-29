@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/empty-state";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { useSnapshot, useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { getPsWorkspace, savePsBaseline, savePsBaselines, setPsSchedule, submitPsActual, reviewPsActual, reopenLatestPs } from "@/lib/ps-planning-api";
-import { buildPsRows, PS_STATUS_LABEL, psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, suggestMilestone, PS_BASELINE_BATCH_LIMIT, type PsBaselineProposal, type PsRow, type PsStatus } from "@/lib/ps-planning";
+import { buildPsRows, PS_STATUS_LABEL, PS_BASELINE_HISTORY_LABEL, previewPsBaseline, psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, suggestMilestone, PS_BASELINE_BATCH_LIMIT, type PsBaselineProposal, type PsRow, type PsStatus } from "@/lib/ps-planning";
 import type { EventRec } from "@/lib/engine";
 import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
@@ -155,7 +155,7 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
     </div>
     <dl className={`grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5 ${baseline?"":pending?"xl:col-start-2 xl:row-start-1 xl:grid-cols-4":"xl:col-start-2 xl:row-start-1 xl:grid-cols-3 2xl:grid-cols-6"}`}>
       <Metric name="HM aktual" value={<>{r.hm==null?"Belum ada HM":hmText(r.hm)}<span className="block text-[11px] font-normal text-muted">{r.hmDate?dateText(r.hmDate):"Tanggal HM belum ada"}</span></>}/>
-      {baseline?<Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.candidate?"Cek riwayat PS":"Belum ada catatan"}/>:<>
+      {baseline?<Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/>:<>
       <Metric name="Target PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
       <Metric name="Sisa HM" value={<span className={r.remaining!=null&&r.remaining<0?"text-danger":undefined}>{remaining}</span>}/>
       <Metric name="Estimasi service" value={r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}/>
@@ -197,6 +197,7 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
     .sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id).slice(0,60);
   const employeeOptions=[{value:"",label:"Belum ditentukan"},...employees.map(e=>({value:String(e.id),label:e.name,hint:e.nrp}))];
   const actualTarget=mode==="baseline"?Number(target):r.next;
+  const baselinePreview=mode==="baseline"?previewPsBaseline({nominal:target.trim()?Number(target):null,actualHm:actualHm.trim()?Number(actualHm):null,actualDate,latestHm:r.hm,latestDate:r.hmDate,today,hmIssue:r.hmIssue,events}):null;
   const selectSource=(id:string)=>{
     setSource(id);const e=events.find(ev=>String(ev.id)===id);
     if(e&&e.hm!=null){setActualDate(e.tanggal);setActualHm(String(e.hm));if(selectedHigher!=null&&!psCatchUpTargets(r.next,e.hm).includes(selectedHigher))setCatchUpTarget("");if(mode==="baseline"){const ps=psFromEvent(e);if(ps){const target=suggestMilestone(e.hm,ps);setTarget(target==null?"":String(target));}}setConfirmed(false);}
@@ -246,10 +247,20 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
         {planned.note?<p className="break-words text-xs text-muted">{planned.note}</p>:null}
         {returning?<Field label="Alasan pengembalian"><textarea className={textArea} value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} required/></Field>:<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/> {planned.actualTargetHm!=null?"PS lebih tinggi telah selesai dan mencakup seluruh PS terlewat. HM aktual benar.":"Service PS telah selesai dan HM aktual benar."}</label>}
       </>:<>
-        {mode==="baseline"?<p className="text-xs text-muted">Isi target HM PS terakhir dan HM aktual saat service. Riwayat ganti part hanya acuan sampai dikonfirmasi.</p>:<div><p className="text-sm font-semibold text-ink">{psText(r.next!)} · Target {hmText(r.next)}</p>{r.plan?.returnReason?<p className="break-words text-xs text-danger">Dikembalikan: {r.plan.returnReason}</p>:null}</div>}
+        {mode==="baseline"?<p className="text-xs text-muted">Isi HM nominal PS yang benar-benar selesai, lalu tanggal dan HM meter saat PS. Acuan baru berlaku setelah dikonfirmasi.</p>:<div><p className="text-sm font-semibold text-ink">{psText(r.next!)} · Target {hmText(r.next)}</p>{r.plan?.returnReason?<p className="break-words text-xs text-danger">Dikembalikan: {r.plan.returnReason}</p>:null}</div>}
         {sourceChoices.length>0?<Picker label="Catatan pendukung (opsional)" value={source} placeholder="Pilih dari Catat" options={[{value:"",label:"Input aktual sendiri"},...sourceChoices.map(e=>({value:String(e.id),label:dateText(e.tanggal)+" · "+hmText(e.hm),hint:e.problem||"Catatan HM"}))]} onChange={selectSource}/>:null}
-        {mode==="baseline"?<Field label="Target HM PS terakhir *" helper={target.trim()?(Number(target)===0?"Awal unit 0 HM":psIntervalAt(Number(target))?"Jenis "+psText(Number(target)):"Target harus kelipatan 250"):"Kelipatan 250 HM"}><Input inputMode="numeric" value={target} onChange={e=>{setTarget(e.target.value.replace(/[^\d]/g,""));setConfirmed(false);}} placeholder="Contoh 10000"/></Field>:null}
-        <FormGrid className="grid-cols-2"><DatePicker label="Tanggal realisasi *" value={actualDate} max={today} onChange={v=>{setActualDate(v);setSource("");setConfirmed(false);}}/><Field label="HM aktual *"><Input inputMode="numeric" value={actualHm} onChange={e=>{setActualHm(e.target.value.replace(/[^\d]/g,""));setSource("");setCatchUpTarget("");setConfirmed(false);}} placeholder="Angka HM"/></Field></FormGrid>
+        {mode==="baseline"?<Field label="HM nominal PS terakhir *" helper={target.trim()&&Number(target)!==0&&psIntervalAt(Number(target))==null?"Harus kelipatan 250 HM.":"Target PS, bukan angka HM meter saat servis."}><Input inputMode="numeric" value={target} onChange={e=>{setTarget(e.target.value.replace(/[^\d]/g,""));setConfirmed(false);}} placeholder="Contoh 10000"/></Field>:null}
+        <FormGrid className="grid-cols-2"><DatePicker label="Tanggal realisasi *" value={actualDate} max={today} onChange={v=>{setActualDate(v);setSource("");setConfirmed(false);}}/><Field label={mode==="baseline"?"HM aktual saat PS *":"HM aktual *"}><Input inputMode="numeric" value={actualHm} onChange={e=>{setActualHm(e.target.value.replace(/[^\d]/g,""));setSource("");setCatchUpTarget("");setConfirmed(false);}} placeholder="Angka HM"/></Field></FormGrid>
+        {baselinePreview?<section className="min-w-0 rounded-xl border border-line bg-soft/50 p-2" aria-label="Pratinjau acuan PS" aria-live="polite">
+          <p className="mb-1.5 text-xs font-semibold text-ink">Pratinjau sebelum konfirmasi</p>
+          <dl className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5">
+            <Metric name="PS terakhir (nominal)" value={psText(baselinePreview.last)+" · "+hmText(baselinePreview.last)}/>
+            <Metric name="PS berikutnya (nominal)" value={baselinePreview.next!=null?psText(baselinePreview.next)+" · "+hmText(baselinePreview.next):"—"}/>
+            <Metric name={baselinePreview.basis==="draft"?"HM meter saat PS":"HM terakhir tercatat"} value={baselinePreview.basisHm!=null?hmText(baselinePreview.basisHm)+" · "+dateText(baselinePreview.basisDate):"—"}/>
+            <Metric name="Sisa HM | Pratinjau" value={baselinePreview.remaining==null?"—":baselinePreview.remaining<0?<span className="text-danger">Lewat {hmText(-baselinePreview.remaining)}</span>:baselinePreview.remaining===0?"Jatuh tempo":hmText(baselinePreview.remaining)}/>
+          </dl>
+          {baselinePreview.issue?<p className="mt-1.5 break-words text-xs text-danger">{baselinePreview.issue}</p>:null}
+        </section>:null}
         {optionsHigher.length>0?<><Picker label="PS yang dikerjakan (nominal)" value={catchUpTarget||String(r.next)} options={[{value:String(r.next),label:psText(r.next!)+" · "+hmText(r.next)},...optionsHigher.map(v=>({value:String(v),label:psText(v)+" · "+hmText(v)}))]} onChange={v=>{setCatchUpTarget(v===String(r.next)?"":v);setConfirmed(false);}}/>
           {selectedHigher!=null?<div className="space-y-2 rounded-xl border border-line bg-soft/50 p-2"><p className="text-xs font-semibold text-ink">Target terlewat: {covered.map(v=>psText(v)+" · "+hmText(v)).join(", ")}</p><Field label="Alasan PS susulan *"><textarea className={textArea} value={catchUpReason} onChange={e=>{setCatchUpReason(e.target.value);setConfirmed(false);}} maxLength={500}/></Field><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/> PS lebih tinggi telah dikerjakan dan mencakup target terlewat.</label><p className="text-xs text-muted">Wajib memilih catatan PS aktual dari Catat.</p></div>:null}
         </>:null}

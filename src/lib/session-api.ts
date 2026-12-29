@@ -81,6 +81,8 @@ export type AppContext =
 export const getAppContext = createServerFn({ method: "GET" })
   .middleware([optionalUser])
   .handler(async ({ context }): Promise<AppContext> => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     if (!context.viewerId) return { signedIn: false, reason: "signed_out" };
     const { loadViewer, sitesFor } = await import("@/lib/access.server");
     const { canCompare } = await import("@/lib/site-rules");

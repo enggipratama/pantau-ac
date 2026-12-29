@@ -67,6 +67,8 @@ export type SettingsUser = {
 export const getSettings = createServerFn({ method: "GET" })
   .middleware([signedIn])
   .handler(async ({ context }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     const me = await superAdmin(context.userId);
     const sql = await getSql();
     const { allSites } = await import("@/lib/access.server");
