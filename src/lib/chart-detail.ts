@@ -1,4 +1,4 @@
-import { missingPartDataText, partDataAction, partPlanRateText } from "@/lib/part-data-label";
+import { missingPartDataText, partDataAction, partPlanRateText, absolutePartTarget, partTargetDateLabel } from "@/lib/part-data-label";
 import { formatDate, formatHm } from "@/lib/format";
 import { isRealIsoDate, type EventRec, type PartRow, type StatusName } from "@/lib/engine";
 
@@ -38,19 +38,21 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
       ...(mode==="plan"||mode==="install"?[
         {label:"HM terakhir",value:hmText(p.hmTerakhir)},
         {label:"Tanggal HM",value:p.hmTerakhir==null?"Belum dicatat":formatDate(p.tglHm)},
-        {label:"Target HM",value:hmText(p.spoHm)},
+        {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
+        {label:"Umur | Aktual",value:hmText(p.aktif?p.aktual:null)},
+        {label:"HM target ganti",value:hmText(absolutePartTarget(p))},
         {label:"Sisa HM | Aktual",value:p.spoHm==null||p.aktual==null?"Belum tersedia":p.spoHm-p.aktual<0?"Lewat "+hmText(p.aktual-p.spoHm):hmText(p.spoHm-p.aktual)},
         {label:"HM/hari | Acuan",value:partPlanRateText(p)},
-        {label:"Perkiraan ganti",value:p.tglPlan&&isRealIsoDate(p.tglPlan)?formatDate(p.tglPlan):"Belum tersedia"},
+        {label:partTargetDateLabel(p),value:p.tglPlan&&isRealIsoDate(p.tglPlan)?formatDate(p.tglPlan):"Belum tersedia"},
       ]:mode==="lifetime"?[
-        {label:"Target HM",value:hmText(p.spoHm)},
+        {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
         {label:"Umur | Riwayat",value:p.lifetimeRiwayat==null?"Belum tersedia":hmText(p.lifetimeRiwayat)},
         {label:"Umur | Aktual",value:p.aktif&&p.aktual!=null?hmText(p.aktual):"—"},
       ]:[{label:"Riwayat part",value:p.ket}]),
       {label:"Jenis pekerjaan",value:p.problem||"Belum diisi"},
       {label:"Mekanik",value:p.mechanicName||"Belum dicatat"},
     ],
-    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "Belum tersedia" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · Perkiraan tanggal ganti: "+(p.tglPlan ? formatDate(p.tglPlan) : "Belum tersedia")
+    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "Belum tersedia" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · "+partTargetDateLabel(p)+": "+(p.tglPlan ? formatDate(p.tglPlan) : "Belum tersedia")
       : mode === "lifetime" ? "SPO: "+(p.spoHm == null ? "—" : formatHm(p.spoHm)+" HM")+" · Umur riwayat: "+(p.lifetimeRiwayat == null ? "—" : formatHm(p.lifetimeRiwayat)+" HM")+" · Umur aktual: "+(p.aktual == null ? "—" : formatHm(p.aktual)+" HM")
       : (mode === "history" ? "Tanggal ganti: " : "Pemasangan: ")+formatDate(p.tglGanti)+" · HM: "+(p.hmGanti == null ? "—" : formatHm(p.hmGanti)+" HM")+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
     ...(p.aktif && mode !== "history" ? {status:p.status} : {}),

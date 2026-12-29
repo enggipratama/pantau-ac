@@ -51,6 +51,7 @@ export function ExcelBar({
     updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
     errors: string[];
     invalidRows: {index: number; sourceRow: number; message: string}[];
+    missingHmNew: number;
     validIndices: number[];
     blocked: boolean;
     canImport: boolean;
@@ -59,6 +60,7 @@ export function ExcelBar({
   const [serverReview, setServerReview] = useState<Review | null>(null);
   const [updateMechanics, setUpdateMechanics] = useState(true);
   const [partialSelected, setPartialSelected] = useState(false);
+  const [ackMissingHm,setAckMissingHm]=useState(false);
   const [downloading, setDownloading] = useState(false);
   const reviewToken = useRef(0);
   const file = useRef<HTMLInputElement>(null);
@@ -81,7 +83,7 @@ export function ExcelBar({
   }
   function downloadRows(rows:PartRow[],list:EventRec[]){return download(()=>downloadWorkbook(rows,list,today,site,brand.name,mode));}
   const reviewFailure = (message: string): Review => ({
-    groups: [], updates: [], errors: [message], invalidRows: [], validIndices: [],
+    groups: [], updates: [], errors: [message], invalidRows: [], missingHmNew:0, validIndices: [],
     blocked: true, canImport: false, canImportValid: false,
   });
 
@@ -94,6 +96,7 @@ export function ExcelBar({
     setServerReview(null);
     setUpdateMechanics(true);
     setPartialSelected(false);
+    setAckMissingHm(false);
     const token = ++reviewToken.current;
     const name = picked.name;
     try {
@@ -123,6 +126,7 @@ export function ExcelBar({
     if (!pending?.rows.length || pending.targetSite!==site || pending.errors.length || busy) return;
     setUpdateMechanics(enabled);
     setPartialSelected(false);
+    setAckMissingHm(false);
     setServerReview(null);
     const token = ++reviewToken.current;
     try {
@@ -140,11 +144,11 @@ export function ExcelBar({
   async function runImport(name: string, rows: ImportRow[]) {
     if (!rows.length || pending?.targetSite!==site || !serverReview) return;
     const selectedRows=canPartial&&partialSelected ? serverReview.validIndices : undefined;
-    if(invalidCount>0&&!selectedRows || pending.errors.length || serverReview.blocked) return;
+    if(invalidCount>0&&!selectedRows || pending.errors.length || serverReview.blocked || serverReview.missingHmNew>0&&!ackMissingHm) return;
     const localExcluded=pending.invalidCount;
     setBusy(true);
     try {
-      const result = await importEvents({ data: { site, sourceSite:pending.sourceSite, rows, updateMechanics, selectedRows } });
+      const result = await importEvents({ data: { site, sourceSite:pending.sourceSite, rows, updateMechanics, selectedRows, ackMissingHm } });
       setPending(null);
       if (result.ok) {
         setServerReview(null);
@@ -187,10 +191,13 @@ export function ExcelBar({
         allowPartial={canPartial}
         partialSelected={partialSelected}
         onTogglePartial={setPartialSelected}
+        missingHmCount={serverReview?.missingHmNew??0}
+        ackMissingHm={ackMissingHm}
+        onAckMissingHm={setAckMissingHm}
         updates={serverReview?.updates ?? []}
         updateMechanics={updateMechanics}
         onToggleMechanics={(enabled) => void reviewMechanicOption(enabled)}
-        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
+        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "belum diisi"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
         errors={[...(pending?.errors ?? []), ...(pending?.localErrors ?? []), ...(serverReview?.errors ?? []), ...(siteChanged?["Site aktif berubah. Pilih ulang file."]:[])]}
         busy={busy}
         reviewing={Boolean(pending?.rows.length) && !pending?.errors.length && serverReview === null}

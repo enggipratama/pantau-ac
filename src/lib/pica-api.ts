@@ -29,11 +29,13 @@ async function available(sql:Sql){
   return Boolean((await sql<{name:string|null}>`select to_regclass('public.pica_cases')::text as name`)[0]?.name);
 }
 export const getPicaWorkspace=createServerFn({method:"GET"}).middleware([signedIn]).validator(z.object({site:siteKode,cn:z.string().trim().min(1).max(40).optional()})).handler(async({data,context})=>{
+  const {setResponseHeader}=await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control","private, no-store");
   const a=await requireSite(context.userId,data.site,"read");const sql=await getSql();
-  if(!await available(sql))return {available:false,cases:[] as PicaCase[]};
+  if(!await available(sql))return {siteCode:a.site.kode,available:false,cases:[] as PicaCase[]};
   const rows=await sql<DbCase>`select * from pica_cases where site_id=${a.site.id} and (${data.cn??null}::text is null or cn_unit=${data.cn??null})
     order by anchor_date desc,id desc`;
-  return {available:true,cases:rows.map(mapCase)};
+  return {siteCode:a.site.kode,available:true,cases:rows.map(mapCase)};
 });
 export const savePica=createServerFn({method:"POST"}).middleware([signedIn]).validator(form).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"write");

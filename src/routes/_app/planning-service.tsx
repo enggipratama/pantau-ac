@@ -1,3 +1,4 @@
+import { parseStrictInteger } from "@/lib/strict-numbers";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -17,7 +18,7 @@ import { EmptyState } from "@/components/empty-state";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
 import { useSnapshot, useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
 import { getPsWorkspace, savePsBaseline, savePsBaselines, setPsSchedule, submitPsActual, reviewPsActual, reopenLatestPs } from "@/lib/ps-planning-api";
-import { buildPsRows, PS_STATUS_LABEL, PS_BASELINE_HISTORY_LABEL, previewPsBaseline, psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, suggestMilestone, PS_BASELINE_BATCH_LIMIT, type PsBaselineProposal, type PsRow, type PsStatus } from "@/lib/ps-planning";
+import { buildPsRows, PS_STATUS_LABEL, PS_BASELINE_HISTORY_LABEL, PS_AVG_SOURCE_LABEL, psScheduleIssue, previewPsBaseline, psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, suggestMilestone, PS_BASELINE_BATCH_LIMIT, type PsBaselineProposal, type PsRow, type PsStatus } from "@/lib/ps-planning";
 import type { EventRec } from "@/lib/engine";
 import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
@@ -27,7 +28,7 @@ import { showToast } from "@/lib/toast";
 export const Route = createFileRoute("/_app/planning-service")({
   validateSearch: (search:Record<string,unknown>)=>({unit:typeof search.unit==="string"&&search.unit.length<=40?search.unit:undefined,catat:search.catat===1||search.catat==="1"?1 as const:undefined}),
   head:({matches})=>pageTitle(matches,"Planning Service"),
-  loader:async({context})=>context.app.active?getPsWorkspace({data:{site:context.app.active.kode}}):{available:false,catchUpAvailable:false,records:[],employees:[]},
+  loader:{staleReloadMode:"blocking",handler:async({context})=>context.app.active?getPsWorkspace({data:{site:context.app.active.kode}}):{siteCode:null,available:false,catchUpAvailable:false,records:[],employees:[]}},
   component:PlanningPage,
 });
 type Workspace=Awaited<ReturnType<typeof getPsWorkspace>>;
@@ -39,6 +40,7 @@ const number=(v:number)=>v.toLocaleString("id-ID");
 const hmText=(v:number|null)=>v==null?"—":formatHm(v)+" HM";
 const dateText=(v:string|null)=>v?formatDate(v):"—";
 const psText=(milestone:number)=>milestone===0?"Awal unit":"PS "+psIntervalAt(milestone);
+const avgText=(r:PsRow)=>r.avg==null?PS_AVG_SOURCE_LABEL.unavailable:formatAvg(r.avg)+" HM/hari · "+PS_AVG_SOURCE_LABEL[r.avgSource];
 function PlanningPage(){const site=useSiteKode();const workspace=Route.useLoaderData() as Workspace;return workspace.available?<PlanningWorkspace key={site}/>:<div className="space-y-2"><PageHeader icon={CalendarClock} title="Planning Service"/><EmptyState compact message="Planning Service belum tersedia di database aktif."/></div>;}
 function PlanningWorkspace(){
   const {records,employees,catchUpAvailable}=Route.useLoaderData() as Workspace;
@@ -68,7 +70,7 @@ function PlanningWorkspace(){
   const setStatus=(next:Filter)=>{setFilter(next);setPage(1);};
   const toggle=(next:Filter)=>setStatus(filter===next?"all":next);
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={CalendarClock} title="Planning Service" description="Target nominal tiap 250 HM · status berdasarkan HM aktual."
+    <PageHeader icon={CalendarClock} title="Planning Service" description="Angka PS menunjukkan jenis servis, bukan tambahan HM. Target nominal selalu +250 HM; jenis mengikuti kelipatan terbesar 2.000/1.000/500/250. Contoh: PS 250 @12.750 → PS 1000 @13.000 HM. Status berdasarkan HM aktual."
       actions={<Link to="/kebutuhan-part" className={buttonClass("secondary")}>Kebutuhan part <ChevronRight className="size-3.5" aria-hidden="true"/></Link>}/>
     <BentoGrid role="group" aria-label="Ringkasan Planning Service">
       <KpiCard icon={CalendarDays} tone="neutral" label="Acuan belum diisi" value={number(count("baseline"))} unit="unit" pressed={filter==="baseline"} onClick={()=>toggle("baseline")}/>
@@ -144,7 +146,7 @@ export function BulkBaselineDialog({rows,site,onClose,onDone,save=savePsBaseline
     </div>
   </Modal>;
 }
-function Metric({name,value}:{name:string;value:React.ReactNode}){return <div className="min-w-0"><dt className="text-[11px] text-muted break-words">{name}</dt><dd className="min-w-0 line-clamp-2 break-words text-[13px] font-semibold tabular-nums text-ink" title={typeof value==="string"?value:undefined}>{value}</dd></div>;}
+function Metric({name,value,wide=false,full=false}:{name:string;value:React.ReactNode;wide?:boolean;full?:boolean}){return <div className={wide?"min-w-0 col-span-2":"min-w-0"}><dt className="text-[11px] text-muted break-words">{name}</dt><dd className={`min-w-0 break-words text-[13px] font-semibold tabular-nums text-ink ${full?"":"line-clamp-2"}`} title={typeof value==="string"?value:undefined}>{value}</dd></div>;}
 function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:boolean;onAction:(mode:Mode)=>void}){
   const baseline=!r.last, pending=r.plan?.state==="pending";
   const remaining=r.remaining==null?"—":r.remaining<0?`Lewat ${hmText(-r.remaining)}`:hmText(r.remaining);
@@ -155,10 +157,10 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
     </div>
     <dl className={`grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5 ${baseline?"":pending?"xl:col-start-2 xl:row-start-1 xl:grid-cols-4":"xl:col-start-2 xl:row-start-1 xl:grid-cols-3 2xl:grid-cols-6"}`}>
       <Metric name="HM aktual" value={<>{r.hm==null?"Belum ada HM":hmText(r.hm)}<span className="block text-[11px] font-normal text-muted">{r.hmDate?dateText(r.hmDate):"Tanggal HM belum ada"}</span></>}/>
-      {baseline?<Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/>:<>
+      {baseline?<><Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/><Metric name="HM/hari | Acuan" value={avgText(r)} wide/></>:<>
       <Metric name="Target PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
       <Metric name="Sisa HM" value={<span className={r.remaining!=null&&r.remaining<0?"text-danger":undefined}>{remaining}</span>}/>
-      <Metric name="Estimasi service" value={r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}/>
+      <Metric name="Estimasi service" full value={<>{r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}<span className="block text-[11px] font-normal text-muted">{avgText(r)}</span></>}/>
       <Metric name="Jadwal planner" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik | Rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
       {pending?<>{r.plan!.actualTargetHm!=null?<Metric name="PS aktual diajukan" value={psText(r.plan!.actualTargetHm)+" · "+hmText(r.plan!.actualTargetHm)}/>:null}<Metric name="HM realisasi" value={hmText(r.plan!.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(r.plan!.actualDate)}/></>:null}
     </dl>
@@ -190,25 +192,36 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const planned=r.plan;
   const title={baseline:"Konfirmasi acuan PS",schedule:"Atur jadwal PS",actual:"Catat realisasi PS",review:"Verifikasi realisasi PS",history:"Riwayat PS",correct:"Koreksi PS terakhir"}[mode];
+  const nominalInput=parseStrictInteger(target,{max:999999750});
+  const actualInput=parseStrictInteger(actualHm,{max:999999999});
+  const targetIssue=nominalInput.kind==="invalid"?"HM nominal harus bilangan bulat 0–999.999.750.":nominalInput.kind==="valid"&&nominalInput.value!==0&&psIntervalAt(nominalInput.value)==null?"HM nominal harus kelipatan 250.":null;
+  const actualIssue=actualInput.kind==="invalid"?"HM aktual harus bilangan bulat 0–999.999.999.":null;
   const selectedHigher=mode==="actual"&&catchUpTarget?Number(catchUpTarget):null;
-  const optionsHigher=mode==="actual"&&catchUpAvailable?psCatchUpTargets(r.next,actualHm.trim()?Number(actualHm):null):[];
+  const optionsHigher=mode==="actual"&&catchUpAvailable?psCatchUpTargets(r.next,actualInput.value):[];
   const covered=selectedHigher!=null&&r.next!=null?psCatchUpCovered(r.next,selectedHigher):[];
   const sourceChoices=(mode==="baseline"||mode==="actual"?events:[]).filter(e=>e.hm!=null&&e.tanggal<=today&&(mode==="baseline"?(psFromEvent(e)!=null):e.tanggal>=r.last!.actualDate!&&(e.jenis==="UPDATE HM"||psFromEvent(e)===r.interval||(catchUpAvailable&&psCatchUpTargets(r.next,e.hm).some(target=>psIntervalAt(target)===psFromEvent(e))))))
     .sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id).slice(0,60);
   const employeeOptions=[{value:"",label:"Belum ditentukan"},...employees.map(e=>({value:String(e.id),label:e.name,hint:e.nrp}))];
-  const actualTarget=mode==="baseline"?Number(target):r.next;
-  const baselinePreview=mode==="baseline"?previewPsBaseline({nominal:target.trim()?Number(target):null,actualHm:actualHm.trim()?Number(actualHm):null,actualDate,latestHm:r.hm,latestDate:r.hmDate,today,hmIssue:r.hmIssue,events}):null;
+  const actualTarget=mode==="baseline"?nominalInput.value:r.next;
+  const baselinePreview=mode==="baseline"&&!targetIssue?previewPsBaseline({nominal:nominalInput.value,actualHm:actualInput.value,actualDate,latestHm:r.hm,latestDate:r.hmDate,today,hmIssue:actualIssue??r.hmIssue,events}):null;
   const selectSource=(id:string)=>{
     setSource(id);const e=events.find(ev=>String(ev.id)===id);
     if(e&&e.hm!=null){setActualDate(e.tanggal);setActualHm(String(e.hm));if(selectedHigher!=null&&!psCatchUpTargets(r.next,e.hm).includes(selectedHigher))setCatchUpTarget("");if(mode==="baseline"){const ps=psFromEvent(e);if(ps){const target=suggestMilestone(e.hm,ps);setTarget(target==null?"":String(target));}}setConfirmed(false);}
   };
-  async function submit(){
+  async function submit(clearPlan=false){
     if(busy)return;setError("");
-    if((mode==="baseline"||mode==="actual")&&(!actualHm.trim()||!actualDate||actualTarget==null||(mode==="baseline"&&!target.trim()))){setError("Lengkapi tanggal, HM aktual, dan target PS.");return;}
+    if(mode==="baseline"||mode==="actual"){
+      if(actualIssue||mode==="baseline"&&targetIssue){setError(actualIssue??targetIssue??"HM tidak valid.");return;}
+      if(actualInput.kind!=="valid"||!actualDate||actualTarget==null){setError("Lengkapi tanggal, HM aktual, dan target PS.");return;}
+    }
+    if(mode==="schedule"){
+      const issue=psScheduleIssue(planned?.state==="planned",clearPlan?null:plannedDate||null,clearPlan?null:employee?Number(employee):null,clearPlan);
+      if(issue){setError(issue);return;}
+    }
     if(mode==="actual"&&selectedHigher!=null){
       const evidence=events.find(e=>String(e.id)===source);
       if(!optionsHigher.includes(selectedHigher)||!confirmed||catchUpReason.trim().length<3){setError("Pilih target PS aktual, konfirmasi cakupan PS, dan isi alasan.");return;}
-      if(!psCatchUpEvidenceMatches(evidence,r.unit.cn,actualDate,Number(actualHm),selectedHigher)){setError("Pilih catatan Catat dengan jenis PS aktual, HM, dan tanggal yang sesuai.");return;}
+      if(!(actualInput.kind==="valid"&&psCatchUpEvidenceMatches(evidence,r.unit.cn,actualDate,actualInput.value,selectedHigher))){setError("Pilih catatan Catat dengan jenis PS aktual, HM, dan tanggal yang sesuai.");return;}
     }
     if(mode==="actual"&&selectedHigher==null&&source){
       const evidence=events.find(e=>String(e.id)===source);
@@ -219,28 +232,29 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
       const common={site,cn:r.unit.cn};
       let result;
       if(mode==="baseline"||mode==="actual"){
-        const input={...common,milestone:actualTarget!,actualHm:Number(actualHm),actualDate,sourceEventId:source?Number(source):null,actualEmployeeId:employee?Number(employee):null,note};
+        const input={...common,milestone:actualTarget!,actualHm:actualInput.value!,actualDate,sourceEventId:source?Number(source):null,actualEmployeeId:employee?Number(employee):null,note};
         result=mode==="baseline"?await savePsBaseline({data:input}):await submitPsActual({data:{...input,actualTargetHm:selectedHigher,catchUpReason:selectedHigher!=null?catchUpReason:"",catchUpConfirmed:selectedHigher!=null&&confirmed}});
-      }else if(mode==="schedule")result=await setPsSchedule({data:{...common,milestone:r.next!,plannedDate:plannedDate||null,employeeId:employee?Number(employee):null}});
+      }else if(mode==="schedule")result=await setPsSchedule({data:{...common,milestone:r.next!,plannedDate:clearPlan?null:plannedDate||null,employeeId:clearPlan?null:employee?Number(employee):null,clearPlan}});
       else if(mode==="review"&&planned)result=await reviewPsActual({data:{...common,id:planned.id,decision:returning?"return":"verify",reason,catchUpConfirmed:!returning&&confirmed}});
       else if(mode==="correct"&&r.history[0])result=await reopenLatestPs({data:{...common,id:r.history[0].id,reason}});
       if(!result?.ok){setError(result?.message??"Tidak bisa disimpan.");return;}
-      if(await onDone()!==false) showToast(mode==="actual"?"Realisasi menunggu verifikasi.":mode==="review"&&!returning?"PS diverifikasi. Jadwal berikutnya diperbarui.":"Planning Service tersimpan.");
+      if(await onDone()!==false) showToast(mode==="actual"?"Realisasi menunggu verifikasi.":mode==="review"&&!returning?"PS diverifikasi. Jadwal berikutnya diperbarui.":mode==="schedule"&&clearPlan?"Rencana PS dihapus.":"Planning Service tersimpan.");
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   return <Modal open title={title} description={r.unit.cn+" · "+sectionOf(r.unit)} onClose={onClose} size="lg" dismissible={!busy}>
     {mode==="history"?<div className="min-w-0 space-y-2">
-      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-soft p-2"><Metric name="HM/hari | Acuan" value={r.avg==null?"—":formatAvg(r.avg)+" HM/hari"}/><Metric name="Tanggal HM" value={dateText(r.hmDate)}/><Metric name="Target PS berikutnya" value={r.next!=null?psText(r.next)+" · "+hmText(r.next):"—"}/><Metric name="Estimasi service" value={dateText(r.estimate)}/></dl>
+      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-soft p-2"><Metric name="HM/hari | Acuan" value={avgText(r)}/><Metric name="Tanggal HM" value={dateText(r.hmDate)}/><Metric name="Target PS berikutnya" value={r.next!=null?psText(r.next)+" · "+hmText(r.next):"—"}/><Metric name="Estimasi service" value={dateText(r.estimate)}/></dl>
       {r.hmIssue?<p className="text-xs font-semibold text-danger">{r.hmIssue}</p>:null}
       {r.history.length?<ul className="grid min-w-0 gap-2 sm:grid-cols-2">{r.history.map(h=><li key={h.id} className="min-w-0 rounded-xl border border-line p-2"><div className="flex min-w-0 flex-wrap justify-between gap-1"><strong className="text-sm">{psText(h.milestone)} · {hmText(h.milestone)}</strong><Badge tone={h.kind==="baseline"?"info":h.state==="verified"?"ok":h.state==="pending"?"prepare":"scheduled"}>{h.kind==="baseline"?"Acuan":h.state==="verified"?h.actualTargetHm!=null?"PS susulan":"Selesai":h.state==="pending"?"Perlu verifikasi":"Rencana"}</Badge></div><dl className="mt-1.5 grid grid-cols-2 gap-1.5"><Metric name="Jadwal" value={dateText(h.plannedDate)}/><Metric name="HM realisasi" value={hmText(h.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(h.actualDate)}/><Metric name="Mekanik | Aktual" value={h.actualMechanicName||"—"}/>{h.actualTargetHm!=null?<><Metric name="PS aktual (nominal)" value={psText(h.actualTargetHm)+" · "+hmText(h.actualTargetHm)}/><Metric name="Target terlewat" value={psCatchUpCovered(h.milestone,h.actualTargetHm).map(v=>hmText(v)).join(", ")}/></>:null}</dl>{h.catchUpReason?<p className="mt-1 break-words text-xs text-muted">Alasan PS susulan: {h.catchUpReason}</p>:null}{h.note?<p className="mt-1 break-words text-xs text-muted">{h.note}</p>:null}{h.returnReason?<p className="mt-1 break-words text-xs text-danger">Dikembalikan: {h.returnReason}</p>:null}{h.verifiedByName?<p className="mt-1 break-words text-xs text-muted">Verifikasi: {h.verifiedByName}</p>:null}</li>)}</ul>:<EmptyState compact message="Belum ada acuan PS."/>}
       <DialogFooter>{admin&&r.history.length===1&&r.history[0].kind==="baseline"?<Button onClick={()=>onMode("baseline")}><Settings2 className="size-4"/> Ubah acuan</Button>:null}{admin&&r.history[0]?.state==="verified"?<Button onClick={()=>onMode("correct")}>Koreksi PS terakhir</Button>:null}<Button variant="primary" onClick={onClose}>Tutup</Button></DialogFooter>
-    </div>:<form className="min-w-0 space-y-2" onSubmit={e=>{e.preventDefault();void submit();}}>
+    </div>:<form className="min-w-0 space-y-2" onSubmit={e=>{e.preventDefault();if(mode!=="schedule")void submit();}}>
       {mode==="correct"?<>
         <div className="rounded-xl border border-line bg-soft/50 p-2"><p className="font-semibold text-sm">{psText(psActualMilestone(r.history[0]))} · {hmText(psActualMilestone(r.history[0]))}</p><p className="text-xs text-muted">Konfirmasi PS dibatalkan. Catatan HM dan part tetap tersimpan.</p></div>
         <Field label="Alasan koreksi"><textarea required className={textArea} value={reason} onChange={e=>setReason(e.target.value)} maxLength={500}/></Field><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/> Batalkan verifikasi terakhir dan hitung ulang jadwal.</label>
       </>:mode==="schedule"?<>
-        <div className="rounded-xl border border-line bg-soft/50 p-2"><dl className="grid grid-cols-2 gap-2"><Metric name="Target PS" value={psText(r.next!)+" · "+hmText(r.next)}/><Metric name="Estimasi" value={dateText(r.estimate)}/></dl></div>
-        <FormGrid><div className="relative min-w-0"><DatePicker label="Tanggal rencana (opsional)" value={plannedDate} onChange={setPlannedDate}/>{plannedDate?<button type="button" className="absolute right-0 top-0 text-xs font-semibold text-steel" onClick={()=>setPlannedDate("")}>Kosongkan</button>:null}</div><Picker label="Mekanik rencana (opsional)" value={employee} options={employeeOptions} onChange={setEmployee}/></FormGrid>
+        <div className="rounded-xl border border-line bg-soft/50 p-2"><dl className="grid grid-cols-2 gap-2"><Metric name="Target PS" value={psText(r.next!)+" · "+hmText(r.next)}/><Metric name="Estimasi" value={dateText(r.estimate)}/><Metric name="HM/hari | Acuan" value={avgText(r)} wide/></dl></div>
+        <FormGrid><div className="relative min-w-0"><DatePicker label="Tanggal rencana (opsional)" value={plannedDate} onChange={setPlannedDate}/>{plannedDate?<button type="button" aria-label="Kosongkan tanggal rencana" className="absolute right-0 top-0 text-xs font-semibold text-steel" onClick={()=>setPlannedDate("")}>Kosongkan</button>:null}</div><Picker label="Mekanik rencana (opsional)" value={employee} options={employeeOptions} onChange={setEmployee}/></FormGrid>
+        <p className="text-xs text-muted">Isi tanggal atau mekanik untuk menyimpan rencana. {planned?.state==="planned"?"Gunakan Hapus rencana untuk mengosongkan keduanya.":"Keduanya tidak perlu diisi sekaligus."}</p>
       </>:mode==="review"&&planned?<>
         <dl className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-soft/50 p-2.5"><Metric name="Target PS" value={psText(planned.milestone)+" · "+hmText(planned.milestone)}/><Metric name="HM realisasi" value={hmText(planned.actualHm)}/><Metric name="Tanggal realisasi" value={dateText(planned.actualDate)}/><Metric name="Mekanik | Aktual" value={planned.actualMechanicName||"Belum dicatat"}/></dl>
         {planned.actualTargetHm!=null?<div className="rounded-xl border border-line bg-soft/50 p-2"><dl className="grid grid-cols-2 gap-2"><Metric name="PS aktual (nominal)" value={psText(planned.actualTargetHm)+" · "+hmText(planned.actualTargetHm)}/><Metric name="Target terlewat" value={psCatchUpCovered(planned.milestone,planned.actualTargetHm).map(v=>hmText(v)).join(", ")}/></dl><p className="mt-1 break-words text-xs text-muted">{planned.catchUpReason}</p></div>:null}
@@ -249,8 +263,8 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
       </>:<>
         {mode==="baseline"?<p className="text-xs text-muted">Isi HM nominal PS yang benar-benar selesai, lalu tanggal dan HM meter saat PS. Acuan baru berlaku setelah dikonfirmasi.</p>:<div><p className="text-sm font-semibold text-ink">{psText(r.next!)} · Target {hmText(r.next)}</p>{r.plan?.returnReason?<p className="break-words text-xs text-danger">Dikembalikan: {r.plan.returnReason}</p>:null}</div>}
         {sourceChoices.length>0?<Picker label="Catatan pendukung (opsional)" value={source} placeholder="Pilih dari Catat" options={[{value:"",label:"Input aktual sendiri"},...sourceChoices.map(e=>({value:String(e.id),label:dateText(e.tanggal)+" · "+hmText(e.hm),hint:e.problem||"Catatan HM"}))]} onChange={selectSource}/>:null}
-        {mode==="baseline"?<Field label="HM nominal PS terakhir *" helper={target.trim()&&Number(target)!==0&&psIntervalAt(Number(target))==null?"Harus kelipatan 250 HM.":"Target PS, bukan angka HM meter saat servis."}><Input inputMode="numeric" value={target} onChange={e=>{setTarget(e.target.value.replace(/[^\d]/g,""));setConfirmed(false);}} placeholder="Contoh 10000"/></Field>:null}
-        <FormGrid className="grid-cols-2"><DatePicker label="Tanggal realisasi *" value={actualDate} max={today} onChange={v=>{setActualDate(v);setSource("");setConfirmed(false);}}/><Field label={mode==="baseline"?"HM aktual saat PS *":"HM aktual *"}><Input inputMode="numeric" value={actualHm} onChange={e=>{setActualHm(e.target.value.replace(/[^\d]/g,""));setSource("");setCatchUpTarget("");setConfirmed(false);}} placeholder="Angka HM"/></Field></FormGrid>
+        {mode==="baseline"?<Field label="HM nominal PS terakhir *" error={targetIssue} helper="Target PS, bukan angka HM meter saat servis."><Input inputMode="numeric" value={target} onChange={e=>{setTarget(e.target.value);setConfirmed(false);setError("");}} placeholder="Contoh 10000"/></Field>:null}
+        <FormGrid className="grid-cols-2"><DatePicker label="Tanggal realisasi *" value={actualDate} max={today} onChange={v=>{setActualDate(v);setSource("");setConfirmed(false);}}/><Field label={mode==="baseline"?"HM aktual saat PS *":"HM aktual *"} error={actualIssue}><Input inputMode="numeric" value={actualHm} onChange={e=>{setActualHm(e.target.value);setSource("");setCatchUpTarget("");setConfirmed(false);setError("");}} placeholder="Angka HM"/></Field></FormGrid>
         {baselinePreview?<section className="min-w-0 rounded-xl border border-line bg-soft/50 p-2" aria-label="Pratinjau acuan PS" aria-live="polite">
           <p className="mb-1.5 text-xs font-semibold text-ink">Pratinjau sebelum konfirmasi</p>
           <dl className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5">
@@ -271,7 +285,8 @@ function PsDialog({row:r,mode,site,today,admin,catchUpAvailable,employees,events
       {error?<p role="alert" className="rounded-lg border border-danger/30 bg-danger-bg p-2 text-sm text-danger">{error}</p>:null}
       <DialogFooter><Button type="button" disabled={busy} onClick={onClose}>Batal</Button>
         {mode==="review"&&!returning?<Button type="button" disabled={busy} onClick={()=>{setReturning(true);setError("");}}>Kembalikan</Button>:null}
-        <Button type="submit" variant="primary" loading={busy}>{mode==="review"?returning?"Kembalikan":"Verifikasi selesai":mode==="actual"?"Ajukan verifikasi":mode==="correct"?"Konfirmasi koreksi":"Simpan"}</Button>
+        {mode==="schedule"&&planned?.state==="planned"?<Button type="button" variant="secondary" disabled={busy} onClick={()=>void submit(true)}>Hapus rencana</Button>:null}
+        <Button type={mode==="schedule"?"button":"submit"} onClick={mode==="schedule"?()=>void submit():undefined} variant="primary" loading={busy}>{mode==="review"?returning?"Kembalikan":"Verifikasi selesai":mode==="actual"?"Ajukan verifikasi":mode==="correct"?"Konfirmasi koreksi":mode==="schedule"?"Simpan jadwal":"Simpan"}</Button>
       </DialogFooter>
     </form>}
   </Modal>;

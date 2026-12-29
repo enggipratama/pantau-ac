@@ -17,7 +17,8 @@ function names(raw: string) {
 /** Multi-select dropdown restricted to active employees assigned to the current site. */
 export function MechanicPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const site = useSiteKode();
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loaded, setLoaded] = useState<{site:string;employees:Employee[]}|null>(null);
+  const employees=loaded?.site===site?loaded.employees:[];
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -28,10 +29,10 @@ export function MechanicPicker({ value, onChange }: { value: string; onChange: (
     setLoading(true);
     getEmployees({ data: { site } })
       .then((result) => {
-        if (live) setEmployees(result.employees.filter((employee) => employee.status === "Aktif" && employee.siteActive));
+        if (live && result.siteCode===site) setLoaded({site,employees:result.employees.filter((employee) => employee.status === "Aktif" && employee.siteActive)});
       })
       .catch(() => {
-        if (live) setEmployees([]);
+        if (live) setLoaded(null);
       })
       .finally(() => {
         if (live) setLoading(false);

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { buildPsRows, PS_BASELINE_HISTORY_LABEL, previewPsBaseline, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, psActualMilestone, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
+import { parseStrictInteger } from "@/lib/strict-numbers";
+import { psNominalHmSchema, psActualHmSchema } from "@/lib/ps-planning-input";
+import { buildPsRows, psScheduleIssue, PS_AVG_SOURCE_LABEL, PS_BASELINE_HISTORY_LABEL, previewPsBaseline, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, psActualMilestone, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 import type { UnitRec, EventRec, CategoryRec } from "@/lib/engine";
 
 const unit:UnitRec={cn:"QA-001",model:"MODEL",eqType:"TRUCK",kategori:"TRUCK",site:"MACO",section:"HAJU",status:"Aktif",avgOverride:15};
@@ -175,4 +177,44 @@ test("preview shows fixed nominal PS cycle and remaining from reliable current m
  assert.equal(previewPsBaseline({...model,actualDate:"2026-12-26"})!.remaining,null);
  assert.equal(previewPsBaseline({...model,actualHm:13000})!.remaining,null);
  assert.equal(previewPsBaseline({...model,hmIssue:"HM turun dari riwayat"})!.remaining,null);
+});
+
+
+test("Planning HM raw inputs cannot silently change negative, decimal, or grouped values",()=>{
+ for(const raw of ["-50","12,5","12.5","1.000","1e3","50-"," +50","-0"]){
+   assert.deepEqual(parseStrictInteger(raw,{max:999999999}),{kind:"invalid",value:null},raw);
+ }
+ assert.deepEqual(parseStrictInteger("0",{max:999999999}),{kind:"valid",value:0});
+ assert.deepEqual(parseStrictInteger("12500",{max:999999750}),{kind:"valid",value:12500});
+ assert.deepEqual(parseStrictInteger("",{max:999999999}),{kind:"empty",value:null});
+ for(const schema of [psNominalHmSchema,psActualHmSchema]){
+   for(const invalid of [-50,12.5,NaN,Infinity,"-50","12,5","12.5","500",null])assert.equal(schema.safeParse(invalid).success,false,String(invalid));
+   for(const valid of [0,250,12500])assert.equal(schema.safeParse(valid).success,true,String(valid));
+ }
+ assert.equal(psNominalHmSchema.safeParse(999999751).success,false);
+ assert.equal(psActualHmSchema.safeParse(1000000000).success,false);
+});
+
+test("Planning cannot save an empty new or existing plan unless clearing an existing plan explicitly",()=>{
+ assert.match(psScheduleIssue(false,null,null)??"",/Isi tanggal atau mekanik/);
+ assert.match(psScheduleIssue(true,null,null)??"",/Hapus rencana/);
+ assert.match(psScheduleIssue(false,null,null,true)??"",/Tidak ada rencana/);
+ assert.match(psScheduleIssue(true,"2026-12-25",null,true)??"",/kosong/);
+ assert.match(psScheduleIssue(true,null,1,true)??"",/kosong/);
+ assert.equal(psScheduleIssue(true,null,null,true),null);
+ assert.equal(psScheduleIssue(false,"2026-12-25",null),null);
+ assert.equal(psScheduleIssue(false,null,1),null);
+ assert.equal(psScheduleIssue(true,"2026-12-25",1),null);
+});
+test("Planning labels the actual HM/day calculation source without changing estimates",()=>{
+ const events=[ev(9850,"2026-12-25")];
+ const direct=row(events);assert.deepEqual([direct.avg,direct.avgSource,direct.estimate],[15,"unit","2027-01-04"]);
+ const fallback=row(events,[base],{...unit,avgOverride:null});
+ assert.deepEqual([fallback.avg,fallback.avgSource,fallback.estimate],[10,"category","2027-01-09"]);
+ const invalidOverride=row(events,[base],{...unit,avgOverride:26});
+ assert.deepEqual([invalidOverride.avg,invalidOverride.avgSource,invalidOverride.estimate],[10,"category","2027-01-09"]);
+ const unavailable=buildPsRows([{...unit,avgOverride:null}],[{...category,avgHmHari:0}],events,[base],"2026-12-25")[0];
+ assert.deepEqual([unavailable.avg,unavailable.avgSource,unavailable.estimate],[null,"unavailable",null]);
+ assert.equal(unavailable.remaining,150);
+ assert.deepEqual(PS_AVG_SOURCE_LABEL,{unit:"Unit (manual)",category:"Kategori",unavailable:"Belum ada acuan"});
 });

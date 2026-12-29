@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_WHOLE_HM } from "./strict-numbers.ts";
 
 /**
  * Input shapes for every server function in `api.ts`. These only check types and
@@ -7,7 +8,7 @@ import { z } from "zod";
  */
 const text = (max = 120) => z.string().max(max);
 const id = z.number().int().positive();
-const hm = z.number().int().min(0).max(10_000_000);
+const hm = z.number().int().min(0).max(MAX_WHOLE_HM);
 const day = z.string().max(10);
 const jenis = z.enum(["GANTI KOMPONEN", "UPDATE HM"]);
 /** Active site kode on every site-scoped call. Access is checked on the server (requireSite). */
@@ -54,6 +55,7 @@ export const inputSchema = z.object({
   cn: text(40),
   tanggal: day,
   hm: hm.nullable(),
+  ackMissingHm: z.boolean().optional(),
   lines: z.array(z.object({ komponen: text(), problem: text() })).max(20),
   mechanicName: text().optional(),
 });
@@ -63,6 +65,7 @@ export const eventEditSchema = z.object({
   id,
   tanggal: day,
   hm: hm.nullable(),
+  ackMissingHm: z.boolean().optional(),
   komponen: text().nullable(),
   problem: text().nullable(),
   mechanicName: text().nullable().optional(),
@@ -87,6 +90,7 @@ export const importSchema = z.object({
   rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
   updateMechanics: z.boolean().optional(),
   selectedRows: z.array(z.number().int().min(0).max(MAX_IMPORT_ROWS-1)).min(1).max(MAX_IMPORT_ROWS).optional(),
+  ackMissingHm: z.boolean().optional(),
 });
 
 export type UnitInput = z.infer<typeof unitSchema>;

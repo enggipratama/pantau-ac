@@ -170,3 +170,17 @@ test("dashboard ranks by assigned work category, not raw work name or service co
   assert.equal(collision.rows.length,2);
   assert.equal(collision.byName.get("Belum berkategori")?.[0].id,11);
 });
+
+test("new work master requires an explicit category when available; legacy unclassified remains reviewable",async()=>{
+ const {newWorkCategoryIssue}=await import("./master-audit.ts");
+ const old={units:[],components:[],categories:[],problems:[{nama:"Legacy",workCategoryCode:null,workCategoryName:""}],workCategories:[...BUILTIN_WORK_CATEGORIES],workCategoryAvailable:true};
+ const input={units:[],components:[],categories:[],problems:[{nama:"PS 250"}]};
+ assert.ok(newWorkCategoryIssue(true,true,null)?.includes("wajib"));
+ assert.equal(newWorkCategoryIssue(false,true,null),null);
+ assert.equal(newWorkCategoryIssue(true,false,null),null);
+ assert.ok(planMasterImport(input,old,"upsert").errors.some(e=>e.includes("Kategori pekerjaan wajib")));
+ const valid=planMasterImport({...input,problems:[{nama:"PS 250",workCategoryName:"PS 250"}]},old,"upsert");
+ assert.equal(valid.problems[0].after.workCategoryCode,"ps250");
+ const legacy=planMasterImport({...input,problems:[{nama:"Legacy"}]},old,"upsert");
+ assert.equal(legacy.errors.length,0);assert.equal(legacy.problems.length,0);
+});

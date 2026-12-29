@@ -48,15 +48,11 @@ import { kategoriFromEqType, type CategoryRec, type ComponentRec, type ProblemRe
 import { resolveUnitCategory } from "@/lib/category-integrity";
 import { correctedPartName, correctedWorkName } from "@/lib/master-spelling";
 import { normalizeUnitSection, readUnitSection, SECTION_MAX_LENGTH } from "@/lib/unit-section";
+import { auditMasterData, distinctEquipmentType, newWorkCategoryIssue, type MasterAuditFinding } from "@/lib/master-audit";
+import { parseHmPerDay } from "@/lib/master-numeric";
+import { parseStrictInteger } from "@/lib/strict-numbers";
 
 type Tab = "unit" | "komponen" | "problem" | "kategori";
-
-/** Indonesian decimal input: "8,5" and "1.240,5" parse like "8.5". NaN when not a number. */
-function parseDecimalId(value: string): number {
-  const text = value.trim().replace(/\s/g, "");
-  if (!text) return NaN;
-  return Number(text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text);
-}
 
 function focusMasterField(id: string) {
   requestAnimationFrame(() => {
@@ -237,6 +233,16 @@ function MasterPage() {
           ) : null}
         </>} />
 
+      <MasterAuditPanel key={site} siteName={data.site.nama} findings={auditMasterData({units:data.units,components:data.components,problems:data.problems,categories:data.categories,workCategoryAvailable:data.workCategoryAvailable})}
+        onReview={(finding)=>{
+          setNotice(null);
+          if(isAdmin){
+            if(finding.tab==="unit"){const item=data.units.find(u=>u.cn===finding.identity);if(item){setUnit(item);return;}}
+            if(finding.tab==="komponen"){const item=data.components.find(p=>p.nama===finding.identity);if(item){setComponent(item);return;}}
+            if(finding.tab==="problem"){const item=data.problems.find(p=>p.nama===finding.identity);if(item){setProblem(item);return;}}
+          }
+          setTab(finding.tab);setQuery(finding.identity);setJobCategoryFilter("all");void navigate({search:{tab:finding.tab,q:finding.identity,catatan:undefined,section:undefined},replace:true});
+        }} />
       <section aria-label="Pilihan data master dan pencarian" className="min-w-0">
         <div className="master-toolbar grid min-w-0 items-start gap-1.5 rounded-2xl border border-line bg-card p-2 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
           <Tabs value={tab} onValueChange={(value) => { setTab(value as Tab); setQuery("");setJobCategoryFilter("all"); }}>
@@ -567,6 +573,27 @@ function PagedMasterList<T>({ items, noun, render, onOpen, openLabel }: { items:
   );
 }
 
+function MasterAuditPanel({siteName,findings,onReview}:{siteName:string;findings:MasterAuditFinding[];onReview:(finding:MasterAuditFinding)=>void}){
+  const [page,setPage]=useState(1);
+  const perPage=8,pages=Math.max(1,Math.ceil(findings.length/perPage)),currentPage=Math.min(page,pages);
+  return (
+    <details className="group rounded-2xl border border-line bg-card" aria-label="Tinjau Master">
+      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-2.5 py-2">
+        <span className="text-sm font-semibold">Tinjau Master</span>
+        <span className="flex items-center gap-1.5"><Badge tone={findings.length?"warning":"ok"}>{findings.length} temuan</Badge><ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true"/></span>
+      </summary>
+      <div className="border-t border-line p-2">
+        <p className="mb-1.5 text-xs text-muted">Site: {siteName} · Temuan hanya saran pemeriksaan, bukan perubahan otomatis.</p>
+        {findings.length?<ul className="divide-y divide-line">{findings.slice((currentPage-1)*perPage,currentPage*perPage).map(f=><li key={f.key} className="flex min-w-0 items-start justify-between gap-2 py-2">
+          <div className="min-w-0 flex-1"><p className="break-words text-[13px] font-semibold">{f.identity} · {f.label}</p><p className="break-words text-xs text-muted">{f.detail}</p></div>
+          <Button variant="secondary" className="shrink-0" onClick={()=>onReview(f)} aria-label={`Tinjau ${f.identity}: ${f.label}`}>Tinjau</Button>
+        </li>)}</ul>:<p className="text-xs text-muted">Tidak ada temuan dari pemeriksaan Master ini.</p>}
+        {pages>1?<div className="flex justify-end gap-1.5 items-center pt-2 text-xs"><Button variant="secondary" size="sm" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>‹</Button><span>{currentPage}/{pages}</span><Button variant="secondary" size="sm" disabled={currentPage>=pages} onClick={()=>setPage(currentPage+1)}>›</Button></div>:null}
+      </div>
+    </details>
+  );
+}
+
 function UnitTable({ units, noted, isAdmin, onEdit }: {
   units: UnitRec[]; noted: Set<string>; isAdmin: boolean; onEdit: (unit: UnitRec) => void;
 }) {
@@ -612,7 +639,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                 <tr key={item.cn} onClick={() => setSelected(item)} className="cursor-pointer border-t border-line/70 even:bg-soft/50 hover:bg-soft">
                   <td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{start + index}</td>
                   <td className="min-w-0 px-3 py-2 font-mono font-bold text-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat detail unit ${item.cn}`} title={item.cn} onClick={(event) => { event.stopPropagation(); setSelected(item); }} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{item.cn}</button></td>
-                  <td className="truncate px-3 py-2" title={item.model || item.eqType || undefined}>{item.model || item.eqType || "-"}<span className="block truncate text-[11px] text-muted lg:hidden" title={item.kategori||"Kategori belum diisi"}>{item.kategori||"Kategori belum diisi"}</span><span className="block truncate text-[11px] text-muted xl:hidden" title={item.section||"Section belum diisi"}>{item.section||"Section belum diisi"}</span></td>
+                  <td className="truncate px-3 py-2" title={item.model || distinctEquipmentType(item.eqType,item.kategori) || undefined}>{item.model || distinctEquipmentType(item.eqType,item.kategori) || "-"}<span className="block truncate text-[11px] text-muted lg:hidden" title={item.kategori||"Kategori belum diisi"}>{item.kategori||"Kategori belum diisi"}</span><span className="block truncate text-[11px] text-muted xl:hidden" title={item.section||"Section belum diisi"}>{item.section||"Section belum diisi"}</span></td>
                   <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}<span className="block text-[11px] tabular-nums text-muted">HM/hari | Unit: {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)}</span></td>
                   <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi"}>{item.section?.trim() || "Section belum diisi"}</td>
                   <td className="px-3 py-2">{item.status === "Aktif" ? <Badge tone="ok">Aktif</Badge> : <Badge tone="history" className="whitespace-nowrap">{item.status}</Badge>}</td>
@@ -633,7 +660,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
             {([
               ["Kode unit", selected.cn],
               ["Model", selected.model || "-"],
-              ...(selected.eqType && selected.eqType!==selected.kategori ? [["Tipe alat", selected.eqType] as [string,string]] : []),
+              ...(distinctEquipmentType(selected.eqType,selected.kategori) ? [["Tipe alat", selected.eqType] as [string,string]] : []),
               ["Kategori", selected.kategori || "-"],
               ["Lokasi", selected.site || "-"],
               ["Section", selected.section || "-"],
@@ -715,12 +742,15 @@ function UnitModal({
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const avgValue = avg.trim() === "" ? null : parseDecimalId(avg);
-          const submittedSection=readUnitSection(new FormData(event.currentTarget));
+          const values=new FormData(event.currentTarget);
+          const rawAvg=String(values.get("avgOverride")??"");
+          const avgValue = rawAvg.trim() === "" ? null : parseHmPerDay(rawAvg);
+          const submittedSection=readUnitSection(values);
           const errors: { cn?: string; avg?: string; kategori?: string; section?:string } = {};
           if(!submittedSection.ok)errors.section=submittedSection.message;
           if (!cn.trim()) errors.cn = "Kode unit (CN) wajib diisi.";
-          if (kategori.trim()&&!categoryMatch.name) errors.kategori = "Pilih kategori yang ada di Master Kategori.";
+          if (!source&&!categoryMatch.name) errors.kategori = "Kategori wajib untuk unit baru. Pilih Master Kategori.";
+          else if (kategori.trim()&&!categoryMatch.name) errors.kategori = "Pilih kategori yang ada di Master Kategori.";
           if (avgValue != null && (!Number.isFinite(avgValue) || avgValue < 0 || avgValue > 24)) errors.avg = "HM per hari harus 0–24. Kosongkan atau isi 0 untuk ikut kategori.";
           setFieldErrors(errors);
           if (errors.cn) { focusMasterField("master-unit-cn"); return; }
@@ -733,7 +763,7 @@ function UnitModal({
             model,
             // Preserve the original equipment type; selecting a category
             // must not replace EQ_TYPE (e.g. DUMP TRUCK HINO).
-            eqType: eqType || categoryMatch.name,
+            eqType,
             kategori: categoryMatch.name || kategori,
             section:submittedSection.value,
             status,
@@ -757,7 +787,7 @@ function UnitModal({
             setFieldErrors(e=>({...e,kategori:undefined}));
           }}
           options={[
-            { value: "", label: source?.kategori ? "Pertahankan kategori lama" : "Belum diisi" },
+            { value: "", label: source ? "Pertahankan kategori lama" : "Pilih kategori (wajib)" },
             ...(kategori && !categories.some((item) => item.nama === kategori) ? [{ value: kategori, label: `${kategori} · ${categoryMatch.name?`alias → ${categoryMatch.name}`:"tidak terdaftar"}` }] : []),
             ...categories.map((item) => ({ value: item.nama, label: `${item.nama} · ${item.avgHmHari>0?formatAvg(item.avgHmHari)+" HM/hari":"Acuan belum diisi"}` })),
           ]}
@@ -785,7 +815,7 @@ function UnitModal({
           ]}
         />
         <Field label="HM/hari | Acuan unit (opsional)" error={fieldErrors.avg}>
-          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" inputMode="decimal" placeholder="Kosongkan/0 = pakai kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-unit-avg" name="avgOverride" inputMode="decimal" placeholder="Kosongkan/0 = pakai kategori" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         {measuredAvg != null && (
           <p className="text-xs text-muted">
@@ -832,14 +862,14 @@ function ComponentModal({
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const spoValue = parseDecimalId(spo);
+          const target = parseStrictInteger(new FormData(event.currentTarget).get("spoHm"),{min:1,max:1_000_000});
           const errors: { nama?: string; spo?: string } = {};
           if (!nama.trim()) errors.nama = "Nama part wajib diisi.";
-          if (!Number.isFinite(spoValue) || spoValue <= 0) errors.spo = "Target HM wajib diisi angka lebih dari 0.";
+          if (target.kind !== "valid") errors.spo = "Target HM harus bilangan bulat 1–1.000.000. Tanpa tanda minus atau desimal.";
           setFieldErrors(errors);
           if (errors.nama) { focusMasterField("master-part-nama"); return; }
-          if (errors.spo) { focusMasterField("master-part-target"); return; }
-          onSave({ id: source?.id ?? null, nama: nama.trim(), spoHm: spoValue, brand, status });
+          if (target.kind !== "valid") { focusMasterField("master-part-target"); return; }
+          onSave({ id: source?.id ?? null, nama: nama.trim(), spoHm: target.value, brand, status });
         }}
       >
         <FormGrid>
@@ -848,7 +878,7 @@ function ComponentModal({
         {correctedPartName(nama)!==nama&&correctedPartName(nama).toUpperCase()!==nama.toUpperCase()?<button type="button" className="text-xs font-semibold text-steel underline underline-offset-2" onClick={()=>{setNama(correctedPartName(nama));setFieldErrors(e=>({...e,nama:undefined}));}}>Gunakan ejaan: {correctedPartName(nama)}</button>:null}
         </Field>
         <Field label="Target HM" error={fieldErrors.spo}>
-          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-part-target" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value.replace(/[^\d]/g, "")); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-part-target" name="spoHm" aria-required="true" inputMode="numeric" value={spo} onChange={(event) => { setSpo(event.target.value); setFieldErrors((e) => ({ ...e, spo: undefined })); }} />
         </Field>
         <Field label="Merek">
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" value={brand} onChange={(event) => setBrand(event.target.value)} />
@@ -899,10 +929,11 @@ function NameModal({
   const [nama, setNama] = useState(source?.nama ?? "");
   const siteName=useSiteName();
   const initialCode=source?.workCategory?.code??"";
-  const [choice,setChoice]=useState<string|null>(source?initialCode:null);
-  const code=choice??inferBuiltinWorkCategory(nama)?.code??"";
-  const selectedCategory=workCategories.find(c=>c.code===code)??(!code?inferBuiltinWorkCategory(nama):null);
+  const [code,setChoice]=useState(initialCode);
+  const selectedCategory=workCategories.find(c=>c.code===code);
+  const suggestedCategory=workCategories.find(c=>c.code===inferBuiltinWorkCategory(nama)?.code);
   const [namaError, setNamaError] = useState<string | null>(null);
+  const [categoryError,setCategoryError]=useState<string|null>(null);
   return (
     <Modal key={source?.id ?? "new-problem"} open={draft != null} title={source ? `Ubah ${title.toLowerCase()}` : `${title} baru`} description={`Site: ${siteName} · Hanya site ini.`} dirty={nama!==(source?.nama??"")||code!==initialCode} onClose={onClose}>
       {error ? <Alert tone="danger" title="Tidak tersimpan" className="mb-3">{error}</Alert> : null}
@@ -915,6 +946,9 @@ function NameModal({
             focusMasterField("master-nama");
             return;
           }
+          const issue=newWorkCategoryIssue(workCategoryAvailable,!source,code);
+          setCategoryError(issue);
+          if(issue)return;
           onSave({ id: source?.id ?? null, nama: nama.trim(),...(workCategoryAvailable?{workCategoryCode:code||null}:{}) });
         }}
       >
@@ -923,9 +957,12 @@ function NameModal({
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setNamaError(null); }} />
         {correctedWorkName(nama)!==nama&&correctedWorkName(nama).toUpperCase()!==nama.toUpperCase()?<button type="button" className="text-xs font-semibold text-steel underline underline-offset-2" onClick={()=>{setNama(correctedWorkName(nama));setNamaError(null);}}>Gunakan ejaan: {correctedWorkName(nama)}</button>:null}
         </Field>
-        {workCategoryAvailable?<SelectField label="Kategori pekerjaan" value={code} onChange={setChoice} options={[{value:"",label:"Otomatis / belum berkategori"},...workCategories.map(c=>({value:c.code,label:c.label}))]}/>:null}
+        {workCategoryAvailable?<div className="min-w-0"><SelectField label="Kategori pekerjaan" value={code} onChange={value=>{setChoice(value);setCategoryError(null);}} options={[{value:"",label:source?"Belum berkategori (perlu ditinjau)":"Pilih kategori (wajib)"},...workCategories.map(c=>({value:c.code,label:c.label}))]}/>
+          {!code&&suggestedCategory?<button type="button" className="mt-1 text-xs font-semibold text-steel underline underline-offset-2" onClick={()=>{setChoice(suggestedCategory.code);setCategoryError(null);}}>Pakai kategori saran: {suggestedCategory.label}</button>:null}
+          {categoryError?<p role="alert" className="mt-1 text-xs text-danger">{categoryError}</p>:null}
+        </div>:null}
         </FormGrid>
-        {selectedCategory?<p className="text-xs text-muted">{WORK_BEHAVIOR_LABEL[selectedCategory.behavior]}{source&&selectedCategory.code!==initialCode?" · Berlaku untuk seluruh riwayat":""}</p>:null}
+        {selectedCategory?<p className="text-xs text-muted">{WORK_BEHAVIOR_LABEL[selectedCategory.behavior]}{source&&selectedCategory.code!==initialCode?" · Berlaku untuk seluruh riwayat":""}</p>:source&&workCategoryAvailable?<p className="text-xs text-muted">Pekerjaan lama belum berkategori. Lengkapi kategori sesuai aturan site; riwayat tetap aman.</p>:null}
         {source&&nama.trim()!==source.nama?<p className="text-xs text-muted">Nama baru tetap terhubung ke catatan lama; bukti evaluasi dapat perlu ditinjau.</p>:null}
         <DialogFooter>
           {source ? <DeleteButton showLabel label="Hapus" title={`Hapus ${title.toLowerCase()} ${source.nama}?`} description={`Hanya bisa jika ${title.toLowerCase()} ini tidak dipakai catatan.`} onConfirm={() => onDelete(source.id)} /> : null}
@@ -964,7 +1001,7 @@ function CategoryModal({
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const avgValue = parseDecimalId(avg);
+          const avgValue = parseHmPerDay(String(new FormData(event.currentTarget).get("avgHmHari")??""));
           const errors: { nama?: string; avg?: string } = {};
           if (!nama.trim()) errors.nama = "Nama kategori wajib diisi.";
           if (!Number.isFinite(avgValue) || avgValue < 0 || avgValue > 24) errors.avg = "HM/hari harus 0–24. Isi 0 bila acuan belum tersedia.";
@@ -979,7 +1016,7 @@ function CategoryModal({
           <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-nama" aria-required="true" value={nama} onChange={(event) => { setNama(event.target.value); setFieldErrors((e) => ({ ...e, nama: undefined })); }} />
         </Field>
         <Field label="HM/hari | Acuan kategori" error={fieldErrors.avg}>
-          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-avg" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
+          <Input className="h-9 min-h-9 md:h-8 md:min-h-8" id="master-kategori-avg" name="avgHmHari" aria-required="true" inputMode="decimal" value={avg} onChange={(event) => { setAvg(event.target.value); setFieldErrors((e) => ({ ...e, avg: undefined })); }} />
         </Field>
         <p className="text-xs text-pretty text-muted sm:col-span-2">Untuk jadwal ganti bila unit tanpa HM/hari sendiri. 0 = acuan belum tersedia.</p>
         </FormGrid>

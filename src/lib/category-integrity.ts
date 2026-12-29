@@ -71,7 +71,13 @@ export function inferUnitCategory(eqType: string, categories: readonly NamedCate
  * data is not silently changed; users can review it in Data Validation.
  * An explicitly supplied unknown or ambiguous label is always rejected. */
 export function chooseUnitCategory(input:string, eqType:string, categories:readonly NamedCategory[], previous?:string): {ok:true;name:string} | {ok:false;error:string} {
-  if (!categoryNameKey(input)) return {ok:true,name:previous===undefined?inferUnitCategory(eqType,categories):previous};
+  if (!categoryNameKey(input)) {
+    // Existing blank column preserves the stored value, even incomplete legacy
+    // data. A new unit needs an actual master match, not an incomplete record.
+    if(previous!==undefined)return {ok:true,name:previous};
+    const inferred=inferUnitCategory(eqType,categories);
+    return inferred?{ok:true,name:inferred}:{ok:false,error:"Kategori wajib untuk unit baru. Pilih atau tambahkan kategori di Master Kategori site ini."};
+  }
   const match=resolveUnitCategory(input,categories);
   if (match.name) return {ok:true,name:match.name};
   if (match.kind==="ambiguous") return {ok:false,error:`Kategori "${input.trim()}" ambigu (${match.candidates.join(", ")}). Pilih nama Master Kategori yang tepat.`};

@@ -10,7 +10,7 @@ export function getRouter() {
     rewrite: previewPathRewrite(),
     defaultErrorComponent: AppErrorComponent,
     defaultPendingComponent: RouteSkeleton,
-    defaultPendingMs: 180,
+    defaultPendingMs: 0,
     defaultPendingMinMs: 0,
     // Hemat transfer Neon: loader (snapshot penuh) dipakai ulang 30 detik
     // antar-navigasi; setiap simpan/hapus sudah router.invalidate().

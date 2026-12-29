@@ -36,6 +36,8 @@ export const optionalUser = createMiddleware({ type: "function" })
     return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
   })
   .server(async ({ next, context }) => {
+    const {setResponseHeader}=await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control","private, no-store");
     let viewerId: string | null = null;
     try {
       const { requireUserId } = await import("./auth/verify.server");

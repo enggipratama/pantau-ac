@@ -3,6 +3,7 @@ import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction } from "@/lib/db";
 import { requireSite, audit } from "@/lib/access.server";
+import {canEditSharedIdentity} from "@/lib/employee-membership";
 
 const siteSchema = z.object({ site: z.string().regex(/^[a-z0-9][a-z0-9-]{1,19}$/) });
 const employeeSchema = siteSchema.extend({
@@ -36,7 +37,7 @@ export const getEmployeeWorkspace = createServerFn({ method: "GET" })
       tanggal:string; cn_unit:string; komponen:string|null; problem:string|null;
     }>`select r.id,r.event_id,r.raw_name,r.status,r.suggested_employee_id,
       e.tanggal::text,e.cn_unit,e.komponen,e.problem
-      from event_mechanic_reviews r join events e on e.id=r.event_id
+      from event_mechanic_reviews r join events e on e.id=r.event_id and e.site_id=r.site_id
       where r.site_id=${a.site.id} and r.status <> 'verified'
       order by e.tanggal desc,e.id desc,r.id limit 1000`;
     return {
@@ -74,14 +75,17 @@ export const saveEmployee = createServerFn({ method: "POST" })
             values(${nrp},${fullName},${data.jobTitle.trim()},${data.status}) returning id`;
           id=Number(inserted[0].id);
         } else {
+          const member=await tx`select 1 from employee_sites where employee_id=${id} and site_id=${a.site.id} for update`;
+          if(!member.length||!await canEditSharedIdentity(tx,a.site.id,id,context.userId,a.role))
+            throw new Error("Karyawan tidak ditemukan atau identitas global memerlukan akses admin terkait.");
           const updated=await tx<{id:number}>`update employees set nrp=${nrp},full_name=${fullName},
             job_title=${data.jobTitle.trim()},status=${data.status},updated_at=now()
-            where id=${id} returning id`;
+            where id=${id} and exists(select 1 from employee_sites es where es.employee_id=employees.id and es.site_id=${a.site.id}) returning id`;
           if(!updated.length) throw new Error("Karyawan tidak ditemukan.");
         }
-        await tx`insert into employee_sites(employee_id,site_id,active,ended_at)
+        if(data.id==null)await tx`insert into employee_sites(employee_id,site_id,active,ended_at)
           values(${id},${a.site.id},true,null)
-          on conflict(employee_id,site_id) do update set active=true,ended_at=null`;
+          on conflict(employee_id,site_id) do nothing`;
         await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:data.id==null?"tambah":"ubah",entitas:"employee",entitasId:id,ringkasan:`${data.id==null?"Tambah":"Ubah"} karyawan ${nrp}`,after:{nrp,fullName,jobTitle:data.jobTitle,status:data.status}});
       });
       return {ok:true as const};
@@ -100,8 +104,8 @@ export const reviewLegacyMechanic = createServerFn({ method: "POST" })
     try {
       await withTransaction(async tx=>{
         const rows=await tx<{id:number;event_id:number;raw_name:string;status:string}>`
-          select id,event_id,raw_name,status from event_mechanic_reviews
-          where id=${data.reviewId} and site_id=${a.site.id} for update`;
+          select r.id,r.event_id,r.raw_name,r.status from event_mechanic_reviews r join events ev on ev.id=r.event_id and ev.site_id=r.site_id
+          where r.id=${data.reviewId} and r.site_id=${a.site.id} for update of r`;
         const row=rows[0];
         if(!row) throw new Error("Baris verifikasi tidak ditemukan.");
         if(data.decision==="verified"){
@@ -112,13 +116,13 @@ export const reviewLegacyMechanic = createServerFn({ method: "POST" })
             where e.id=${data.employeeId}`;
           if(!emp.length||emp[0].status!=="Aktif") throw new Error("Karyawan tidak aktif atau bukan anggota site ini.");
           await tx`update event_mechanic_reviews set status='verified',suggested_employee_id=${data.employeeId},
-            verified_employee_id=${data.employeeId},reviewed_by=${a.viewer.id},reviewed_at=now() where id=${data.reviewId}`;
+            verified_employee_id=${data.employeeId},reviewed_by=${a.viewer.id},reviewed_at=now() where id=${data.reviewId} and site_id=${a.site.id}`;
           await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
             values(${row.event_id},${data.employeeId},${a.site.id},${row.raw_name},${a.viewer.id})
             on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;
         } else {
           await tx`update event_mechanic_reviews set status=${data.decision},suggested_employee_id=null,
-            verified_employee_id=null,reviewed_by=${a.viewer.id},reviewed_at=now() where id=${data.reviewId}`;
+            verified_employee_id=null,reviewed_by=${a.viewer.id},reviewed_at=now() where id=${data.reviewId} and site_id=${a.site.id}`;
         }
         await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"verifikasi",entitas:"event_mechanic",entitasId:data.reviewId,ringkasan:`Verifikasi nama mekanik: ${row.raw_name} (${data.decision})`,before:{status:row.status},after:{status:data.decision,employeeId:data.employeeId}});
       });

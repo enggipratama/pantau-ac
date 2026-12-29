@@ -26,10 +26,12 @@ async function available(sql:Sql){
   return Boolean((await sql<{name:string|null}>`select to_regclass('public.post_service_reviews')::text as name`)[0]?.name);
 }
 export const getPostServiceWorkspace=createServerFn({method:"GET"}).middleware([signedIn]).validator(z.object({site:siteKode,cn:cn.optional()})).handler(async({data,context})=>{
+  const {setResponseHeader}=await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control","private, no-store");
   const a=await requireSite(context.userId,data.site,"read"),sql=await getSql();
-  if(!await available(sql))return {available:false,reviews:[] as PostServiceReview[]};
+  if(!await available(sql))return {siteCode:a.site.kode,available:false,reviews:[] as PostServiceReview[]};
   const rows=await sql<DbReview>`select * from post_service_reviews where site_id=${a.site.id} and (${data.cn??null}::text is null or cn_unit=${data.cn??null}) order by id desc`;
-  return {available:true,reviews:rows.map(mapReview)};
+  return {siteCode:a.site.kode,available:true,reviews:rows.map(mapReview)};
 });
 export const savePostService=createServerFn({method:"POST"}).middleware([signedIn]).validator(form).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"write");const today=todayInWita();

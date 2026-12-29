@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
 import { partDetailRows } from "@/lib/chart-detail";
 import { rankGroups } from "@/lib/insights";
-import { missingPartData, partDataAction, partPlanRateText } from "@/lib/part-data-label";
+import { missingPartData, partDataAction, partPlanRateText, absolutePartTarget, partTargetDateLabel } from "@/lib/part-data-label";
+import { partitionPartNeed } from "@/lib/part-need";
 import { hmRows } from "@/lib/hm-summary";
 import { operationalNotices } from "@/lib/ui-notifications";
 import { STATUS_LABEL, STATUS_SHORT_LABEL, STATUS_EXPLANATION } from "@/lib/status-label";
@@ -137,8 +138,9 @@ describe("Keterangan data mengikuti prasyarat asli", () => {
   it("target tercapai walaupun tidak ada HM/hari untuk jadwal", () => {
     const p=scenario({hm:100,spo:100,avg:0,actual:200});
     assert.equal(p.status,"OVERDUE");
-    assert.equal(p.tglPlan,null);
-    assert.match(partDetailRows([p],"plan")[0].fixData??"",/HM\/hari/);
+    assert.equal(p.tglPlan,"2026-12-20");
+    assert.equal(p.targetDateBasis,"observed");
+    assert.equal(partDetailRows([p],"plan")[0].fixData,undefined);
   });
   it("HM/hari di atas 24 diberi peringatan, bukan rata-rata siap pakai",()=>{
     const upd={...event,jenis:"UPDATE HM" as const,komponen:null,hm:100};
@@ -214,5 +216,34 @@ describe("Acuan HM/hari untuk estimasi kebutuhan part",()=>{
     assert.match(row.missingData??"",/HM\/hari/);
     assert.match(row.fixData??"",/Master Kategori DUMP TRUCK/);
     assert.equal(row.facts?.find(f=>f.label==="HM/hari | Acuan")?.value,partPlanRateText(legacy));
+  });
+});
+
+describe("Confirmed part need vs forecast",()=>{
+  it("separates all cohorts and preserves known due part without a date",()=>{
+    const base=part("DT030-0159","AIR FILTER");
+    const rows=[
+      {...base,id:1,status:"OVERDUE" as const,tglPlan:null},
+      {...base,id:2,status:"CEK HM" as const,tglPlan:"2027-01-02"},
+      {...base,id:3,status:"URGENT PREPARE" as const,tglPlan:"2026-12-28"},
+      {...base,id:4,status:"PREPARE PART" as const,tglPlan:"2027-01-05"},
+      {...base,id:5,status:null,tglPlan:null},
+      {...base,id:6,status:"AMAN" as const,tglPlan:"2027-02-02"},
+    ];
+    const result=partitionPartNeed(rows,"2026-12-28","2027-01-01","2027-01-31",true);
+    assert.deepEqual(result.confirmed.map(p=>p.id),[1]);
+    assert.deepEqual(result.waiting.map(p=>p.id),[2,3]);
+    assert.deepEqual(result.future.map(p=>p.id),[4]);
+    assert.deepEqual(result.unknown.map(p=>p.id),[5]);
+    assert.deepEqual(result.outside.map(p=>p.id),[6]);
+    assert.equal(Object.values(result).flat().length,rows.length);
+    assert.equal(partitionPartNeed(rows,"2026-12-28","","",false).confirmed.length,1);
+  });
+  it("reports absolute HM separately and never guesses a missing value",()=>{
+    assert.equal(absolutePartTarget({hmGanti:10000,spoHm:1000}),11000);
+    assert.equal(absolutePartTarget({hmGanti:null,spoHm:1000}),null);
+    assert.equal(absolutePartTarget({hmGanti:10000,spoHm:0}),null);
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"observed"}),"Target tercatat");
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"interpolated"}),"Estimasi target tercapai");
   });
 });

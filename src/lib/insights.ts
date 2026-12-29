@@ -29,6 +29,8 @@ export function percent(part: number, total: number): string {
   return `${Math.round((part / total) * 100)}%`;
 }
 
+export {wholePercentages} from "./status-percent.ts";
+
 export function daysFrom(today: string, iso: string): number {
   const [y, m, d] = today.split("-").map(Number);
   const [y2, m2, d2] = iso.split("-").map(Number);

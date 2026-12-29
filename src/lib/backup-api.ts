@@ -1,3 +1,4 @@
+import { isProductionDeployment, PRODUCTION_ONLY_MESSAGE } from "@/lib/deployment-boundary";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
@@ -9,7 +10,7 @@ function configuration() {
   const apiKey = process.env.NEON_API_KEY;
   const projectId = process.env.NEON_PROJECT_ID;
   const parentBranch = process.env.NEON_BACKUP_SOURCE_BRANCH_ID;
-  return { ready: !!(apiKey && projectId && parentBranch), automaticReady: !!process.env.CRON_SECRET && process.env.VERCEL_ENV === "production" && process.env.NEON_SNAPSHOT_PAID_PLAN === "true", apiKey, projectId, parentBranch };
+  return { ready: isProductionDeployment() && !!(apiKey && projectId && parentBranch), automaticReady: !!process.env.CRON_SECRET && process.env.VERCEL_ENV === "production" && process.env.NEON_SNAPSHOT_PAID_PLAN === "true", apiKey, projectId, parentBranch };
 }
 async function readSchedule(): Promise<Schedule> {
   const sql = await getSql();
@@ -24,6 +25,7 @@ async function superadmin(userId: string) {
 
 /** Creates a native Neon snapshot without using branch quota. The source database stays unchanged. */
 export async function snapshotDatabase(kind: "manual" | "automatic") {
+  if(!isProductionDeployment())return {ok:false as const,message:PRODUCTION_ONLY_MESSAGE};
   const cfg = configuration();
   if (!cfg.ready) throw new Error("Atur NEON_API_KEY, NEON_PROJECT_ID, dan NEON_BACKUP_SOURCE_BRANCH_ID di Vercel terlebih dahulu.");
   const sql = await getSql();
@@ -97,6 +99,7 @@ export const saveBackupSchedule = createServerFn({ method: "POST" })
   .validator(z.object({ schedule: z.enum(["off","daily","weekly"]) }))
   .handler(async ({ data, context }) => {
     await superadmin(context.userId);
+    if(!isProductionDeployment())return {ok:false as const,message:PRODUCTION_ONLY_MESSAGE};
     if (data.schedule !== "off" && !configuration().ready)
       return { ok: false as const, message: "Hubungkan API Neon dan branch sumber dulu sebelum mengaktifkan pencadangan otomatis." };
     if (data.schedule !== "off" && !configuration().automaticReady)
@@ -113,6 +116,7 @@ export const createManualBackup = createServerFn({ method: "POST" })
     return snapshotDatabase("manual");
   });
 export async function scheduledBackupIfDue() {
+  if(!isProductionDeployment())return {skipped:"not-production"};
   const schedule = await readSchedule();
   if (schedule === "off") return { skipped: "disabled" };
   // Vercel invokes this route at 02:00 WIB daily (19:00 UTC).

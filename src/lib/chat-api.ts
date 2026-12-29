@@ -311,7 +311,7 @@ export const getChatMessages = createServerFn({ method: "GET" })
     const sql = await getSql();
     const room = await authorizedRoom(sql, context.userId, access.site.id, data.roomId);
     if (!room) throw new Error("Percakapan tidak ditemukan atau Anda tidak punya akses.");
-    return { messages: await messageRows(sql, Number(room.id), context.userId) };
+    return { siteCode:access.site.kode,roomId:Number(room.id),messages: await messageRows(sql, Number(room.id), context.userId) };
   });
 
 export const heartbeatChatPresence = createServerFn({ method: "POST" })
@@ -505,7 +505,7 @@ export const getChatUnreadCount = createServerFn({ method: "GET" })
               ))
           ))
         )`;
-    return { count: Number(rows[0]?.count ?? 0) };
+    return {siteCode:access.site.kode,count: Number(rows[0]?.count ?? 0) };
   });
 
 export const markChatRead = createServerFn({ method: "POST" })

@@ -38,7 +38,10 @@ describe("engine parity with Excel v6 MONITORING", () => {
       } else {
         assert.equal(p.status, m.status, at);
       }
-      assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
+      // Reached targets now use observed crossing, not last reading date.
+      if(p.status==="OVERDUE") {
+        assert.ok(p.tglPlan==null||p.tglPlan<=p.tglHm,at);
+      } else assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
       assert.equal(p.aktual, m.aktual, at);
       assert.equal(p.sisaHm, m.sisa, at);
       assert.equal(p.avg, m.avg, at);
@@ -187,6 +190,12 @@ describe("status split actual vs plan", () => {
     assert.match(part.cek,/lebih kecil/);
   });
 
+  it("dates actual target crossing from adjacent readings, not last HM date", () => {
+    const r=buildReport({...base,today:"2027-01-20",events:[ganti,upd("2026-12-11",1300),upd("2026-12-31",1700),upd("2027-01-10",1900)]});
+    assert.equal(r.parts[0].status,"OVERDUE");
+    assert.equal(r.parts[0].tglPlan,"2026-12-26");
+    assert.equal(r.parts[0].targetDateBasis,"interpolated");
+  });
   it("actual reaching SPO today = OVERDUE same day", () => {
     const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
     assert.equal(r.parts[0].status, "OVERDUE");

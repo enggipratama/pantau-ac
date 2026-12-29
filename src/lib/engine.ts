@@ -67,6 +67,8 @@ export type PartRow = {
   sisaHari: number | null;
   tglDasar: string;
   tglPlan: string | null;
+  /** Basis tanggal saat target HM tercapai; interpolasi bukan tanggal pasti. */
+  targetDateBasis?: "observed" | "interpolated" | "forecast";
   hmPlanNext: number | null;
   status: StatusName | null;
   cek: string;
@@ -176,6 +178,25 @@ export function measuredAvg(events: EventRec[], cn: string): number | null {
   return delta / span;
 }
 
+/** Earliest observed crossing since installation. Use consecutive dated readings
+ * rather than clamp negative remaining HM to zero at the latest reading. */
+export function estimateTargetCrossing(points: readonly {tanggal:string;hm:number}[], installation:{tanggal:string;hm:number}, target:number) {
+  let prev=installation;
+  for(const cur of points){
+    if(cur.tanggal<installation.tanggal || (cur.tanggal===installation.tanggal&&cur.hm<installation.hm))continue;
+    if(cur.hm<prev.hm)return null; // reset/inconsistent meter: never invent a crossing
+    if(cur.hm>=target){
+      if(cur.hm===target||cur.tanggal===prev.tanggal)
+        return {date:cur.tanggal,basis:"observed" as const};
+      const fraction=(target-prev.hm)/(cur.hm-prev.hm);
+      const span=utcMidnight(cur.tanggal)-utcMidnight(prev.tanggal);
+      return {date:isoFromMs(utcMidnight(prev.tanggal)+fraction*span),basis:"interpolated" as const};
+    }
+    prev=cur;
+  }
+  return null;
+}
+
 export function buildReport(input: {
   today: string;
   units: UnitRec[];
@@ -191,6 +212,15 @@ export function buildReport(input: {
   const catMap = new Map(categories.map((c) => [c.nama, c.avgHmHari]));
 
   const latest = latestHmByUnit(events);
+  // One chronological HM series per unit; use highest valid reading per day.
+  const pointMaps=new Map<string,Map<string,number>>();
+  for(const e of events){
+    if(e.hm==null||!Number.isFinite(e.hm)||e.hm<0||!isRealIsoDate(e.tanggal)||e.tanggal>today)continue;
+    const dates=pointMaps.get(e.cn)??new Map<string,number>();
+    dates.set(e.tanggal,Math.max(e.hm,dates.get(e.tanggal)??e.hm));
+    pointMaps.set(e.cn,dates);
+  }
+  const pointsByUnit=new Map([...pointMaps].map(([cn,dates])=>[cn,[...dates].sort(([a],[b])=>a.localeCompare(b)).map(([tanggal,hm])=>({tanggal,hm}))]));
 
   const ganti = events.filter((e) => e.jenis === "GANTI KOMPONEN" && e.komponen);
   const groups = new Map<string, EventRec[]>();
@@ -238,6 +268,7 @@ export function buildReport(input: {
     let sisaHari: number | null = null;
     let tglPlan: string | null = null;
     let status: StatusName | null = null;
+    let targetDateBasis: PartRow["targetDateBasis"];
     // Sisa HM/plan keep Excel v6 arithmetic. Status split (owner decision
     // 2026-12-22, development first): OVERDUE only when actual wear reaches
     // SPO, same day; PREPARE/URGENT from the plan forecast; plan past with
@@ -247,9 +278,16 @@ export function buildReport(input: {
       sisaHari = sisaHm / avg;
       const planMs = utcMidnight(tglDasar) + sisaHari * 86400000;
       tglPlan = isoFromMs(planMs);
+      targetDateBasis = "forecast";
       status = statusOf(planMs, today, thresholds, elapsed);
     }
-    if (!missingHm && spoHm != null && aktual != null && aktual >= spoHm) status = "OVERDUE";
+    if (!missingHm && spoHm != null && aktual != null && aktual >= spoHm) {
+      status = "OVERDUE";
+      const crossing=estimateTargetCrossing(pointsByUnit.get(e.cn)??[],{tanggal:e.tanggal,hm:e.hm!},e.hm!+spoHm);
+      // Actual HM proves target reached even if a dated crossing cannot be estimated.
+      tglPlan=crossing?.date??null;
+      targetDateBasis=crossing?.basis;
+    }
     if (invalidReading && aktif) status = "CEK HM";
     const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
     return {
@@ -276,6 +314,7 @@ export function buildReport(input: {
       sisaHari,
       tglDasar,
       tglPlan,
+      targetDateBasis,
       hmPlanNext,
       status,
       cek: invalidReading && aktif ? "HM terbaru lebih kecil dari HM saat ganti." : cekBaris(e, unit, spoRaw != null, today, events),

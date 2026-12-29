@@ -1,5 +1,5 @@
 import { syncAfterMutation } from "@/lib/mutation-sync";
-import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields } from "@/lib/backlog-rules";
+import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields, backlogQuantity, backlogCreateIssue, backlogProgressIssue, backlogTargetIssue, backlogWitaDay } from "@/lib/backlog-rules";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState, type ReactNode } from "react";
@@ -37,17 +37,17 @@ export const Route = createFileRoute("/_app/backlog")({
     ...(search.source==="catat"?{source:"catat" as const}:{}),
   }),
   head: ({ matches }) => pageTitle(matches, "Backlog Part"),
-  loader: async ({ context }) => context.app.active ? listBacklogs({ data: { site: context.app.active.kode } }) : { items: [], updates: [] },
+  loader: {staleReloadMode:"blocking",handler:async ({ context }) => context.app.active ? listBacklogs({ data: { site: context.app.active.kode } }) : { siteCode:null,items: [], updates: [] }},
   component: BacklogPage,
 });
 
 type Item = Awaited<ReturnType<typeof listBacklogs>>["items"][number];
 type DraftCreate = {
   cn: string; component: string; kind: "corrective" | "preventive"; problem: string;
-  note: string; qtyNeeded: number; unitName: string; priority: "normal" | "high" | "critical";
+  note: string; qtyNeeded: string; unitName: string; priority: "normal" | "high" | "critical";
   targetDate: string; requiredDate: string; pic: string;
 };
-const blank: DraftCreate = {cn:"",component:"",kind:"corrective",problem:"",note:"",qtyNeeded:1,unitName:"pcs",priority:"normal",targetDate:"",requiredDate:"",pic:""};
+const blank: DraftCreate = {cn:"",component:"",kind:"corrective",problem:"",note:"",qtyNeeded:"1",unitName:"pcs",priority:"normal",targetDate:"",requiredDate:"",pic:""};
 const procurementLabels: Record<Item["procurementStatus"], string> = {
   new:"Belum diproses", requested:"Part diminta", ordered:"Part dipesan",
   shipping:"Dalam pengiriman", partial:"Diterima sebagian", available:"Part tersedia",
@@ -69,9 +69,9 @@ function DropField({label,value,onChange,options}: {label:string;value:string;on
   return <Picker label={label} value={value} onChange={onChange} options={options}
     placeholder={`Cari ${label.toLowerCase()}`}/>;
 }
-function DateField({label,value,onChange}: {label:string;value:string;onChange:(date:string)=>void}) {
+function DateField({label,value,onChange,min,invalid}: {label:string;value:string;onChange:(date:string)=>void;min?:string;invalid?:boolean}) {
   return <div className="relative min-w-0">
-    <DatePicker label={label} value={value} onChange={onChange}/>
+    <DatePicker label={label} value={value} onChange={onChange} min={min} invalid={invalid}/>
     {value ? <button type="button" onClick={()=>onChange("")} aria-label={`Kosongkan ${label.toLowerCase()}`} title={`Kosongkan ${label.toLowerCase()}`} className="absolute right-0 top-0 inline-flex min-h-5 items-center rounded-lg px-1 text-xs font-medium leading-snug text-steel hover:underline">Kosongkan</button> : null}
   </div>;
 }
@@ -125,11 +125,15 @@ function BacklogPage() {
   const shown = filtered.slice((currentPage-1)*perPage,currentPage*perPage);
   const resetPage = () => setPage(1);
   const history = updates.filter((x) => x.backlogId === detail);
+  const qtyNeeded=backlogQuantity(draft.qtyNeeded,1);
+  const createIssue=backlogCreateIssue(draft,today);
+  const createTargetIssue=backlogTargetIssue(draft.targetDate,today);
   async function create() {
     if (busy) return;
+    if(createIssue||qtyNeeded===null){setError(createIssue??"Jumlah dibutuhkan tidak valid.");return;}
     setBusy(true);setError("");
     try {
-      const result = await createBacklog({data:{site,...draft,targetDate:draft.targetDate || null,requiredDate:draft.requiredDate || null}});
+      const result = await createBacklog({data:{site,...draft,qtyNeeded,targetDate:draft.targetDate || null,requiredDate:draft.requiredDate || null}});
       if (!result.ok) {setError(result.message);return;}
       setCreating(false);setDraft(blank);resetPage();await syncAfterMutation(router,"Backlog dibuat.");
     } catch(e) {setError(adminErrorMessage(e));}
@@ -137,7 +141,7 @@ function BacklogPage() {
   }
   return <div className="min-w-0 space-y-2">
     <PageHeader icon={ClipboardList} title="Backlog Part"
-      description="Pantau part yang dibutuhkan hingga pekerjaan selesai."
+      description={<>Site: <strong className="font-semibold text-ink">{data.site.nama}</strong> · Kebutuhan part hingga pekerjaan selesai.</>}
       actions={admin && items.length > 0 ? <button type="button" className={buttonClass("primary")} aria-label="Tambah backlog" title="Tambah backlog" onClick={()=>{setDraft(blank);setError("");setCreating(true);}}><Plus className="size-4 shrink-0" aria-hidden="true"/> Tambah backlog</button> : undefined} />
     {items.length ? <section className="equal-card-grid grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4" aria-label="Ringkasan backlog">
       <Summary title="Backlog aktif" icon={ClipboardList} hint="Belum selesai · Section terpilih" count={active.length}/>
@@ -243,28 +247,28 @@ function BacklogPage() {
             onChange={v=>setDraft({...draft,cn:v})} placeholder="Cari unit"/>
           <Picker label="Part *" value={draft.component} options={data.components.filter(c=>c.status==="Aktif").map(c=>({value:c.nama,label:c.nama}))}
             onChange={v=>setDraft({...draft,component:v})} placeholder="Cari part"/>
-          <DropField label="Tipe backlog" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
+          <DropField label="Tipe backlog *" value={draft.kind} onChange={v=>setDraft({...draft,kind:v as DraftCreate["kind"]})}
             options={[{value:"corrective",label:"Korektif · Rusak"},{value:"preventive",label:"Preventif · Terencana"}]}/>
-          <DropField label="Prioritas" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}
+          <DropField label="Prioritas *" value={draft.priority} onChange={v=>setDraft({...draft,priority:v as DraftCreate["priority"]})}
             options={[{value:"normal",label:"Normal"},{value:"high",label:"Tinggi"},{value:"critical",label:"Kritis"}]}/>
         </FormGrid>
         </section>
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Jumlah dan jadwal</h3>
         <FormGrid>
-          <FieldLabel label="Jumlah dibutuhkan"><Input type="number" min={1} max={100000} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:Number(e.target.value)})}/></FieldLabel>
-          <FieldLabel label="Satuan"><Input value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/></FieldLabel>
+          <FieldLabel label="Jumlah dibutuhkan *"><Input type="text" inputMode="numeric" required aria-invalid={qtyNeeded===null||undefined} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:e.target.value})}/><span className={`block text-xs ${qtyNeeded===null?"text-danger":"text-muted"}`}>Bilangan bulat 1–100.000.</span></FieldLabel>
+          <FieldLabel label="Satuan *"><Input required aria-invalid={!draft.unitName.trim()||undefined} value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/>{!draft.unitName.trim()?<span className="block text-xs text-danger">Satuan wajib diisi.</span>:null}</FieldLabel>
           <DateField label="Tanggal part dibutuhkan" value={draft.requiredDate} onChange={v=>setDraft(d=>({...d,...requiredDateFields(d.requiredDate,d.targetDate,v)}))}/>
-          <DateField label="Tanggal target ganti" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})}/>
+          <div className="min-w-0 space-y-1"><DateField label="Tanggal target ganti" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})} min={today} invalid={Boolean(createTargetIssue)}/>{createTargetIssue?<p role="alert" className="text-xs text-danger">{createTargetIssue}</p>:null}</div>
         </FormGrid>
         </section>
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Keterangan</h3>
         <div className="space-y-2">
         <FieldLabel label="Jenis pekerjaan"><Input value={draft.problem} maxLength={500} placeholder="Contoh: PS 250 atau AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
-        <FieldLabel label="PIC (penanggung jawab) *"><Input value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib: yang mengurus backlog ini.</span></FieldLabel>
+        <FieldLabel label="PIC (penanggung jawab) *"><Input required aria-invalid={!draft.pic.trim()||undefined} value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib: yang mengurus backlog ini.</span></FieldLabel>
         <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
         </div>
         </section>
-        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||!draft.cn||!draft.component||draft.qtyNeeded<=0||!draft.pic.trim()} title={!draft.pic.trim()?"Lengkapi PIC (penanggung jawab) dulu":undefined} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
+        <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||Boolean(createIssue)} title={createIssue??undefined} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
       </div>
     </Modal>
     <Modal open={current!==null} onClose={()=>setDetail(null)} title={current?`Backlog #${current.id} · ${current.cn}`:"Detail Backlog"} description={current ? displayPartName(current.component) : undefined} size="lg">
@@ -285,8 +289,9 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const [poNumber,setPoNumber]=useState(item.poNumber);
   const [pic,setPic]=useState(item.pic);
   const [note,setNote]=useState(item.note);
-  const [delta,setDelta]=useState(0);
+  const [delta,setDelta]=useState("0");
   const [receiptNote,setReceiptNote]=useState("");
+  const [completionReason,setCompletionReason]=useState("");
   const [eventId,setEventId]=useState(item.eventId?.toString()||"");
   const [reopening,setReopening]=useState(false);
   const [reason,setReason]=useState("");
@@ -298,14 +303,26 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     .slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id);
   const selectedReplacement = matches.find(x=>String(x.id)===eventId) ?? null;
   const editable = admin&&item.workStatus!=="done"&&item.workStatus!=="cancelled";
-  const totalReceived = item.qtyReceived + delta;
+  const remainingReceipt=item.qtyNeeded-item.qtyReceived;
+  const receivedDelta=backlogQuantity(delta,0,remainingReceipt);
+  const totalReceived = item.qtyReceived + (receivedDelta??0);
+  const creationDay=backlogWitaDay(item.createdAt);
+  const targetIssue=backlogTargetIssue(targetDate,creationDay,item.targetDate);
+  const legacyTarget=Boolean(targetDate&&targetDate===item.targetDate&&targetDate<creationDay);
   const effectiveProcurementStatus: Item["procurementStatus"] =
     totalReceived >= item.qtyNeeded ? "available" : totalReceived > 0 ? "partial" : procurementStatus;
+  const poRequired=effectiveProcurementStatus==="ordered";
+  const explanationRequired=workStatus==="done"&&totalReceived<item.qtyNeeded;
+  const progressIssue=backlogProgressIssue({pic,receivedDelta:delta,qtyNeeded:item.qtyNeeded,qtyReceived:item.qtyReceived,
+    procurementStatus:effectiveProcurementStatus,poNumber,workStatus,completionReason,targetDate,creationDay,previousTarget:item.targetDate});
+  const saveIssue=progressIssue??(workStatus==="done"&&!eventId?"Pilih catatan ganti untuk menyelesaikan backlog.":null);
   async function save() {
-    if (busy) return;setBusy(true);setError("");
+    if (busy) return;
+    if(saveIssue||receivedDelta===null){setError(saveIssue??"Jumlah diterima tidak valid.");return;}
+    setBusy(true);setError("");
     try {
       const result=await updateBacklog({data:{site,id:item.id,procurementStatus:effectiveProcurementStatus,workStatus,priority,targetDate:targetDate||null,etaDate:etaDate||null,
-        requestNumber,poNumber,pic,note,receivedDelta:delta,receiptNote,eventId:eventId?Number(eventId):null}});
+        requestNumber,poNumber,pic,note,receivedDelta,receiptNote,eventId:eventId?Number(eventId):null,completionReason:explanationRequired?completionReason:""}});
       if (!result.ok){setError(result.message);return;}
       onClose();await syncAfterMutation(router,"Progres backlog diperbarui.");
     } catch(e){setError(adminErrorMessage(e));showErrorToast("Gagal memperbarui backlog.");}
@@ -355,18 +372,18 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           <span className="min-w-0 truncate text-xs font-semibold tabular-nums text-ink">{totalReceived} / {item.qtyNeeded} {item.unitName}</span>
         </div>
         <p className="text-xs leading-relaxed text-muted">Dari jumlah diterima.</p>
-      </div> : <DropField label="Pengadaan" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
+      </div> : <DropField label="Pengadaan *" value={procurementStatus} onChange={v=>setProcurementStatus(v as Item["procurementStatus"])}
         options={Object.entries(procurementLabels).filter(([value])=>value!=="partial"&&value!=="available").map(([value,label])=>({value,label}))}/>}
-      <DropField label="Pekerjaan" value={workStatus} onChange={v=>setWorkStatus(v as Item["workStatus"])}
+      <DropField label="Pekerjaan *" value={workStatus} onChange={v=>setWorkStatus(v as Item["workStatus"])}
         options={Object.entries(workLabels).map(([value,label])=>({value,label}))}/>
-      <DropField label="Prioritas" value={priority} onChange={v=>setPriority(v as Item["priority"])}
+      <DropField label="Prioritas *" value={priority} onChange={v=>setPriority(v as Item["priority"])}
         options={Object.entries(priorityLabels).map(([value,label])=>({value,label}))}/>
-      <DateField label="Tanggal target ganti" value={targetDate} onChange={setTargetDate}/>
+      <div className="min-w-0 space-y-1"><DateField label="Tanggal target ganti" value={targetDate} onChange={setTargetDate} min={creationDay} invalid={Boolean(targetIssue)}/>{targetIssue?<p role="alert" className="text-xs text-danger">{targetIssue}</p>:legacyTarget?<p className="text-xs text-prepare">Tanggal lama sebelum backlog dibuat; dapat dipertahankan atau diperbaiki.</p>:null}</div>
       <DateField label="Perkiraan part tiba" value={etaDate} onChange={setEtaDate}/>
-      <FieldLabel label="PIC (penanggung jawab) *"><Input value={pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setPic(e.target.value)}/>{pic.trim()?null:<span className="block text-xs leading-relaxed text-muted">Wajib diisi.</span>}</FieldLabel>
+      <FieldLabel label="PIC (penanggung jawab) *"><Input required aria-invalid={!pic.trim()||undefined} value={pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setPic(e.target.value)}/>{pic.trim()?null:<span className="block text-xs leading-relaxed text-muted">Wajib diisi.</span>}</FieldLabel>
       <FieldLabel label="Nomor permintaan"><Input value={requestNumber} maxLength={100} onChange={e=>setRequestNumber(e.target.value)}/></FieldLabel>
-      <FieldLabel label="Nomor PO"><Input value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/></FieldLabel>
-      <FieldLabel label={`Terima baru (sisa ${item.qtyNeeded-item.qtyReceived} ${item.unitName})`}><Input type="number" min={0} max={item.qtyNeeded-item.qtyReceived} value={delta} onChange={e=>setDelta(Number(e.target.value))}/><span className="mt-1 block text-xs leading-relaxed text-muted">Yang benar-benar diterima.</span></FieldLabel>
+      <FieldLabel label={poRequired?"Nomor PO *":"Nomor PO"}><Input required={poRequired} aria-invalid={poRequired&&!poNumber.trim()||undefined} value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/>{poRequired&&!poNumber.trim()?<span className="block text-xs text-danger">Wajib saat part dipesan.</span>:null}</FieldLabel>
+      <FieldLabel label={`Terima baru * (sisa ${remainingReceipt} ${item.unitName})`}><Input type="text" inputMode="numeric" required aria-invalid={receivedDelta===null||undefined} value={delta} onChange={e=>setDelta(e.target.value)}/><span className={`mt-1 block text-xs ${receivedDelta===null?"text-danger":"text-muted"}`}>Bilangan bulat 0–{remainingReceipt}. Total setelah diterima: {totalReceived}/{item.qtyNeeded} {item.unitName}.</span></FieldLabel>
       <FieldLabel label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
       <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
       {workStatus==="done" ? <div className="space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 sm:col-span-2">
@@ -374,7 +391,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">Pilih catatan Ganti Part penyelesainya.</p>
         </div>
-        {matches.length ? <DropField label="Riwayat ganti" value={eventId} onChange={setEventId}
+        {matches.length ? <DropField label="Riwayat ganti *" value={eventId} onChange={setEventId}
           options={[{value:"",label:"Pilih catatan ganti"},...matches.map(e=>({value:String(e.id),label:`${formatDate(e.tanggal)} · HM ${formatHm(e.hm)} · ${(e.mechanicNameDisplay ?? e.mechanicName)||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
          : <p role="status" className="rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs text-muted">
           0 Ganti Part untuk {item.component} di {item.cn} — catat di Catat dulu.
@@ -391,9 +408,13 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
           Catat ganti baru
         </Link> : null}
         <p className="text-xs text-muted">Cek tanggal, HM, mekanik dulu.</p>
+        {explanationRequired?<div className="space-y-1 rounded-lg border border-line bg-card p-2">
+          <p className="text-xs text-prepare">Diterima {totalReceived}/{item.qtyNeeded} {item.unitName}. Penyelesaian tidak mengubah jumlah penerimaan.</p>
+          <FieldLabel label="Alasan penyelesaian *"><textarea required aria-invalid={completionReason.trim().length<3||undefined} className={textareaClass} maxLength={500} value={completionReason} onChange={e=>setCompletionReason(e.target.value)} placeholder="Contoh: part dari stok lain"/></FieldLabel>
+        </div>:null}
       </div> : null}
       </FormGrid>
-      <DialogFooter><button type="button" className={btnSecondary} disabled={busy} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy||!pic.trim()||delta<0||delta>item.qtyNeeded-item.qtyReceived||(workStatus==="done"&&!eventId)} title={!pic.trim()?"Lengkapi PIC (penanggung jawab) dulu":undefined} onClick={()=>void save()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
+      <DialogFooter><button type="button" className={btnSecondary} disabled={busy} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy||Boolean(saveIssue)} title={saveIssue??undefined} onClick={()=>void save()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
     </div>:<div className="space-y-2">
       <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted">{admin?"Sudah ditutup. Hanya bisa dilihat.":"Hanya admin site yang bisa mengubah."}</p>
       {item.workStatus==="done" ? <div className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs">
@@ -434,7 +455,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       </button>}
     </div> : null}
     <div className="border-t border-line pt-2"><h3 className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold"><Clock3 className="size-4 shrink-0 text-steel" aria-hidden="true"/>Riwayat</h3>
-      {history.length?<ul className="space-y-1.5">{history.map(x=><li key={x.id} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 truncate capitalize" title={x.action}>{x.action}</b><span className="shrink-0 tabular-nums text-muted">{day(x.at,true)}</span></div><p className="mt-1 line-clamp-2 break-words text-muted" title={`${x.detail} · ${x.actor}`}>{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Belum ada riwayat.</p>}
+      {history.length?<ul className="space-y-1.5">{history.map(x=><li key={x.id} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs"><div className="flex min-w-0 flex-wrap justify-between gap-2"><b className="min-w-0 truncate capitalize" title={x.action}>{x.action}</b><span className="shrink-0 tabular-nums text-muted">{day(x.at,true)}</span></div><p className="mt-1 break-words text-muted" title={`${x.detail} · ${x.actor}`}>{x.detail} · {x.actor}</p></li>)}</ul>:<p className="text-xs text-muted">Belum ada riwayat.</p>}
     </div>
   </div>;
 }

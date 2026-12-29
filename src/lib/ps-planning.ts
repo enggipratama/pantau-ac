@@ -123,11 +123,24 @@ export type PsRecord = {
   actualDate:string|null; actualHm:number|null; actualMechanicName:string; actualEmployeeId:number|null;
   sourceEventId:number|null; note:string; actualTargetHm?:number|null; catchUpReason?:string; returnReason?:string; verifiedAt:string|null; verifiedByName:string|null;
 };
+/** Save needs at least one real planning input; clearing an existing plan is
+ * an explicit separate action, never inferred from an empty form. */
+export function psScheduleIssue(hasPlan:boolean,plannedDate:string|null,employeeId:number|null,clearPlan=false):string|null{
+  if(clearPlan){
+    if(!hasPlan)return "Tidak ada rencana yang dapat dihapus.";
+    if(plannedDate!=null||employeeId!=null)return "Hapus rencana memerlukan tanggal dan mekanik kosong.";
+    return null;
+  }
+  if(!plannedDate&&employeeId==null)return hasPlan?"Gunakan Hapus rencana untuk mengosongkan jadwal.":"Isi tanggal atau mekanik rencana sebelum menyimpan.";
+  return null;
+}
+export type PsAvgSource="unit"|"category"|"unavailable";
+export const PS_AVG_SOURCE_LABEL:Record<PsAvgSource,string>={unit:"Unit (manual)",category:"Kategori",unavailable:"Belum ada acuan"};
 export type PsStatus = "baseline"|"hm"|"overdue"|"due"|"upcoming"|"pending";
 export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diisi",hm:"Cek HM",overdue:"Lewat HM",due:"Jatuh tempo",upcoming:"Belum jatuh tempo",pending:"Perlu verifikasi"};
 export type PsRow = {
   unit:UnitRec; history:PsRecord[]; last:PsRecord|null; next:number|null; interval:PsInterval|null;
-  plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null;
+  plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null; avgSource:PsAvgSource;
   estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; baselineProposal:PsBaselineProposal|null; baselineHistoryState:PsBaselineHistoryState; hmIssue:string|null;
 };
 const validHm = (v:number|null):v is number => v!=null && Number.isInteger(v) && v>=0 && v<=999999999;
@@ -152,8 +165,10 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const hm=latest?.hm??null,hmDate=latest?.tanggal??null;
     const candidate=readings.find(e=>psFromEvent(e)!=null)??null;
     const override=unit.avgOverride;
-    const acuan=override!=null&&Number.isFinite(override)&&override>0&&override<=24?override:categoryAvg.get(unit.kategori)??null;
+    const usesOverride=override!=null&&Number.isFinite(override)&&override>0&&override<=24;
+    const acuan=usesOverride?override:categoryAvg.get(unit.kategori)??null;
     const avg=acuan!=null&&Number.isFinite(acuan)&&acuan>0&&acuan<=24?acuan:null;
+    const avgSource:PsAvgSource=avg==null?"unavailable":usesOverride?"unit":"category";
     let hmIssue:string|null=null;
     if(latest&&readings.some(e=>e.tanggal<latest.tanggal&&e.hm!>latest.hm!)) hmIssue="HM turun dari riwayat";
     else if(latest&&readings.some(e=>e.tanggal===latest.tanggal&&e.hm!==latest.hm)) hmIssue="HM tanggal sama berbeda";
@@ -165,6 +180,6 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const status:PsStatus=plan?.state==="pending"?"pending":!last?"baseline":hmIssue||remaining==null?"hm":remaining<0?"overdue":remaining===0?"due":!hmDate||days(hmDate,today)>7||estimatedPast?"hm":"upcoming";
     const baselineProposal=history.length===0&&!hmIssue?proposePsBaseline(unit.cn,unitEvents,today):null;
     const baselineHistoryState=psBaselineHistoryState(unitEvents,today,baselineProposal);
-    return {unit,history,last,next,baselineProposal,baselineHistoryState,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
+    return {unit,history,last,next,baselineProposal,baselineHistoryState,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,avgSource,estimate,status,estimatedPast,candidate,hmIssue};
   });
 }

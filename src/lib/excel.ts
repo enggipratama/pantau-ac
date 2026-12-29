@@ -1,6 +1,7 @@
 import { isRealIsoDate, type EventRec, type PartRow } from "@/lib/engine";
 import { displaySisaHm } from "@/lib/part-display";
 import { STATUS_LABEL } from "@/lib/status-label";
+import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 
 /** SheetJS is ~400 kB; load it only when someone imports or exports Excel. */
 async function loadXlsx() {
@@ -108,7 +109,8 @@ export async function downloadActivityTemplate() {
     ["1. Isi hanya sheet INPUT. Jangan mengubah nama kolom."],
     ["2. JENIS harus UPDATE HM atau GANTI KOMPONEN."],
     ["3. CN_UNIT harus sudah terdaftar pada site yang dipilih."],
-    ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa angka tanpa pemisah ribuan."],
+    ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa bilangan bulat (0–10.000.000). Teks ribuan harus memakai titik dengan pengelompokan tepat, contoh 1.000. Desimal ditolak."],
+    ["HM kosong hanya untuk GANTI KOMPONEN sebagai riwayat belum lengkap. Umur dan jadwal terkait belum dapat dihitung."],
     ["Nama mekanik diisi untuk GANTI KOMPONEN; kosongkan untuk UPDATE HM."],
     ["Jenis pekerjaan mengikuti master site. Alias PS1–PS4, GOH, PI diterima bila cocok unik."],
     ["5. Baris contoh di bawah hanya panduan dan TIDAK akan diimpor."],
@@ -227,16 +229,12 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     const jenisText = String(line[jenisCol] ?? "").trim().toUpperCase();
     const dateGiven = String(dateRaw ?? "").trim() !== "";
     const where = `Baris ${excelRow}${cn ? ` (${cn})` : ""}`;
-    let hm: number | null = null;
-    if (hmRaw !== "" && hmRaw != null) {
-      const text=String(hmRaw).trim();
-      const parsed=typeof hmRaw==="number"?hmRaw:/^\d+$/.test(text)?Number(text):/^\d{1,3}(?:\.\d{3})+$/.test(text)?Number(text.replace(/\./g,"")):NaN;
-      if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 10_000_000) {
-        problems.push(`${where}: HM harus bilangan bulat 0–10.000.000.`);
-        return;
-      }
-      hm=parsed;
+    const parsedHm=parseWholeHm(hmRaw,true); // Strict Indonesian thousands notation only for workbook text.
+    if(parsedHm.kind==="invalid"){
+      problems.push(`${where}: ${WHOLE_HM_MESSAGE}`);
+      return;
     }
+    const hm=parsedHm.value;
     let jenis: ImportRow["jenis"] | null = null;
     if (["UPDATE HM","CATAT HM"].includes(jenisText)) jenis = "UPDATE HM";
     else if (["GANTI KOMPONEN","GANTI PART"].includes(jenisText)) jenis = "GANTI KOMPONEN";

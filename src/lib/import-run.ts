@@ -97,8 +97,10 @@ export async function readMasters(sql: Sql, siteId: number) {
     sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name,
       coalesce(m.names, ev.mechanic_name) as mechanic_name_display
       from events ev
-      left join (select em.event_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
-        from event_mechanics em join employees emp on emp.id=em.employee_id group by em.event_id) m on m.event_id=ev.id
+      left join (select em.event_id, em.site_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
+        from event_mechanics em join employees emp on emp.id=em.employee_id
+        join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id where em.site_id=${siteId}
+        group by em.event_id,em.site_id) m on m.event_id=ev.id and m.site_id=ev.site_id
       where ev.site_id = ${siteId} order by ev.id`,
   ]);
   return {
@@ -147,6 +149,7 @@ export async function runImportWith(
   after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[]) => Promise<void>,
   updateMechanics = false,
   selectedRows?: readonly number[],
+  ackMissingHm=false,
 ): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
@@ -175,6 +178,10 @@ export async function runImportWith(
           rejected: plan.errors.length,
           errors: plan.errors.slice(0, 200),
         };
+      }
+      const missingHmNew=plan.pending.filter(row=>row.jenis==="GANTI KOMPONEN"&&row.hm==null).length;
+      if(missingHmNew>0&&!ackMissingHm){
+        return {ok:false,message:`Konfirmasi ${missingHmNew} catatan ganti part tanpa HM sebelum impor. Umur dan jadwal belum bisa dihitung.`,added:0,updated:0,skipped:plan.skipped,rejected:missingHmNew};
       }
       for (let offset = 0; offset < plan.pending.length; offset += 80) {
         const chunk = plan.pending.slice(offset, offset + 80);

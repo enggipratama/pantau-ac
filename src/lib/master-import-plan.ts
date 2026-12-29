@@ -1,7 +1,8 @@
 import type { MasterUpload } from "./master-excel.ts";
-import { inferBuiltinWorkCategory, workCategoryByLabel, type WorkCategory, type WorkBehavior } from "./work-category.ts";
+import { workCategoryByLabel, type WorkCategory, type WorkBehavior } from "./work-category.ts";
 import { chooseUnitCategory, resolveUnitCategory } from "./category-integrity.ts";
 import { masterRenameCollision } from "./master-spelling.ts";
+import { newWorkCategoryIssue } from "./master-audit.ts";
 
 export type MasterImportMode = "add-only" | "upsert";
 type Status = "Aktif" | "Nonaktif";
@@ -102,6 +103,8 @@ export function planMasterImport(upload: MasterUpload, existing: MasterExisting,
       const eqType = v.eqType || old?.eqType || "";
       const cat = chooseUnitCategory(v.kategori,eqType,catNames,old?.kategori);
       if (!cat.ok) return cat.error;
+      if(!old&&!v.kategori)categoryNotes.add(`Unit ${v.cn}: kategori dari EQ_TYPE → ${cat.name}.`);
+      if(old&&!v.kategori&&!old.kategori)categoryNotes.add(`Unit ${v.cn}: kategori lama belum diisi; lengkapi di Master Unit.`);
       // Blank column on existing data means preserve legacy identity precisely,
       // including an unresolved name. Surface it, don't silently repair it.
       if (!v.kategori && old?.kategori && resolveUnitCategory(old.kategori,catNames).name !== old.kategori)
@@ -136,7 +139,9 @@ export function planMasterImport(upload: MasterUpload, existing: MasterExisting,
       if(v.workCategoryName&&!existing.workCategoryAvailable)return "Kategori pekerjaan belum tersedia di database aktif.";
       if(!existing.workCategoryAvailable)return {nama:old?.nama??v.nama};
       if(old&&!v.workCategoryName)return old;
-      const category=v.workCategoryName?workCategoryByLabel(v.workCategoryName,existing.workCategories??[]):inferBuiltinWorkCategory(v.nama);
+      const requiredIssue=newWorkCategoryIssue(Boolean(existing.workCategoryAvailable),!old,v.workCategoryName);
+      if(requiredIssue)return requiredIssue;
+      const category=v.workCategoryName?workCategoryByLabel(v.workCategoryName,existing.workCategories??[]):null;
       if(v.workCategoryName&&!category)return "Kategori pekerjaan tidak terdaftar. Buat kategori di Master terlebih dahulu.";
       return {nama:old?.nama??v.nama,workCategoryCode:category?.code??null,workCategoryName:category?.label??"",workCategoryBehavior:category?.behavior??null};
     }, [["workCategoryName","Kategori pekerjaan"]],mode,plan);

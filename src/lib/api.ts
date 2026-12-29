@@ -1,3 +1,4 @@
+import { missingHmIssue } from "@/lib/strict-numbers";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { normalizeUnitSection } from "@/lib/unit-section";
@@ -5,7 +6,7 @@ import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { signedIn } from "@/lib/app-auth";
 import { biodataIssue, changedBiodataFields, EMPTY_BIODATA, mergeBiodata } from "@/lib/employee-biodata";
 import { biodataAvailable, readEmployeeBiodata, saveEmployeeBiodata } from "@/lib/employee-biodata-store";
-import { updateEmployeeMembership } from "@/lib/employee-membership";
+import { updateEmployeeMembership,canEditSharedIdentity,blockedSharedIdentityIds } from "@/lib/employee-membership";
 import {
   buildReport,
   hmLogSummary,
@@ -15,6 +16,7 @@ import {
 import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
 import { chooseUnitCategory } from "@/lib/category-integrity";
 import { masterRenameCollision } from "@/lib/master-spelling";
+import { newWorkCategoryIssue } from "@/lib/master-audit";
 import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
 import { readWorkTaxonomy } from "@/lib/work-category-store";
 import { resolveWorkCategory } from "@/lib/work-category";
@@ -192,6 +194,8 @@ export const saveProblem = createServerFn({ method: "POST" })
         }
         if(!taxonomy.available&&data.workCategoryCode!=null)throw new Reject("Kategori pekerjaan belum tersedia pada database aktif.");
         const code=data.workCategoryCode!==undefined?data.workCategoryCode:old?.workCategoryCode??null;
+        const categoryIssue=newWorkCategoryIssue(taxonomy.available,data.id==null,code);
+        if(categoryIssue)throw new Reject(categoryIssue);
         if(code&&!taxonomy.categories.some(c=>c.code===code))throw new Reject("Kategori pekerjaan tidak ditemukan di site ini.");
         if (data.id == null) {
           if(taxonomy.available)await tx`insert into problems (site_id,nama,work_category_code) values (${a.site.id},${nama},${code})`;
@@ -331,7 +335,8 @@ export const saveInput = createServerFn({ method: "POST" })
     const badDate = dateIssue(data.tanggal, today);
     if (badDate) return fail(badDate);
     const hm = data.hm;
-    if (data.jenis === "UPDATE HM" && hm == null) return fail("Catatan angka HM wajib diisi.");
+    const missingReading=missingHmIssue(data.jenis,hm,data.ackMissingHm===true);
+    if(missingReading)return fail(missingReading);
     const cn = clean(data.cn);
     const mechanicName = data.jenis === "GANTI KOMPONEN" ? clean(data.mechanicName ?? "") : "";
     if (data.jenis === "GANTI KOMPONEN" && !mechanicName) return fail("Nama mekanik wajib diisi untuk pergantian komponen.");
@@ -392,7 +397,7 @@ export const saveInput = createServerFn({ method: "POST" })
               on conflict(event_id,employee_id) do nothing`;
           }
         }
-        await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines, mechanicName });
+        await writeAudit(tx, a, "catat", "event", cn, `Catat ganti ${cn} ${data.tanggal}: ${lines.map((l) => l.komponen).join(", ")}`, undefined, { tanggal: data.tanggal, hm, lines, mechanicName, ackMissingHm:hm==null&&data.ackMissingHm===true });
         return savedIds;
       });
       return { ok: true as const, savedEvents };
@@ -425,7 +430,8 @@ export const updateEvent = createServerFn({ method: "POST" })
         if (!found.length) throw new Reject("Baris tidak ditemukan.");
         const current = mapEvent(found[0]);
         if (await psEvidenceLinked(tx,siteId,data.id)) throw new Reject("Catatan ini digunakan sebagai acuan atau bukti PS. Koreksi melalui Planning Service.");
-        if (current.jenis === "UPDATE HM" && hm == null) throw new Reject("Catatan angka HM wajib diisi.");
+        const missingReading=missingHmIssue(current.jenis,hm,data.ackMissingHm===true,current.hm);
+        if(missingReading)throw new Reject(missingReading);
         const unitEvents = await unitEventsTx(tx, siteId, current.cn);
         if (hm != null) {
           const issue = hmIssues(unitEvents, data.tanggal, hm, [data.id]);
@@ -472,7 +478,7 @@ export const updateEvent = createServerFn({ method: "POST" })
             values (${data.id}, ${employee.id}, ${siteId}, ${employee.full_name}, ${context.userId})
             on conflict(event_id, employee_id) do nothing`;
         }
-        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicNames.join(", ") });
+        await writeAudit(tx, a, "ubah", "event", data.id, `Ubah ganti ${current.cn} ${komponen}`, current, { tanggal: data.tanggal, hm, komponen, problem, mechanicName: mechanicNames.join(", "), ackMissingHm:hm==null&&data.ackMissingHm===true });
       });
       return { ok: true as const };
     } catch (err) {
@@ -530,6 +536,7 @@ export const previewImportEvents = createServerFn({ method: "POST" })
         komponen: c.komponen, before: c.before, after: c.after })),
       errors: plan.errors,
       invalidRows: plan.invalidRows,
+      missingHmNew: plan.pending.filter(row=>row.jenis==="GANTI KOMPONEN"&&row.hm==null).length,
       validIndices: plan.validIndices,
       blocked: wrongSite || plan.blocked,
       canImport: !wrongSite && plan.errors.length === 0 && (plan.pending.length + plan.updates.length) > 0,
@@ -553,10 +560,11 @@ export const importEvents = createServerFn({ method: "POST" })
         writeAudit(tx, a, "impor", "event", null,
           `Impor ${added} aktivitas baru dan perbarui ${updated} nama mekanik di ${a.site.nama}`,
           undefined,
-          { rows: data.rows.length, selectedRows: data.selectedRows?.length ?? data.rows.length, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
+          { rows: data.rows.length, selectedRows: data.selectedRows?.length ?? data.rows.length, ackMissingHm:data.ackMissingHm===true, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
             ({ id, cn, tanggal, komponen, before, after })) }),
       data.updateMechanics === true,
       data.selectedRows,
+      data.ackMissingHm===true,
     );
     return { ...result, site: a.site.nama };
   });
@@ -579,7 +587,7 @@ export const getEmployees = createServerFn({ method: "GET" })
     const admin = a.role === "admin" || a.role === "superadmin";
     const available = admin && await biodataAvailable(sql);
     const profiles = available ? await readEmployeeBiodata(sql,a.site.id) : null;
-    return { biodataAvailable: available, employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
+    return { siteCode:a.site.kode,biodataAvailable: available, employees: rows.map(e => ({ id:Number(e.id), nrp:e.nrp, name:e.full_name,
       jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.site_active),
       ...(profiles ? {biodata:profiles.get(Number(e.id))??EMPTY_BIODATA} : {}) })) };
   });
@@ -597,11 +605,11 @@ export const findEmployeeByNrp = createServerFn({ method: "GET" })
       from employees e join employee_sites es on es.employee_id=e.id
       where es.site_id=${a.site.id} and upper(trim(e.nrp))=upper(trim(${data.nrp}))
       limit 1`;
-    if (!rows.length) return { found: false as const };
+    if (!rows.length) return { siteCode:a.site.kode,found: false as const };
     const e = rows[0];
     const available = (a.role === "admin" || a.role === "superadmin") && await biodataAvailable(sql);
     const profile = available ? (await readEmployeeBiodata(sql,a.site.id,Number(e.id))).get(Number(e.id))??EMPTY_BIODATA : undefined;
-    return { found: true as const, employee: { id:Number(e.id), nrp:e.nrp, name:e.full_name,
+    return { siteCode:a.site.kode,found: true as const, employee: { id:Number(e.id), nrp:e.nrp, name:e.full_name,
       jobTitle:e.job_title, status:e.status, siteActive:Boolean(e.active), ...(profile ? {biodata:profile}: {}) } };
   });
 
@@ -634,6 +642,7 @@ export const saveEmployee = createServerFn({ method: "POST" })
     if(issue)return fail(issue);
     const nrp = data.nrp.trim();
     const fullName = data.name.trim().replace(/\s+/g, " ");
+    let linkedExistingIdentity=false;
     try {
       await withTransaction(async tx => {
         let employeeId: number;
@@ -647,6 +656,9 @@ export const saveEmployee = createServerFn({ method: "POST" })
           const old = await tx<{nrp:string;full_name:string;job_title:string;status:"Aktif"|"Nonaktif"}>`select nrp,full_name,job_title,status from employees where id=${data.id}`;
           before = {...old[0],siteActive:member[0].active};
           if(data.updateGlobal){
+            const changed=old[0].nrp!==nrp||old[0].full_name!==fullName||old[0].job_title!==data.jobTitle||old[0].status!==data.status;
+            if(changed&&!await canEditSharedIdentity(tx,a.site.id,data.id,context.userId,a.role))
+              throw new Reject("Identitas bersifat global dan dipakai site lain. Minta super admin untuk mengubahnya; biodata dan keanggotaan site tetap bisa diubah.");
             const duplicate = await tx`select id from employees where upper(trim(nrp))=upper(trim(${nrp})) and id<> ${data.id}`;
             if (duplicate.length) throw new Reject("NRP sudah digunakan karyawan lain.");
             await tx`update employees set nrp=${nrp},full_name=${fullName},job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${data.id}`;
@@ -662,13 +674,16 @@ export const saveEmployee = createServerFn({ method: "POST" })
           }
           employeeId = data.id;
         } else {
-          const existing = await tx<{id:number;full_name:string}>`select id,full_name from employees where upper(trim(nrp))=upper(trim(${nrp}))`;
+          const existing = await tx<{id:number;nrp:string;full_name:string;job_title:string;status:"Aktif"|"Nonaktif"}>`select id,nrp,full_name,job_title,status from employees where upper(trim(nrp))=upper(trim(${nrp})) for update`;
           if (existing.length) {
             if (existing[0].full_name.trim().toLocaleLowerCase("id-ID") !== fullName.toLocaleLowerCase("id-ID")) {
               throw new Reject("NRP sudah terdaftar dengan nama berbeda. Gunakan mode edit pada data karyawan tersebut.");
             }
             employeeId = Number(existing[0].id);
-            await tx`update employees set job_title=${data.jobTitle},status=${data.status},updated_at=now() where id=${employeeId}`;
+            linkedExistingIdentity=true;
+            // Linking an existing NRP must never overwrite the other site's
+            // job title, name, or global employment status.
+            auditIdentity={nrp:existing[0].nrp,fullName:existing[0].full_name,jobTitle:existing[0].job_title,status:existing[0].status};
           } else {
             const inserted = await tx<{id:number}>`insert into employees(nrp,full_name,job_title,status)
               values(${nrp},${fullName},${data.jobTitle},${data.status}) returning id`;
@@ -690,7 +705,7 @@ export const saveEmployee = createServerFn({ method: "POST" })
         await writeAudit(tx,a,data.id==null?"tambah":"ubah","employee",employeeId,
           `${data.id==null?"Tambah":"Ubah"} karyawan ${auditIdentity.fullName} (NRP ${auditIdentity.nrp})`,before,{...auditIdentity,...(data.id==null?{siteActive:true}:data.siteActive!==undefined?{siteActive:data.siteActive}:{}),biodataFields});
       });
-      return {ok:true as const};
+      return {ok:true as const,linkedExistingIdentity};
     } catch(err) {
       if(err instanceof Reject) return fail(err.message);
       const msg=String(err);
@@ -785,7 +800,7 @@ const employeeImportSchema = z.object({
     biodata:biodataSchema.optional(),
   })).min(1).max(2000),
 });
-async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<typeof employeeImportSchema>,lock=false) {
+async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<typeof employeeImportSchema>,actor:{userId:string;role:string},lock=false) {
   const {planEmployeeImport}=await import("@/lib/employee-import-plan");
   const keys=[...new Set(data.rows.map(v=>v.nrp.trim().toUpperCase()))];
   const found=await sql.query<{id:number;nrp:string;full_name:string;job_title:string;status:string;site_active:boolean|null}>(
@@ -794,6 +809,11 @@ async function buildEmployeeImportPlan(sql:Sql, siteId:number, data:z.infer<type
   const profiles=available ? await readEmployeeBiodata(sql,siteId) : new Map();
   const plan=planEmployeeImport(data.rows,found.map(v=>({id:Number(v.id),nrp:v.nrp,name:v.full_name,jobTitle:v.job_title,status:v.status==="Nonaktif"?"Nonaktif":"Aktif",siteActive:v.site_active==null?null:Boolean(v.site_active),
     biodata:v.site_active==null?undefined:profiles.get(Number(v.id))})),todayInWita());
+  const globalChanges=plan.changes.filter(({before,after})=>before&&before.siteActive!==null&&(before.jobTitle!==after.jobTitle||before.status!==after.status));
+  const blocked=await blockedSharedIdentityIds(sql,siteId,globalChanges.map(({before})=>before!.id),actor.userId,actor.role);
+  for(const {before,after} of globalChanges){
+    if(blocked.has(before!.id))plan.errors.push(`NRP ${after.nrp}: perubahan jabatan/status global memerlukan akses admin di semua site terkait.`);
+  }
   if(!available&&data.rows.some(v=>v.biodata&&Object.values(v.biodata).some(Boolean)))plan.errors.unshift("Biodata belum tersedia pada database ini.");
   if(data.sourceSite&&data.sourceSite!==data.site)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
   const {createHash}=await import("node:crypto");
@@ -804,13 +824,13 @@ export const previewImportEmployees=createServerFn({method:"POST"})
   .middleware([signedIn]).validator(employeeImportSchema)
   .handler(async({data,context})=>{
     const a=await access(context.userId,data.site,"write");
-    const {plan,token}=await buildEmployeeImportPlan(await getSql(),a.site.id,data);
+    const {plan,token}=await buildEmployeeImportPlan(await getSql(),a.site.id,data,{userId:context.userId,role:a.role});
     const changes=plan.changes.map(({before,after})=>{
       const fields:string[]=[];
       if(before?.siteActive===null)fields.push("Tambahkan ke site");
       if(before?.siteActive!=null){
-        if(before.jobTitle!==after.jobTitle)fields.push(`Jabatan: ${before.jobTitle||"Kosong"} → ${after.jobTitle||"Kosong"}`);
-        if(before.status!==after.status)fields.push(`Status: ${before.status} → ${after.status}`);
+        if(before.jobTitle!==after.jobTitle)fields.push(`Jabatan | Global: ${before.jobTitle||"Kosong"} → ${after.jobTitle||"Kosong"}`);
+        if(before.status!==after.status)fields.push(`Status kerja | Global: ${before.status} → ${after.status}`);
       }
       for(const f of changedBiodataFields(before?.biodata,after.biodata))fields.push(`${f.label}: ${f.before??"Kosong"} → ${f.after??"Kosong"}`);
       return `${after.nrp} · ${after.name} · ${fields.length?fields.join(" · "):"Karyawan baru"}`;
@@ -824,7 +844,7 @@ export const importEmployees = createServerFn({method:"POST"})
     try{
       return await withTransaction(async tx=>{
         await tx.query("select id from sites where id=$1 for update",[a.site.id]);
-        const {plan,token}=await buildEmployeeImportPlan(tx,a.site.id,data,true);
+        const {plan,token}=await buildEmployeeImportPlan(tx,a.site.id,data,{userId:context.userId,role:a.role},true);
         if(plan.errors.length)return fail(plan.errors.slice(0,3).join(" "));
         if(data.reviewToken&&data.reviewToken!==token)return fail("Data berubah sejak ditinjau. Pilih file lagi.");
         for(const {before,after} of plan.changes){
@@ -867,7 +887,7 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
     const events=await sql<{id:number;cn_unit:string;tanggal:string;komponen:string;mechanic_name:string}>`
       select id,cn_unit,tanggal,komponen,mechanic_name from events
       where site_id=${a.site.id} and jenis='GANTI KOMPONEN' and nullif(trim(mechanic_name),'') is not null
-        and not exists (select 1 from event_mechanics em where em.event_id=events.id)
+        and not exists (select 1 from event_mechanics em where em.event_id=events.id and em.site_id=events.site_id)
       order by tanggal desc,id desc`;
     await withTransaction(async tx=>{
       for(const event of events){
@@ -880,12 +900,12 @@ export const getMechanicReviewQueue = createServerFn({method:"GET"})
     });
     const rows=await sql<{id:number;event_id:number;raw_name:string;status:string;cn_unit:string;tanggal:string;komponen:string;verified_employee_id:number|null}>`
       select r.id,r.event_id,r.raw_name,r.status,e.cn_unit,e.tanggal,e.komponen,r.verified_employee_id
-      from event_mechanic_reviews r join events e on e.id=r.event_id
+      from event_mechanic_reviews r join events e on e.id=r.event_id and e.site_id=r.site_id
       where r.site_id=${a.site.id} order by e.tanggal desc,r.id desc limit 1000`;
     const employees=await sql<{id:number;nrp:string;full_name:string}>`
       select e.id,e.nrp,e.full_name from employee_sites es join employees e on e.id=es.employee_id
       where es.site_id=${a.site.id} and es.active=true and e.status='Aktif' order by e.full_name`;
-    return {rows:rows.map(r=>({...r,id:Number(r.id),event_id:Number(r.event_id),verified_employee_id:r.verified_employee_id==null?null:Number(r.verified_employee_id)})),
+    return {siteCode:a.site.kode,rows:rows.map(r=>({...r,id:Number(r.id),event_id:Number(r.event_id),verified_employee_id:r.verified_employee_id==null?null:Number(r.verified_employee_id)})),
       employees:employees.map(e=>({id:Number(e.id),nrp:e.nrp,name:e.full_name}))};
   });
 
@@ -904,12 +924,13 @@ export const getMechanicWorkHistory = createServerFn({ method: "GET" })
     const rows = await sql<{ id: number; cn: string; tanggal: string; hm: number | null; komponen: string | null; problem: string | null }>`
       select ev.id, ev.cn_unit as cn, ev.tanggal::text as tanggal, ev.hm, ev.komponen, ev.problem
       from event_mechanics em
+      join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id
       join events ev on ev.id = em.event_id and ev.site_id = em.site_id
       where em.site_id = ${a.site.id} and em.employee_id = ${data.employeeId}
         and ev.jenis = 'GANTI KOMPONEN'
       order by ev.tanggal desc, ev.id desc
     `;
-    return { rows: rows.map((row) => ({
+    return { siteCode:a.site.kode,rows: rows.map((row) => ({
       ...row,
       id: Number(row.id),
       hm: row.hm == null ? null : Number(row.hm),
@@ -931,11 +952,12 @@ export const getMechanicProductivity=createServerFn({method:"GET"})
         max(ev.tanggal)::text as last_activity
       from event_mechanics em
       join employees e on e.id=em.employee_id
+      join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id
       where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN'
       group by e.id,e.nrp,e.full_name,e.job_title
       order by replacement_count desc,e.full_name`;
-    return {rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),event_ids:r.event_ids.map(Number),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
+    return {siteCode:a.site.kode,rows:rows.map(r=>({...r,employee_id:Number(r.employee_id),event_ids:r.event_ids.map(Number),replacement_count:Number(r.replacement_count),unit_count:Number(r.unit_count)}))};
   });
 
 const verifyMechanicSchema=z.object({
@@ -950,8 +972,8 @@ export const verifyEventMechanic=createServerFn({method:"POST"})
       let linkedCount=0;
       await withTransaction(async tx=>{
         const rows=await tx<{id:number;event_id:number;raw_name:string}>`
-          select id,event_id,raw_name from event_mechanic_reviews
-          where id=${data.reviewId} and site_id=${a.site.id} for update`;
+          select r.id,r.event_id,r.raw_name from event_mechanic_reviews r join events ev on ev.id=r.event_id and ev.site_id=r.site_id
+          where r.id=${data.reviewId} and r.site_id=${a.site.id} for update of r`;
         if(!rows.length)throw new Reject("Baris verifikasi tidak ditemukan.");
         const rawName=rows[0].raw_name;
         const emp=await tx<{id:number;full_name:string;nrp:string}>`
@@ -964,7 +986,7 @@ export const verifyEventMechanic=createServerFn({method:"POST"})
           where r.site_id=${a.site.id} and lower(trim(r.raw_name))=lower(trim(${rawName}))`;
         for(const occurrence of occurrences){
           await tx`update event_mechanic_reviews set status='verified',verified_employee_id=${data.employeeId},
-            reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${occurrence.id}`;
+            reviewed_by=${context.userId},reviewed_at=now(),suggested_employee_id=${data.employeeId} where id=${occurrence.id} and site_id=${a.site.id}`;
           await tx`insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot,linked_by)
             values(${occurrence.event_id},${data.employeeId},${a.site.id},${rawName},${context.userId})
             on conflict(event_id,employee_id) do update set raw_name_snapshot=excluded.raw_name_snapshot,linked_by=excluded.linked_by,linked_at=now()`;

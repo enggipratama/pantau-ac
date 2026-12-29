@@ -12,6 +12,7 @@ import { showToast } from "@/lib/toast";
 import { adminErrorMessage, useSiteKode } from "@/lib/role";
 import { deleteEvent, updateEvent } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import { missingHmIssue, parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 import type { EventRec } from "@/lib/engine";
 
 type Failure = { title: string; text: string };
@@ -47,40 +48,38 @@ export function EditEvent({
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmMissingHm,setConfirmMissingHm]=useState(false);
+  const parsedHm=parseWholeHm(hm);
+  const hmError=parsedHm.kind==="invalid"?WHOLE_HM_MESSAGE:parsedHm.kind==="empty"&&event.jenis==="UPDATE HM"&&event.hm!=null?"Angka HM tidak boleh dihapus.":null;
+  async function save(ackMissingHm=false){
+    if(saving||hmError)return;
+    if(parsedHm.kind==="empty"&&event.hm!=null&&event.jenis==="GANTI KOMPONEN"&&!ackMissingHm){setConfirmMissingHm(true);return;}
+    const issue=missingHmIssue(event.jenis,parsedHm.value,ackMissingHm,event.hm);
+    if(issue){setFailure({title:"Belum bisa disimpan", text:issue});return;}
+    setConfirmMissingHm(false);
+    setSaving(true);
+    setFailure(null);
+    try {
+      const result=await updateEvent({data:{
+        site,
+        id:event.id,
+        tanggal,
+        hm:parsedHm.value,
+        ackMissingHm: parsedHm.kind==="empty"&&ackMissingHm,
+        komponen:event.jenis==="GANTI KOMPONEN"?komponen:null,
+        problem:event.jenis==="GANTI KOMPONEN"?problem:null,
+        mechanicName:event.jenis==="GANTI KOMPONEN"?mechanicName:null,
+      }});
+      if(!result.ok){setFailure({title:"Belum bisa disimpan",text:result.message});return;}
+      if(await onSaved()!==false)showToast("Perubahan tersimpan.");
+    }catch(err){setFailure(failureOf(err));}
+    finally{setSaving(false);}
+  }
   return (
     <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} dirty={tanggal!==event.tanggal||hm!==(event.hm==null?"":String(event.hm))||komponen!==(event.komponen??"")||mechanicName!==(event.mechanicNameDisplay??event.mechanicName??"")||problem!==(event.problem??"")} onClose={onClose}>
       <form
         className="space-y-2"
-        onSubmit={(submitEvent) => {
-          submitEvent.preventDefault();
-          if (saving) return;
-          setSaving(true);
-          setFailure(null);
-          void updateEvent({
-            data: {
-              site,
-              id: event.id,
-              tanggal,
-              hm: hm === "" ? null : Number(hm),
-              komponen: event.jenis === "GANTI KOMPONEN" ? komponen : null,
-              problem: event.jenis === "GANTI KOMPONEN" ? problem : null,
-              mechanicName: event.jenis === "GANTI KOMPONEN" ? mechanicName : null,
-            },
-          }).then(
-            async (result) => {
-              if (!result.ok) {
-                setSaving(false);
-                setFailure({ title: "Belum bisa disimpan", text: result.message });
-                return;
-              }
-              if(await onSaved()!==false) showToast("Perubahan tersimpan.");
-            },
-            (err: unknown) => {
-              setSaving(false);
-              setFailure(failureOf(err));
-            },
-          );
-        }}
+        onSubmit={(submitEvent)=>{submitEvent.preventDefault();void save();}}
       >
         {failure ? (
           <Alert tone="danger" title={failure.title}>
@@ -89,7 +88,11 @@ export function EditEvent({
         ) : null}
         <DatePicker label="Tanggal" value={tanggal} max={today} onChange={setTanggal} />
         <Field label="Angka HM unit">
-          <Input inputMode="numeric" placeholder="Isi angka HM" value={hm} onChange={(item) => setHm(item.target.value.replace(/[^\d]/g, ""))} />
+          <Input inputMode="numeric" placeholder="Isi angka HM" value={hm} onChange={(item)=>setHm(item.target.value)}
+            aria-invalid={!!hmError||undefined} aria-describedby="edit-hm-note" className={hmError?"border-danger":undefined}/>
+          <p id="edit-hm-note" role={hmError?"alert":undefined} className={hmError?"text-xs font-medium text-danger":"text-xs text-muted"}>
+            {hmError || (parsedHm.kind==="empty"?event.hm==null?"Riwayat lama belum memiliki HM. Isi hanya jika angka HM asli tersedia.":"Jika HM dihapus, umur dan jadwal part tidak dapat dihitung.":"Gunakan bilangan bulat tanpa tanda atau pemisah.")}
+          </p>
         </Field>
         {event.jenis === "GANTI KOMPONEN" && (
           <>
@@ -120,11 +123,14 @@ export function EditEvent({
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" variant="primary" loading={saving}>
+          <Button type="submit" variant="primary" loading={saving} disabled={!!hmError}>
             Simpan
           </Button>
         </DialogFooter>
       </form>
+      <ConfirmDialog open={confirmMissingHm} busy={saving} title="Hapus HM dari catatan ini?"
+        description="Catatan ganti tetap tersimpan sebagai riwayat belum lengkap. Umur dan jadwal part yang terkait tidak dapat dihitung sampai HM asli diisi kembali."
+        confirmLabel="Simpan tanpa HM" tone="primary" loadingText="Menyimpan…" onOpenChange={setConfirmMissingHm} onConfirm={()=>void save(true)}/>
       <ConfirmDialog
         open={confirming}
         busy={deleting}

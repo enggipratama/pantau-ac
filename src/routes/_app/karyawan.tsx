@@ -48,7 +48,7 @@ function PermitLine({b,today}:{b?:EmployeeBiodata;today:string}){
  const state=permitStatus(b?.permitExpiry,today),plan=planMcu(b?.permitExpiry);
  const summary=b?.permitExpiry?`Permit: ${permitCountdownLabel(b.permitExpiry,today)} · Exp ${formatDate(b.permitExpiry)} · MCU ${formatDate(plan)}`:PERMIT_STATUS_LABEL[state];
  const label=[summary,b?.workLocation].filter(Boolean).join(" · ");
- return <span title={label} data-slot="permit-summary" className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] leading-snug text-muted"><Badge tone={PERMIT_BADGE_TONE[state]} title={PERMIT_STATUS_LABEL[state]}>{b?.permitExpiry?permitCountdownLabel(b.permitExpiry,today):PERMIT_STATUS_LABEL[state]}</Badge>{b?.permitExpiry?<><span className="whitespace-nowrap">Exp | {formatDate(b.permitExpiry)}</span><span className="whitespace-nowrap">MCU | {formatDate(plan)}</span></>:null}{b?.workLocation?<span className="block max-w-full truncate" title={b.workLocation}>{b.workLocation}</span>:null}</span>;
+ return <span title={label} data-slot="permit-summary" className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] leading-snug text-muted"><Badge tone={PERMIT_BADGE_TONE[state]} title={PERMIT_STATUS_LABEL[state]}>{b?.permitExpiry?permitCountdownLabel(b.permitExpiry,today):PERMIT_STATUS_LABEL[state]}</Badge>{!b?.permitNumber&&b?.permitExpiry?<span className="font-medium text-amber">No. permit kosong</span>:null}{b?.permitExpiry?<><span className="whitespace-nowrap">Exp | {formatDate(b.permitExpiry)}</span><span className="whitespace-nowrap">MCU | {formatDate(plan)}</span></>:null}{b?.workLocation?<span className="block max-w-full truncate" title={b.workLocation}>{b.workLocation}</span>:null}</span>;
 }
 function EmployeePage(){
  const app=useAppContext();const site=useSiteKode();const admin=useIsAdmin();const snapshot=useSnapshot();const superadmin=snapshot.role==="superadmin";const router=useRouter();
@@ -74,6 +74,7 @@ function EmployeePage(){
   try{
    const [e,r,p]=await Promise.all([getEmployees({data:{site}}),getMechanicReviewQueue({data:{site}}),getMechanicProductivity({data:{site}})]);
    if(scopeRef.current!==scopeAtStart||refreshRef.current!==request)return false;
+   if([e.siteCode,r.siteCode,p.siteCode].some(code=>code!==site))throw new Error("Site karyawan tidak sesuai.");
    setEmployees(e.employees);setBiodataReady(e.biodataAvailable);setReviews(r.rows);setCandidates(r.employees);setProductivity(p.rows);return true;
   }catch{if(scopeRef.current===scopeAtStart&&refreshRef.current===request)setNotice("Data karyawan belum diperbarui. Muat ulang halaman.");return false;}finally{if(scopeRef.current===scopeAtStart&&refreshRef.current===request)setLoading(false);}
  }
@@ -112,7 +113,7 @@ function EmployeePage(){
   setLookupBusy(true);setLookupMessage("");
   try{
    const result=await findEmployeeByNrp({data:{site,nrp}});
-   if(scopeRef.current!==scope)return;
+   if(scopeRef.current!==scope||result.siteCode!==site)return;
    if(result.found){
     setDraft(current=>current&&current.id===null&&current.nrp.trim().toUpperCase()===nrp.toUpperCase()
       ?{...current,nrp:result.employee.nrp,name:result.employee.name,jobTitle:result.employee.jobTitle,status:result.employee.status==="Nonaktif"?"Nonaktif":"Aktif",biodata:normalizeBiodata(result.employee.biodata)}:current);
@@ -128,7 +129,7 @@ function EmployeePage(){
   try{
    const r=await saveEmployee({data:{site,id:draft.id,nrp:draft.nrp,name:draft.name,jobTitle:draft.jobTitle,status:draft.status,updateGlobal:draft.id==null||!draftOriginal||draft.nrp!==draftOriginal.nrp||draft.name!==draftOriginal.name||draft.jobTitle!==draftOriginal.jobTitle||draft.status!==draftOriginal.status,...(draft.id!==null&&draftOriginal&&draft.siteActive!==draftOriginal.siteActive?{siteActive:draft.siteActive}:{}),...(admin&&biodataReady?{biodata:draft.biodata}:{})}});
    if(!r.ok){setNotice(r.message);return;}
-   setDraft(null);await syncAfterMutation(router,draft.id==null?"Karyawan berhasil ditambahkan.":"Data karyawan berhasil diperbarui.",refresh);
+   setDraft(null);await syncAfterMutation(router,r.linkedExistingIdentity?"Karyawan ditambahkan ke site. Identitas global tetap.":draft.id==null?"Karyawan berhasil ditambahkan.":"Data karyawan berhasil diperbarui.",refresh);
   }catch(e){setNotice(adminErrorMessage(e));}finally{setBusy(false);}
  }
  async function deleteEmployeeRecord(employeeId:number){
@@ -211,7 +212,7 @@ function EmployeePage(){
        title={<span className="block truncate" title={e.name}>{e.name}</span>}
        meta={<span className="block truncate" title={e.nrp+" · "+(jobLabel(e.jobTitle)||"Jabatan belum diisi")}><span className="font-mono font-bold text-steel">{e.nrp}</span> · {jobLabel(e.jobTitle)||"Jabatan belum diisi"}</span>}
        metaDetail={admin&&biodataReady?<PermitLine b={e.biodata} today={today}/>:null}
-       badge={<span className="flex items-center gap-1">{e.status==="Aktif"&&e.siteActive?<Badge tone="ok">Aktif</Badge>:<Badge tone="history" className="shrink-0 whitespace-nowrap" title={e.siteActive?`Status kerja global: ${e.status}`:"Keanggotaan tidak aktif di site ini"} aria-label={e.siteActive?`Status kerja global: ${e.status}`:"Keanggotaan tidak aktif di site ini"}>{e.siteActive?"Nonaktif":"Nonaktif site"}</Badge>}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>}
+       badge={<span className="flex items-center gap-1">{e.status==="Aktif"&&e.siteActive?<Badge tone="ok" title="Status kerja dan keanggotaan aktif; bukan status permit">Aktif</Badge>:<Badge tone="history" className="shrink-0 whitespace-nowrap" title={e.siteActive?`Status kerja global: ${e.status}`:"Keanggotaan tidak aktif di site ini"} aria-label={e.siteActive?`Status kerja global: ${e.status}`:"Keanggotaan tidak aktif di site ini"}>{e.siteActive?"Nonaktif":"Nonaktif site"}</Badge>}<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/></span>}
        onOpen={()=>setDetail(e)} openLabel={"Lihat detail karyawan "+e.name}
       />)}
      </div>
@@ -278,7 +279,7 @@ function EmployeePage(){
       </dl>
       <p className="text-xs text-muted">Plan MCU = 70 hari sebelum Exp permit. Ini rencana, bukan status MCU aktual.</p>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini.</p>:null}
-    <p className="text-xs text-muted">NRP, nama, jabatan, dan status kerja berlaku untuk semua site. Keanggotaan dan biodata hanya berlaku pada site ini.</p>
+    <p className="text-xs text-muted">NRP, nama, jabatan, dan status kerja berlaku untuk semua site. Keanggotaan dan biodata hanya berlaku pada site ini. Status Aktif tidak membuktikan permit masih berlaku.</p>
     <DialogFooter className={admin?undefined:"hidden"}>
      {admin?<RowAction kind="edit" aria-haspopup="dialog" aria-label={"Ubah "+detail.name} onClick={()=>{const e=detail;setDetail(null);openEdit(e);}}/>:null}
     </DialogFooter>

@@ -43,6 +43,7 @@ function Details({metric,period,close}:{metric:OperationalMetric;period:string;c
         </div>)}
       </div>
       {!rows.length&&<EmptyState compact message={metric.unavailable?"Data belum tersedia.":query?"Tidak ada hasil pencarian.":"Belum ada data pada pilihan ini."}/>}
+      {!rows.length&&query&&<button type="button" onClick={()=>{setQuery("");setPage(1)}} className="text-xs font-semibold text-steel underline">Atur ulang pencarian</button>}
       {rows.length>0&&<p className="text-xs text-muted tabular-nums">{Math.min((p-1)*perPage+1,rows.length)}–{Math.min(p*perPage,rows.length)} dari {rows.length} {employee?"catatan":metric.rowUnit}</p>}
     </div>
   </Modal>;
@@ -60,6 +61,7 @@ export function OperationalKpiPanel({units,events,components,today,sources,allEv
         <SelectContent>{months.map(m=><SelectItem value={m} key={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
+    <p className="text-xs text-muted">Periode {data.period.label} · {units.length.toLocaleString("id-ID")} unit dalam cakupan Section · ketuk KPI untuk dasar hitung.</p>
     <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
       {data.monthly.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>

@@ -27,6 +27,7 @@ import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot 
 import { saveInput } from "@/lib/api";
 import { formatDate, formatHm } from "@/lib/format";
 import { hmIssues, lastHmBefore } from "@/lib/import-plan";
+import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 import type { EventRec } from "@/lib/engine";
 import { EditEvent } from "@/components/edit-event";
 import { displayPartName } from "@/components/part-card";
@@ -117,6 +118,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const [draftReady,setDraftReady]=useState(false);
   const [restored,setRestored]=useState(false);
   const [confirmDiscard,setConfirmDiscard]=useState(false);
+  const [confirmMissingHm,setConfirmMissingHm]=useState(false);
   const [savedEventIds,setSavedEventIds]=useState<number[]>([]);
   const [recentReplacement,setRecentReplacement]=useState<{cn:string;parts:string[]}|null>(null);
   useEffect(()=>{
@@ -149,16 +151,12 @@ function InputForm({draftKey}:{draftKey:string}) {
   }, [search.edit, data.events]);
 
   const lastHm = cn ? lastHmBefore(data.events, cn, tanggal) : null;
-  const hmProblem =
-    cn && hm !== ""
-      ? hmIssues(
-          data.events.filter((event) => event.cn === cn),
-          tanggal,
-          Number(hm),
-        )
-      : null;
-
-  const hmDrop = cn && hm !== "" && lastHm && Number(hm) < lastHm.hm ? lastHm : null;
+  const parsedHm = parseWholeHm(hm);
+  const hmProblem = parsedHm.kind==="invalid" ? WHOLE_HM_MESSAGE : cn && parsedHm.kind==="valid"
+    ? hmIssues(data.events.filter((event) => event.cn === cn), tanggal, parsedHm.value)
+    : null;
+  const hmDrop = cn && parsedHm.kind==="valid" && lastHm && parsedHm.value < lastHm.hm ? lastHm : null;
+  const incompleteHm = jenis==="GANTI KOMPONEN" && parsedHm.kind==="empty";
   const units = data.units.filter((unit) => unit.status === "Aktif");
   const hasDraft = Boolean(cn || mechanicName || hm || lines.some(l=>l.komponen||l.problem) || lines.length>1 || tanggal!==data.today);
   const filledLines = lines.filter((line) => line.komponen && line.problem).length;
@@ -181,7 +179,7 @@ function InputForm({draftKey}:{draftKey:string}) {
 
   const missing: string[] = [];
   if (!cn) missing.push("pilih unit (CN)");
-  if (jenis === "UPDATE HM" && hm === "") missing.push("isi HM");
+  if (jenis === "UPDATE HM" && parsedHm.kind==="empty") missing.push("isi HM");
   if (jenis === "GANTI KOMPONEN") {
     if (!mechanicName.trim()) missing.push("pilih mekanik");
     if (lines.some((line) => !line.komponen)) missing.push("pilih part");
@@ -195,7 +193,8 @@ function InputForm({draftKey}:{draftKey:string}) {
     const mark = (fieldId: string) => { if (!firstField) firstField = fieldId; };
     if (!cn) { next.cn = "Pilih Kode unit (CN) dulu."; mark("input-cn"); }
     else if (!units.some((unit) => unit.cn === cn)) { next.cn = "Unit ini tidak ada di daftar unit status aktif. Pilih unit lain."; mark("input-cn"); }
-    if (jenis === "UPDATE HM" && hm === "") { next.hm = "Isi angka HM dari meter sekarang."; mark("input-hm"); }
+    if (hmProblem) { next.hm=hmProblem; mark("input-hm"); }
+    else if (jenis === "UPDATE HM" && parsedHm.kind==="empty") { next.hm = "Isi angka HM dari meter sekarang."; mark("input-hm"); }
     if (jenis === "GANTI KOMPONEN") {
       if (!mechanicName.trim()) { next.mechanic = "Pilih minimal satu nama mekanik."; mark("input-mechanic"); }
       const seen = new Map<string, number>();
@@ -214,7 +213,7 @@ function InputForm({draftKey}:{draftKey:string}) {
     return { errors: next, firstField };
   }
 
-  async function submit() {
+  async function submit(ackMissingHm=false) {
     if (busy) return;
     const check = validate();
     setErrors(check.errors);
@@ -222,6 +221,8 @@ function InputForm({draftKey}:{draftKey:string}) {
       focusField(check.firstField);
       return;
     }
+    if(incompleteHm&&!ackMissingHm){setConfirmMissingHm(true);return;}
+    setConfirmMissingHm(false);
     setBusy(true);
     setFailure(null);
     let thrown: Failure | null = null;
@@ -231,7 +232,8 @@ function InputForm({draftKey}:{draftKey:string}) {
         jenis,
         cn,
         tanggal,
-        hm: hm === "" ? null : Number(hm),
+        hm: parsedHm.value,
+        ackMissingHm: incompleteHm&&ackMissingHm,
         lines: jenis === "GANTI KOMPONEN" ? lines : [],
         mechanicName: jenis === "GANTI KOMPONEN" ? mechanicName : "",
       },
@@ -314,7 +316,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                   aria-describedby={errors.hm ? "hm-note input-hm-error" : "hm-note"}
                   value={hm}
                   onChange={(event) => {
-                    setHm(event.target.value.replace(/[^\d]/g, ""));
+                    setHm(event.target.value);
                     setErrors((old) => ({ ...old, hm: undefined }));
                   }}
                 />
@@ -336,10 +338,10 @@ function InputForm({draftKey}:{draftKey:string}) {
                       : !cn
                         ? jenis === "UPDATE HM"
                           ? "Pilih unit, lalu isi HM meter."
-                          : "Pilih unit. HM boleh kosong."
+                          : "Pilih unit. Jika HM tidak tersedia, catatan dapat disimpan sebagai riwayat belum lengkap."
                         : lastHm
-                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " Boleh kosong saat ganti part; jadwal belum bisa dihitung sampai HM diisi." : ""}`
-                          : `Belum ada HM unit ini. Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " Boleh kosong saat ganti part; jadwal belum bisa dihitung sampai HM diisi." : ""}`}
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " HM kosong: hanya riwayat, umur dan jadwal belum dihitung." : ""}`
+                          : `Belum ada HM unit ini. Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " HM kosong: hanya riwayat, umur dan jadwal belum dihitung." : ""}`}
                 </span>
               </p>
             </div>
@@ -410,6 +412,7 @@ function InputForm({draftKey}:{draftKey:string}) {
           </details>
         </div>
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi {missing.join(", ")}.</p> : null}
+        <ConfirmDialog open={confirmMissingHm} onOpenChange={setConfirmMissingHm} title="Simpan ganti part tanpa HM?" description="Catatan disimpan sebagai riwayat belum lengkap. Umur dan jadwal part terkait tidak dapat dihitung sampai HM asli diisi." confirmLabel="Simpan tanpa HM" tone="primary" loadingText="Menyimpan…" busy={busy} onConfirm={()=>void submit(true)}/>
         <ConfirmDialog open={confirmDiscard} onOpenChange={setConfirmDiscard} title="Hapus draf?" description="Isian yang belum disimpan akan hilang. Riwayat catatan tetap tersimpan." confirmLabel="Hapus draf" onConfirm={()=>{discardDraft();setConfirmDiscard(false);}}/>
         <FormActions className="entry-save-bar mt-1.5 grid shrink-0 grid-cols-2 items-stretch gap-1.5 rounded-2xl border border-line bg-card p-2.5 [&_button]:w-full [&_button]:justify-center">
           <Button variant="secondary" disabled={busy||!hasDraft} onClick={()=>setConfirmDiscard(true)}>
@@ -446,7 +449,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 valueLabel={event.hm == null ? undefined : "Saat dicatat"}
                 badge={<span className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1">
                   <Badge className="shrink-0" tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
-                  {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi">HM kosong</Badge> : null}
+                  {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi · umur part belum dapat dihitung">HM belum diisi</Badge> : null}
                   <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
                 </span>}
               />
@@ -493,6 +496,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </div>
               ))}
             </dl>
+            {detail.hm==null?<p className="text-xs text-muted">Catatan belum lengkap. {detail.jenis==="GANTI KOMPONEN"?"Umur dan jadwal part belum dapat dihitung.":"Tidak digunakan sebagai angka HM."} Isi hanya jika HM asli tersedia.</p>:null}
             <DialogFooter>
               <RowAction kind="edit" aria-haspopup="dialog" aria-label={`Ubah catatan ${detail.cn} ${formatDate(detail.tanggal)}`}
                 onClick={() => { const event = detail; setDetail(null); setEditing(event); }} />
