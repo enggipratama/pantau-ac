@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { buildPsRows, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, psActualMilestone, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
+import { buildPsRows, PS_BASELINE_HISTORY_LABEL, previewPsBaseline, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, psActualMilestone, psFromWork, psIntervalAt, suggestMilestone, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 import type { UnitRec, EventRec, CategoryRec } from "@/lib/engine";
 
 const unit:UnitRec={cn:"QA-001",model:"MODEL",eqType:"TRUCK",kategori:"TRUCK",site:"MACO",section:"HAJU",status:"Aktif",avgOverride:15};
@@ -140,4 +140,39 @@ test("PS catch-up migration preserves old schedules and guards new state",async(
    const done=await db.query<{milestone_hm:number;actual_target_hm:number;planned_date:Date;catch_up_reason:string}>("select milestone_hm,actual_target_hm,planned_date,catch_up_reason from ps_service_plans where milestone_hm=2250");
    assert.deepEqual([done.rows[0].milestone_hm,done.rows[0].actual_target_hm,done.rows[0].planned_date.toISOString().slice(0,10),done.rows[0].catch_up_reason],[2250,2500,"2026-12-20","PS 500 dilakukan"]);
  }finally{await db.close();}
+});
+
+
+test("acuan distinguishes an empty unit, non-PS HM/part history, and ambiguous PS",()=>{
+ const result=(events:EventRec[])=>row(events,[]);
+ assert.equal(result([]).baselineHistoryState,"empty");
+ assert.equal(PS_BASELINE_HISTORY_LABEL.empty,"Belum ada riwayat HM/part");
+ assert.equal(result([ev(9000,"2026-12-15")]).baselineHistoryState,"no-ps");
+ assert.equal(result([{...ev(9000,"2026-12-15",1,"AC PANAS"),hm:null}]).baselineHistoryState,"no-ps");
+ assert.equal(PS_BASELINE_HISTORY_LABEL["no-ps"],"Belum ada catatan PS");
+ assert.equal(result([ev(9000,"2026-02-30")]).baselineHistoryState,"check-history");
+ assert.equal(result([ev(9000,"2026-02-30",1,"PS 1000")]).baselineHistoryState,"check-ps");
+ assert.equal(result([ev(9000,"2026-12-15",1,"PS 1000 - BACKLOG")]).baselineHistoryState,"check-ps");
+ assert.equal(result([ev(9000,"2026-12-15",1,"PS 1 (250 HM)")]).baselineHistoryState,"check-ps");
+ assert.equal(result([ev(12750,"2026-12-15",1,"PS 500")]).baselineHistoryState,"check-ps");
+ assert.equal(result([ev(10032,"2026-12-15",1,"PS 2000")]).baselineHistoryState,"proposal");
+ const laterAmbiguous=[ev(10032,"2026-12-15",1,"PS 2000"),{...ev(10250,"2026-12-16",2,"PS 250"),workCategory:null}];
+ assert.equal(result(laterAmbiguous).baselineProposal,null);
+ assert.equal(result(laterAmbiguous).baselineHistoryState,"check-ps");
+});
+test("preview shows fixed nominal PS cycle and remaining from reliable current meter",()=>{
+ const model={nominal:12750,actualHm:12765,actualDate:"2026-12-15",latestHm:12800,latestDate:"2026-12-25",today:"2026-12-25",hmIssue:null,events:[ev(12765,"2026-12-15"),ev(12800,"2026-12-25",2)]};
+ const p=previewPsBaseline(model)!;
+ assert.deepEqual([p.last,p.lastInterval,p.next,p.nextInterval,p.basisHm,p.remaining,p.basis],[12750,250,13000,1000,12800,200,"latest"]);
+ const overdue=previewPsBaseline({...model,nominal:2250,actualHm:2700,latestHm:null,latestDate:null,events:[]})!;
+ assert.deepEqual([overdue.next,overdue.nextInterval,overdue.remaining,overdue.basis],[2500,500,-200,"draft"]);
+ const newer=previewPsBaseline({...model,actualHm:12805,actualDate:"2026-12-25",latestHm:12800,latestDate:"2026-12-24",events:[ev(12800,"2026-12-24")]})!;
+ assert.equal(newer.basis,"draft");assert.equal(newer.remaining,195);
+ assert.equal(previewPsBaseline({...model,actualHm:null,latestHm:null,latestDate:null,events:[]})!.remaining,null);
+ assert.equal(previewPsBaseline({...model,nominal:6132}),null);
+ assert.equal(previewPsBaseline({...model,nominal:0,actualHm:0,latestHm:null,latestDate:null,events:[]})!.next,250);
+ assert.match(previewPsBaseline({...model,nominal:0,actualHm:1})!.issue??"",/Awal unit/);
+ assert.equal(previewPsBaseline({...model,actualDate:"2026-12-26"})!.remaining,null);
+ assert.equal(previewPsBaseline({...model,actualHm:13000})!.remaining,null);
+ assert.equal(previewPsBaseline({...model,hmIssue:"HM turun dari riwayat"})!.remaining,null);
 });

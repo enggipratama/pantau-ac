@@ -15,6 +15,7 @@ import { signOut } from "@/lib/auth/client";
 import { Toaster } from "@/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setActiveSite, type AppContext } from "@/lib/session-api";
+import { refreshSiteNavigation } from "@/lib/site-navigation";
 import { getChatUnreadCount, heartbeatChatPresence } from "@/lib/chat-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { showErrorToast, showSiteSwitchToast } from "@/lib/toast";
@@ -57,10 +58,8 @@ type SignedIn = Extract<AppContext, { signedIn: true }>;
 const COMPARE = "__semua__";
 
 /** Active site, always visible. A picker when the account has more than one site (or may compare). */
-export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: boolean }) {
-  const router = useRouter();
+export function SitePicker({ app, compact = false, busy, onSwitch }: { app: SignedIn; compact?: boolean; busy:boolean; onSwitch:(next:string)=>void }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [busy, setBusy] = useState(false);
   const onCompare = pathname.startsWith("/semua-site");
   const current = onCompare ? COMPARE : (app.active?.kode ?? "");
   const many = app.sites.length > 1 || app.canCompare;
@@ -77,22 +76,7 @@ export function SitePicker({ app, compact = false }: { app: SignedIn; compact?: 
     <Select
       value={current}
       disabled={busy}
-      onValueChange={(next) => {
-        if (next === COMPARE) {
-          void router.navigate({ to: "/semua-site" });
-          return;
-        }
-        if (next == null) return;
-        setBusy(true);
-        setActiveSite({ data: { site: next } })
-          .then(async () => {
-            await router.invalidate({sync:true});
-            if (onCompare) await router.navigate({ to: "/" });
-            showSiteSwitchToast(app.sites.find((s) => s.kode === next)?.nama ?? next);
-          })
-          .catch(() => showErrorToast("Site tidak bisa dibuka."))
-          .finally(() => setBusy(false));
-      }}
+      onValueChange={(next) => {if(next!=null&&next!==current&&!busy)onSwitch(next);}}
     >
       <SelectTrigger
         aria-label={`Site aktif: ${label}. Ganti site`}
@@ -364,6 +348,25 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   const brand = useBranding();
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
   const siteCode = app?.active?.kode ?? "";
+  const router=useRouter();
+  const [siteSwitching,setSiteSwitching]=useState(false);
+  const siteSwitchLock=useRef(false);
+  async function switchSite(next:string){
+    if(!app||siteSwitchLock.current)return;
+    if(next===COMPARE){await router.navigate({to:"/semua-site"});return;}
+    if(!app.sites.some(s=>s.kode===next))return;
+    siteSwitchLock.current=true;setSiteSwitching(true);
+    try{
+      await setActiveSite({data:{site:next}});
+      if(!await refreshSiteNavigation(router,{activeCode:next})){
+        // Preference was already saved. Reload only the view, never repeat the write.
+        window.location.reload();return;
+      }
+      if(pathname.startsWith("/semua-site"))await router.navigate({to:"/"});
+      showSiteSwitchToast(app.sites.find(s=>s.kode===next)?.nama??next);
+    }catch{showErrorToast("Site tidak bisa dibuka.");}
+    finally{siteSwitchLock.current=false;setSiteSwitching(false);}
+  }
   const [chatUnread, setChatUnread] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -454,7 +457,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
                 {(brand.subtitle || "Monitoring part AC").trim().toLowerCase() !== brand.name.trim().toLowerCase() ? <span className="block truncate text-[11px] leading-tight text-white/75">{brand.subtitle || "Monitoring part AC"}</span> : null}
               </span>
             </Link>
-            <div className="hidden shrink-0 md:block">{app ? <SitePicker app={app} compact /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
+            <div className="hidden shrink-0 md:block">{app ? <SitePicker app={app} compact busy={siteSwitching} onSwitch={next=>void switchSite(next)} /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
             {app?.active ? <div className="hidden min-w-0 flex-1 md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
             {app ? <div className="hidden shrink-0 md:block">{modeBadge}</div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
@@ -463,9 +466,10 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
-          {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact /></div><div className="shrink-0">{modeBadge}</div></div> : null}
+          {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact busy={siteSwitching} onSwitch={next=>void switchSite(next)} /></div><div className="shrink-0">{modeBadge}</div></div> : null}
         </header>
-        <main className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        {siteSwitching?<div role="status" className="border-b border-line bg-card px-3 py-1 text-center text-xs font-semibold text-muted">Memuat site…</div>:null}
+        <main aria-busy={siteSwitching} inert={siteSwitching} className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "md:truncate md:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>

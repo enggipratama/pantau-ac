@@ -1,6 +1,6 @@
 {
-  "version": "28 Desember 2026",
-  "sourceCommit": "8fcf259 + revisi uji TEST SITE",
+  "version": "29 Desember 2026",
+  "sourceCommit": "4e98779 + revisi uji development",
   "chapters": [
     {
       "id": "mulai",
@@ -707,7 +707,7 @@
           "rows": [
             {
               "label": "1. Acuan PS",
-              "text": "Konfirmasi usulan dari riwayat PS (maks. 50 unit sekali proses) atau isi target HM PS terakhir, tanggal dan HM aktual. Pastikan pekerjaan benar-benar selesai. Ini dilakukan ketika belum ada acuan."
+              "text": "Konfirmasi usulan riwayat PS (maks. 50 unit) atau isi HM nominal PS terakhir, tanggal dan HM meter saat PS. Pratinjau menampilkan kategori PS, target berikutnya dan sisa dari HM terbaru yang valid. Konfirmasi hanya jika PS benar-benar selesai."
             },
             {
               "label": "2. Jadwal",
@@ -732,7 +732,7 @@
           "rows": [
             {
               "label": "Acuan belum diisi / Cek HM",
-              "text": "Acuan belum dikonfirmasi atau HM aktual perlu diperbarui/diperiksa."
+              "text": "Acuan belum dikonfirmasi atau HM aktual perlu diperbarui/diperiksa. Belum ada catatan PS berarti ada riwayat HM/part, tetapi belum ada PS yang dikenali. Cek riwayat PS berarti bukti PS perlu ditinjau."
             },
             {
               "label": "Belum jatuh tempo / Jatuh tempo / Lewat HM",
@@ -959,14 +959,14 @@
       "id": "master",
       "title": "Master | Data Master",
       "route": "/master",
-      "intro": "Master menjadi sumber identitas, klasifikasi dan acuan perhitungan. Admin mengisi satu kali, lalu data yang terhubung ikut memakai master tersebut.",
+      "intro": "Master unit, part, pekerjaan, dan kategori terpisah per site. Periksa nama site sebelum menyimpan; perubahan hanya berlaku pada site tersebut.",
       "groups": [
         {
           "title": "Empat tab data",
           "rows": [
             {
               "label": "Unit",
-              "text": "CN unik, model/tipe, kategori unit, Section, status Aktif/Nonaktif, HM/hari | Acuan unit (opsional). Gunakan filter Section, pencarian dan Belum dicatat."
+              "text": "CN unik, model/tipe, kategori unit, Section, status, HM/hari | Acuan unit (opsional). Cek pratinjau Section saat mengisi. Gunakan filter dan pencarian."
             },
             {
               "label": "Part",
@@ -1122,7 +1122,7 @@
             },
             {
               "label": "Site",
-              "text": "Tambah/ubah identitas site dan status. Data antar-site terpisah; pastikan site tujuan dan hak akses sebelum melakukan perubahan."
+              "text": "Tambah/ubah identitas site dan status. Site aktif muncul di pemilih setelah simpan. Salin master dari site lain hanya jika dipilih; salinan awal bukan master global."
             },
             {
               "label": "Log",

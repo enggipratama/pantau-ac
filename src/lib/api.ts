@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { normalizeUnitSection } from "@/lib/unit-section";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { signedIn } from "@/lib/app-auth";
 import { biodataIssue, changedBiodataFields, EMPTY_BIODATA, mergeBiodata } from "@/lib/employee-biodata";
@@ -65,6 +66,8 @@ export const getSnapshot = createServerFn({ method: "GET" })
   .middleware([signedIn])
   .validator(siteSchema)
   .handler(async ({ data, context }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     const a = await access(context.userId, data.site, "read");
     const sql = await getSql();
     return { ...(await buildSnapshot(sql, a.site.id)), site: { kode: a.site.kode, nama: a.site.nama }, role: a.role };
@@ -89,7 +92,7 @@ export const saveUnit = createServerFn({ method: "POST" })
         const choice = chooseUnitCategory(data.kategori,data.eqType,categories,before[0]?.kategori);
         if (!choice.ok) throw new Reject(choice.error);
         const kategori = choice.name;
-        const after = { cn, model: clean(data.model), eqType: clean(data.eqType), kategori, section: clean(data.section), status, avgOverride: data.avgOverride };
+        const after = { cn, model: clean(data.model), eqType: clean(data.eqType), kategori, section: normalizeUnitSection(data.section), status, avgOverride: data.avgOverride };
         if (!data.originalCn) {
           await tx`insert into units (site_id, cn_unit, eq_model, eq_type, kategori, section, status, avg_override)
             values (${siteId}, ${cn}, ${after.model}, ${after.eqType}, ${kategori}, ${after.section}, ${status}, ${data.avgOverride})`;

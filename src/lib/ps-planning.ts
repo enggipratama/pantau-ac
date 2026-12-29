@@ -1,5 +1,5 @@
 import { isRealIsoDate, type CategoryRec, type EventRec, type UnitRec } from "@/lib/engine";
-import { hmIssues } from "@/lib/import-plan";
+import { dateIssue, hmIssues } from "@/lib/import-plan";
 
 /** PS4 covers PS3, PS2 and PS1 at the 2,000 HM milestone. */
 export const PS_INTERVALS = [250, 500, 1000, 2000] as const;
@@ -66,6 +66,7 @@ export function proposePsBaseline(cn:string,events:readonly EventRec[],today:str
   if(psEvents.some(e=>!isRealIsoDate(e.tanggal)))return null;
   const latest=psEvents.filter(e=>e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id)[0];
   if(!latest||!validHm(latest.hm)||!Number.isSafeInteger(latest.id)||latest.id<=0)return null;
+  if(unitEvents.some(e=>e!==latest&&hasPsHistoryHint(e)&&psFromEvent(e)==null&&!/\bBACKLOG\b/i.test(e.problem??"")&&(!isRealIsoDate(e.tanggal)||e.tanggal>=latest.tanggal)))return null;
   const ps=psFromEvent(latest)!;
   const sameDay=psEvents.filter(e=>e.tanggal===latest.tanggal);
   if(sameDay.some(e=>!validHm(e.hm)||e.hm!==latest.hm||psFromEvent(e)!==ps))return null;
@@ -73,6 +74,45 @@ export function proposePsBaseline(cn:string,events:readonly EventRec[],today:str
   const milestone=suggestMilestone(latest.hm,ps);
   if(milestone==null||Math.abs(milestone-latest.hm)>=125)return null;
   return {cn,sourceEventId:latest.id,actualDate:latest.tanggal,actualHm:latest.hm,milestone};
+}
+/** Show what history actually exists without treating a non-PS activity as
+ * an empty unit or an ambiguous PS entry as a completed service. */
+export type PsBaselineHistoryState="proposal"|"check-ps"|"no-ps"|"check-history"|"empty";
+export const PS_BASELINE_HISTORY_LABEL:Record<Exclude<PsBaselineHistoryState,"proposal">,string>={
+  "check-ps":"Cek riwayat PS",
+  "no-ps":"Belum ada catatan PS",
+  "check-history":"Cek riwayat HM/part",
+  "empty":"Belum ada riwayat HM/part",
+};
+function hasPsHistoryHint(event:EventRec):boolean{
+  return event.jenis==="GANTI KOMPONEN"&&(psFromEvent(event)!=null||event.workCategory?.psInterval!=null||/\bPS(?=\s|[-./(]|\d|$)|\bPERIODIC\s+SERVICE\b/i.test(event.problem??""));
+}
+export function psBaselineHistoryState(events:readonly EventRec[],today:string,proposal:PsBaselineProposal|null):PsBaselineHistoryState{
+  if(proposal)return "proposal";
+  if(events.some(hasPsHistoryHint))return "check-ps";
+  if(events.some(e=>isRealIsoDate(e.tanggal)&&e.tanggal<=today&&(e.jenis==="UPDATE HM"?validHm(e.hm):e.jenis==="GANTI KOMPONEN"&&Boolean(e.komponen?.trim()))))return "no-ps";
+  return events.length?"check-history":"empty";
+}
+
+/** A draft is only a preview. Compute the next fixed nominal milestone and
+ * compare it with the most recent reliable actual meter (never a forecast).
+ * The submitted realization must also agree with the unit's stored readings. */
+export function previewPsBaseline({nominal,actualHm,actualDate,latestHm,latestDate,today,hmIssue,events}:{
+  nominal:number|null;actualHm:number|null;actualDate:string;latestHm:number|null;latestDate:string|null;today:string;
+  hmIssue:string|null;events:readonly EventRec[];
+}):{last:number;lastInterval:PsInterval|null;next:number|null;nextInterval:PsInterval|null;remaining:number|null;basisHm:number|null;basisDate:string|null;basis:"latest"|"draft"|null;issue:string|null}|null{
+  if(nominal==null||(nominal!==0&&psIntervalAt(nominal)==null))return null;
+  const nextInterval=psIntervalAt(nominal+250),next=nextInterval!=null?nominal+250:null;
+  let issue=hmIssue,basisHm:number|null=null,basisDate:string|null=null,basis:"latest"|"draft"|null=null;
+  if(!issue&&actualHm!=null){
+    issue=!validHm(actualHm)?"HM aktual tidak valid":nominal===0&&actualHm!==0?"Awal unit harus HM aktual 0":dateIssue(actualDate,today)||hmIssues([...events],actualDate,actualHm);
+    if(!issue){basisHm=actualHm;basisDate=actualDate;basis="draft";}
+  }
+  if(!issue&&validHm(latestHm)&&latestDate&&isRealIsoDate(latestDate)&&latestDate<=today&&(!basisDate||latestDate>=basisDate)){
+    basisHm=latestHm;basisDate=latestDate;basis="latest";
+  }
+  if(issue){basisHm=null;basisDate=null;basis=null;}
+  return {last:nominal,lastInterval:psIntervalAt(nominal),next,nextInterval,remaining:next!=null&&basisHm!=null?next-basisHm:null,basisHm,basisDate,basis,issue};
 }
 export function samePsBaselineProposal(a:PsBaselineProposal|null,b:PsBaselineProposal):boolean {
   return Boolean(a&&a.cn===b.cn&&a.sourceEventId===b.sourceEventId&&a.actualDate===b.actualDate&&a.actualHm===b.actualHm&&a.milestone===b.milestone);
@@ -88,7 +128,7 @@ export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diis
 export type PsRow = {
   unit:UnitRec; history:PsRecord[]; last:PsRecord|null; next:number|null; interval:PsInterval|null;
   plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null;
-  estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; baselineProposal:PsBaselineProposal|null; hmIssue:string|null;
+  estimate:string|null; status:PsStatus; estimatedPast:boolean; candidate:EventRec|null; baselineProposal:PsBaselineProposal|null; baselineHistoryState:PsBaselineHistoryState; hmIssue:string|null;
 };
 const validHm = (v:number|null):v is number => v!=null && Number.isInteger(v) && v>=0 && v<=999999999;
 const days = (from:string,to:string)=>Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000);
@@ -106,7 +146,8 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const last=history.find(r=>r.state==="verified")??null;
     const next=last&&psIntervalAt(psActualMilestone(last)+250)?psActualMilestone(last)+250:null;
     const plan=history.find(r=>r.state!=="verified")??null;
-    const readings=(eventMap.get(unit.cn)??[]).filter(e=>validHm(e.hm)&&isRealIsoDate(e.tanggal)&&e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||(b.hm??0)-(a.hm??0)||b.id-a.id);
+    const unitEvents=eventMap.get(unit.cn)??[];
+    const readings=unitEvents.filter(e=>validHm(e.hm)&&isRealIsoDate(e.tanggal)&&e.tanggal<=today).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||(b.hm??0)-(a.hm??0)||b.id-a.id);
     const latest=readings[0];
     const hm=latest?.hm??null,hmDate=latest?.tanggal??null;
     const candidate=readings.find(e=>psFromEvent(e)!=null)??null;
@@ -122,7 +163,8 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const estimate=remaining!=null&&remaining>0&&hmDate&&avg?addDays(hmDate,Math.ceil(remaining/avg)):null;
     const estimatedPast=estimate!=null&&estimate<=today;
     const status:PsStatus=plan?.state==="pending"?"pending":!last?"baseline":hmIssue||remaining==null?"hm":remaining<0?"overdue":remaining===0?"due":!hmDate||days(hmDate,today)>7||estimatedPast?"hm":"upcoming";
-    const baselineProposal=history.length===0&&!hmIssue?proposePsBaseline(unit.cn,eventMap.get(unit.cn)??[],today):null;
-    return {unit,history,last,next,baselineProposal,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
+    const baselineProposal=history.length===0&&!hmIssue?proposePsBaseline(unit.cn,unitEvents,today):null;
+    const baselineHistoryState=psBaselineHistoryState(unitEvents,today,baselineProposal);
+    return {unit,history,last,next,baselineProposal,baselineHistoryState,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,estimate,status,estimatedPast,candidate,hmIssue};
   });
 }

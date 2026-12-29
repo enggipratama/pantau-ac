@@ -1,3 +1,4 @@
+import { refreshSiteNavigation } from "@/lib/site-navigation";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { filterTriggerLabel } from "@/lib/filter-label";
 import { DeviceLimits } from "@/components/device-sessions";
@@ -1258,29 +1259,35 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
   const [nama, setNama] = useState(site?.nama ?? "");
   const [lokasi, setLokasi] = useState(site?.lokasi ?? "");
   const [aktif, setAktif] = useState<"ya" | "tidak">(site?.aktif === false ? "tidak" : "ya");
-  const [copyFrom, setCopyFrom] = useState(site ? "" : (data.sites[0]?.kode ?? ""));
+  const [copyFrom, setCopyFrom] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   async function save() {
+    if(busy)return;
     setBusy(true);
     setMessage(null);
-    const result = await saveSite({ data: { id: site?.id ?? null, kode: kode.trim().toLowerCase(), nama, lokasi, aktif: aktif === "ya", copyFrom: copyFrom || null } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
-    setBusy(false);
+    const savedSite={kode:kode.trim().toLowerCase(),nama:nama.trim()};
+    const result = await saveSite({ data: { id: site?.id ?? null, ...savedSite, lokasi, aktif: aktif === "ya", copyFrom: copyFrom || null } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
     setConfirm(false);
     if (!result.ok) {
+      setBusy(false);
       setMessage(result.message);
       return;
     }
-    await router.invalidate({sync:true});
+    // Server committed. Do not close or unlock submit before the picker has
+    // the new site's identity. If the view is stale, retry reads only.
+    const synced=await refreshSiteNavigation(router,{site:savedSite,active:aktif==="ya",previousCode:site?.kode});
+    if(!synced){window.location.reload();return;}
     showToast("Site tersimpan.");
+    setBusy(false);
     onClose();
   }
 
   return (
-    <Modal open title={site ? `Ubah ${site.nama}` : "Tambah site"} dirty={kode!==(site?.kode??"")||nama!==(site?.nama??"")||lokasi!==(site?.lokasi??"")||aktif!==(site?.aktif===false?"tidak":"ya")||copyFrom!==(site?"":(data.sites[0]?.kode??""))} onClose={onClose}>
+    <Modal open title={site ? `Ubah ${site.nama}` : "Tambah site"} dirty={kode!==(site?.kode??"")||nama!==(site?.nama??"")||lokasi!==(site?.lokasi??"")||aktif!==(site?.aktif===false?"tidak":"ya")||copyFrom!==""} onClose={onClose}>
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -1310,12 +1317,15 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
             <SegmentedControl label="Status site" value={aktif} onChange={setAktif} options={[{ value: "ya", label: "Aktif" }, { value: "tidak", label: "Nonaktif" }]} />
           </div>
         ) : (
-          <SelectField
-            label="Salin master dari"
-            value={copyFrom}
-            onChange={setCopyFrom}
-            options={[{ value: "", label: "Tanpa menyalin data site lain" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
-          />
+          <div className="space-y-1">
+            <SelectField
+              label="Salin master dari (opsional)"
+              value={copyFrom}
+              onChange={setCopyFrom}
+              options={[{ value: "", label: "Mulai tanpa salinan" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
+            />
+            <p className="text-xs text-muted">Salinan awal saja. Perubahan berikutnya tetap terpisah per site.</p>
+          </div>
         )}
         {site ? (
           <SectionCard title="Hapus" description={data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus." : "Site + data dihapus permanen."}>
@@ -1365,17 +1375,18 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
   }, [open]);
 
   async function run() {
-    if (!match) return;
+    if (!match||busy) return;
     setBusy(true);
     setMessage(null);
     const result = await deleteSite({ data: { id: site.id, konfirmasiKode: typed } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setMessage(result.message);
       return;
     }
+    if(!await refreshSiteNavigation(router,{site:{kode:site.kode,nama:site.nama},active:false})){window.location.reload();return;}
+    setBusy(false);
     onOpenChange(false);
-    await router.invalidate({sync:true});
     showToast(`${result.nama} dihapus beserta datanya (${result.counts.units.toLocaleString("id-ID")} unit, ${result.counts.events.toLocaleString("id-ID")} riwayat).`);
     onDeleted();
   }
