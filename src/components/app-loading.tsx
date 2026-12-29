@@ -1,14 +1,16 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useBranding } from "@/lib/brand-hooks";
 import { AppVersion } from "@/components/app-version";
 
 export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
+  const brand=useBranding();
   return <div role="status" className="grid min-h-dvh grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
     <div className={"row-start-2 flex flex-col items-center gap-4 " + (welcome ? "mektek-welcome" : "")} style={welcome ? {animationDuration: duration + "ms"} : undefined} aria-hidden="true">
       <span className="text-[clamp(1.5rem,4vw,1.75rem)] font-bold tracking-[0.14em]">
-        {"MEKTEK".split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * (duration === 1500 ? 60 : 90)}ms`}}>{letter}</span>)}
+        {(brand?.name||"Pantau AC").split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * (duration === 1500 ? 60 : 90)}ms`}}>{letter}</span>)}
       </span>
-      <span className="text-xs font-medium tracking-wide text-muted">Monitoring Komponen Ac</span><div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-md bg-steel " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
+      <span className="text-xs font-medium tracking-wide text-muted">{brand?.subtitle||"Monitoring komponen AC"}</span><div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-md bg-steel " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
     </div>
     <footer className="row-start-3 self-end pb-[env(safe-area-inset-bottom)]"><AppVersion interactive={false} className="text-muted"/></footer>
     <span className="sr-only">Memuat aplikasi</span>

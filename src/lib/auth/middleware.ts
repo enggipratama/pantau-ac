@@ -38,6 +38,10 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // (bearer hook on the client). A plain `./isolation` path was renamed to
     // `isolation.server.ts` — keep this import in sync so image `tsc` resolves
     // it, and so Vite does not ship `@tanstack/react-start/server` to the browser.
+    // Authenticated site/user responses must not be stored in a shared HTTP
+    // cache or replayed after a site/account change.
+    const {setResponseHeader}=await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control","private, no-store");
     const { assertSameSiteRequest } = await import("./isolation.server");
     const { requireUserId } = await import("./verify.server");
     // Reject scripted cross-site/sibling requests before touching per-user data.

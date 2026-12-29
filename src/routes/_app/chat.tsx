@@ -65,7 +65,7 @@ function SiteChatPage() {
   const [loadedOverview, setOverview] = useState<Overview | null>(null);
   const overview=loadedOverview?.site.kode===siteCode?loadedOverview:null;
   const [selection, setSelection] = useState<Selection>({ kind: "site" });
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messageState,setMessageState]=useState<{siteCode:string;roomId:number;messages:ChatMessage[]}|null>(null);
   const [firstUnreadId, setFirstUnreadId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [mentionIds, setMentionIds] = useState<string[]>([]);
@@ -118,7 +118,7 @@ function SiteChatPage() {
     setSelection({ kind: "site" });
     setMobileRoomOpen(true);
     setActiveList("chats");
-    setMessages([]);
+    setMessageState(null);
     setFirstUnreadId(null);
     messagesRef.current = [];
     setDeleteDialogOpen(false);
@@ -160,6 +160,7 @@ function SiteChatPage() {
     if (selection.kind === "site") return overview.siteRoomId;
     return selection.roomId;
   }, [overview, selection, siteCode]);
+  const messages=messageState?.siteCode===siteCode&&messageState.roomId===roomId?messageState.messages:[];
   const activeRoomRef=useRef<number|null>(roomId);
   activeRoomRef.current=roomId;
 
@@ -167,7 +168,7 @@ function SiteChatPage() {
     if (!siteCode || !roomId) return;
     let live = true;
     setMessagesLoading(true);
-    setMessages([]);
+    setMessageState(null);
     setFirstUnreadId(null);
     messagesRef.current = [];
     setDraft("");
@@ -185,7 +186,7 @@ function SiteChatPage() {
         setOverview(latest);
         if (latest.conversations.some((conversation) => conversation.roomId === roomId)) return false;
         messagesRef.current = [];
-        setMessages([]);
+        setMessageState(null);
         setSelection({ kind: "site" });
         setDraft("");
         setMentionIds([]);
@@ -200,9 +201,9 @@ function SiteChatPage() {
     const load = async () => {
       try {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
-        if (!live) return;
+        if (!live||result.siteCode!==siteCode||result.roomId!==roomId||activeRoomRef.current!==roomId) return;
         messagesRef.current = result.messages;
-        setMessages(result.messages);
+        setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
         setFirstUnreadId(result.messages.find((message) => message.isUnread)?.id ?? null);
         if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
@@ -218,12 +219,12 @@ function SiteChatPage() {
       if (!live || document.visibilityState !== "visible") return;
       try {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
-        if (!live) return;
+        if (!live||result.siteCode!==siteCode||result.roomId!==roomId||activeRoomRef.current!==roomId) return;
         const sameSnapshot = messagesRef.current.length === result.messages.length
           && messagesRef.current.every((message, index) => JSON.stringify(message) === JSON.stringify(result.messages[index]));
         if (sameSnapshot) return;
         messagesRef.current = result.messages;
-        setMessages(result.messages);
+        setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
         setFirstUnreadId((previous) => previous ?? result.messages.find((message) => message.isUnread)?.id ?? null);
         if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
@@ -268,6 +269,7 @@ function SiteChatPage() {
     setMobileRoomOpen(true);
     if (selection.kind === next.kind && (selection.kind !== "dm" || (next.kind === "dm" && selection.roomId === next.roomId))) return;
     activeRoomRef.current=null;
+    setMessageState(null);
     setMessagesLoading(true);
     setDraft("");
     setMentionIds([]);
@@ -306,7 +308,7 @@ function SiteChatPage() {
       setSelection({ kind: "site" });
       setMobileRoomOpen(true);
       messagesRef.current = [];
-      setMessages([]);
+      setMessageState(null);
       setDraft("");
       setMentionIds([]);
       setActiveMention(null);
@@ -376,9 +378,9 @@ function SiteChatPage() {
   async function refreshMessages() {
     if (!roomId || !siteCode) return;
     const result = await getChatMessages({ data: { site: siteCode, roomId } });
-    if(activeRoomRef.current!==roomId)return;
+    if(activeRoomRef.current!==roomId||result.siteCode!==siteCode||result.roomId!==roomId)return;
     messagesRef.current = result.messages;
-    setMessages(result.messages);
+    setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
     await refreshOverview();
   }
   async function messageAction(action: () => Promise<unknown>, message: string, clearDraft = false) {
@@ -420,9 +422,9 @@ function SiteChatPage() {
       setActiveMentionIndex(0);
       setReplyingTo(null);
       const result = await getChatMessages({ data: { site: siteCode, roomId } });
-      if(activeRoomRef.current!==roomId)return;
+      if(activeRoomRef.current!==roomId||result.siteCode!==siteCode||result.roomId!==roomId)return;
       messagesRef.current = result.messages;
-      setMessages(result.messages);
+      setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
       await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
       document.dispatchEvent(new Event("mektek:chat-read"));
       await refreshOverview();
@@ -443,7 +445,7 @@ function SiteChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
+    <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-0":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
         title="Chat tim"
@@ -574,13 +576,14 @@ function SiteChatPage() {
             }) : null}
           </div>
 
-          <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2 sm:px-3">
+          <form onSubmit={submitMessage} className="chat-composer relative z-10 shrink-0 border-t border-line bg-card px-2.5 pb-2.5 pt-2 sm:px-3">
             {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-2 rounded-xl border-l-2 border-steel bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 truncate" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
             <div aria-busy={chatLoading || messagesLoading} className={`mx-auto flex w-full min-w-0 max-w-3xl lg:max-w-4xl items-end gap-2 rounded-2xl border border-line p-2 ${chatLoading || messagesLoading ? "bg-soft/50" : "bg-soft/50"}`}>
               <div className="relative min-w-0 flex-1">
                 <Textarea
                   ref={textareaRef}
                   id="chat-message"
+                  aria-label="Tulis pesan"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-haspopup="listbox"
@@ -778,7 +781,7 @@ function SiteChatPage() {
         ) : null}
       </div>
 
-      <Modal open={onlineOpen} title={onlineLabel} description={`${overview?.onlineSite.nama ?? "Site aktif"} · tanpa Anda`} onClose={() => setOnlineOpen(false)}>
+      <Modal open={onlineOpen} title={onlineLabel} description={`${overview?.onlineSite.nama ?? "Site aktif"} · tanpa Anda · aktif terdeteksi ≤ 75 detik, bukan status login`} onClose={() => setOnlineOpen(false)}>
         <div className="space-y-2">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(

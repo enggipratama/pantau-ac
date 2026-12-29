@@ -94,10 +94,12 @@ export const getSettings = createServerFn({ method: "GET" })
       from "user" u order by lower(u.name), u.email`;
     const grants = await sql<{ user_id: string; kode: string; role: SiteRole }>`
       select g.user_id, s.kode, g.role from user_sites g join sites s on s.id = g.site_id`;
-    const counts = await sql<{ site_id: number; units: number; events: number; users: number }>`
+    const counts = await sql<{ site_id: number; units: number; events: number; users: number; replacements:number; hmUpdates:number }>`
       select s.id as site_id,
         (select count(*)::int from units u where u.site_id = s.id) as units,
         (select count(*)::int from events e where e.site_id = s.id) as events,
+        (select count(*)::int from events e where e.site_id = s.id and e.jenis='GANTI KOMPONEN') as replacements,
+        (select count(*)::int from events e where e.site_id = s.id and e.jenis='UPDATE HM') as "hmUpdates",
         (select count(*)::int from user_sites g where g.site_id = s.id) as users
       from sites s`;
     const badgeList = await sql<CustomChatBadge>`select id, label, tone from chat_custom_badges order by lower(label), id`;
@@ -118,6 +120,8 @@ export const getSettings = createServerFn({ method: "GET" })
           ...s,
           units: Number(c?.units ?? 0),
           events: Number(c?.events ?? 0),
+          replacements:Number(c?.replacements??0),
+          hmUpdates:Number(c?.hmUpdates??0),
           users: Number(c?.users ?? 0),
         };
       }),

@@ -3,6 +3,7 @@
  */
 import { isRealIsoDate, type ComponentRec, type EventRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 import type { ImportRow } from "@/lib/schemas";
+import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 import { resolveWorkName } from "@/lib/work-name-alias";
 
 export function clean(value: string): string {
@@ -119,6 +120,10 @@ export function planImport(
     const badDate = dateIssue(tanggal, today);
     if (badDate) {
       reject(badDate.toLowerCase());
+      continue;
+    }
+    if(parseWholeHm(hm).kind==="invalid"){
+      reject(WHOLE_HM_MESSAGE);
       continue;
     }
     if (jenis === "UPDATE HM" && hm == null) {

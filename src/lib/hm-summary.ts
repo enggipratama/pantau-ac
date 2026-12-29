@@ -30,7 +30,7 @@ export function hmRows(units: UnitRec[], events: EventRec[], categories: Categor
     const last = latest.get(unit.cn);
     const log = hmLogSummary(events, unit.cn);
     const categoryRaw = catMap.get(unit.kategori) ?? null;
-    const avgCategory = categoryRaw != null && categoryRaw <= 24 ? categoryRaw : null;
+    const avgCategory = categoryRaw != null && categoryRaw >= 0 && categoryRaw <= 24 ? categoryRaw : null;
     const override = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24 ? unit.avgOverride : null;
     let reason: string | null = null;
     if (log.avg != null && log.avg > 24) reason = "HM/hari tidak wajar";

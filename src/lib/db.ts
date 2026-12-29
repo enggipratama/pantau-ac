@@ -1,3 +1,4 @@
+import { productionStandbyUrl } from "./deployment-boundary.ts";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 
 /** Which database backend is active. */
@@ -9,7 +10,7 @@ const rawDatabaseUrl =
   typeof process !== "undefined" ? process.env.DATABASE_URL : undefined;
 const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
-const rawStandbyUrl = typeof process !== "undefined" ? process.env.TEMPDB2_DATABASE_URL || process.env.PRISMA_SYNC_DATABASE_URL : undefined;
+const rawStandbyUrl = typeof process !== "undefined" ? productionStandbyUrl() : undefined;
 const standbyUrl = rawStandbyUrl?.trim() && rawStandbyUrl.trim() !== databaseUrl ? rawStandbyUrl.trim() : undefined;
 // Failover hanya produksi: env standby juga ada di Preview, development tidak boleh menyentuh data produksi Prisma.
 export const dbFailoverEnabled = Boolean(databaseUrl && standbyUrl && process.env.VERCEL_ENV === "production");

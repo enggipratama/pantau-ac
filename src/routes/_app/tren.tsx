@@ -191,7 +191,7 @@ function TrenPage() {
       >
         {span === "bulan" ? (
           monthBars.length === 0 ? (
-            <EmptyState compact message="0 ganti bulan ini." />
+            <EmptyState compact message="0 ganti bulan ini." action={{label:"Atur ulang",onClick:resetFilters}} />
           ) : (
             <>
             <FitBox>{width => <AnalyticsChart label="Ganti part per jenis" labels={monthBars.map(row=>row.name)} series={[{label:"Ganti part",values:monthBars.map(row=>row.count),color:"var(--color-steel)"}]} horizontal unit="catatan" maxBar={16} style={{height:Math.max(72,monthBars.length*28+axisOf(width).lines*12+28)}} onPick={index=>{const row=monthBars[index];if(row)openEvents("Ganti "+row.name+" · "+monthLabel(picked),monthEvents.filter(e=>e.komponen===row.name),false,false);}} />}</FitBox>
@@ -200,7 +200,7 @@ function TrenPage() {
             </>
           )
         ) : points.every((point) => point.count === 0) ? (
-          <EmptyState compact message="0 ganti periode ini." />
+          <EmptyState compact message="0 ganti periode ini." action={{label:"Atur ulang",onClick:resetFilters}} />
         ) : (
           <YearChart data={points} onPick={row=>openTrend(row,false)} barName="Ganti part" barColor="var(--color-steel)" lineName={span === "semua" ? "Rata-rata bergerak 3 tahun tercatat" : "Rata-rata bergerak 3 bulan"} periodWord={span === "semua" ? "tahun" : "bulan"} current={span === "semua" ? today.slice(0, 4) : today.slice(0, 7)} />
         )}
@@ -213,7 +213,7 @@ function TrenPage() {
           note={top ? `${top.name} terbanyak · ${percent(top.count, shareTotal)} dari ${shareTotal.toLocaleString("id-ID")} catatan ganti.` : "Belum ada catatan ganti sesuai filter."}
         >
           {ranking.length === 0 ? (
-            <EmptyState compact message="Belum ada catatan ganti." />
+            <EmptyState compact message="Belum ada catatan ganti." action={{label:"Atur ulang",onClick:resetFilters}} />
           ) : (
             <>
               <RankingList rows={ranking.slice(0, RANK_TOP)} komponen={komponen} total={shareTotal} onPick={setKomponen} onDetails={openRank} />
@@ -244,7 +244,7 @@ function TrenPage() {
 
         <Panel title={`Catatan HM | ${span==="semua"?"Semua tahun":span==="bulan"?monthLabel(picked):year}`} note={`${komponen?"Unit dengan catatan "+komponen+" · ":""}${trendSentence(hmStats, "catatan HM", periodWord)}`}>
           {hmShown.every((point) => point.count === 0) ? (
-            <EmptyState compact message="0 catatan HM periode ini." />
+            <EmptyState compact message="0 catatan HM periode ini." action={{label:"Atur ulang",onClick:resetFilters}} />
           ) : (
             <YearChart data={hmShown} onPick={row=>openTrend(row,true)} barName="Catatan HM" barColor={STEEL_TINT} lineName={`Rata-rata bergerak 3 ${periodWord}${span==="semua"?" tercatat":""}`} periodWord={periodWord} current={hmCurrent} />
           )}
@@ -473,6 +473,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
+      if(backlog.siteCode!==site)throw new Error("Site backlog tidak sesuai.");
       const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
       const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const X=await import("xlsx");const book=X.utils.book_new();
@@ -495,6 +496,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
     setBusy(true);setError("");
     try{
       const backlog=await listBacklogs({data:{site}});
+      if(backlog.siteCode!==site)throw new Error("Site backlog tidak sesuai.");
       const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
       const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
       const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
@@ -540,7 +542,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
             value={g.count.toLocaleString("id-ID")+" catatan"} valueLabel="Pergantian"
             onOpen={!g.missing ? ()=>setSelectedMechanic(identity(g.name)) : undefined} openLabel={"Lihat detail "+g.name}
           />)}
-          {!activityRows.length?<EmptyState compact className="col-span-full" message="0 aktivitas sesuai filter."/>:null}
+          {!activityRows.length?<EmptyState compact className="col-span-full" message="0 aktivitas sesuai filter." action={query.trim()?{label:"Atur ulang",onClick:()=>setQuery("")}:undefined}/>:null}
         </div>
       </Panel>
       <Panel compact naturalHeight title="Umur part per mekanik pemasang" note="Mekanik pemasang sebelumnya." icon={BarChart3}>
@@ -550,7 +552,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
             value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.count)}%</span> : "—"} valueLabel="Umur / batas HM"
             onOpen={()=>setSelectedMechanic(r.key)} openLabel={"Lihat detail "+r.name}
           />)}
-          {!lifetimeRows.length?<EmptyState compact className="col-span-full" message="0 data umur part."/>:null}
+          {!lifetimeRows.length?<EmptyState compact className="col-span-full" message="0 data umur part." action={query.trim()?{label:"Atur ulang",onClick:()=>setQuery("")}:undefined}/>:null}
         </div>
       </Panel>
     </div>

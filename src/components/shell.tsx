@@ -1,13 +1,14 @@
+import { appBuild } from "@/lib/app-version";
 import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
-import { NavigationProgress } from "@/components/app-loading";
+import { NavigationProgress, RouteSkeleton } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent, actionMenuRowClass } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Badge, RoleBadge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CalendarClock, ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, CheckCircle2, type LucideIcon } from "lucide-react";
+import { CalendarClock, ClipboardCheck, ClipboardList, BookOpen, Building2, ChartLine, ChevronDown, ChevronRight, ClipboardPen, Database, Gauge, House, KeyRound, LayoutGrid, List, LogOut, MessageCircle, Bell, Search, Settings, UserRound, PackageSearch, X, Wrench, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/logo-menu";
 import { AppVersion } from "@/components/app-version";
 import { ProfileEditor, UserAvatar } from "@/components/profile-editor";
@@ -236,7 +237,7 @@ function NotificationCenter({ snapshot, mobileAnchor }: { snapshot: Snapshot | n
             </p>
           )}
           <div className="mt-1.5 border-t border-line px-1 pt-1.5 text-xs text-muted">
-            {snapshot ? `Tanggal acuan ${formatDate(snapshot.today)}` : "Belum ada data site"}
+            {snapshot ? <><p>Data site ini · {formatDate(snapshot.today)}</p><p>Segera siapkan: ≤ {snapshot.thresholds.urgentMonths} bulan. Update HM: estimasi lewat dan HM lebih dari 7 hari atau HM tidak valid. Ganti: HM aktual mencapai target.</p></> : "Belum ada data site"}
           </div>
         </PopoverContent>
       
@@ -258,13 +259,21 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
     const units = snapshot.units
       .filter((unit) => [unit.cn, unit.model, unit.eqType, unit.kategori, unit.section, unit.site].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
       .map((unit) => ({ key: `u-${unit.cn}`, cn: unit.cn, title: unit.cn, detail: [unit.model, unit.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · "), type: "Unit" }));
-    const parts = snapshot.parts
+    const installed=new Map<string,Snapshot["parts"][number]>();
+    for(const part of snapshot.parts.filter(p=>p.aktif).sort((a,b)=>b.tglGanti.localeCompare(a.tglGanti)||b.id-a.id)){
+      const key=JSON.stringify([part.cn,part.komponen]);
+      if(!installed.has(key))installed.set(key,part);
+    }
+    const parts = [...installed.values()]
       .filter((part) => [part.komponen, part.cn, part.problem, part.section].some((value) => String(value ?? "").toLocaleLowerCase("id-ID").includes(term)))
-      .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn, type: "Part" }));
-    const mechanics = snapshot.events
-      .filter(event => event.jenis === "GANTI KOMPONEN" && (event.mechanicName ?? "").toLocaleLowerCase("id-ID").includes(term))
-      .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || b.id-a.id)
-      .map(event => ({ key: `m-${event.id}`, cn: event.cn, title: event.mechanicName ?? "", detail: [event.cn,event.komponen,formatDate(event.tanggal)].filter(Boolean).join(" · "), type: "Mekanik" }));
+      .map((part) => ({ key: `p-${part.id}`, cn: part.cn, title: part.komponen, detail: part.cn+" · "+formatDate(part.tglGanti), type: "Part" }));
+    const byMechanicUnit=new Map<string,{event:Snapshot["events"][number];count:number}>();
+    for(const event of snapshot.events.filter(e=>e.jenis==="GANTI KOMPONEN"&&(e.mechanicNameDisplay??e.mechanicName??"").toLocaleLowerCase("id-ID").includes(term)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.id-a.id)){
+      const key=JSON.stringify([event.mechanicNameDisplay??event.mechanicName,event.cn]);
+      const prior=byMechanicUnit.get(key);
+      if(prior)prior.count++;else byMechanicUnit.set(key,{event,count:1});
+    }
+    const mechanics=[...byMechanicUnit.values()].map(({event,count})=>({key:`m-${event.id}`,cn:event.cn,title:event.mechanicNameDisplay??event.mechanicName??"",detail:event.cn+" · "+count+" catatan · "+formatDate(event.tanggal),type:"Mekanik"}));
     return [...units, ...parts, ...mechanics];
   }, [snapshot, term]);
   const counts = useMemo(() => { const c: Record<string,number> = {Semua:results.length,Unit:0,Part:0,Mekanik:0}; for (const item of results) c[item.type]++; return c; }, [results]);
@@ -305,7 +314,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
       </label>
       {(mobile || focused) && term.length >= 2 ? (
         <div className={mobile ? "mt-1.5 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink" : "absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-card p-2 text-ink shadow-xl"} role="region" aria-label="Hasil pencarian global">
-          <div className="flex items-center justify-between gap-2 px-1 pb-1.5 text-[11px] font-semibold text-muted"><span>Site ini</span><span>{results.length} hasil</span></div>
+          <div className="flex items-center justify-between gap-2 px-1 pb-1.5 text-[11px] font-semibold text-muted"><span>Site ini · part terpasang</span><span>{results.length} hasil</span></div>
           <div className="mb-1.5 flex flex-wrap gap-1.5 px-1" role="group" aria-label="Filter hasil pencarian">{["Semua","Unit","Part","Mekanik"].map(type=><button key={type} type="button" aria-pressed={category===type} onMouseDown={e=>e.preventDefault()} onClick={()=>{setCategory(type);setLimit(20);}} className={"inline-flex min-h-8 items-center whitespace-nowrap rounded-md border px-1.5 text-[11px] font-semibold "+(category===type?"border-steel bg-soft text-steel":"border-line text-muted hover:bg-soft")}>{type} ({counts[type]})</button>)}</div>
           <div key={term+":"+category} className={mobile?"max-h-[30dvh] overflow-y-auto overscroll-contain":"max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain"}>
           {filtered.length ? filtered.slice(0,limit).map((item) => (
@@ -317,7 +326,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
               </span>
               <Badge tone={item.type==="Unit"?"info":item.type==="Part"?"steel":"hm"} className="max-w-28 shrink-0"><span className="truncate">{item.type}</span></Badge>
             </button>
-          )) : <p className="px-2.5 py-2 text-[13px] text-muted">0 hasil sesuai cari.</p>}
+          )) : <p className="px-2.5 py-2 text-[13px] text-muted">0 hasil sesuai cari. <button type="button" className="font-semibold text-steel underline" onMouseDown={e=>e.preventDefault()} onClick={()=>{setQuery("");setCategory("Semua");setLimit(20)}}>Atur ulang</button></p>}
           {filtered.length>limit ? <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>setLimit(n=>n+20)} className="mt-1 inline-flex min-h-8 items-center rounded-md border border-steel/45 bg-card px-1.5 py-1.5 text-[11px] font-semibold text-steel hover:bg-soft">Lagi 20</button>:null}
           </div>
           {filtered.length ? <p className="border-t border-line px-1 pt-1.5 text-[11px] tabular-nums text-muted">{Math.min(limit,filtered.length)} dari {filtered.length} hasil</p> : null}
@@ -345,6 +354,7 @@ function SiteClock() {
 
 export function Shell({ children, app = null, snapshot = null }: { children: ReactNode; app?: SignedIn | null; snapshot?: Snapshot | null }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const changingPage=useRouterState({select:s=>s.status==="pending"&&s.resolvedLocation?.pathname!==s.location.pathname});
   const brand = useBranding();
   const canWrite = app?.active ? app.active.role === "admin" || app.active.role === "superadmin" : false;
   const siteCode = app?.active?.kode ?? "";
@@ -367,7 +377,8 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     }catch{showErrorToast("Site tidak bisa dibuka.");}
     finally{siteSwitchLock.current=false;setSiteSwitching(false);}
   }
-  const [chatUnread, setChatUnread] = useState(0);
+  const [unreadState,setUnreadState]=useState<{site:string;count:number}|null>(null);
+  const chatUnread=unreadState?.site===siteCode?unreadState.count:0;
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [mobileViewport, setMobileViewport] = useState(false);
@@ -377,7 +388,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
 
   useEffect(() => {
     if (!siteCode) {
-      setChatUnread(0);
+      setUnreadState(null);
       return;
     }
     const heartbeat = () => {
@@ -400,7 +411,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
       void getChatUnreadCount({ data: { site: siteCode } })
-        .then(({ count }) => { if (live) setChatUnread(count); })
+        .then(({ count,siteCode:responseSite }) => { if (live&&responseSite===siteCode) setUnreadState({site:siteCode,count}); })
         .catch(() => undefined);
     };
     refresh();
@@ -416,12 +427,23 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
   }, [siteCode, pathname]);
 
 
-  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"ok"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan nonaktif; bukan pemeriksaan server"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Mode pemeliharaan nonaktif"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>}{app.maintenance?"Mode pemeliharaan":"Pemeliharaan nonaktif"}</Badge> : null;
+  const modeBadge = app?.isSuperAdmin ? <Badge tone={app.maintenance?"warning":"history"} className="shrink-0 whitespace-nowrap" title={app.maintenance?"Mode pemeliharaan aktif — akses pengguna lain dibatasi":"Mode pemeliharaan nonaktif; bukan pemeriksaan server"} aria-label={app.maintenance?"Mode pemeliharaan aktif":"Mode pemeliharaan nonaktif"}>{app.maintenance?<Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:null}{app.maintenance?"Mode pemeliharaan":"Pemeliharaan nonaktif"}</Badge> : null;
   const visibleLinks = LINKS.filter((link) => canWrite || !link.admin);
   // The Catat workspace uses the viewport on desktop: each panel owns its scrolling.
   // Other pages and narrow screens keep the normal document scrolling behaviour.
   const inputWorkspace = pathname.startsWith("/input");
   const chatWorkspace = pathname.startsWith("/chat");
+  useEffect(()=>{
+    if(!chatWorkspace||!window.visualViewport)return;
+    const vv=window.visualViewport;
+    const update=()=>{
+      const keyboard=window.innerHeight-vv.height>100||document.activeElement?.id==="chat-message"&&window.innerHeight-vv.height>50;
+      document.documentElement.style.setProperty("--chat-visible-height",vv.height+"px");
+      document.documentElement.classList.toggle("chat-keyboard",Boolean(keyboard));
+    };
+    update();vv.addEventListener("resize",update);vv.addEventListener("scroll",update);
+    return()=>{vv.removeEventListener("resize",update);vv.removeEventListener("scroll",update);document.documentElement.style.removeProperty("--chat-visible-height");document.documentElement.classList.remove("chat-keyboard");};
+  },[chatWorkspace]);
   return (
     <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
@@ -458,18 +480,19 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
               </span>
             </Link>
             <div className="hidden shrink-0 md:block">{app ? <SitePicker app={app} compact busy={siteSwitching} onSwitch={next=>void switchSite(next)} /> : <span className="text-sm font-semibold">{brand.name}</span>}</div>
-            {app?.active ? <div className="hidden min-w-0 flex-1 md:flex"><GlobalSearch snapshot={snapshot} /></div> : null}
+            {app?.active ? <div className="hidden min-w-0 flex-1 md:flex"><GlobalSearch key={siteCode} snapshot={snapshot} /></div> : null}
             {app ? <div className="hidden shrink-0 md:block">{modeBadge}</div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
-              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-x-hidden overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-1.5 flex items-center justify-between gap-2 px-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, mekanik site ini.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5"/></button></div><GlobalSearch snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-1.5 border-t border-line px-1 pt-1.5 text-[11px] text-muted">Minimal 2 karakter.</p></PopoverContent></Popover> : null}
+              {app?.active ? <Popover open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}><PopoverTrigger asChild><button type="button" aria-label="Pencarian global" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"><Search className="h-5 w-5"/></button></PopoverTrigger><PopoverContent anchor={headerRef} align="center" sideOffset={8} collisionPadding={8} className="z-[70] w-[calc(100vw-1rem)] max-w-[28rem] overflow-x-hidden overflow-y-auto rounded-2xl border border-line bg-card p-2 text-ink shadow-xl md:hidden"><div className="mb-1.5 flex items-center justify-between gap-2 px-1"><div className="min-w-0"><p className="text-[15px] font-semibold">Cari</p><p className="mt-0.5 text-xs text-muted">Unit, part, mekanik site ini.</p></div><button type="button" aria-label="Tutup pencarian" onClick={()=>setMobileSearchOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-soft"><X className="h-5 w-5"/></button></div><GlobalSearch key={siteCode} snapshot={snapshot} mobile onSelect={()=>setMobileSearchOpen(false)}/><p className="mt-1.5 border-t border-line px-1 pt-1.5 text-[11px] text-muted">Minimal 2 karakter.</p></PopoverContent></Popover> : null}
               {app ? <NotificationCenter snapshot={snapshot} mobileAnchor={mobileViewport ? headerRef : undefined} /> : null}
               {app ? <div className="md:hidden"><AccountMenu app={app} /></div> : null}
             </div>
           </div>
           {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact busy={siteSwitching} onSwitch={next=>void switchSite(next)} /></div><div className="shrink-0">{modeBadge}</div></div> : null}
+          {appBuild.environment!=="production"&&<div role="status" className="flex items-center justify-center gap-1 bg-amber-bg px-2 py-0.5 text-center text-[11px] font-semibold text-amber"><span>{appBuild.environment==="development"?"DEV":appBuild.environment==="preview"?"PREVIEW":"LOKAL"} · Lingkungan uji, bukan produksi</span></div>}
         </header>
         {siteSwitching?<div role="status" className="border-b border-line bg-card px-3 py-1 text-center text-xs font-semibold text-muted">Memuat site…</div>:null}
-        <main aria-busy={siteSwitching} inert={siteSwitching} className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{children}</InsideShell.Provider></main>
+        <main aria-busy={siteSwitching||changingPage} inert={siteSwitching} className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{changingPage?<RouteSkeleton/>:children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "md:truncate md:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>

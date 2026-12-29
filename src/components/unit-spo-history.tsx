@@ -25,10 +25,11 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
         const key = JSON.stringify([e.cn, e.komponen]);
         const prev = previous.get(key);
         const sequence = (prev?.sequence ?? 0) + 1;
+        const incompleteHm = e.hm==null || (previous.has(key)&&prev?.hm==null);
         const lifetime = prev && prev.tanggal !== e.tanggal && prev.hm != null && e.hm != null && e.hm >= prev.hm ? e.hm - prev.hm : null;
         previous.set(key, { sequence, hm: e.hm, tanggal: e.tanggal });
         const spo = standards.get(e.komponen ?? "") ?? null;
-        return { ...e, sequence, lifetime, spo, achievement: lifetime != null && spo != null && spo > 0 ? (lifetime / spo) * 100 : null };
+        return { ...e, sequence, lifetime, incompleteHm, spo, achievement: lifetime != null && spo != null && spo > 0 ? (lifetime / spo) * 100 : null };
       })
       .filter((e) => e.cn === cn)
       .reverse();
@@ -52,7 +53,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
             {rows.map((row) => (
               <ListRow key={row.id}
                 title={<span className="block truncate" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
-                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "—" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? "—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
+                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "belum diisi" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? row.incompleteHm?"belum dihitung":"—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
                 value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
                 valueLabel="Dari batas HM"
                 badge={<Badge tone="history" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
@@ -78,8 +79,8 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                   <TableRow key={row.id}>
                     <TableCell className="min-w-0"><span className="flex min-w-0 items-baseline gap-1.5"><span className="min-w-0 truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="shrink-0 whitespace-nowrap text-[11px] text-muted">Ke-{row.sequence}</span></span><span className="block truncate text-[11px] text-muted lg:hidden" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? "—" : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? "—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? <span className="font-normal text-muted">Belum diisi</span> : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? row.incompleteHm?<span className="block whitespace-normal text-muted" title="HM ganti belum lengkap">HM belum lengkap</span>:"—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.spo == null ? "—" : <>{formatHm(row.spo)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className={`whitespace-nowrap text-right font-bold tabular-nums ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</TableCell>
                     <TableCell className="hidden min-w-0 truncate lg:table-cell" title={mechanic(row)}>{mechanic(row)}</TableCell>
@@ -90,7 +91,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
           </div>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-muted">Umur = HM ganti ini − HM ganti sebelumnya (part sama) · SPO master kini.</p>
+      <p className="text-[11px] leading-snug text-muted">Umur = HM ganti ini − HM ganti sebelumnya (part sama) · HM kosong tidak dihitung · SPO master kini.</p>
     </section>
   );
 }

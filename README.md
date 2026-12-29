@@ -167,3 +167,19 @@ Perubahan diuji di development sebelum digabungkan ke main melalui pull request.
 ---
 
 MEKTEK · Monitoring Komponen AC · PT MEKTEK Tanjung Lestari
+
+### Isolated synthetic test data (not production)
+Run `node scripts/create-synthetic-demo.mjs` to create a **new** temporary PGlite directory
+and print its path. The script never connects to DATABASE_URL, never uses an existing
+database, and excludes historical workbook seed rows in the fresh local fixture.
+It creates two fictional sites, example part statuses, the same demo CN at both sites,
+and different backlog markers. Run the app with `PGLITE_DATA_DIR` pointing to that
+new directory, no DATABASE_URL, and a test-only auth secret/account allowlist.
+Never copy production rows, credentials, backup tokens, or user identities into Preview.
+
+Deployment checklist: Vercel development must point to its own database;
+production standby credentials and workflow token must target Production only.
+The application also rejects production-backup/restore operations outside Production
+and production workflows refuse non-main branches. This does not rewrite existing
+development or production data. Prepare a new synthetic copy and separately approve
+any replacement of an existing test dataset. Preserve the original user's records.

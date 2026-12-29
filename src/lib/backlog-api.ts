@@ -3,7 +3,7 @@ import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
-import { backlogDeleteConfirmed } from "@/lib/backlog-rules";
+import { backlogDeleteConfirmed, backlogCreateIssue, backlogProgressIssue, backlogWitaDay } from "@/lib/backlog-rules";
 import { backlogEvidenceIssue, completeBacklogFromEvent, replacementBacklogCandidates } from "@/lib/backlog-completion";
 import { lockEvents } from "@/lib/import-run";
 import { isRealIsoDate } from "@/lib/engine";
@@ -26,7 +26,7 @@ const editSchema = z.object({
   priority, targetDate: date, etaDate: date, requestNumber: z.string().max(100),
   poNumber: z.string().max(100), pic: z.string().max(120), note: z.string().max(1500),
   receivedDelta: z.number().int().min(0).max(100000),
-  receiptNote: z.string().max(400), eventId: id.nullable(),
+  receiptNote: z.string().max(400), eventId: id.nullable(), completionReason:z.string().max(500).optional(),
 });
 type RecordRow = {
   id: number; cn_unit: string; component_name: string; kind: string; problem: string;
@@ -62,6 +62,8 @@ export const listBacklogs = createServerFn({ method: "GET" })
   .middleware([signedIn])
   .validator(z.object({ site: siteKode }))
   .handler(async ({ data, context }) => {
+    const {setResponseHeader}=await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control","private, no-store");
     const access = await authorize(context.userId, data.site, "read");
     const sql = await getSql();
     const [items, updates] = await Promise.all([
@@ -71,10 +73,12 @@ export const listBacklogs = createServerFn({ method: "GET" })
         case b.work_status when 'open' then 0 when 'scheduled' then 1 else 2 end,
         b.created_at desc, b.id desc`,
       sql<HistoryRow>`select h.id, h.backlog_id, h.action, h.detail, h.created_at, u.name as actor_name
-        from backlog_updates h left join "user" u on u.id = h.actor_id
+        from backlog_updates h join part_backlogs b on b.id=h.backlog_id and b.site_id=h.site_id
+        left join "user" u on u.id = h.actor_id
         where h.site_id = ${access.site.id} order by h.created_at desc, h.id desc limit 2500`,
     ]);
     return {
+      siteCode: access.site.kode,
       items: items.map(normalize),
       updates: updates.map((h) => ({ id: Number(h.id), backlogId: Number(h.backlog_id),
         action: h.action, detail: h.detail, at: new Date(h.created_at).toISOString(), actor: h.actor_name || "Pengguna" })),
@@ -89,6 +93,10 @@ export const createBacklog = createServerFn({ method: "POST" })
     if (!cn || !component) return fail("Unit dan part wajib diisi.");
     try {
       const result = await withTransaction(async (tx) => {
+        // Transaction time matches the DB default created_at even at local midnight.
+        const [clock]=await tx<{day:string}>`select (now() at time zone 'Asia/Makassar')::date::text as day`;
+        const issue=backlogCreateIssue(data,clock.day);
+        if(issue)return fail(issue);
         const [unit, part] = await Promise.all([
           tx`select 1 from units where site_id=${a.site.id} and cn_unit=${cn} and status='Aktif'`,
           tx`select 1 from components where site_id=${a.site.id} and nama=${component} and status='Aktif'`,
@@ -128,6 +136,10 @@ export const updateBacklog = createServerFn({ method: "POST" })
         if (!rows.length) return fail("Backlog tidak ditemukan.");
         const old = rows[0];
         if (old.work_status === "done" || old.work_status === "cancelled") return fail("Backlog yang sudah selesai atau dibatalkan tidak dapat diubah.");
+        const completionReason=cleaned(data.completionReason??"");
+        const progressIssue=backlogProgressIssue({...data,qtyNeeded:Number(old.qty_needed),qtyReceived:Number(old.qty_received),
+          creationDay:backlogWitaDay(old.created_at),previousTarget:old.target_date,completionReason});
+        if(progressIssue)return fail(progressIssue);
         const qtyReceived = Number(old.qty_received) + data.receivedDelta;
         if (qtyReceived > Number(old.qty_needed)) return fail("Jumlah diterima melebihi kebutuhan.");
         // Receiving quantities are the source of truth, never a manually selected status.
@@ -155,10 +167,12 @@ export const updateBacklog = createServerFn({ method: "POST" })
         const after = { procurementStatus,workStatus:data.workStatus,priority:data.priority,
           targetDate:data.targetDate,etaDate:data.etaDate,requestNumber:cleaned(data.requestNumber),
           poNumber:cleaned(data.poNumber),pic:cleaned(data.pic),note:cleaned(data.note),
-          qtyReceived,eventId };
+          qtyReceived,eventId, ...(data.workStatus==="done"&&completionReason?{completionReason}: {}) };
+        const details=[data.receivedDelta>0?`Diterima +${data.receivedDelta} ${old.unit_name}. ${cleaned(data.receiptNote)}`:"Status / informasi backlog diperbarui"];
+        if(data.workStatus==="done"&&completionReason)details.push(`Alasan penyelesaian: ${completionReason}`);
         await tx`insert into backlog_updates (site_id,backlog_id,action,detail,before_data,after_data,actor_id)
           values (${a.site.id},${data.id},${data.workStatus==='done'?'selesai':data.workStatus==='cancelled'?'dibatalkan':'diperbarui'},
-          ${data.receivedDelta>0?`Diterima +${data.receivedDelta} ${old.unit_name}. ${cleaned(data.receiptNote)}`:'Status / informasi backlog diperbarui'},
+          ${details.join(" · ")},
           ${JSON.stringify(old)}::jsonb,${JSON.stringify(after)}::jsonb,${context.userId})`;
         const { audit } = await import("@/lib/access.server");
         await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"backlog",entitasId:data.id,
@@ -232,12 +246,12 @@ export const getReplacementBacklogCandidates=createServerFn({method:"POST"})
   });
 
 export const closeBacklogFromCatat=createServerFn({method:"POST"})
-  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id}))
+  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id,completionReason:z.string().max(500).optional()}))
   .handler(async ({data,context})=>{
     const a=await authorize(context.userId,data.site,"write");
     try {
       return await withTransaction(async tx=>{
-        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId);
+        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId,data.completionReason??"");
         if(!result.ok)return fail(result.message);
         if(!result.alreadyCompleted){
           const {audit}=await import("@/lib/access.server");

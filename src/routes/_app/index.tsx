@@ -15,7 +15,7 @@ import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { SectionUnitPanel } from "@/components/section-unit-panel";
 import { RemainingHm } from "@/components/remaining-hm";
-import { Activity, ArrowUpRight, CalendarDays, CalendarClock, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, ChevronRight, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, ClipboardCheck, Layers3, LayoutDashboard, PackageCheck, ClipboardList, Truck, Timer, ChartColumnIncreasing, ChartNoAxesCombined, History, ListChecks, CalendarRange, Wrench, AlertTriangle, ChevronRight, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCardContent } from "@/components/ui/kpi-card";
 import { kpiCardClass } from "@/lib/kpi-card-style";
@@ -40,7 +40,7 @@ import {
   matchesPeriod,
   daysFrom,
   namesInMonth,
-  percent,
+  wholePercentages,
   rankGroups,
   relativeDay,
   yearStatus,
@@ -69,13 +69,14 @@ const SLICE_NUM: Record<StatusName, string> = {
 };
 
 export const Route = createFileRoute("/_app/")({
-  loader: async ({context}) => {
-    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]},operational:emptyKpiSources,activeEmployees:null};
+  loader:{staleReloadMode:"blocking",handler:async ({context}) => {
+    if(!context.app.active)return {siteCode:null,pica:{available:false,cases:[]},post:{available:false,reviews:[]},operational:emptyKpiSources,activeEmployees:null};
     const data={site:context.app.active.kode};
     const canSetup=context.app.active.role==="admin"||context.app.active.role==="superadmin";
     const [pica,post,operational,activeEmployees]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),getOperationalKpiSources({data}),canSetup?getSiteSetupEmployeeCount({data}).catch(()=>null):Promise.resolve(null)]);
-    return {pica,post,operational,activeEmployees};
-  },
+    if([pica.siteCode,post.siteCode,operational.siteCode].some(code=>code!==data.site))throw new Error("Site data tidak sesuai.");
+    return {siteCode:data.site,pica,post,operational,activeEmployees};
+  }},
   component: Dashboard,
 });
 
@@ -109,13 +110,14 @@ function Dashboard() {
   const validation = useMemo(() => validateData({events, units, components:masterComponents, categories:data.categories, problems:data.problems, today:kpis.today}), [events, units, masterComponents, data.categories, data.problems, kpis.today]);
   const checks = useMemo(() => validationChecks(validation), [validation]);
   const perluDicek = checks.size;
+  const masterPerluDicek=validation.filter(v=>!v.event).length;
   const umurRiwayat = useMemo(() => avgLifetimeRiwayat(parts), [parts]);
   const aktif = useMemo(() => parts.filter((part) => part.aktif), [parts]);
   const counts = useMemo(() => countStatus(aktif), [aktif]);
   const aksi = counts.OVERDUE + counts["URGENT PREPARE"];
   const unitAksi = new Set(aktif.filter((part) => part.status === "OVERDUE" || part.status === "URGENT PREPARE").map((part) => part.cn)).size;
   const tanpaHm = aktif.filter((part) => part.hmGanti == null).length;
-  const tanpaAngka = aktif.filter((part) => part.hmGanti != null && !part.tglPlan).length;
+  const tanpaAngka = aktif.filter((part) => part.hmGanti != null && !part.tglPlan && part.status!=="OVERDUE").length;
   // Align "belum pernah dicatat" with the actual Data Master filter: any recorded event counts.
   const pernahDicatat = new Set(events.map((event) => event.cn));
   const belum = units.filter((unit) => unit.status === "Aktif" && !pernahDicatat.has(unit.cn)).length;
@@ -125,7 +127,7 @@ function Dashboard() {
   const worst = urgent.find(p=>p.tglPlan);
   const nextKey = nextMonthKey(kpis.today);
   const next = aktif
-    .filter((part) => part.tglPlan && part.tglPlan.slice(0, 7) === nextKey)
+    .filter((part) => part.status!=="URGENT PREPARE"&&part.status!=="OVERDUE"&&part.tglPlan && part.tglPlan.slice(0, 7) === nextKey)
     .sort((a, b) => (a.tglPlan ?? "").localeCompare(b.tglPlan ?? ""));
   const todayYear = Number(kpis.today.slice(0, 4));
   const years = useMemo(() => {
@@ -176,6 +178,7 @@ function Dashboard() {
     .filter((slice) => slice.n > 0);
   const berstatus = STATUS_KEYS.reduce((sum, key) => sum + counts[key], 0);
   const tanpaStatus = aktif.length - berstatus;
+  const percentages=wholePercentages([...STATUS_KEYS.map(st=>counts[st]),tanpaStatus]);
 
   return (
     <div className="min-w-0 space-y-2 pb-3">
@@ -227,7 +230,7 @@ function Dashboard() {
           ) : null}
           {tanpaAngka > 0 ? (
             <Link to="/monitoring" search={{status:"belum",section:selectedSections.join(",")||undefined}} title="HM ganti ada, tetapi target umur part atau rata-rata HM/hari belum lengkap" className="flex h-full min-w-0 flex-col rounded-xl bg-white/10 px-2.5 py-1.5 hover:bg-white/15">
-              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Data HM belum lengkap</p>
+              <p className="min-h-7 break-words text-[11px] leading-tight text-steel-ink/75">Estimasi belum tersedia</p>
               <p className="mt-auto break-words pt-1 text-lg font-bold leading-tight tabular-nums">{tanpaAngka.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-steel-ink/75">part belum bisa dijadwalkan</small></p>
             </Link>
           ) : null}
@@ -245,22 +248,13 @@ function Dashboard() {
               <WelcomeClock />
             </div>
           </SectionCard>
-          <section className="dashboard-quick-metrics grid min-h-0 min-w-0 grid-cols-3 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
-        {validation.length > 0 ? (
-          <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })} aria-label={`${perluDicek} catatan dan ${validation.length-perluDicek} unit master perlu dicek, lihat detail`}>
-            <KpiCardContent icon={ClipboardCheck} tone="prepare" label={perluDicek?"Catatan perlu dicek":"Master perlu dicek"} value={(perluDicek||validation.length).toLocaleString("id-ID")} unit={perluDicek?"catatan":"unit"} />
-          </a>
-        ) : (
-          <div className={kpiCardClass({ className: QUICK })} aria-label="Tidak ada catatan yang terdeteksi perlu dicek">
-            <KpiCardContent icon={ClipboardCheck} tone="ok" label="Catatan perlu dicek" value="0" unit="catatan" />
-          </div>
-        )}
-        <Link to="/monitoring" search={{ status: "CEK HM", section:selectedSections.join(",")||undefined }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={Timer} tone="hm" label="Update HM" value={counts["CEK HM"].toLocaleString("id-ID")} unit="part" />
-        </Link>
-        <Link to="/monitoring" search={{ status: "PREPARE PART", section:selectedSections.join(",")||undefined }} className={kpiCardClass({ interactive: true, className: QUICK })}>
-          <KpiCardContent icon={CalendarClock} tone="prepare" label="Siapkan part" value={counts["PREPARE PART"].toLocaleString("id-ID")} unit="part" />
-        </Link>
+          <section className="dashboard-quick-metrics grid min-h-0 min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:h-full" aria-label="Ringkasan cepat">
+        <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })}>
+          <KpiCardContent icon={ClipboardCheck} tone={perluDicek?"prepare":"ok"} label="Catatan perlu dicek" value={perluDicek.toLocaleString("id-ID")} unit="catatan" />
+        </a>
+        <a href="#catatan-dicek" className={kpiCardClass({ interactive: true, className: QUICK })}>
+          <KpiCardContent icon={AlertTriangle} tone={masterPerluDicek?"prepare":"ok"} label="Master perlu dicek" value={masterPerluDicek.toLocaleString("id-ID")} unit="unit" />
+        </a>
       </section>
         </div>
 
@@ -271,8 +265,8 @@ function Dashboard() {
         </div>
         <Link to="/monitoring" search={{section:selectedSections.join(",")||undefined}} aria-label="Lihat daftar part" className={buttonClass("secondary", { size: "sm", className: "shrink-0" })}>Lihat daftar part <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
       </div>
-      <section aria-label="Tindak lanjut operasional" className="dashboard-actions grid min-w-0 items-start gap-2 lg:col-span-12 lg:grid-cols-2 lg:gap-2">
-  <div className="min-w-0">
+      <section aria-label="Tindak lanjut operasional" className={`dashboard-actions grid min-w-0 items-start gap-2 lg:col-span-12 lg:gap-2 ${urgent.length&&next.length?"lg:grid-cols-2":"lg:grid-cols-1"}`}>
+  {urgent.length>0||next.length===0?<div className="min-w-0">
         <PartList
           title="Prioritas segera"
           empty="Tidak ada part prioritas."
@@ -281,19 +275,21 @@ function Dashboard() {
           href="/monitoring"
           search={{ status: "aksi", section:selectedSections.join(",")||undefined }}
           more={Math.max(0, urgent.length - 4)}
+          wide={next.length===0}
         />
-  </div>
-  <div className="min-w-0">
+  </div>:null}
+  {next.length>0?<div className="min-w-0">
         <PartList
-          title={`Perkiraan ganti ${kpis.bulanDepanLabel}`}
-          empty="Tidak ada perkiraan ganti bulan depan."
+          title={`Perkiraan ${kpis.bulanDepanLabel} | selain prioritas`}
+          empty="Tidak ada part lain pada perkiraan bulan depan."
           rows={next.slice(0, 4)}
           today={kpis.today}
           href="/monitoring"
-          search={{ month: nextKey, section:selectedSections.join(",")||undefined }}
+          search={{ month: nextKey, status:"non-prioritas", section:selectedSections.join(",")||undefined }}
           more={Math.max(0, next.length - 4)}
+          wide={urgent.length===0}
         />
-        </div>
+        </div>:null}
 </section>
       </BentoGrid>
 
@@ -302,15 +298,15 @@ function Dashboard() {
           <section aria-labelledby="status-summary-title" className="flex min-w-0 flex-col gap-2">
         <div>
           <h2 id="status-summary-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><ChartNoAxesCombined className="h-4 w-4 text-steel" aria-hidden="true" />Status part | Saat ini</h2>
-          <p className="mt-0.5 text-xs text-muted">{berstatus.toLocaleString("id-ID")}/{scopedKpis.partAktif.toLocaleString("id-ID")} part terpasang berstatus{tanpaStatus > 0 ? <> · <Link to="/monitoring" search={{status:"data",section:selectedSections.join(",")||undefined}} title={DATA_INCOMPLETE_HELP} className="font-semibold text-steel underline-offset-2 hover:underline">{tanpaStatus.toLocaleString("id-ID")} part datanya belum lengkap</Link></> : null}.</p>
+          <p className="mt-0.5 text-xs text-muted">Dasar 100%: semua {aktif.length.toLocaleString("id-ID")} part terpasang pada Section terpilih. {berstatus.toLocaleString("id-ID")} berstatus{tanpaStatus > 0 ? <> · <Link to="/monitoring" search={{status:"data",section:selectedSections.join(",")||undefined}} title={DATA_INCOMPLETE_HELP} className="font-semibold text-steel underline-offset-2 hover:underline">{tanpaStatus.toLocaleString("id-ID")} part datanya belum lengkap</Link></> : null}.</p>
         </div>
         <ul className="dashboard-status-grid">
-          {STATUS_KEYS.map((status) => (
+          {STATUS_KEYS.map((status,idx) => (
             <li key={status} className="min-w-0">
               <Link
                 to="/monitoring"
                 search={{ status, section:selectedSections.join(",")||undefined }}
-                aria-label={`${labels[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percent(counts[status], scopedKpis.partAktif)} dari part terpasang`}
+                aria-label={`${labels[status]}: ${counts[status].toLocaleString("id-ID")} part, ${percentages[idx]+"%"} dari part terpasang`}
                 className="ui-interactive flex h-full min-w-0 flex-col gap-1 rounded-2xl border border-line bg-card p-2.5 transition-colors sm:p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
               >
                 <span className="flex min-w-0 items-center gap-1.5">
@@ -319,11 +315,17 @@ function Dashboard() {
                 </span>
                 <span className="mt-auto flex items-baseline justify-between gap-2 pt-0.5">
                   <span className={`min-w-0 break-words text-lg font-bold leading-none tabular-nums sm:text-xl ${SLICE_NUM[status]}`}>{counts[status].toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span>
-                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs" title={`${percent(counts[status], scopedKpis.partAktif)} dari part terpasang`}>{percent(counts[status], scopedKpis.partAktif)}</span>
+                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted sm:text-xs" title={`${percentages[idx]+"%"} dari part terpasang`}>{percentages[idx]+"%"}</span>
                 </span>
               </Link>
             </li>
           ))}
+          <li className="min-w-0">
+            <Link to="/monitoring" search={{status:"data",section:selectedSections.join(",")||undefined}} className="ui-interactive flex h-full min-w-0 flex-col gap-1 rounded-2xl border border-line bg-card p-2.5 sm:p-3" title={DATA_INCOMPLETE_HELP}>
+              <span className="flex min-w-0 items-center gap-1.5"><AlertTriangle className="size-5 shrink-0 text-amber"/><span className="min-w-0 break-words text-xs font-semibold sm:text-[13px]">Data belum lengkap</span></span>
+              <span className="mt-auto flex items-baseline justify-between gap-2 pt-0.5"><span className="text-lg font-bold tabular-nums">{tanpaStatus.toLocaleString("id-ID")} <small className="text-[11px] font-medium text-muted">part</small></span><span className="text-xs tabular-nums text-muted">{percentages[5]}%</span></span>
+            </Link>
+          </li>
         </ul>
         {slices.length === 0 ? <EmptyState compact message="Status belum dapat dihitung. Periksa HM saat ganti, target HM, dan HM/hari." /> : null}
       </section>
@@ -634,14 +636,16 @@ function PartList({
   href,
   search,
   more,
+  wide=false,
 }: {
   title: string;
   empty: string;
   rows: PartRow[];
   today: string;
   href: "/monitoring";
-  search: { status?: "aksi"; month?: string; section?: string };
+  search: { status?: "aksi" | "non-prioritas"; month?: string; section?: string };
   more: number;
+  wide?:boolean;
 }) {
   const navigate = useNavigate();
   return (
@@ -657,7 +661,7 @@ function PartList({
       {rows.length === 0 ? (
         <div className="flex flex-1 items-center p-2.5 sm:p-3"><EmptyState compact className="w-full" message={empty} /></div>
       ) : (
-        <ul className="dashboard-part-list grid content-start items-start gap-1.5 p-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <ul className={`dashboard-part-list grid content-start items-start gap-1.5 p-2 sm:grid-cols-2 ${wide?(rows.length===3?"lg:grid-cols-3":rows.length>=4?"lg:grid-cols-4":"lg:grid-cols-2"):"lg:grid-cols-1 xl:grid-cols-2"}`}>
           {rows.map((row) => {
             const days = row.tglPlan ? daysFrom(today, row.tglPlan) : null;
             const sisa = displaySisaHm(row, today);

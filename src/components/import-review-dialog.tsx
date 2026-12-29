@@ -11,7 +11,7 @@ type ChangePreview = { id: number; cn: string; tanggal: string; hm: number | nul
 export function ImportReviewDialog({
   open, title, fileName, siteName, groups, samples, updates = [], errors, busy,
   reviewing = false, updateMechanics = false, onToggleMechanics, masterMode, onMasterMode, masterChanges = [], sourceSite,
-  totalRows, invalidCount=0, validCount=0, parserInvalidCount=0, allowPartial=false, partialSelected=false, onTogglePartial, reviewNotes=[], onClose, onConfirm,
+  totalRows, invalidCount=0, validCount=0, parserInvalidCount=0, allowPartial=false, partialSelected=false, onTogglePartial, reviewNotes=[], missingHmCount=0, ackMissingHm=false, onAckMissingHm, onClose, onConfirm,
 }: {
   open: boolean;
   title: string;
@@ -30,6 +30,9 @@ export function ImportReviewDialog({
   masterChanges?: MasterChangePreview[];
   sourceSite?: string | null;
   reviewNotes?: string[];
+  missingHmCount?: number;
+  ackMissingHm?: boolean;
+  onAckMissingHm?: (confirmed:boolean)=>void;
   totalRows?: number;
   invalidCount?: number;
   validCount?: number;
@@ -53,7 +56,7 @@ export function ImportReviewDialog({
   const added = groups.reduce((sum, v) => sum + v.added, 0);
   const updated = groups.reduce((sum, v) => sum + (v.updated ?? 0), 0);
   const duplicate = groups.reduce((sum, v) => sum + v.duplicate, 0);
-  const canImport = !reviewing && !busy && (!errors.length || allowPartial&&partialSelected) && (added + updated) > 0;
+  const canImport = !reviewing && !busy && (!errors.length || allowPartial&&partialSelected) && (added + updated) > 0 && (!missingHmCount||ackMissingHm);
   return <AlertDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
     <AlertDialogContent className="max-h-[min(90dvh,850px)] max-w-xl">
       <AlertDialogHeader>
@@ -151,6 +154,10 @@ export function ImportReviewDialog({
       {allowPartial && onTogglePartial ? <label className="mt-2 flex min-h-9 items-start gap-2 rounded-xl border border-line bg-card p-2.5 text-[13px]">
         <input type="checkbox" checked={partialSelected} disabled={busy||reviewing} onChange={e=>onTogglePartial(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/>
         <span><strong className="block leading-snug">Impor hanya {validCount.toLocaleString("id-ID")} baris valid</strong><span className="mt-0.5 block text-xs text-muted">{invalidCount.toLocaleString("id-ID")} baris bermasalah dilewati. Perbaiki dan impor kembali setelahnya.</span></span>
+      </label>:null}
+      {missingHmCount>0 && onAckMissingHm ? <label className="mt-2 flex min-h-9 items-start gap-2 rounded-xl border border-line bg-soft/50 p-2.5 text-[13px]">
+        <input type="checkbox" checked={ackMissingHm} disabled={busy||reviewing} onChange={e=>onAckMissingHm(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/>
+        <span><strong className="block leading-snug">Simpan {missingHmCount.toLocaleString("id-ID")} catatan ganti tanpa HM</strong><span className="mt-0.5 block text-xs text-muted">Riwayat belum lengkap; umur dan jadwal part terkait belum bisa dihitung.</span></span>
       </label>:null}
       {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} {master?"baris dilewati; tidak ada data yang diubah pada baris tersebut.":"data tanpa perubahan dilewati; tidak dibuat duplikat."}</p> : null}
       {!errors.length && !added && !updated && !reviewing ? <p className="mt-2 text-xs text-muted">{master?"Tidak ada data baru atau perubahan.":"0 data baru/perubahan mekanik."}</p> : null}

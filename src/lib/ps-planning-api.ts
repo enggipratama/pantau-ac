@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { psNominalHmSchema, psActualHmSchema } from "@/lib/ps-planning-input";
 import { signedIn } from "@/lib/app-auth";
 import { requireSite, audit } from "@/lib/access.server";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
@@ -8,7 +9,7 @@ import { dateIssue, hmIssues } from "@/lib/import-plan";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { isRealIsoDate, todayInWita } from "@/lib/engine";
 import { attachWorkCategories, readWorkTaxonomy, type WorkTaxonomy } from "@/lib/work-category-store";
-import { psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, proposePsBaseline, samePsBaselineProposal, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
+import { psIntervalAt, psFromEvent, psActualMilestone, psCatchUpTargets, psCatchUpCovered, psCatchUpEvidenceMatches, proposePsBaseline, samePsBaselineProposal, psScheduleIssue, PS_BASELINE_BATCH_LIMIT, type PsRecord } from "@/lib/ps-planning";
 
 type DbRow = {
   id:number;cn_unit:string;milestone_hm:number;kind:PsRecord["kind"];state:PsRecord["state"];
@@ -25,16 +26,16 @@ const mapRecord=(r:DbRow):PsRecord=>({
   note:r.note,actualTargetHm:numberOrNull(r.actual_target_hm??null),catchUpReason:r.catch_up_reason??"",returnReason:r.return_reason,verifiedAt:r.verified_at?new Date(r.verified_at).toISOString():null,verifiedByName:r.verified_by_name??null,
 });
 const unitSchema=z.object({site:siteKode,cn:z.string().trim().min(1).max(40)});
-const milestone=z.number().int().min(0).max(999999750);
+const milestone=psNominalHmSchema;
 const id=z.number().int().positive();
-const hm=z.number().int().min(0).max(999999999);
+const hm=psActualHmSchema;
 const actual=unitSchema.extend({milestone,actualDate:z.string().max(10),actualHm:hm,sourceEventId:id.nullable(),actualEmployeeId:id.nullable(),note:z.string().trim().max(1000)});
 const actualWithCatchUp=actual.extend({
   actualTargetHm:milestone.nullable().optional(),
   catchUpReason:z.string().trim().max(500).optional(),
   catchUpConfirmed:z.boolean().optional(),
 });
-const planSchema=unitSchema.extend({milestone,plannedDate:z.string().max(10).nullable(),employeeId:id.nullable()});
+const planSchema=unitSchema.extend({milestone,plannedDate:z.string().max(10).nullable(),employeeId:id.nullable(),clearPlan:z.boolean().optional()});
 const decisionSchema=unitSchema.extend({id,decision:z.enum(["verify","return"]),reason:z.string().trim().max(500).default(""),catchUpConfirmed:z.boolean().optional()});
 class Reject extends Error {}
 const fail=(message:string)=>({ok:false as const,message});
@@ -81,6 +82,7 @@ async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:n
   // Use the actual verified mechanic identities on Catat, never copy planned assignment.
   if(!mechanicName && psMatches.length){
     const names=await tx<{full_name:string}>`select distinct emp.full_name from event_mechanics em join employees emp on emp.id=em.employee_id
+      join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id where em.site_id=${siteId}
       and ev.cn_unit=${cn} and ev.tanggal=${date} and ev.hm=${actualHm} and ev.id=any(${psMatches.map(e=>e.id)}::int[]) order by emp.full_name`;
     mechanicName=names.map(n=>n.full_name).join(", ");
@@ -113,11 +115,13 @@ async function clearCatchUp(tx:Sql,siteId:number,row:DbRow){
   if(row.actual_target_hm!=null)await tx`update ps_service_plans set actual_target_hm=null,catch_up_reason='' where site_id=${siteId} and id=${row.id}`;
 }
 export const getPsWorkspace=createServerFn({method:"GET"}).middleware([signedIn]).validator(z.object({site:siteKode})).handler(async({data,context})=>{
+  const {setResponseHeader}=await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control","private, no-store");
   const a=await requireSite(context.userId,data.site,"read");const sql=await getSql();
   // During failover, a standby may lag a new expand-only migration until the next sync.
   // Isolate an unavailable Planning feature rather than break the rest of the app.
   const exists=await sql<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
-  if(!exists[0]?.name)return {available:false,catchUpAvailable:false,records:[] as PsRecord[],employees:[] as {id:number;name:string;nrp:string}[]};
+  if(!exists[0]?.name)return {siteCode:a.site.kode,available:false,catchUpAvailable:false,records:[] as PsRecord[],employees:[] as {id:number;name:string;nrp:string}[]};
   const [records,employees,catchUpAvailable]=await Promise.all([
     sql<DbRow>`select p.*,u.name as verified_by_name from ps_service_plans p left join "user" u on u.id=p.verified_by
       where p.site_id=${a.site.id} order by p.cn_unit,p.milestone_hm desc`,
@@ -125,7 +129,7 @@ export const getPsWorkspace=createServerFn({method:"GET"}).middleware([signedIn]
       where es.site_id=${a.site.id} and es.active=true and e.status='Aktif' order by e.full_name`,
     hasPsCatchUpSchema(sql),
   ]);
-  return {available:true,catchUpAvailable,records:records.map(mapRecord),employees:employees.map(e=>({id:Number(e.id),name:e.full_name,nrp:e.nrp}))};
+  return {siteCode:a.site.kode,available:true,catchUpAvailable,records:records.map(mapRecord),employees:employees.map(e=>({id:Number(e.id),name:e.full_name,nrp:e.nrp}))};
 });
 export const savePsBaseline=createServerFn({method:"POST"}).middleware([signedIn]).validator(actual).handler(async({data,context})=>{
   const a=await requireSite(context.userId,data.site,"write");
@@ -175,13 +179,14 @@ export const setPsSchedule=createServerFn({method:"POST"}).middleware([signedIn]
   try{return await withTransaction(async tx=>{
     await lockUnit(tx,a.site.id,data.cn);const rows=await rowsFor(tx,a.site.id,data.cn);requireNext(rows,data.milestone);
     const old=rows.find(r=>r.state!=="verified");if(old?.state==="pending")throw new Reject("Realisasi menunggu verifikasi; jadwal tidak dapat diubah.");
+    const issue=psScheduleIssue(Boolean(old),data.plannedDate,data.employeeId,data.clearPlan);if(issue)throw new Reject(issue);
     const name=await siteEmployee(tx,a.site.id,data.employeeId);
-    if(old&&!data.plannedDate&&data.employeeId==null)await tx`delete from ps_service_plans where site_id=${a.site.id} and id=${old.id}`;
+    if(old&&data.clearPlan)await tx`delete from ps_service_plans where site_id=${a.site.id} and id=${old.id}`;
     else if(old)await tx`update ps_service_plans set planned_date=${data.plannedDate},assigned_employee_id=${data.employeeId},assigned_name=${name},
       updated_by=${context.userId},updated_at=now() where site_id=${a.site.id} and id=${old.id}`;
-    else if(data.plannedDate||data.employeeId!=null)await tx`insert into ps_service_plans(site_id,cn_unit,milestone_hm,state,planned_date,assigned_employee_id,assigned_name,created_by,updated_by)
+    else await tx`insert into ps_service_plans(site_id,cn_unit,milestone_hm,state,planned_date,assigned_employee_id,assigned_name,created_by,updated_by)
       values(${a.site.id},${data.cn},${data.milestone},'planned',${data.plannedDate},${data.employeeId},${name},${context.userId},${context.userId})`;
-    if(old||data.plannedDate||data.employeeId!=null)await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"planning_ps",entitasId:data.cn,ringkasan:"Atur jadwal PS "+data.cn,before:old,after:{...data,name}});
+    await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"planning_ps",entitasId:data.cn,ringkasan:(data.clearPlan?"Hapus rencana PS ":"Atur jadwal PS ")+data.cn,before:old,after:{...data,name}});
     return {ok:true as const};
   });}catch(err){return errorResult(err);}
 });

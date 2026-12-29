@@ -47,3 +47,12 @@ export function partDataAction(part: PlanInputs): string {
 
 export const DATA_INCOMPLETE_LABEL = "Data belum lengkap";
 export const DATA_INCOMPLETE_HELP = "Status belum bisa ditentukan: periksa HM saat ganti, target umur part, dan rata-rata HM/hari.";
+
+/** Absolute meter target; unlike target age this includes installation HM. */
+export function absolutePartTarget(part: Pick<PartRow,"hmGanti"|"spoHm">): number | null {
+  return part.hmGanti != null && Number.isFinite(part.hmGanti) && part.hmGanti >= 0 && part.spoHm != null && Number.isFinite(part.spoHm) && part.spoHm > 0 ? part.hmGanti + part.spoHm : null;
+}
+
+export function partTargetDateLabel(part: Pick<PartRow,"status"|"targetDateBasis">): string {
+  return part.status === "OVERDUE" ? part.targetDateBasis === "observed" ? "Target tercatat" : part.targetDateBasis === "interpolated" ? "Estimasi target tercapai" : "Tanggal target tercapai" : "Perkiraan ganti";
+}

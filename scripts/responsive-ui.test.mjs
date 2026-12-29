@@ -541,7 +541,7 @@ test("rincian dan tabel agregat menampilkan angka sumber yang penting",()=>{
  assert.match(chart,/label:"Tanggal ganti",value:formatDate\(p\.tglGanti\)/);
  assert.match(chart,/label:"HM ganti",value:hmText\(p\.hmGanti\)/);
  assert.match(popup,/r\.facts\.map\(f=>/);
- assert.match(needs,/scope="col" className="h-10[^"]*" title="Jadwal ganti mendatang \(part\)">Mendatang/);
+ assert.match(needs,/scope="col" className="h-10[^"]*" title="Estimasi periode \(part\)">Estimasi/);
  assert.match(needs,/"Tanggal ganti","HM saat ganti \(HM\)","HM terakhir \(HM\)"/);
  for (const name of ["src/routes/_app/hm.tsx","src/routes/_app/master.tsx","src/routes/_app/input.tsx","src/routes/_app/unit.$cn.tsx"]) assert.match(file(name),/metaDetail=/);
  assert.match(file("src/routes/_app/karyawan.tsx"),/data-slot="permit-summary"[^\n]*Exp \| /);

@@ -1369,3 +1369,14 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .summary-facts-grid:has(> :nth-child(7):last-child) > :nth-child(n+4),
   .summary-facts-grid:has(> :nth-child(14):last-child) > :nth-child(n+13) {grid-column:span 3;}
 }
+
+/* Status has six mutually exclusive cohorts, including incomplete. */
+.dashboard-status-grid.dashboard-status-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.dashboard-status-grid.dashboard-status-grid > *, .dashboard-status-grid.dashboard-status-grid > :nth-child(n+4) {grid-column:auto;}
+@media(min-width:1000px){.dashboard-status-grid.dashboard-status-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media(min-width:1000px) and (max-width:1200px){.dashboard-status-grid.dashboard-status-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+@media(max-width:1023.98px){
+ html:not(.chat-list-scroll) .app-layout:has(.chat-root) {height:var(--chat-visible-height,100dvh);min-height:0;}
+ html.chat-keyboard:not(.chat-list-scroll) .app-layout:has(.chat-root) :is(.app-footer,nav[aria-label="Menu utama mobile"]){display:none;}
+}

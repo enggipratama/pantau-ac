@@ -1,6 +1,6 @@
 {
   "version": "29 Desember 2026",
-  "sourceCommit": "4e98779 + revisi uji development",
+  "sourceCommit": "fab38ec + audit 26 temuan & isolasi site",
   "chapters": [
     {
       "id": "mulai",
@@ -92,7 +92,7 @@
             },
             {
               "label": "Status part | Saat ini",
-              "text": "Jumlah dan persentase part terpasang menurut lima status. Persentase = jumlah status ÷ semua part terpasang; data belum lengkap tidak masuk status."
+              "text": "Lima status + Data belum lengkap. Penyebut: semua part terpasang dalam Section terpilih. Pembulatan dibagi agar total 100% jika ada part."
             },
             {
               "label": "Statistik operasional | Saat ini",
@@ -100,7 +100,7 @@
             },
             {
               "label": "Tindak lanjut",
-              "text": "Prioritas segera dan daftar perkiraan bulan depan; pilih unit/part untuk cek bukti dan tindak lanjut."
+              "text": "Prioritas segera dan perkiraan bulan depan selain part yang sudah masuk prioritas. Catatan perlu dicek dan Master perlu dicek dipisahkan."
             },
             {
               "label": "Unit per Section",
@@ -431,7 +431,7 @@
           "rows": [
             {
               "label": "Unit dan HM",
-              "text": "Pilih kode unit (CN) yang aktif, tanggal ganti, HM ganti aktual. HM ganti di form bersifat opsional, tetapi tanpa HM umur part tidak dapat dihitung."
+              "text": "Pilih unit aktif, tanggal dan HM aktual bilangan bulat. HM ganti kosong perlu konfirmasi; simpan sebagai riwayat belum lengkap, tanpa estimasi/lifetime. Jangan ubah -50 atau 12,5 menjadi angka lain."
             },
             {
               "label": "Mekanik dan part",
@@ -491,7 +491,7 @@
           "rows": [
             {
               "label": "Umur aktual (HM)",
-              "text": "HM terakhir unit − HM saat part dipasang. Persen = umur aktual ÷ target HM × 100%."
+              "text": "Umur aktual = HM terakhir − HM ganti. Target umur = SPO HM; HM target ganti = HM ganti + target umur. Jika HM kosong jangan anggap umur nol."
             },
             {
               "label": "Sisa HM | Aktual",
@@ -579,7 +579,7 @@
           "rows": [
             {
               "label": "Filter",
-              "text": "Cari CN, pilih ganti ke-, Section, periode/rentang tanggal, part, pekerjaan, mekanik atau kualitas. Ketuk catatan untuk detail."
+              "text": "Ringkasan atas mengikuti filter dasar; filter jenis rincian menyaring daftar berikutnya. Gunakan Atur ulang bila tidak ada hasil."
             },
             {
               "label": "Input sumber",
@@ -711,7 +711,7 @@
             },
             {
               "label": "2. Jadwal",
-              "text": "Sistem memajukan target 250 HM. Isi tanggal rencana dan mekanik rencana jika ada (opsional). Update meter melalui Catat HM; kebutuhan fisik di Backlog/Kebutuhan Part."
+              "text": "Pilih tanggal rencana atau mekanik, simpan eksplisit. Rencana kosong ditolak; gunakan Hapus rencana untuk rencana yang sudah ada."
             },
             {
               "label": "3. Catat PS",
@@ -787,15 +787,15 @@
             },
             {
               "label": "2. Jumlah & tanggal",
-              "text": "Isi jumlah, satuan, tanggal part dibutuhkan dan target ganti (nilai awal mengikuti tanggal dibutuhkan, tetap dapat diubah). Isi PIC dan pekerjaan."
+              "text": "Jumlah wajib bilangan bulat positif; target baru/diubah tidak boleh sebelum tanggal buat WITA. Target lama yang tidak valid ditandai, tidak ditimpa otomatis."
             },
             {
               "label": "3. Progres pengadaan",
-              "text": "Buka detail backlog; ubah status part, jumlah diterima, nomor permintaan/PO, tanggal ETA, PIC dan catatan sesuai bukti."
+              "text": "Catat PR/PO, nomor PO wajib saat Dipesan; masukkan jumlah diterima nyata dalam bilangan bulat. Penerimaan sebagian diperbolehkan."
             },
             {
               "label": "4. Penyelesaian",
-              "text": "Catat penggantian aktual di Catat. Pilih backlog terkait bila ditawarkan, konfirmasi untuk menautkan bukti penggantian tepat. Part tersedia belum berarti pekerjaan selesai."
+              "text": "Tutup dengan bukti Ganti part yang sesuai unit/part/site. Jika penerimaan kurang dari kebutuhan, isi alasan; jumlah penerimaan tidak diubah otomatis."
             },
             {
               "label": "Riwayat & pembatalan",
@@ -816,28 +816,32 @@
           "title": "Angka & grafik",
           "rows": [
             {
-              "label": "Estimasi | Total",
-              "text": "Estimasi periode + semua perkiraan lewat. Setiap part terpasang dengan tanggal estimasi valid dihitung satu kali."
+              "label": "Kebutuhan pasti + estimasi",
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Menunggu verifikasi HM dan jadwal belum lengkap di luar total."
             },
             {
-              "label": "Mendatang | Periode",
-              "text": "Part dengan tanggal estimasi masuk rentang dipilih dan belum lewat hari ini. Status Siapkan part bukan jaminan masuk bulan ini; buka rincian untuk daftar penyusun angka."
+              "label": "Estimasi mendatang",
+              "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
             },
             {
-              "label": "Estimasi | Lewat",
-              "text": "Tanggal estimasi ganti sebelum hari ini, dari seluruh perkiraan lewat, tidak terbatas bulan filter. Estimasi lewat bukan bukti aktual sudah lewat target."
+              "label": "HM target tercapai",
+              "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
+            },
+            {
+              "label": "Menunggu verifikasi HM",
+              "text": "Estimasi telah tiba/lewat tanpa HM aktual mencapai target, atau HM tidak valid. Catat HM terbaru; di luar total."
             },
             {
               "label": "Jadwal belum lengkap",
-              "text": "Part tanpa tanggal valid, di luar total. Buka rincian untuk alasan: HM, target HM atau acuan HM/hari belum valid. HM/hari berasal dari unit manual atau kategori."
+              "text": "Part tanpa tanggal perkiraan dan belum terbukti mencapai target. Periksa HM, target umur, atau acuan; di luar total."
             },
             {
               "label": "Perkiraan kebutuhan per bulan",
-              "text": "Batang bertumpuk per bulan dan kelompok estimasi lewat, menurut jenis part. Satuan part; ketuk batang untuk daftar unit/part."
+              "text": "Batang per bulan estimasi mendatang + kelompok HM target tercapai; ketuk untuk langsung melihat daftar unit dan part."
             },
             {
               "label": "Perkiraan kebutuhan per jenis",
-              "text": "Tabel mendatang + perkiraan lewat = total part setiap jenis; pilih baris untuk rincian. Bukan jumlah PO."
+              "text": "Kebutuhan pasti + estimasi mendatang per jenis; klik untuk rincian unit. Bukan jumlah stok atau PO."
             }
           ]
         },
@@ -855,7 +859,7 @@
           ]
         }
       ],
-      "example": "Periode Januari: 10 part diperkirakan & 3 perkiraan lewat → 13 part; 2 jadwal belum lengkap di luar total. Cocokkan stok sebelum meminta pengadaan."
+      "example": "10 part estimasi Januari + 3 HM target tercapai = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
     },
     {
       "id": "tren",
@@ -991,7 +995,7 @@
           "rows": [
             {
               "label": "Tambah/Ubah",
-              "text": "Pilih tab → Tambah/Ubah → Simpan. Koreksi ejaan melalui Master, jangan buat identitas ganda. Riwayat yang terhubung tetap dijaga; bukti lama dapat memerlukan tinjau ulang."
+              "text": "Unit dan pekerjaan baru memerlukan kategori Master yang valid; Tinjau Master menandai Section/ejaan/duplikasi potensial dan pemetaan belum lengkap tanpa menggabungkan atau menghapus data."
             },
             {
               "label": "Kategori historis",
@@ -1042,7 +1046,7 @@
           "rows": [
             {
               "label": "Tambah / Ubah karyawan",
-              "text": "Isi NRP unik, nama resmi, jabatan, status kerja global dan status keanggotaan site. Biodata per-site: tanggal lahir, nomor permit, Exp permit, lokasi. Umur, sisa hari, Plan MCU otomatis."
+              "text": "Isi NRP, nama, jabatan, status kerja global dan keanggotaan site. Identitas bersama hanya dapat diubah admin seluruh site terkait atau super admin. Biodata per-site; umur, sisa permit dan Plan MCU otomatis."
             },
             {
               "label": "Verifikasi mekanik",
@@ -1080,7 +1084,7 @@
             },
             {
               "label": "Online sekarang",
-              "text": "Orang lain yang sedang online, tidak termasuk diri sendiri. Terakhir aktif menunjukkan aktivitas terakhir yang tercatat."
+              "text": "Pengguna aktif terdeteksi dalam 75 detik terakhir pada cakupan site, tidak termasuk Anda. Bukan hitungan sesi login."
             },
             {
               "label": "Label pengguna",
@@ -1092,7 +1096,7 @@
             },
             {
               "label": "Notifikasi & data",
-              "text": "Lihat indikator pemberitahuan dan pilih rincian. Untuk progres pekerjaan yang menjadi data resmi tetap gunakan Catat, Backlog, atau PICA."
+              "text": "Ganti part: HM aktual mencapai target; Segera siapkan mengikuti batas site; Update HM jika estimasi lewat dan pembacaan lama atau tidak valid. Notifikasi mengikuti site."
             }
           ]
         }
@@ -1114,7 +1118,7 @@
             },
             {
               "label": "Pengguna",
-              "text": "Tambah/Ubah nama, username, email, status akun, izin per site dan maksimal 2 label chat. Akses: admin site, lihat saja, semua site, super admin sesuai kebutuhan."
+              "text": "Akun aktif mengizinkan login, bukan otomatis izin data. Izin site kosong berarti tidak dapat membaca data; sandi sementara wajib diganti, sesi login berbeda dari online."
             },
             {
               "label": "Keamanan akun",
@@ -1122,7 +1126,7 @@
             },
             {
               "label": "Site",
-              "text": "Tambah/ubah identitas site dan status. Site aktif muncul di pemilih setelah simpan. Salin master dari site lain hanya jika dipilih; salinan awal bukan master global."
+              "text": "Super admin mengelola semua site. Kartu menampilkan izin site eksplisit, bukan seluruh pengguna global; riwayat total terdiri dari catatan ganti dan catat HM."
             },
             {
               "label": "Log",
@@ -1130,11 +1134,11 @@
             },
             {
               "label": "Cadangan",
-              "text": "Lihat riwayat pencadangan berhasil/gagal, arsip dan detail. Cadangkan sekarang jika berhak. Retensi 30 hari; data cadangan terenkripsi."
+              "text": "Produksi saja: backup 03.00 WITA/02.00 WIB, retensi 30 hari. Waktu sinkron Prisma ditampilkan dari langkah workflow terverifikasi, bukan sekadar waktu backup."
             },
             {
               "label": "Uji pemulihan",
-              "text": "Gunakan detail cadangan → uji pemulihan arsip jika tersedia. Pengujian pada database sementara, bukan memulihkan production."
+              "text": "Produksi saja: uji arsip di database sementara. Dev tidak dapat akses operasi cadangan produksi."
             },
             {
               "label": "Mode pemeliharaan",
@@ -1354,7 +1358,7 @@
             },
             {
               "label": "Rencana tanggal ganti",
-              "text": "Tanggal HM dasar + [maks(0, target HM − umur aktual) ÷ HM/hari acuan]. Tanpa target/HM/acuan yang memadai, jadwal bisa tidak tersedia."
+              "text": "Jika umur di bawah target: tanggal HM dasar + sisa HM aktual ÷ acuan. Jika sudah mencapai target: gunakan tanggal pembacaan tepat target atau estimasi interpolasi antar dua pembacaan yang mengapit target; jangan menggeser ke HM terakhir."
             }
           ]
         }
@@ -1414,7 +1418,7 @@
           ]
         }
       ],
-      "example": "150 Pantau HM + 65 Siapkan + 48 Segera + 67 Update HM + 3 Ganti = 333 part. Pantau HM: 150 ÷ 333 × 100% ≈ 45%. Jika ada part belum berstatus, persentase lima status dapat berjumlah kurang dari 100%."
+      "example": "150 Pantau HM + 65 Siapkan + 48 Segera + 67 Update HM + 3 Ganti = 333 part. Pantau HM: 150 ÷ 333 × 100% ≈ 45%. Jika ada part belum berstatus, tampilkan sebagai Data belum lengkap; keenam kelompok berjumlah 100% setelah pembulatan."
     },
     {
       "id": "rumus-grafik-hari-ini",
@@ -1600,20 +1604,24 @@
           "title": "Kebutuhan Part • Hitungan rencana",
           "rows": [
             {
-              "label": "Mendatang | Periode",
-              "text": "Part aktif yang tanggal estimasinya masuk rentang filter dan ≥ hari ini. Filter Section, model dan part disesuaikan."
+              "label": "Estimasi mendatang",
+              "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
             },
             {
-              "label": "Estimasi | Lewat",
-              "text": "Semua part aktif dengan tanggal estimasi valid sebelum hari ini, termasuk dari bulan yang lebih lama. Bukan bukti HM aktual sudah lewat target."
+              "label": "HM target tercapai",
+              "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
             },
             {
-              "label": "Estimasi | Total",
-              "text": "Jumlah Periode + Lewat; setiap catatan part aktif dihitung satu kali. Jadwal belum lengkap (tanpa tanggal valid) tidak masuk total."
+              "label": "Kebutuhan pasti + estimasi",
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Menunggu verifikasi HM dan jadwal belum lengkap di luar total."
+            },
+            {
+              "label": "Menunggu verifikasi HM",
+              "text": "Estimasi tiba/lewat tetapi HM aktual belum mencapai target, atau pembacaan bermasalah; di luar total."
             },
             {
               "label": "Grafik & tabel kebutuhan",
-              "text": "Per bulan, termasuk kelompok perkiraan lewat, batang ditumpuk menurut jenis part. Tabel per jenis berisi mendatang + lewat. Klik untuk unit dan tanggal estimasi."
+              "text": "Grafik dan tabel memuat kebutuhan pasti serta estimasi per periode. Menunggu verifikasi HM dan data belum lengkap terpisah; rincian langsung unit."
             },
             {
               "label": "Bukan jumlah PO",
@@ -1622,7 +1630,7 @@
           ]
         }
       ],
-      "example": "Pada Januari ada 10 part direncanakan, 3 estimasi lewat dan 2 jadwal belum lengkap. Total = 13 part, 2 belum masuk total. Contoh HM: 10.000 → 10.140 dalam 7 hari = 20 HM/hari."
+      "example": "10 part estimasi Januari + 3 HM target tercapai = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
     },
     {
       "id": "rumus-kpi-operasional",

@@ -1,6 +1,6 @@
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { PartChangeStamp } from "@/components/part-change-stamp";
-import { missingPartDataText, partDataAction } from "@/lib/part-data-label";
+import { missingPartDataText, partDataAction, absolutePartTarget, partPlanRateText, partTargetDateLabel } from "@/lib/part-data-label";
 import { useState } from "react";
 import { ChevronRight, ClipboardPenLine } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -12,7 +12,7 @@ import { buttonClass } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
 import { EditEvent } from "@/components/edit-event";
 import { cardNumbers, displaySisaHm, hmFigure, STALE_HM_DAYS, type AvgCheck } from "@/lib/part-display";
-import { formatAvg, formatAvgSource, formatDate, formatHm } from "@/lib/format";
+import { formatDate, formatHm } from "@/lib/format";
 import { daysFrom, relativeDay } from "@/lib/insights";
 import type { PartRow, StatusName } from "@/lib/engine";
 
@@ -105,9 +105,11 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           </div>
         ) : null}
         <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted">
-          <span>Target <strong className="tabular-nums text-ink">{part.spoHm == null || part.spoHm<=0 ? "belum diisi" : `${formatHm(part.spoHm)} HM`}</strong></span>
+          <span>Target umur <strong className="tabular-nums text-ink">{part.spoHm == null || part.spoHm<=0 ? "belum diisi" : `${formatHm(part.spoHm)} HM`}</strong></span>
           <span className={`font-semibold tabular-nums ${(remainingHm ?? 0)<0?"text-danger":"text-ink"}`}>{hmMundur?"Cek data HM":sisaText(remainingHm)}</span>
         </div>
+        <p className="text-xs text-muted">HM target ganti | <strong className="tabular-nums text-ink">{absolutePartTarget(part)==null?"Belum tersedia":formatHm(absolutePartTarget(part))+" HM"}</strong></p>
+        <p className="break-words text-xs text-muted">HM/hari | Acuan: {partPlanRateText(part)}</p>
         <p className={`text-xs ${(fig?.days??0)>STALE_HM_DAYS ? "font-semibold text-danger" : "text-muted"}`}>
           HM terakhir | {part.hmTerakhir==null?"—":formatHm(part.hmTerakhir)+" HM"} · {part.hmTerakhir==null?"Belum dicatat":formatDate(part.tglHm)}{fig&&fig.days>STALE_HM_DAYS ? ` · ${fmtNum(fig.days)} hari lalu, perbarui HM` : ""}
         </p>
@@ -121,7 +123,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             <p className="mt-0.5 text-[11px] text-muted">Berdasarkan rata-rata HM/hari, bukan HM aktual.</p>
           </div>
         ) : null}
-        {part.aktif ? <p className="text-xs text-muted">Perkiraan ganti: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
+        {part.aktif ? <p className="text-xs text-muted">{partTargetDateLabel(part)}: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
       </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur sampai diganti: <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
       {(avgCheck?.suspect || (part.aktif&&part.status!=null&&!part.tglPlan) || (part.hmGanti!=null&&part.cek!=="OK")) ? (
@@ -185,7 +187,7 @@ export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = tr
           <FactGroup
             title="Angka HM"
             rows={[
-              ["Target umur part", part.spoHm == null ? "Belum diisi" : `${formatHm(part.spoHm)} HM`],
+              ["Target umur part", part.spoHm == null || part.spoHm <= 0 ? "Belum diisi" : `${formatHm(part.spoHm)} HM`],
               ["Terpakai (aktual)", part.aktual == null ? "-" : `${formatHm(part.aktual)} HM`],
               ["Umur aktual (% target)", part.aktual == null || !part.spoHm ? "-" : `${fmtNum(Math.round((part.aktual / part.spoHm) * 100))}%`],
               ["Tanggal pasang", formatDate(part.tglGanti)],
@@ -196,16 +198,15 @@ export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = tr
               ["Sisa HM | Aktual", sisaText(displaySisaHm(part, today))],
               ["Umur | Estimasi", figure?.estimatedUsed == null ? (figure == null ? (part.hmGanti==null?"HM saat ganti belum ada":"HM terbaru perlu dicek") : figure.days <= STALE_HM_DAYS ? "HM aktual masih baru" : "HM/hari belum tersedia") : `${formatHm(figure.estimatedUsed)} HM`],
               ["Sisa HM | Estimasi", figure?.estimatedSisaHm == null ? (figure?.estimatedUsed != null ? "Target umur belum diisi" : "Tidak ada estimasi umur") : sisaText(figure.estimatedSisaHm, true)],
-              ["Target HM penggantian berikutnya", part.hmPlanNext == null ? "-" : `${formatHm(part.hmPlanNext)} HM`],
-              ["HM/hari | Acuan", part.avg == null || part.avg <= 0 ? "Belum diisi" : `${formatAvg(part.avg)} HM/hari`],
-              ["Sumber acuan", part.avg != null && part.avg > 0 ? formatAvgSource(part.avgSumber) : "Belum tersedia"],
+              ["HM target ganti", absolutePartTarget(part)==null?"Belum tersedia":formatHm(absolutePartTarget(part))+" HM"],
+              ["HM/hari | Acuan", partPlanRateText(part)],
             ]}
           />
           <FactGroup
             title="Jadwal"
             rows={[
               ["Tanggal dasar perhitungan", part.hmGanti == null ? "HM ganti belum diisi" : formatDate(part.tglDasar)],
-              ["Perkiraan tanggal ganti", part.tglPlan ? formatDate(part.tglPlan) : part.aktif ? "Data jadwal belum lengkap" : "Sudah diganti"],
+              [partTargetDateLabel(part), part.tglPlan ? formatDate(part.tglPlan) : part.aktif ? "Data jadwal belum lengkap" : "Sudah diganti"],
               ["Masih terpasang", part.aktif ? "Ya" : "Sudah diganti"],
               ["Pemeriksaan data", part.cek === "OK" ? "Tidak ada masalah catatan terdeteksi" : part.cek],
             ]}

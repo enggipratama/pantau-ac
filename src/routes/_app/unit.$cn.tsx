@@ -4,6 +4,8 @@ import { validateData } from "@/lib/data-validation";
 import { PostServicePanel } from "@/components/post-service-panel";
 import { getPostServiceWorkspace } from "@/lib/post-service-api";
 import { UnitRepeatBreakdown } from "@/components/repeat-breakdown-panel";
+import { findUnitLocations } from "@/lib/unit-location-api";
+import { partPlanRateText } from "@/lib/part-data-label";
 import { getPicaWorkspace } from "@/lib/pica-api";
 import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
@@ -15,7 +17,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
-import { useSnapshot } from "@/lib/role";
+import { useSnapshot, useIsAdmin } from "@/lib/role";
 import { AnalyticsChart } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
@@ -34,12 +36,13 @@ import { daysFrom } from "@/lib/insights";
 
 
 export const Route = createFileRoute("/_app/unit/$cn")({
-  loader: async ({context,params}) => {
-    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]}};
+  loader:{staleReloadMode:"blocking",handler:async ({context,params}) => {
+    if(!context.app.active)return {siteCode:null,pica:{available:false,cases:[]},post:{available:false,reviews:[]},otherSites:[] as {kode:string;nama:string}[]};
     const data={site:context.app.active.kode,cn:params.cn};
-    const [pica,post]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data})]);
-    return {pica,post};
-  },
+    const [pica,post,locations]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),findUnitLocations({data})]);
+    if(pica.siteCode!==data.site||post.siteCode!==data.site||locations.siteCode!==data.site)throw new Error("Site data tidak sesuai.");
+    return {siteCode:data.site,pica,post,otherSites:locations.otherSites};
+  }},
   component: UnitPage,
 });
 
@@ -47,7 +50,8 @@ function UnitPage() {
   const { cn } = Route.useParams();
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const data = useSnapshot();
-  const {pica,post} = Route.useLoaderData();
+  const {pica,post,otherSites} = Route.useLoaderData();
+  const isAdmin=useIsAdmin();
   const unit = data.units.find((item) => item.cn === cn);
   const parts = data.parts.filter((part) => part.cn === cn);
   const aktif = parts.filter((part) => part.aktif);
@@ -87,10 +91,10 @@ function UnitPage() {
     return (
       <div className="min-w-0">
         <PageHeader icon={Gauge} title="Unit tidak ditemukan"
-          description="Kode unit belum ada di master site yang dipilih."
+          description={otherSites.length ? `Unit ${cn} ada di ${otherSites.map(s=>s.nama||s.kode).join(", ")}. Pilih site tersebut melalui pemilih site di header.` : `Kode ${cn} tidak ditemukan di site yang dapat Anda akses.`}
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
+            {isAdmin&&!otherSites.length?<Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>:null}
           </>} />
       </div>
     );
@@ -102,7 +106,8 @@ function UnitPage() {
   const soon = aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
   const maxOverHm = Math.max(0,...overdue.map(part=>(part.aktual??0)-(part.spoHm??0)));
   const hasOverride = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24;
-  const avgUsed = hasOverride ? unit.avgOverride : (category?.avgHmHari!=null&&category.avgHmHari<=24?category.avgHmHari:null);
+  const avgUsed = hasOverride ? unit.avgOverride : (category?.avgHmHari!=null&&category.avgHmHari>=0&&category.avgHmHari<=24?category.avgHmHari:null);
+  const acuanText=partPlanRateText({avg:avgUsed,avgSumber:hasOverride?"unit":avgUsed!=null?"kategori":"kosong",kategori:unit.kategori});
   const hasPlanAvg = avgUsed != null && avgUsed > 0;
   const check = avgCheck(data.events, cn, avgUsed);
   const sinceLast = last ? Math.max(0, daysFrom(last.tanggal, data.today)) : 0;
@@ -163,7 +168,7 @@ function UnitPage() {
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
               <dt className="text-muted">HM/hari | Acuan</dt>
-              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatAvg(avgUsed)} HM/hari</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{acuanText}</dd>
             </div>
           </dl>
           <p className="mt-2 text-xs text-pretty text-muted">
@@ -185,8 +190,8 @@ function UnitPage() {
       <BentoGrid role="group" aria-label="Ringkasan unit" className="unit-summary">
         {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM | Terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Kategori" : "Isi HM/hari di Master"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Ganti part + Update HM"} />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Kategori "+unit.kategori : "Acuan belum valid"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Pembanding · ganti part + Update HM"} />
       </BentoGrid>
       <p className="text-xs text-pretty text-muted">
         Dasar estimasi:{" "}
