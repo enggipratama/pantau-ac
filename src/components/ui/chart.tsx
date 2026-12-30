@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import Chart from "chart.js/auto";
 import { color as chartColor } from "chart.js/helpers";
 import type { ChartDataset, ChartOptions, Plugin } from "chart.js";
-import { chartNumber } from "@/lib/adaptive-chart-labels";
+import { chartNumber, chartValueLabel } from "@/lib/adaptive-chart-labels";
 import { wrapAxis, wrapLabel } from "@/lib/wrap-label";
 
 type PlotType = "bar" | "line";
@@ -114,6 +114,17 @@ export function AnalyticsChart({
     const onlyLine = series.every(s => s.type === "line");
     const values = totals ?? series[0]?.values ?? [];
     const formatted = (v: number) => valueFormat(v) + (unit ? " " + unit : "");
+    const visibleValue = (v: number) => chartValueLabel(v, unit, valueFormat);
+    // Reserve room for the longest localized value and unit before Chart.js lays out
+    // the plot. Never move a label back onto the bar to make it fit.
+    const measureCtx = node.getContext("2d");
+    let horizontalPadding = 24;
+    if (horizontal && measureCtx) {
+      measureCtx.save();
+      measureCtx.font = "11px " + font;
+      horizontalPadding = Math.ceil(Math.max(12, ...values.flatMap(v => v != null && Number.isFinite(v) ? [measureCtx.measureText(visibleValue(v)).width] : []))) + 12;
+      measureCtx.restore();
+    }
     // Keep exact labels on compact ranks; on dense time series show a non-overlapping
     // subset of labels, with every value still exposed via tooltip and detail list.
     const labelPlugin: Plugin<PlotType> = {
@@ -130,14 +141,14 @@ export function AnalyticsChart({
         ctx.textAlign = horizontal ? "left" : "center";
         const candidates = values.flatMap((value, i) => {
           if (value == null || !Number.isFinite(value) || (!onlyLine && value <= 0)) return [];
-          const shortUnit = unit === "catatan ganti" || unit === "catatan HM" ? "catatan" : unit;
-          // Trend cards name the full unit just below the plot. On phones keep the chart labels short.
-          const text = valueFormat(value) + (shortUnit && !(chart.width < 500 && !horizontal && shortUnit === "catatan") ? " " + shortUnit : "");
+          // Keep the unit visible without repeating the full metric name.
+          const text = visibleValue(value);
           const width = ctx.measureText(text).width;
           const pos = category.getPixelForValue(i);
           const measured = numeric.getPixelForValue(value);
-          const x = horizontal ? Math.min(measured + 5, chart.width - width - 2) :
+          const x = horizontal ? measured + 5 :
             Math.max(width / 2 + 2, Math.min(chart.width - width / 2 - 2, pos));
+          if (horizontal && x + width > chart.width - 2) return [];
           const y = horizontal ? pos : Math.max(13, measured - 5);
           return [{text, x, y, width, value}];
         });
@@ -180,7 +191,7 @@ export function AnalyticsChart({
       responsive: true, maintainAspectRatio: false, animation: false, indexAxis: horizontal ? "y" : "x",
       locale: "id-ID",
       events: ["mousemove", "mouseout", "click"],
-      layout: { padding: { top: horizontal ? 4 : 22, right: horizontal ? 72 : onlyLine ? 32 : 8, bottom: 2, left: onlyLine ? 18 : 2 } },
+      layout: { padding: { top: horizontal ? 4 : 22, right: horizontal ? horizontalPadding : onlyLine ? 32 : 8, bottom: 2, left: onlyLine ? 18 : 2 } },
       interaction: { mode: "nearest", intersect: true },
       onHover: (_, active) => { node.style.cursor = active.length ? "pointer" : "default"; },
       onClick: (_, active) => { const item = active[0]; if (item && item.index < labels.length) onPick(item.index); },

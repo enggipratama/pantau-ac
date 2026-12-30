@@ -458,7 +458,7 @@ function Dashboard() {
         <Panel compact icon={Truck} title="Penggantian part per unit" note={`5 unit teratas · ${periodLabel}.`}>
           <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,periodParts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
         </Panel>
-        <Panel compact icon={Wrench} title="Pekerjaan per kategori" note={`5 teratas · ${periodLabel} · catatan pekerjaan.`}>
+        <Panel compact icon={Wrench} title="Pekerjaan per kategori" note={`5 teratas · ${periodLabel}`}>
           <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName+" · "+periodLabel,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan pekerjaan"})} name="Catatan pekerjaan" empty="Belum ada catatan pekerjaan." />
         </Panel>
         <div className="min-w-0 md:col-span-2 lg:col-span-1">
