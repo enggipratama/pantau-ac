@@ -62,8 +62,7 @@ export function RankBars({ rows, name, empty, mono = false, limit = 5, onPick }:
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.n, 0);
   const scaleMax = Math.max(1, ...shown.map((row) => row.n));
-  const unit = name === "Catatan ganti" ? "catatan" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
-  const top = rows[0];
+  const unit = (name === "Catatan ganti" || name === "Catatan pekerjaan") ? "catatan" : name === "Part terpasang" ? "part" : name.toLocaleLowerCase("id-ID");
   return (
     <div className="flex min-h-0 flex-col">
     <FitBox placeholderHeight={Math.max(80, shown.length * 30 + 24)}>
@@ -75,15 +74,13 @@ export function RankBars({ rows, name, empty, mono = false, limit = 5, onPick }:
       }}
     </FitBox>
     <p className="flex flex-wrap justify-between gap-x-3 gap-y-1 pt-2 text-[11px] text-muted">
-      <span className="min-w-0 break-words">Tertinggi <span className="font-semibold text-ink">{top.name}</span> · {top.n.toLocaleString("id-ID")} {unit}</span>
-      <span className="shrink-0 font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
-      <span className="w-full">Skala 0–{scaleMax.toLocaleString("id-ID")} {unit}.</span>
-      {rows.length > shown.length ? <span className="w-full">+{rows.length - shown.length} di Rincian grafik.</span> : null}
+      <span className="min-w-0 break-words font-semibold tabular-nums text-ink">Total {total.toLocaleString("id-ID")} {unit}</span>
+      {rows.length > shown.length ? <span>+{rows.length - shown.length} di Rincian grafik</span> : null}
     </p>
     <ChartDetailList
       items={rows.map((row) => ({
         key: row.name,
-        label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${unit} (${total > 0 ? ((row.n / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "0"}% dari total ${total.toLocaleString("id-ID")} ${unit})`,
+        label: `${row.name} — ${row.n.toLocaleString("id-ID")} ${unit} (${total > 0 ? ((row.n / total) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "0"}% dari total)`,
         onPick: () => onPick(row),
       }))}
     />

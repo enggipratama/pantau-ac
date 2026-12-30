@@ -131,6 +131,37 @@ describe("independent loading branding",()=>{
     assert.deepEqual(resolveLoadingBrand(custom,"Website changed","Other subtitle"),{loadingTitle:"MEKTEK",loadingSubtitle:""});
     assert.ok(loadingLetterDelay(39,40,1500)+550<=1500*.8);
   });
+  it("matches Safari theme color to the loading surface and restores it on exit",async()=>{
+    const {setLoadingThemeColor}=await import("./loading-brand.ts");
+    const attrs=new Map<string,string>([["content","#f6f3ee"]]);
+    let removed=false, appended=false;
+    const meta={getAttribute:(name:string)=>attrs.get(name)??null,setAttribute:(name:string,value:string)=>attrs.set(name,value),removeAttribute:(name:string)=>attrs.delete(name),remove:()=>{removed=true;}};
+    const doc={querySelector:()=>meta,createElement:()=>meta,head:{append:()=>{appended=true;}}} as unknown as Document;
+    const same=setLoadingThemeColor(doc,"#f6f3ee");
+    assert.equal(attrs.get("content"),"#f6f3ee");
+    same();
+    assert.equal(attrs.get("content"),"#f6f3ee");
+    const cleanup=setLoadingThemeColor(doc,"#211b4f");
+    assert.equal(attrs.get("content"),"#211b4f");
+    cleanup();
+    assert.equal(attrs.get("content"),"#f6f3ee");
+    attrs.set("content","#211b4f");
+    setLoadingThemeColor(doc,"#211b4f")();
+    assert.equal(attrs.get("content"),"#f6f3ee");
+    const newCleanup=setLoadingThemeColor(doc,"#07515c");
+    attrs.set("content","#123456");
+    newCleanup();
+    assert.equal(attrs.get("content"),"#123456");
+    const missing={...doc,querySelector:()=>null} as unknown as Document;
+    const remove=setLoadingThemeColor(missing,"#07515c");
+    assert.equal(appended,true);
+    remove();
+    assert.equal(removed,true);
+    const source=readFileSync("src/components/app-loading.tsx","utf8");
+    assert.match(source,/app-loading-screen[^"]*bg-bg[^"]*text-steel/);
+    assert.match(source,/setLoadingThemeColor\(document,PAGE_BG\)/);
+    assert.match(readFileSync("src/styles.css","utf8"),/html:has\(\.app-loading-screen\), body:has\(\.app-loading-screen\)\s*\{\s*background: var\(--color-bg\)/);
+  });
   it("freezes legacy loading text once, then preserves it across web and icon settings changes",async()=>{
     const {PGlite}=await import("@electric-sql/pglite");
     const {freezeLoadingBranding}=await import("./loading-brand-store.ts");

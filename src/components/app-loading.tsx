@@ -1,7 +1,9 @@
+import { useLayoutEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranding } from "@/lib/brand-hooks";
-import { loadingLetterDelay } from "@/lib/loading-brand";
+import { loadingLetterDelay, setLoadingThemeColor } from "@/lib/loading-brand";
+import { PAGE_BG } from "@/lib/site-rules";
 import { AppVersion } from "@/components/app-version";
 
 /** Shared wordmark and bar: settings preview is static, screen keeps animation. */
@@ -15,12 +17,15 @@ export function LoadingMark({title,subtitle,welcome=false,duration=3000,preview=
     <div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome&&!preview?{animationDuration:duration+"ms"}:undefined} className={"h-full rounded-md bg-steel "+(preview?"w-2/3":welcome?"w-full mektek-welcome-fill":"w-1/2 mektek-loading-bar")}/></div>
   </div>;
 }
-export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
+export function LoadingScreen({ welcome = false, duration = 3000, label = "Memuat aplikasi" }: { welcome?: boolean; duration?: number; label?: string } = {}) {
   const brand=useBranding();
-  return <div role="status" className="grid min-h-dvh grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
+  useLayoutEffect(()=>setLoadingThemeColor(document,PAGE_BG),[]);
+  return <div role="status" className="app-loading-screen grid grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
+    <div aria-hidden="true" className="loading-edge loading-edge-top" />
+    <div aria-hidden="true" className="loading-edge loading-edge-bottom" />
     <div className="row-start-2 min-w-0 max-w-full px-2" aria-hidden="true"><LoadingMark title={brand?.loadingTitle||brand?.name||"Pantau AC"} subtitle={brand?.loadingSubtitle??brand?.subtitle??"Monitoring komponen AC"} welcome={welcome} duration={duration}/></div>
     <footer className="row-start-3 self-end pb-[env(safe-area-inset-bottom)]"><AppVersion interactive={false} className="text-muted"/></footer>
-    <span className="sr-only">Memuat aplikasi</span>
+    <span className="sr-only">{label}</span>
   </div>;
 }
 export function NavigationProgress() {
