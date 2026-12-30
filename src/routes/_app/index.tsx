@@ -49,7 +49,7 @@ import {
   type StatusCounts,
 } from "@/lib/insights";
 import { monthLabel, type PartRow, type StatusName } from "@/lib/engine";
-import { avgLifetimeRiwayat, lifetimeVsSpo, rankAllPartRows, rankWorkCategoryReplacements } from "@/lib/analytics";
+import { avgLifetimeRiwayat, lifetimeVsSpo, rankAllPartRows, rankWorkCategoryActivities } from "@/lib/analytics";
 import { ChartDetailList, LifetimeBars, RankBars, RecentInputs } from "@/components/excel-charts";
 import { displaySisaEstimasiHm, displaySisaHm } from "@/lib/part-display";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -150,7 +150,7 @@ function Dashboard() {
   const periodActive = useMemo(() => periodParts.filter(p=>p.aktif),[periodParts]);
   const periodEvents = useMemo(() => events.filter(e=>matchesPeriod(e.tanggal,period)),[events,period]);
   const unitTop = useMemo(() => rankAllPartRows(periodParts, p=>p.cn), [periodParts]);
-  const workCategoryRank = useMemo(() => rankWorkCategoryReplacements(periodEvents), [periodEvents]);
+  const workCategoryRank = useMemo(() => rankWorkCategoryActivities(periodEvents), [periodEvents]);
   const perKategori = useMemo(() => rankAllPartRows(periodActive, categoryOf, true), [periodActive]);
   const periodComponents = useMemo(() => {
     const names=new Set(periodParts.map(p=>p.komponen));
@@ -457,8 +457,8 @@ function Dashboard() {
         <Panel compact icon={Truck} title="Penggantian part per unit" note={`5 unit teratas · ${periodLabel}.`}>
           <RankBars rows={unitTop} onPick={row=>openParts("Riwayat ganti · "+row.name,periodParts.filter(p=>p.cn===row.name),"history",true,undefined,"catatan ganti")} name="Catatan ganti" empty="Belum ada catatan ganti." mono />
         </Panel>
-        <Panel compact icon={Wrench} title="Penggantian part per kategori" note={`5 teratas · ${periodLabel} · catatan ganti.`}>
-          <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName+" · "+periodLabel,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan ganti"})} name="Catatan ganti" empty="Belum ada catatan ganti." />
+        <Panel compact icon={Wrench} title="Pekerjaan per kategori" note={`5 teratas · ${periodLabel} · catatan pekerjaan.`}>
+          <RankBars rows={workCategoryRank.rows} onPick={row=>setChartDetail({title:"Kategori · "+row.name,description:siteName+" · "+periodLabel,rows:workCategoryDetailRows(workCategoryRank.byName.get(row.name)??[]),grouped:true,groupLabel:"Jenis pekerjaan",unit:"catatan pekerjaan"})} name="Catatan pekerjaan" empty="Belum ada catatan pekerjaan." />
         </Panel>
         <div className="min-w-0 md:col-span-2 lg:col-span-1">
           <Panel compact icon={Layers3} title="Part terpasang per kategori unit" note={`Part terpasang · dipasang ${periodLabel}.`}>

@@ -158,8 +158,8 @@
               "text": "5 unit dengan catatan ganti terbanyak pada periode. Satu unit mengganti 3 komponen = 3 catatan; bukan 3 unit atau 3 breakdown."
             },
             {
-              "label": "Penggantian part per kategori",
-              "text": "5 kategori pekerjaan terbanyak berdasarkan catatan ganti. Misal PS 500 = 30 catatan part, bukan 30 kali PS. Ketuk kategori untuk daftar jenis pekerjaan dan unit."
+              "label": "Pekerjaan per kategori",
+              "text": "5 kategori berdasarkan catatan pekerjaan: baris ganti part dan Catat HM dengan jenis pekerjaan. HM rutin tanpa pekerjaan tidak dihitung. 30 catatan PS 500 tidak berarti 30 PS terverifikasi. Ketuk kategori untuk daftar jenis pekerjaan dan unit."
             },
             {
               "label": "Part terpasang per kategori unit",
@@ -206,7 +206,7 @@
             },
             {
               "label": "Breakdown unschedule (unit)",
-              "text": "Jumlah unit unik dengan catatan ganti part karena breakdown tidak terencana dalam periode. Bukan jumlah part."
+              "text": "Jumlah unit unik dengan catatan pekerjaan karena breakdown tidak terencana dalam periode. Bukan jumlah part."
             },
             {
               "label": "Breakdown berulang (unit)",
@@ -218,7 +218,7 @@
             },
             {
               "label": "Mekanik tercatat (orang)",
-              "text": "Mekanik unik terverifikasi pada catatan ganti periode. Satu catatan bersama dapat melibatkan beberapa orang. Bukan produktivitas per jam."
+              "text": "Mekanik unik terverifikasi pada catatan pekerjaan periode. Satu catatan bersama dapat melibatkan beberapa orang. Bukan produktivitas per jam."
             }
           ]
         },
@@ -413,7 +413,7 @@
             },
             {
               "label": "Koreksi PS",
-              "text": "Jika perubahan menyangkut PS yang sudah terverifikasi, gunakan Koreksi PS terakhir bila tersedia terlebih dahulu."
+              "text": "Untuk bukti HM yang terkait PS, buka Ubah catatan → Koreksi catatan PS. Ubah tanggal/HM atau pilih bukti pengganti sesuai realisasi, isi alasan dan konfirmasi; catatan HM lama dapat dihapus jika tidak terkait backlog. Target nominal, status verifikasi, dan jadwal lain tetap tersimpan."
             }
           ]
         }
@@ -452,11 +452,11 @@
           "rows": [
             {
               "label": "Unit dan tanggal",
-              "text": "Pilih Catat HM, CN, tanggal pembacaan, angka HM meter wajib. Tidak perlu mengisi part/jenis pekerjaan."
+              "text": "Pilih Catat HM, CN, tanggal pembacaan, angka HM meter wajib. Part kosong. Jenis pekerjaan dan catatan opsional; HM rutin tanpa pekerjaan tetap valid."
             },
             {
-              "label": "Rutin",
-              "text": "Gunakan pembacaan sebenarnya, misalnya mingguan atau akhir bulan. Jika ada ganti part pada tanggal sama, HM harus konsisten."
+              "label": "PI dan service tanpa ganti part",
+              "text": "Pilih jenis pekerjaan PI (Periodic Inspection), mekanik bila ada, dan Catatan. HM rutin cukup unit, tanggal dan HM. Jika catatan HM tanggal yang sama sudah ada, gunakan Ubah untuk melengkapi pekerjaan, bukan buat duplikat."
             }
           ]
         },
@@ -465,15 +465,15 @@
           "rows": [
             {
               "label": "Riwayat input",
-              "text": "Pilih catatan untuk rincian, Ubah jika keliru; hapus hanya catatan salah/ganda. Cek konsekuensi terhadap PS, lifetime, PICA dan grafik."
+              "text": "Pilih catatan untuk rincian, Ubah jika keliru. Bukti PS yang terhubung: pilih Koreksi catatan PS, ubah HM atau ganti bukti dengan alasan. Hapus hanya catatan yang salah; jadwal lain tetap tersimpan."
             },
             {
               "label": "Impor / unduh Excel",
-              "text": "Unduh template, isi kolom dan tinjau baris. Alias seperti PS1, GOH, PI diterima jika cocok unik dengan Master site. Pilih impor baris valid bila ditawarkan; file beda site/konflik tetap ditolak."
+              "text": "Unduh template, isi kolom dan tinjau baris. Pada UPDATE HM, PROBLEM, NAMA_MEKANIK dan NOTE opsional, KOMPONEN kosong. File lama tetap sah. Alias seperti PS1, GOH, PI diterima jika cocok unik dengan Master site. Pilih impor baris valid bila ditawarkan; file beda site/konflik tetap ditolak."
             },
             {
               "label": "Catat PS",
-              "text": "Tombol Catat PS membuka Planning Service. Catatan Ganti part tidak otomatis menyatakan seluruh PS selesai; verifikasi dilakukan lewat modul PS."
+              "text": "Tombol Catat PS membuka Planning Service. Catatan Ganti part atau Catat HM dengan jenis PS tidak otomatis menyatakan seluruh PS selesai; verifikasi dilakukan lewat modul PS."
             }
           ]
         }
@@ -1029,7 +1029,7 @@
             },
             {
               "label": "Pekerjaan mekanik",
-              "text": "Catatan ganti terverifikasi dan unit unik menurut Section dari seluruh riwayat. Bukan jumlah jam kerja atau total service."
+              "text": "Catatan pekerjaan terverifikasi dan unit unik menurut Section dari seluruh riwayat. Bukan jumlah jam kerja atau total service."
             },
             {
               "label": "Umur / Exp permit / Sisa hari",
@@ -1456,7 +1456,7 @@
             },
             {
               "label": "Penggantian per kategori pekerjaan",
-              "text": "Kelompokkan catatan penggantian menurut kategori pekerjaan Master, termasuk belum berkategori. PS 500 = 30 catatan part, bukan 30 PS."
+              "text": "Kelompokkan catatan ganti part dan Catat HM dengan pekerjaan menurut kategori Master. HM tanpa pekerjaan tidak dihitung. 30 catatan PS 500 bukan 30 PS terverifikasi."
             },
             {
               "label": "Part terpasang per kategori unit",
@@ -1667,7 +1667,7 @@
             },
             {
               "label": "Mekanik tercatat (orang)",
-              "text": "Jumlah identitas karyawan unik terverifikasi pada catatan ganti periode. Satu catatan dengan dua mekanik = dua keterlibatan, satu catatan."
+              "text": "Jumlah identitas karyawan unik terverifikasi pada catatan pekerjaan periode. Satu catatan dengan dua mekanik = dua keterlibatan, satu catatan."
             }
           ]
         },

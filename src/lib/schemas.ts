@@ -58,6 +58,8 @@ export const inputSchema = z.object({
   ackMissingHm: z.boolean().optional(),
   lines: z.array(z.object({ komponen: text(), problem: text() })).max(20),
   mechanicName: text().optional(),
+  problem: text().nullable().optional(),
+  note: text(1000).optional(),
 });
 
 export const eventEditSchema = z.object({
@@ -69,6 +71,7 @@ export const eventEditSchema = z.object({
   komponen: text().nullable(),
   problem: text().nullable(),
   mechanicName: text().nullable().optional(),
+  note: text(1000).nullable().optional(),
 });
 
 export const importRowSchema = z.object({
@@ -80,6 +83,7 @@ export const importRowSchema = z.object({
   komponen: text().nullable(),
   problem: text().nullable(),
   mechanicName: text().nullable().optional(),
+  note: text(1000).nullable().optional(),
 });
 
 export const MAX_IMPORT_ROWS = 8000;

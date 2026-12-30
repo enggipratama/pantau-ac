@@ -47,6 +47,7 @@ export type EventRow = {
   problem: string | null;
   mechanic_name?: string | null;
   mechanic_name_display?: string | null;
+  note?: string | null;
 };
 
 export function mapUnit(r: UnitRow): UnitRec {
@@ -83,6 +84,7 @@ export function mapEvent(r: EventRow): EventRec {
     problem: r.problem,
     mechanicName: r.mechanic_name ?? null,
     mechanicNameDisplay: r.mechanic_name_display ?? r.mechanic_name ?? null,
+    ...(r.note ? {note:r.note} : {}),
   };
 }
 
@@ -94,7 +96,7 @@ export async function readMasters(sql: Sql, siteId: number) {
     sql<ComponentRow>`select id, nama, spo_hm, brand, status from components where site_id = ${siteId} order by nama`,
     readWorkTaxonomy(sql,siteId),
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
-    sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name,
+    sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name, to_jsonb(ev)->>'note' as note,
       coalesce(m.names, ev.mechanic_name) as mechanic_name_display
       from events ev
       left join (select em.event_id, em.site_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
@@ -186,12 +188,14 @@ export async function runImportWith(
       for (let offset = 0; offset < plan.pending.length; offset += 80) {
         const chunk = plan.pending.slice(offset, offset + 80);
         const values: unknown[] = [];
+        const hasNote=chunk.some(r=>r.note);
+        const width=hasNote?9:8;
         const tuples = chunk.map((row, index) => {
-          const base = index * 8;
-          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null);
-          return "(" + Array.from({ length: 8 }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
+          const base = index * width;
+          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null,...(hasNote?[row.note??""]:[]));
+          return "(" + Array.from({ length: width }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
         });
-        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name) values ${tuples.join(",")}`, values);
+        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name${hasNote?", note":""}) values ${tuples.join(",")}`, values);
       }
       for (const change of plan.updates) {
         // All validations happened before writes; lockEvents serializes writers per site.

@@ -1,3 +1,4 @@
+import { actionFooterClass, recordActionClass } from "@/lib/button-style";
 import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, useState, useEffect, type ReactNode, type ReactElement } from "react";
@@ -218,7 +219,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
+        actionFooterClass,
         className,
       )}>
       {children}
@@ -232,8 +233,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]",
+        recordActionClass, "px-2.5 py-1.5 sm:px-3",
         className,
       )}>
       {children}
@@ -298,7 +298,7 @@ export function ListRow({ title, meta, metaDetail, value, valueLabel, badge, act
       </div>
       
       {actions ? (
-        <div data-slot="record-actions" className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
+        <div data-slot="record-actions" className={cn(recordActionClass,"relative z-[1] pt-1.5")}>
           {actions}
         </div>
       ) : null}

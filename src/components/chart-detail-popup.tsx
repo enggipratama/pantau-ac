@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -135,13 +136,13 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           {showSearch ? (
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-field bg-card px-2.5 focus-within:border-steel focus-within:ring-2 focus-within:ring-steel/20">
-            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-            <input
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <Input
               type="search"
               aria-label={summary ? "Cari kategori" : "Cari rincian"}
               placeholder={summary ? `Cari ${groupLabel.toLocaleLowerCase("id")}` : "Cari kode unit, part, atau keterangan"}
-              className="h-9 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted md:h-8 md:text-[13px]"
+              className="pl-9"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

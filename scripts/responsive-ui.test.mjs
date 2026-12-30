@@ -40,9 +40,10 @@ test("empty filter shows readable option label not the sentinel", () => {
 test("tombol popup seragam: footer sejajar sama lebar/tinggi, Hapus tidak di bawah", () => {
   for (const name of ["src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/drawer.tsx", "src/components/ui.tsx"]) {
     const source = file(name);
-    assert.match(source, /auto-cols-fr grid-flow-col/, name);
+    assert.match(source, /actionFooterClass/, name);
     assert.doesNotMatch(source, /basis-28/, name);
   }
+  assert.match(file("src/lib/button-style.ts"), /actionFooterClass = "[^"\n]*auto-cols-fr grid-flow-col/);
   for (const name of ["src/routes/_app/master.tsx", "src/routes/_app/karyawan.tsx"]) {
     assert.doesNotMatch(file(name), /mt-2"><DeleteButton/, name);
   }
@@ -141,7 +142,7 @@ test("Panduan mencakup lima fitur operasional, grafik dan seluruh indikator KPI"
   const kpis = [...file("src/lib/operational-kpi.ts").matchAll(/key:"[^"]+",title:"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(kpis.length, 10);
   for (const title of kpis) assert.ok(flat.some(label => label === title || label.startsWith(title + " (")), title);
-  for (const title of ["Perkiraan ganti", "Part masih terpasang", "Penggantian part per unit", "Penggantian part per kategori", "Rata-rata umur part vs target", "Catatan HM", "Perkiraan kebutuhan per bulan", "Riwayat angka HM unit"]) {
+  for (const title of ["Perkiraan ganti", "Part masih terpasang", "Penggantian part per unit", "Pekerjaan per kategori", "Rata-rata umur part vs target", "Catatan HM", "Perkiraan kebutuhan per bulan", "Riwayat angka HM unit"]) {
     assert.ok(flat.includes(title), title);
   }
 });
@@ -381,7 +382,11 @@ test("Planning PS groups schedule rows and baseline cards without masonry stagge
   assert.match(ps,/withBaseline=visible\.filter\(r=>r\.last!=null\),withoutBaseline=visible\.filter\(r=>r\.last==null\)/);
   assert.match(ps,/aria-label="Unit dengan acuan PS"/);
   assert.match(ps,/aria-label="Unit tanpa acuan PS"/);
-  assert.match(ps,/2xl:grid-cols-6/);
+  assert.match(ps,/data-slot="ps-record"/);
+  assert.match(ps,/data-slot="ps-identity" className="flex min-w-0 flex-col items-start/);
+  assert.match(ps,/<BadgeGroup><Badge tone=\{statusTone/);
+  assert.doesNotMatch(ps,/flex-col items-end gap-0\.5/);
+  assert.match(file("src/styles.css"),/@container ps-schedule \(min-width: 68rem\)/);
   assert.doesNotMatch(ps,/<CompactRecordGrid/);
 });
 
@@ -433,7 +438,7 @@ test("grafik dashboard dan rincian memakai periode dan Section yang sama",()=>{
   const dashboard=file("src/routes/_app/index.tsx"),trend=file("src/routes/_app/tren.tsx"),kpi=file("src/components/operational-kpi-panel.tsx"),backlog=file("src/routes/_app/backlog.tsx");
   assert.match(dashboard,/parts\.filter\(p=>matchesPeriod\(p\.tglGanti,period\)\)/);
   assert.match(dashboard,/rankAllPartRows\(periodParts/);
-  assert.match(dashboard,/rankWorkCategoryReplacements\(periodEvents\)/);
+  assert.match(dashboard,/rankWorkCategoryActivities\(periodEvents\)/);
   assert.match(dashboard,/lifetimeVsSpo\(periodParts, periodComponents/);
   assert.match(dashboard,/periodParts\.filter\(p=>p\.cn===row\.name\)/);
   assert.match(dashboard,/periodParts\.filter\(p=>p\.komponen===row\.komponen/);
@@ -547,4 +552,42 @@ test("rincian dan tabel agregat menampilkan angka sumber yang penting",()=>{
  assert.match(file("src/routes/_app/karyawan.tsx"),/data-slot="permit-summary"[^\n]*Exp \| /);
  assert.match(file("src/routes/_app/planning-service.tsx"),/PS terakhir \|/);
  assert.match(file("src/routes/_app/backlog.tsx"),/Tanggal ganti aktual/);
+});
+
+test("all multi-select controls share one accessible dropdown, historical selections and common menu tokens", () => {
+  const shared = file("src/components/multi-picker.tsx");
+  for (const name of ["src/components/section-filter.tsx","src/components/ps-mechanic-multi-picker.tsx","src/components/mechanic-picker.tsx","src/routes/_app/monitoring.tsx"]) {
+    const source=file(name);
+    assert.match(source, /<MultiPicker\b/, name);
+    assert.doesNotMatch(source, /BaseCombobox\.Root|aria-multiselectable/, name);
+  }
+  assert.match(shared, /<BaseCombobox\.Root\s+items=\{items\}\s+multiple/);
+  assert.match(shared, /choicePopupClass/);
+  assert.match(shared, /value\.filter\(v => !options\.some/);
+  assert.match(shared, /Atur ulang/);
+  assert.match(shared, /Selesai/);
+  assert.match(shared, /preventBaseUIHandler/);
+  assert.match(file("src/components/combobox.tsx"), /choicePopupClass/);
+  assert.match(file("src/components/ui/select.tsx"), /choicePopupClass/);
+});
+test("application forms use shared textarea, checkbox, selects and date clear actions", () => {
+  for (const name of ["src/routes/_app/planning-service.tsx","src/routes/_app/backlog.tsx","src/routes/_app/pengaturan.tsx","src/routes/_app/monitoring.tsx","src/routes/_app/chat.tsx","src/components/repeat-breakdown-panel.tsx","src/components/post-service-panel.tsx","src/components/import-review-dialog.tsx","src/components/edit-event.tsx"]) {
+    const source=file(name);
+    assert.doesNotMatch(source, /<select\b|<textarea\b|<input\b[^\n]*type="checkbox"/, name);
+  }
+  assert.match(file("src/routes/_app/pengaturan.tsx"), /<SelectField key=\{item.key\}/);
+  assert.match(file("src/routes/_app/planning-service.tsx"), /<DatePicker label="Tanggal rencana \(opsional\)"[^>]*clearable/);
+  assert.match(file("src/routes/_app/backlog.tsx"), /<DatePicker label=\{label\}[^>]*clearable/);
+  for(const name of ["post-service-panel","repeat-breakdown-panel","data-validation-panel"])assert.match(file(`src/components/${name}.tsx`), /<DialogFooter>/);
+  assert.match(file("src/components/ui.tsx"),/recordActionClass/);
+});
+
+test("monitoring and chat use shared tabs, segment and switch controls",()=>{
+ const monitoring=file("src/routes/_app/monitoring.tsx");
+ const chat=file("src/routes/_app/chat.tsx");
+ assert.match(monitoring, /<TabsList aria-label="Menu monitoring"/);
+ assert.match(monitoring, /SegmentedControl<"kartu"\|"tabel"\|"ringkas"> label="Tampilan data"/);
+ assert.match(chat, /<SegmentedControl label="Pilih daftar chat"/);
+ assert.match(chat, /<Switch aria-label="Bagikan kota saya \(IP\)"/);
+ assert.match(file("src/routes/_app/pengaturan.tsx"), /<Switch aria-label="Keluar otomatis setelah tidak aktif"/);
 });

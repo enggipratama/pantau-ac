@@ -1380,3 +1380,47 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
  html:not(.chat-list-scroll) .app-layout:has(.chat-root) {height:var(--chat-visible-height,100dvh);min-height:0;}
  html.chat-keyboard:not(.chat-list-scroll) .app-layout:has(.chat-root) :is(.app-footer,nav[aria-label="Menu utama mobile"]){display:none;}
 }
+
+/* Record layout: keep related status chips on one baseline, and let complete
+   chips wrap at the start of the row. Right-hand status groups align only
+   when the surrounding row explicitly places them on the right. */
+[data-slot="badge-group"] { min-inline-size:0; max-inline-size:100%; }
+[data-slot="badge-group"] > [data-slot="badge"] { flex:0 1 auto; }
+
+/* Schedule cards respond to available content width, not viewport width.
+   Identity, facts, and actions each own a track, with no auto margins
+   between action buttons or right-aligned badges under left-aligned CNs. */
+[aria-label="Unit dengan acuan PS"] { container: ps-schedule / inline-size; }
+[data-slot="ps-record"] { display:grid; gap:.5rem; align-items:start; }
+[data-slot="ps-identity"] { min-width:0; }
+[data-slot="ps-facts"] { align-items:start; }
+[data-slot="ps-facts"] > * { min-width:0; }
+[data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] > :last-child:nth-child(odd) {grid-column:1/-1;}
+[data-slot="ps-actions"] { justify-content:flex-start; }
+[data-slot="ps-actions"] > * { min-width:0; }
+@container ps-schedule (min-width: 42rem) {
+  [data-slot="ps-facts"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] > :last-child:nth-child(odd) {grid-column:auto;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"]:has(> :nth-child(8):last-child) {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+@container ps-schedule (min-width: 68rem) {
+  [data-slot="ps-record"][data-baseline="false"] {grid-template-columns: minmax(10.5rem,12rem) minmax(0,1fr) minmax(0,max-content);column-gap:.75rem;align-items:start;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-identity"] {grid-column:1;grid-row:1;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] {grid-column:2;grid-row:1;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] {grid-column:3;grid-row:1;align-self:center;border-top:0;border-left:1px solid var(--color-line);padding-top:0;padding-left:.75rem;max-width:19rem;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] > * {flex:1 1 auto;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-return"] {grid-column:2/-1;grid-row:2;}
+}
+.record-status-with-icon {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25rem;min-width:0;max-width:100%;}
+.record-status-with-icon > svg {flex-shrink:0;}
+
+/* Shared native checkbox geometry matches the selection indicator in dropdowns. */
+[data-slot="checkbox"] {appearance:none;border:1px solid var(--color-field);border-radius:.25rem;background-color:var(--color-card);background-position:center;background-repeat:no-repeat;background-size:14px;}
+[data-slot="checkbox"]:checked {border-color:var(--color-steel);background-color:var(--color-steel);background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 8 3.2 3.2L13 4.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
+@media(forced-colors:active){[data-slot="checkbox"]{appearance:auto;background-image:none;}}
+/* A group of 4+ actions has no room for long labels on a phone. Keep equal
+   cells, primary last, and fill the final row instead of clipping text. */
+@media(max-width:767.98px){
+  :is([data-slot="dialog-footer"],[data-slot="drawer-footer"],[data-slot="sheet-footer"],[data-slot="form-actions"]):has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;}
+  :is([data-slot="dialog-footer"],[data-slot="drawer-footer"],[data-slot="sheet-footer"],[data-slot="form-actions"]):has(> :nth-child(4)) > :last-child:nth-child(odd){grid-column:1/-1;}
+}

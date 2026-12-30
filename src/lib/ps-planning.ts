@@ -40,7 +40,7 @@ export function psFromWork(work: string | null): PsInterval | null {
 }
 /** Suggest only; the planner must confirm the nominal milestone, not simply use actual HM. */
 export function psFromEvent(event:Pick<EventRec,"jenis"|"problem"|"workCategory">):PsInterval|null{
-  if(event.jenis!=="GANTI KOMPONEN"||/\bBACKLOG\b/i.test(event.problem??""))return null;
+  if(!event.problem?.trim()||/\bBACKLOG\b/i.test(event.problem))return null;
   return event.workCategory!==undefined?event.workCategory?.psInterval??null:psFromWork(event.problem);
 }
 /** Evidence must identify the actual service category and the same reading.
@@ -85,7 +85,7 @@ export const PS_BASELINE_HISTORY_LABEL:Record<Exclude<PsBaselineHistoryState,"pr
   "empty":"Belum ada riwayat HM/part",
 };
 function hasPsHistoryHint(event:EventRec):boolean{
-  return event.jenis==="GANTI KOMPONEN"&&(psFromEvent(event)!=null||event.workCategory?.psInterval!=null||/\bPS(?=\s|[-./(]|\d|$)|\bPERIODIC\s+SERVICE\b/i.test(event.problem??""));
+  return Boolean(event.problem?.trim())&&(psFromEvent(event)!=null||event.workCategory?.psInterval!=null||/\bPS(?=\s|[-./(]|\d|$)|\bPERIODIC\s+SERVICE\b/i.test(event.problem??""));
 }
 export function psBaselineHistoryState(events:readonly EventRec[],today:string,proposal:PsBaselineProposal|null):PsBaselineHistoryState{
   if(proposal)return "proposal";
@@ -119,8 +119,8 @@ export function samePsBaselineProposal(a:PsBaselineProposal|null,b:PsBaselinePro
 }
 export type PsRecord = {
   id:number; cn:string; milestone:number; kind:"baseline"|"service"; state:"planned"|"pending"|"verified";
-  plannedDate:string|null; assignedEmployeeId:number|null; assignedName:string;
-  actualDate:string|null; actualHm:number|null; actualMechanicName:string; actualEmployeeId:number|null;
+  plannedDate:string|null; assignedEmployeeId:number|null; assignedEmployeeIds?:number[]; assignedName:string;
+  actualDate:string|null; actualHm:number|null; actualMechanicName:string; actualEmployeeId:number|null; actualEmployeeIds?:number[];
   sourceEventId:number|null; note:string; actualTargetHm?:number|null; catchUpReason?:string; returnReason?:string; verifiedAt:string|null; verifiedByName:string|null;
 };
 /** Save needs at least one real planning input; clearing an existing plan is

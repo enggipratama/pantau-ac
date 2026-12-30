@@ -50,6 +50,7 @@ export type PendingRow = {
   komponen: string | null;
   problem: string | null;
   mechanicName?: string | null;
+  note?: string | null;
 };
 
 export type MechanicUpdate = {
@@ -95,7 +96,7 @@ export function planImport(
   const invalidRows: ImportPlan["invalidRows"] = [];
   const validIndices: number[] = [];
   let blocked = false;
-  const seen = new Map<string, { hm: number | null; mechanic: string; problem: string }>();
+  const seen = new Map<string, { hm: number | null; mechanic: string; problem: string; note:string }>();
   let skipped = 0;
   const skippedByKind = { hm: 0, part: 0 };
 
@@ -106,9 +107,10 @@ export function planImport(
     const tanggal = String(row.tanggal ?? "").slice(0, 10);
     const hm = row.hm;
     const komponen = jenis === "GANTI KOMPONEN" ? clean(row.komponen ?? "") : "";
-    const workInput = jenis === "GANTI KOMPONEN" ? (row.problem ?? "").trim() : "";
+    const workInput = (row.problem ?? "").trim();
     let problem = workInput;
-    const mechanicName = jenis === "GANTI KOMPONEN" ? clean(row.mechanicName ?? "") : "";
+    const mechanicName = jenis==="UPDATE HM"&&!workInput?"":clean(row.mechanicName ?? "");
+    const note=(row.note??"").trim();
     const sourceRow = row.excelRow ?? index + 1;
     const label = `Baris ${sourceRow} (${cn || "?"} · ${tanggal || "?"})`;
     const reject = (reason: string, conflict = false) => {
@@ -139,6 +141,10 @@ export function planImport(
         reject(`komponen "${komponen}" belum ada di data master.`);
         continue;
       }
+    }
+    if(jenis==="UPDATE HM"&&row.komponen){reject("komponen harus kosong untuk catatan HM.");continue;}
+    if(note.length>1000){reject("catatan maksimal 1000 karakter.");continue;}
+    if(jenis==="GANTI KOMPONEN"||workInput){
       const resolved = resolveWorkName(workInput, problemNames);
       if (!resolved.name) {
         reject(resolved.ambiguous ? `jenis pekerjaan "${workInput}" cocok dengan beberapa nama master. Gunakan nama persis.` : `jenis pekerjaan "${workInput}" belum ada di data master.`);
@@ -160,8 +166,8 @@ export function planImport(
     if (earlier) {
       if (earlier.hm !== hm) {
         reject("baris aktivitas yang sama dalam file memiliki HM berbeda.",true);
-      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName) {
-        reject("aktivitas berulang dalam file dengan jenis pekerjaan atau nama mekanik berbeda.",true);
+      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName || earlier.note !== note) {
+        reject("aktivitas berulang dalam file dengan pekerjaan, mekanik atau catatan berbeda.",true);
       } else {
         skipped += 1;
         skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
@@ -169,7 +175,7 @@ export function planImport(
       }
       continue;
     }
-    seen.set(key, { hm, mechanic: mechanicName, problem });
+    seen.set(key, { hm, mechanic: mechanicName, problem,note });
     if (existing && existing.hm === hm) {
       // Only a nonempty mechanic name on an exact matching replacement may be updated.
       // Never modify Update HM, unit/date/HM/part/problem, or clear an existing mechanic.
@@ -178,6 +184,10 @@ export function planImport(
         continue;
       }
       const oldName = clean(existing.mechanicName ?? "");
+      // Legacy HM sheets have blank metadata. Never clear or silently modify an existing reading.
+      if((jenis==="UPDATE HM"&&((problem&&problem!==existing.problem)||(mechanicName&&mechanicName!==oldName)))||(note&&note!==(existing.note??""))){
+        reject("Keterangan berbeda dari catatan tersimpan. Buka Ubah catatan untuk koreksi pekerjaan, mekanik atau note.",true);continue;
+      }
       if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
         updates.push({ id: existing.id, cn, tanggal, hm, komponen, before: oldName || null, after: mechanicName });
       } else {
@@ -203,12 +213,13 @@ export function planImport(
       tanggal,
       hm,
       komponen: jenis === "GANTI KOMPONEN" ? komponen : null,
-      problem: jenis === "GANTI KOMPONEN" ? problem : null,
+      problem: problem || null,
       mechanicName: mechanicName || null,
+      ...(note?{note}:{}),
     };
     list.push(draft);
     byUnit.set(cn, list);
-    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName });
+    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName, ...(note?{note}:{}) });
     validIndices.push(index);
   }
   return { pending, updates, errors, invalidRows, validIndices: validIndices.sort((a,b)=>a-b), blocked, skipped, skippedByKind };

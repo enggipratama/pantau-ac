@@ -1,8 +1,10 @@
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields, backlogQuantity, backlogCreateIssue, backlogProgressIssue, backlogTargetIssue, backlogWitaDay } from "@/lib/backlog-rules";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { RowAction } from "@/components/row-action";
 import { DialogFooter } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/page-header";
@@ -12,9 +14,9 @@ import { ClipboardList, Plus, Search, PackageCheck, Truck, AlertTriangle, Clock3
 import { listBacklogs, createBacklog, updateBacklog, deleteBacklog, reopenBacklog } from "@/lib/backlog-api";
 import { useIsAdmin, useSiteKode, useSnapshot, adminErrorMessage } from "@/lib/role";
 import { pageTitle } from "@/lib/page-title";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeGroup } from "@/components/ui/badge";
 import { PRIORITY_BADGE_TONE, WORK_BADGE_TONE, PROCUREMENT_BADGE_TONE } from "@/lib/badge-semantics";
-import { Modal, Picker, Toolbar, CardActions, FormGrid } from "@/components/ui";
+import { Modal, Picker, Toolbar, CardActions, FormGrid, Field } from "@/components/ui";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/date-picker";
 
@@ -60,9 +62,7 @@ const workLabels: Record<Item["workStatus"], string> = {
   open:"Belum dikerjakan",scheduled:"Terjadwal",done:"Selesai",cancelled:"Dibatalkan",
 };
 const priorityLabels: Record<Item["priority"], string> = {normal:"Normal",high:"Tinggi",critical:"Kritis"};
-function FieldLabel({ label, children }: { label:string; children: ReactNode }) {
-  return <label className="block min-w-0 space-y-1"><span className="block text-[13px] font-medium text-ink">{label}</span>{children}</label>;
-}
+
 type Option = { value: string; label: string };
 /** All Backlog dropdowns use the same searchable menu, trigger, labels, and placeholder. */
 function DropField({label,value,onChange,options}: {label:string;value:string;onChange:(next:string)=>void;options:Option[]}) {
@@ -70,12 +70,8 @@ function DropField({label,value,onChange,options}: {label:string;value:string;on
     placeholder={`Cari ${label.toLowerCase()}`}/>;
 }
 function DateField({label,value,onChange,min,invalid}: {label:string;value:string;onChange:(date:string)=>void;min?:string;invalid?:boolean}) {
-  return <div className="relative min-w-0">
-    <DatePicker label={label} value={value} onChange={onChange} min={min} invalid={invalid}/>
-    {value ? <button type="button" onClick={()=>onChange("")} aria-label={`Kosongkan ${label.toLowerCase()}`} title={`Kosongkan ${label.toLowerCase()}`} className="absolute right-0 top-0 inline-flex min-h-5 items-center rounded-lg px-1 text-xs font-medium leading-snug text-steel hover:underline">Kosongkan</button> : null}
-  </div>;
+  return <DatePicker label={label} value={value} onChange={onChange} min={min} invalid={invalid} clearable/>;
 }
-const textareaClass = "min-h-[4.5rem] w-full min-w-0 resize-y rounded-lg border border-field bg-card px-3 py-2 text-base text-ink md:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel";
 const priorityTone = (p: Item["priority"]) => PRIORITY_BADGE_TONE[p];
 const workTone = (p: Item["workStatus"]) => WORK_BADGE_TONE[p];
 const procurementTone = (p: Item["procurementStatus"]) => PROCUREMENT_BADGE_TONE[p];
@@ -170,7 +166,7 @@ function BacklogPage() {
           }
           filters={<>
             {scope!=="history" ? <label className={`flex h-9 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium md:h-8 ${lateOnly ? "border-steel bg-soft text-steel" : "border-line text-muted"}`}>
-              <input type="checkbox" className="size-4 shrink-0 accent-steel" checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
+              <Checkbox checked={lateOnly} onChange={e=>{setLateOnly(e.target.checked);resetPage();}}/>
               <span className="whitespace-nowrap">Lewat tanggal target</span>
             </label> : null}
             <div className="min-w-0 [&_[data-slot=field]]:space-y-0 [&_[data-slot=field-label]]:sr-only [&_button]:w-full">
@@ -196,11 +192,11 @@ function BacklogPage() {
             </div>
             <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <BadgeGroup className="mt-1.5">
             <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
             <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
             <Badge className="shrink-0" tone={item.kind==="corrective"?"danger":"scheduled"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
-          </div>
+          </BadgeGroup>
           <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
             <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
             <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":"text-ink"}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} <span className="text-[11px] font-medium text-muted">{item.unitName}</span></dd></div>
@@ -255,17 +251,17 @@ function BacklogPage() {
         </section>
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Jumlah dan jadwal</h3>
         <FormGrid>
-          <FieldLabel label="Jumlah dibutuhkan *"><Input type="text" inputMode="numeric" required aria-invalid={qtyNeeded===null||undefined} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:e.target.value})}/><span className={`block text-xs ${qtyNeeded===null?"text-danger":"text-muted"}`}>Bilangan bulat 1–100.000.</span></FieldLabel>
-          <FieldLabel label="Satuan *"><Input required aria-invalid={!draft.unitName.trim()||undefined} value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/>{!draft.unitName.trim()?<span className="block text-xs text-danger">Satuan wajib diisi.</span>:null}</FieldLabel>
+          <Field label="Jumlah dibutuhkan *"><Input type="text" inputMode="numeric" required aria-invalid={qtyNeeded===null||undefined} value={draft.qtyNeeded} onChange={e=>setDraft({...draft,qtyNeeded:e.target.value})}/><span className={`block text-xs ${qtyNeeded===null?"text-danger":"text-muted"}`}>Bilangan bulat 1–100.000.</span></Field>
+          <Field label="Satuan *"><Input required aria-invalid={!draft.unitName.trim()||undefined} value={draft.unitName} maxLength={20} onChange={e=>setDraft({...draft,unitName:e.target.value})}/>{!draft.unitName.trim()?<span className="block text-xs text-danger">Satuan wajib diisi.</span>:null}</Field>
           <DateField label="Tanggal part dibutuhkan" value={draft.requiredDate} onChange={v=>setDraft(d=>({...d,...requiredDateFields(d.requiredDate,d.targetDate,v)}))}/>
           <div className="min-w-0 space-y-1"><DateField label="Tanggal target ganti" value={draft.targetDate} onChange={v=>setDraft({...draft,targetDate:v})} min={today} invalid={Boolean(createTargetIssue)}/>{createTargetIssue?<p role="alert" className="text-xs text-danger">{createTargetIssue}</p>:null}</div>
         </FormGrid>
         </section>
         <section className="min-w-0"><h3 className="mb-1.5 text-[13px] font-semibold text-ink">Keterangan</h3>
         <div className="space-y-2">
-        <FieldLabel label="Jenis pekerjaan"><Input value={draft.problem} maxLength={500} placeholder="Contoh: PS 250 atau AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></FieldLabel>
-        <FieldLabel label="PIC (penanggung jawab) *"><Input required aria-invalid={!draft.pic.trim()||undefined} value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib: yang mengurus backlog ini.</span></FieldLabel>
-        <FieldLabel label="Keterangan"><textarea className={textareaClass} value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></FieldLabel>
+        <Field label="Jenis pekerjaan"><Input value={draft.problem} maxLength={500} placeholder="Contoh: PS 250 atau AC tidak dingin" onChange={e=>setDraft({...draft,problem:e.target.value})}/></Field>
+        <Field label="PIC (penanggung jawab) *"><Input required aria-invalid={!draft.pic.trim()||undefined} value={draft.pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setDraft({...draft,pic:e.target.value})}/><span className="block text-xs leading-relaxed text-muted">Wajib: yang mengurus backlog ini.</span></Field>
+        <Field label="Keterangan"><Textarea value={draft.note} maxLength={1500} onChange={e=>setDraft({...draft,note:e.target.value})}/></Field>
         </div>
         </section>
         <DialogFooter><button type="button" className={btnSecondary} onClick={()=>setCreating(false)}>Batal</button><button className={btnPrimary} disabled={busy||Boolean(createIssue)} title={createIssue??undefined} onClick={()=>void create()}>{busy?"Menyimpan…":"Simpan backlog"}</button></DialogFooter>
@@ -348,12 +344,12 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     finally {setBusy(false);}
   }
   return <div className="min-w-0 w-full max-w-full space-y-2 overflow-x-clip">
-    <div className="flex flex-wrap gap-1.5">
+    <BadgeGroup>
       <Badge className="shrink-0" tone={item.kind==="corrective"?"danger":"scheduled"}><span className="truncate">{item.kind==="corrective"?"Korektif":"Preventif"}</span></Badge>
       <Badge className="shrink-0" tone={workTone(item.workStatus)} title={workLabels[item.workStatus]}><span className="truncate">{workLabels[item.workStatus]}</span></Badge>
       <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
       <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
-    </div>
+    </BadgeGroup>
     <dl className="grid min-w-0 grid-cols-2 gap-1.5">
       <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
@@ -380,12 +376,12 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         options={Object.entries(priorityLabels).map(([value,label])=>({value,label}))}/>
       <div className="min-w-0 space-y-1"><DateField label="Tanggal target ganti" value={targetDate} onChange={setTargetDate} min={creationDay} invalid={Boolean(targetIssue)}/>{targetIssue?<p role="alert" className="text-xs text-danger">{targetIssue}</p>:legacyTarget?<p className="text-xs text-prepare">Tanggal lama sebelum backlog dibuat; dapat dipertahankan atau diperbaiki.</p>:null}</div>
       <DateField label="Perkiraan part tiba" value={etaDate} onChange={setEtaDate}/>
-      <FieldLabel label="PIC (penanggung jawab) *"><Input required aria-invalid={!pic.trim()||undefined} value={pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setPic(e.target.value)}/>{pic.trim()?null:<span className="block text-xs leading-relaxed text-muted">Wajib diisi.</span>}</FieldLabel>
-      <FieldLabel label="Nomor permintaan"><Input value={requestNumber} maxLength={100} onChange={e=>setRequestNumber(e.target.value)}/></FieldLabel>
-      <FieldLabel label={poRequired?"Nomor PO *":"Nomor PO"}><Input required={poRequired} aria-invalid={poRequired&&!poNumber.trim()||undefined} value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/>{poRequired&&!poNumber.trim()?<span className="block text-xs text-danger">Wajib saat part dipesan.</span>:null}</FieldLabel>
-      <FieldLabel label={`Terima baru * (sisa ${remainingReceipt} ${item.unitName})`}><Input type="text" inputMode="numeric" required aria-invalid={receivedDelta===null||undefined} value={delta} onChange={e=>setDelta(e.target.value)}/><span className={`mt-1 block text-xs ${receivedDelta===null?"text-danger":"text-muted"}`}>Bilangan bulat 0–{remainingReceipt}. Total setelah diterima: {totalReceived}/{item.qtyNeeded} {item.unitName}.</span></FieldLabel>
-      <FieldLabel label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></FieldLabel>
-      <div className="sm:col-span-2"><FieldLabel label="Keterangan"><textarea className={textareaClass} value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></FieldLabel></div>
+      <Field label="PIC (penanggung jawab) *"><Input required aria-invalid={!pic.trim()||undefined} value={pic} maxLength={120} placeholder="Nama penanggung jawab" onChange={e=>setPic(e.target.value)}/>{pic.trim()?null:<span className="block text-xs leading-relaxed text-muted">Wajib diisi.</span>}</Field>
+      <Field label="Nomor permintaan"><Input value={requestNumber} maxLength={100} onChange={e=>setRequestNumber(e.target.value)}/></Field>
+      <Field label={poRequired?"Nomor PO *":"Nomor PO"}><Input required={poRequired} aria-invalid={poRequired&&!poNumber.trim()||undefined} value={poNumber} maxLength={100} onChange={e=>setPoNumber(e.target.value)}/>{poRequired&&!poNumber.trim()?<span className="block text-xs text-danger">Wajib saat part dipesan.</span>:null}</Field>
+      <Field label={`Terima baru * (sisa ${remainingReceipt} ${item.unitName})`}><Input type="text" inputMode="numeric" required aria-invalid={receivedDelta===null||undefined} value={delta} onChange={e=>setDelta(e.target.value)}/><span className={`mt-1 block text-xs ${receivedDelta===null?"text-danger":"text-muted"}`}>Bilangan bulat 0–{remainingReceipt}. Total setelah diterima: {totalReceived}/{item.qtyNeeded} {item.unitName}.</span></Field>
+      <Field label="Catatan terima"><Input value={receiptNote} maxLength={400} onChange={e=>setReceiptNote(e.target.value)}/></Field>
+      <div className="sm:col-span-2"><Field label="Keterangan"><Textarea value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></Field></div>
       {workStatus==="done" ? <div className="space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 sm:col-span-2">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>
@@ -410,7 +406,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         <p className="text-xs text-muted">Cek tanggal, HM, mekanik dulu.</p>
         {explanationRequired?<div className="space-y-1 rounded-lg border border-line bg-card p-2">
           <p className="text-xs text-prepare">Diterima {totalReceived}/{item.qtyNeeded} {item.unitName}. Penyelesaian tidak mengubah jumlah penerimaan.</p>
-          <FieldLabel label="Alasan penyelesaian *"><textarea required aria-invalid={completionReason.trim().length<3||undefined} className={textareaClass} maxLength={500} value={completionReason} onChange={e=>setCompletionReason(e.target.value)} placeholder="Contoh: part dari stok lain"/></FieldLabel>
+          <Field label="Alasan penyelesaian *"><Textarea required aria-invalid={completionReason.trim().length<3||undefined} maxLength={500} value={completionReason} onChange={e=>setCompletionReason(e.target.value)} placeholder="Contoh: part dari stok lain"/></Field>
         </div>:null}
       </div> : null}
       </FormGrid>
@@ -430,7 +426,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       {reopening ? <div className="space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
         <p className="text-sm font-semibold">Batalkan penyelesaian?</p>
         <p className="text-xs leading-relaxed text-muted">Backlog aktif lagi; PO & riwayat tetap.</p>
-        <FieldLabel label="Alasan"><textarea className={textareaClass} value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah pilih catatan ganti"/></FieldLabel>
+        <Field label="Alasan"><Textarea value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} placeholder="Contoh: salah pilih catatan ganti"/></Field>
         <div className="grid grid-cols-2 gap-1.5 [&_button]:min-h-9 [&_button]:w-full [&_button]:justify-center md:[&_button]:min-h-8">
           <button type="button" className={btnSecondary} disabled={busy} onClick={()=>{setReopening(false);setReason("");}}>Batal</button>
           <button type="button" className={btnPrimary} aria-label="Ya, batalkan penyelesaian" title="Ya, batalkan penyelesaian" disabled={busy||reason.trim().length<3} onClick={()=>void reopen()}>{busy?"Memproses…":"Ya, batalkan"}</button>

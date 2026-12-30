@@ -4,8 +4,19 @@ import { Eye, Globe, Shield, ShieldCheck, type LucideIcon } from "lucide-react";
 import { badgeVariants, type BadgeTone } from "@/lib/button-style";
 import { cn } from "@/lib/cn";
 
-export function Badge({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span {...props} data-slot="badge" data-tone={tone ?? "neutral"} className={cn(badgeVariants({ tone: tone ?? "neutral" }), className)} />;
+export function Badge({ className, tone, children, title, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  const nodes = React.Children.toArray(children);
+  const textOnly = nodes.every(node => typeof node === "string" || typeof node === "number");
+  // Keep the complete label as one flex item, including adjacent number/text nodes.
+  const label = textOnly ? nodes.join("") : undefined;
+  return <span {...props} title={title ?? label} data-slot="badge" data-tone={tone ?? "neutral"} className={cn(badgeVariants({ tone: tone ?? "neutral" }), className)}>
+    {textOnly ? <span className="min-w-0 truncate">{label}</span> : children}
+  </span>;
+}
+
+/** Status labels share one baseline and wrap as complete badges, never as ragged stacks. */
+export function BadgeGroup({ children, align = "start", className }: { children: React.ReactNode; align?: "start" | "end"; className?: string }) {
+  return <span data-slot="badge-group" data-align={align} className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-1", align === "end" ? "justify-end" : "justify-start", className)}>{children}</span>;
 }
 
 export type AppRole = "superadmin" | "admin" | "viewer_all" | "viewer";

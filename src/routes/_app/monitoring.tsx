@@ -1,3 +1,7 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SegmentedControl } from "@/components/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { MultiPicker } from "@/components/multi-picker";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { PartChangeStamp } from "@/components/part-change-stamp";
@@ -90,7 +94,7 @@ export const Route = createFileRoute("/_app/monitoring")({
 
 function MonitoringPage() {
   const [tab, setTab] = useState<"parts" | "history">("parts");
-  return <div className="min-w-0 space-y-2"><div role="group" aria-label="Menu monitoring" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-soft p-1 sm:w-96">{([["parts","Daftar Part","Daftar part"],["history","Riwayat pergantian","Riwayat pergantian"]] as const).map(([key,label,full]) => <button key={key} type="button" aria-pressed={tab === key} aria-label={full} onClick={() => setTab(key)} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${tab === key ? "bg-card text-steel" : "text-muted"}`}>{label}</button>)}</div>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
+  return <div className="min-w-0 space-y-2"><Tabs value={tab} onValueChange={v=>setTab(v as typeof tab)} className="sm:w-96"><TabsList aria-label="Menu monitoring" className="grid-cols-2"><TabsTrigger value="parts">Daftar part</TabsTrigger><TabsTrigger value="history">Riwayat pergantian</TabsTrigger></TabsList></Tabs>{tab === "parts" ? <MonitoringParts /> : <ReplacementHistory />}</div>;
 }
 
 function MonitoringParts() {
@@ -294,7 +298,7 @@ function MonitoringParts() {
               <span className="block text-sm font-semibold text-ink">Hanya terpasang</span>
               <span className="block break-words text-xs text-muted">{draft.scope?"Cakupan grafik hanya mencakup part terpasang berstatus.":"Sembunyikan yang sudah diganti"}</span>
             </span>
-            <input type="checkbox" className="h-5 w-5 shrink-0 accent-steel" checked={draft.scope ? true : draft.aktifOnly} disabled={Boolean(draft.scope)} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
+            <Checkbox checked={draft.scope ? true : draft.aktifOnly} disabled={Boolean(draft.scope)} onChange={(event) => setDraft((prev) => ({ ...prev, aktifOnly: event.target.checked }))} />
           </label>
           <DialogFooter>
             <button type="button" className={btnSecondary} onClick={() => setDraft({ komponen: "", sections: [], sort: "jadwal", aktifOnly: true, month:"", pasang:"", scope:"" })}>Atur ulang</button>
@@ -313,11 +317,9 @@ function MonitoringParts() {
 
           </div>
           <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0">
-            <div className="grid min-w-0 flex-1 grid-cols-3 md:grid-cols-2 items-center gap-0.5 rounded-xl border border-line bg-soft p-1 sm:w-64 md:w-44 sm:flex-none" role="group" aria-label="Tampilan data">
-              <button type="button" onClick={() => setView("ringkas")} aria-pressed={view === "ringkas"} className={`md:hidden inline-flex min-h-9 min-w-0 items-center justify-center rounded-lg px-1 text-[12px] font-semibold ${view === "ringkas" ? "bg-card text-steel" : "text-muted"}`}>Ringkas</button>
-              <button type="button" onClick={() => setView("kartu")} aria-pressed={view === "kartu"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-1 text-[12px] md:px-2.5 md:text-[13px] font-semibold ${view === "kartu" ? "bg-card text-steel" : "text-muted"}`}><LayoutGrid className="hidden h-4 w-4 shrink-0 md:block" aria-hidden="true" /> Kartu</button>
-              <button type="button" onClick={() => setView("tabel")} aria-pressed={view === "tabel"} className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-1 text-[12px] md:px-2.5 md:text-[13px] font-semibold ${view !== "kartu" ? "md:bg-card md:text-steel" : "text-muted"} ${view === "tabel" ? "bg-card text-steel" : "text-muted"}`}><TableProperties className="hidden h-4 w-4 shrink-0 md:block" aria-hidden="true" /> Tabel</button>
-            </div>
+            <SegmentedControl<"kartu"|"tabel"|"ringkas"> label="Tampilan data" value={view} onChange={setView} className="min-w-0 flex-1 sm:w-64 md:w-44 sm:flex-none" options={[
+              ...(!wideView?[{value:"ringkas" as const,label:"Ringkas"}]:[]),{value:"kartu",label:<><LayoutGrid className="hidden size-4 shrink-0 md:block" aria-hidden="true"/>Kartu</>},{value:"tabel",label:<><TableProperties className="hidden size-4 shrink-0 md:block" aria-hidden="true"/>Tabel</>},
+            ]}/>
             <Popover><PopoverTrigger asChild><button type="button" aria-label="Unduh Excel" className={btnSecondary+" shrink-0"}><Download size={16} aria-hidden="true"/> Excel</button></PopoverTrigger><ActionPopoverContent align="end">
             <ExcelBar
               mode="monitoring"
@@ -644,9 +646,9 @@ function ReplacementHistory() {
         <FormGrid className="grid-cols-2 gap-2">        <Picker label="Periode" value={draft.month} options={[{value:"",label:"Semua periode"},...[...new Set(history.map(e=>monthKey(e.tanggal)))].sort().reverse().map(value=>({value,label:monthLabel(value)}))]} onChange={v=>setDraft(d=>({...d,month:v}))} />
         <Picker label="Part" value={draft.part} options={options(history.map(e=>e.komponen ?? ""),"Semua part")} onChange={v=>setDraft(d=>({...d,part:v}))} />
         <div className="col-span-2"><SectionMultiPicker value={draft.sections} options={sectionOptions(units)} onChange={v=>setDraft(d=>({...d,sections:v}))} /></div>
-        <DatePicker label="Tanggal mulai" value={draft.dateFrom} onChange={v=>setDraft(d=>({...d,dateFrom:v}))} />
-        <DatePicker label="Tanggal selesai" value={draft.dateTo} onChange={v=>setDraft(d=>({...d,dateTo:v}))} />
-        <fieldset className="col-span-2 min-w-0"><legend className="text-xs font-semibold">Jenis pekerjaan <span className="font-normal text-muted">(bisa pilih lebih dari 1)</span></legend><div className="mt-1.5 grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">{[...problemOptions,"__none"].map(value=><label key={value} className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-soft"><input type="checkbox" className="size-4 shrink-0 accent-steel" checked={draft.problems.includes(value)} onChange={e=>setDraft(d=>({...d,problems:e.target.checked?[...d.problems,value]:d.problems.filter(v=>v!==value)}))} /><span className="min-w-0 break-words">{value==="__none"?"Jenis pekerjaan belum diisi":value}</span></label>)}</div></fieldset>
+        <DatePicker label="Tanggal mulai" clearable value={draft.dateFrom} onChange={v=>setDraft(d=>({...d,dateFrom:v}))} />
+        <DatePicker label="Tanggal selesai" clearable value={draft.dateTo} onChange={v=>setDraft(d=>({...d,dateTo:v}))} />
+        <div className="col-span-2"><MultiPicker label="Jenis pekerjaan" value={draft.problems} options={[...problemOptions,"__none"].map(value=>({value,label:value==="__none"?"Jenis pekerjaan belum diisi":value}))} onChange={v=>setDraft(d=>({...d,problems:v}))} emptyLabel="Semua jenis pekerjaan" guidance="Centang jenis pekerjaan. Kosong = semua."/></div>
         <Picker label="Mekanik" value={draft.mechanic} options={[...options(history.map(e=>e.mechanicNameDisplay ?? e.mechanicName ?? ""),"Semua mekanik"),{value:"__empty",label:"Belum diisi"}]} onChange={v=>setDraft(d=>({...d,mechanic:v}))} />
 
       <div className="col-span-2"><Picker label="Catatan data perlu diperiksa" value={draft.quality} options={[{value:"",label:"Semua data"},...["Mekanik kosong","HM tidak wajar","Potensi duplikasi","Part tidak ada di master"].map(value=>({value,label:value}))]} onChange={v=>setDraft(d=>({...d,quality:v}))} /></div></FormGrid>

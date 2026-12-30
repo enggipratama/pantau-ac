@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogBody, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/button";
@@ -66,7 +67,7 @@ export function ImportReviewDialog({
       <AlertDialogBody>
       {onMasterMode ? <div className="rounded-xl border border-line bg-soft/50 p-2.5">
         <label className="flex min-h-9 cursor-pointer items-start gap-2 text-[13px]">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-steel" checked={masterMode === "upsert"} disabled={busy || reviewing}
+          <Checkbox className="mt-0.5" checked={masterMode === "upsert"} disabled={busy || reviewing}
             onChange={e=>{setChangePage(0);onMasterMode(e.target.checked?"upsert":"add-only");}} />
           <span><strong className="block leading-snug text-ink">Perbarui data yang sudah ada</strong>
             <span className="mt-0.5 block text-xs text-muted">Cocokkan CN/nama. Kolom kosong tidak menimpa data lama.</span></span>
@@ -75,7 +76,7 @@ export function ImportReviewDialog({
       </div> : null}
       {onToggleMechanics ? <div className="rounded-xl border border-line bg-soft/50 p-2.5">
         <label className="flex min-h-9 cursor-pointer items-start gap-2 text-[13px]">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-steel" checked={updateMechanics}
+          <Checkbox className="mt-0.5" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
           <span><strong className="block leading-snug text-ink">Perbarui nama mekanik</strong>
             <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan jenis pekerjaannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Catatan HM tidak diubah.</span>
@@ -152,11 +153,11 @@ export function ImportReviewDialog({
         {invalidCount>errors.length?<p className="mt-1 text-xs text-danger">{(invalidCount-errors.length).toLocaleString("id-ID")} masalah lainnya tidak ditampilkan.</p>:null}
       </div> : null}
       {allowPartial && onTogglePartial ? <label className="mt-2 flex min-h-9 items-start gap-2 rounded-xl border border-line bg-card p-2.5 text-[13px]">
-        <input type="checkbox" checked={partialSelected} disabled={busy||reviewing} onChange={e=>onTogglePartial(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/>
+        <Checkbox checked={partialSelected} disabled={busy||reviewing} onChange={e=>onTogglePartial(e.target.checked)} className="mt-0.5"/>
         <span><strong className="block leading-snug">Impor hanya {validCount.toLocaleString("id-ID")} baris valid</strong><span className="mt-0.5 block text-xs text-muted">{invalidCount.toLocaleString("id-ID")} baris bermasalah dilewati. Perbaiki dan impor kembali setelahnya.</span></span>
       </label>:null}
       {missingHmCount>0 && onAckMissingHm ? <label className="mt-2 flex min-h-9 items-start gap-2 rounded-xl border border-line bg-soft/50 p-2.5 text-[13px]">
-        <input type="checkbox" checked={ackMissingHm} disabled={busy||reviewing} onChange={e=>onAckMissingHm(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-steel"/>
+        <Checkbox checked={ackMissingHm} disabled={busy||reviewing} onChange={e=>onAckMissingHm(e.target.checked)} className="mt-0.5"/>
         <span><strong className="block leading-snug">Simpan {missingHmCount.toLocaleString("id-ID")} catatan ganti tanpa HM</strong><span className="mt-0.5 block text-xs text-muted">Riwayat belum lengkap; umur dan jadwal part terkait belum bisa dihitung.</span></span>
       </label>:null}
       {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} {master?"baris dilewati; tidak ada data yang diubah pada baris tersebut.":"data tanpa perubahan dilewati; tidak dibuat duplikat."}</p> : null}

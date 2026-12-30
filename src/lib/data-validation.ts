@@ -40,8 +40,8 @@ export function validateData({events,units,components,categories,problems,today}
       if(!c)issue({kind:"master",label:e.komponen?.trim()?"Part tidak ada di Master":"Part belum diisi",master:e.komponen?{tab:"komponen",q:e.komponen}:undefined});
       else if(!Number.isFinite(c.spoHm)||c.spoHm<=0)issue({kind:"master",label:"Target HM belum valid",master:{tab:"komponen",q:c.nama}});
       if(!e.problem?.trim())issue({kind:"work",label:"Jenis pekerjaan belum diisi"});
-      else if(!workSet.has(e.problem))issue({kind:"work",label:"Jenis pekerjaan tidak ada di Master",master:{tab:"problem",q:e.problem}});
     }
+    if(e.problem?.trim()&&!workSet.has(e.problem))issue({kind:"work",label:"Jenis pekerjaan tidak ada di Master",master:{tab:"problem",q:e.problem}});
     if(!validDate)continue;
     // Same identity as import: different parts on one date are not duplicates.
     const key=JSON.stringify([e.cn,e.tanggal,e.jenis,e.jenis==="GANTI KOMPONEN"?e.komponen:null]);

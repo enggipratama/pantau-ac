@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
-import { dropdownOptionClass, fieldTriggerClass } from "@/lib/button-style";
+import { dropdownOptionClass, fieldTriggerClass, choicePopupClass } from "@/lib/button-style";
 import { cn } from "@/lib/cn";
 import { FloatingBarsCtx, useFloatingBars } from "@/lib/use-floating-bars";
 
@@ -29,7 +29,7 @@ export function SelectContent({ className, children, position: _position, align 
   const bars = React.useContext(FloatingBarsCtx);
   return <BaseSelect.Portal>
     <BaseSelect.Positioner sideOffset={5} align={align} alignItemWithTrigger={false} collisionPadding={bars?.collisionPadding ?? 8} className="z-[80]">
-      <BaseSelect.Popup data-slot="select-content" className={cn("flex flex-col max-h-[min(20rem,var(--available-height,70dvh))] w-max min-w-[min(var(--anchor-width),calc(100vw-1rem),var(--available-width,100vw))] max-w-[min(max(var(--anchor-width),24rem),calc(100vw-1rem),var(--available-width,100vw))] overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-lg", className)} {...props}>
+      <BaseSelect.Popup data-slot="select-content" className={cn(choicePopupClass, "w-max min-w-[min(var(--anchor-width),calc(100vw-1rem),var(--available-width,100vw))] max-w-[min(max(var(--anchor-width),24rem),calc(100vw-1rem),var(--available-width,100vw))]", className)} {...props}>
         <BaseSelect.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">{children}</BaseSelect.List>
       </BaseSelect.Popup>
     </BaseSelect.Positioner>

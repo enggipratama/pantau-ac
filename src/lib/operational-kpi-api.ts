@@ -26,7 +26,7 @@ export const getOperationalKpiSources=createServerFn({method:"GET"}).middleware(
       from event_mechanics em join employees emp on emp.id=em.employee_id
       join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id
       join events ev on ev.id=em.event_id and ev.site_id=em.site_id
-      where em.site_id=${a.site.id} and ev.jenis='GANTI KOMPONEN' order by emp.full_name,ev.id`:Promise.resolve(null),
+      where em.site_id=${a.site.id} and (ev.jenis='GANTI KOMPONEN' or ev.problem is not null) order by emp.full_name,ev.id`:Promise.resolve(null),
   ]);
   return {siteCode:a.site.kode,ps:ps?.map(p=>({...p,id:Number(p.id),milestone:Number(p.milestone),actualHm:p.actualHm==null?null:Number(p.actualHm),actualTargetHm:p.actualTargetHm==null?null:Number(p.actualTargetHm),sourceEventId:p.sourceEventId==null?null:Number(p.sourceEventId)}))??null,
     backlogs:backlogs?.map(b=>({...b,id:Number(b.id),qtyNeeded:Number(b.qtyNeeded),qtyReceived:Number(b.qtyReceived)}))??null,
