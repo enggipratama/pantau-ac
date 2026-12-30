@@ -1,3 +1,4 @@
+import { PanelListControls } from "@/components/panel-list-controls";
 import {useMemo,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {Activity,BarChart3,CalendarCheck,ClipboardCheck,ClipboardList,PackageCheck,Repeat2,Timer,Truck,UsersRound,AlertTriangle,type LucideIcon} from "lucide-react";
@@ -14,7 +15,7 @@ import {buildOperationalKpis,kpiMonths,kpiNumber,type KpiKey,type KpiSources,typ
 const symbols:Record<KpiKey,LucideIcon>={psAchievement:CalendarCheck,psDone:ClipboardCheck,breakdown:Activity,repeat:Repeat2,lifetime:Timer,mechanic:UsersRound,backlog:ClipboardList,backlogLate:AlertTriangle,waiting:Truck,available:PackageCheck};
 const tones:Record<KpiKey,KpiTone>={psAchievement:"steel",psDone:"ok",breakdown:"prepare",repeat:"danger",lifetime:"steel",mechanic:"neutral",backlog:"steel",backlogLate:"danger",waiting:"prepare",available:"ok"};
 function KpiTile({metric,onClick}:{metric:OperationalMetric;onClick:()=>void}){
-  return <button type="button" aria-label={`Detail KPI ${metric.title}`} onClick={onClick} className={kpiCardClass({interactive:true,className:"w-full min-w-0 self-start"})}>
+  return <button type="button" aria-label={`Detail KPI ${metric.title}`} onClick={onClick} className={kpiCardClass({interactive:true,className:"w-full min-w-0 self-stretch"})}>
     <KpiCardContent icon={symbols[metric.key]} tone={metric.unavailable?"neutral":tones[metric.key]} label={metric.title} value={metric.value==null?"—":kpiNumber(metric.value)} unit={metric.unit} hint={metric.hint||undefined}/>
   </button>;
 }
@@ -31,7 +32,7 @@ function Details({metric,period,close}:{metric:OperationalMetric;period:string;c
         {!employee&&metric.hint&&<p className="text-xs font-medium text-muted">{metric.hint}</p>}
         <p className="mt-1 break-words text-xs text-muted">{metric.definition}</p>
       </div>
-      {sourceRows.length>8&&<Input type="search" aria-label="Cari rincian KPI" placeholder="Cari rincian…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>}
+      {sourceRows.length>8&&<div className="panel-list-inline"><PanelListControls filter={<Input type="search" aria-label="Cari rincian KPI" placeholder="Cari rincian…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>} pagination={rows.length>8?<PageControls compact page={p} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1)}} sizes={[8,16,32]} noun="Rincian"/>:null}/></div>}
       <div className="space-y-1.5">
         {rows.slice((p-1)*perPage,p*perPage).map(r=><div key={r.key} className="min-w-0 rounded-xl border border-line px-2.5 py-1.5">
           <div className="flex min-w-0 items-baseline justify-between gap-2"><p className="min-w-0 truncate text-[13px] font-semibold text-ink" title={r.title}>{r.title}</p>{r.cn&&<Link to="/unit/$cn" params={{cn:r.cn}} className="max-w-[48%] truncate text-xs font-semibold text-steel underline underline-offset-2" title={r.cn}>{r.cn}</Link>}</div>
@@ -42,8 +43,8 @@ function Details({metric,period,close}:{metric:OperationalMetric;period:string;c
         </div>)}
       </div>
       {!rows.length&&<EmptyState compact message={metric.unavailable?"Data belum tersedia.":query?"Tidak ada hasil pencarian.":"Belum ada data pada pilihan ini."}/>}
+      {!rows.length&&query&&<button type="button" onClick={()=>{setQuery("");setPage(1)}} className="text-xs font-semibold text-steel underline">Atur ulang pencarian</button>}
       {rows.length>0&&<p className="text-xs text-muted tabular-nums">{Math.min((p-1)*perPage+1,rows.length)}–{Math.min(p*perPage,rows.length)} dari {rows.length} {employee?"catatan":metric.rowUnit}</p>}
-      {rows.length>8&&<div className="flex justify-end"><PageControls page={p} pageCount={pages} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1)}} sizes={[8,16,32]} noun="Rincian"/></div>}
     </div>
   </Modal>;
 }
@@ -60,11 +61,12 @@ export function OperationalKpiPanel({units,events,components,today,sources,allEv
         <SelectContent>{months.map(m=><SelectItem value={m} key={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
-    <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
+    <p className="text-xs text-muted">Periode {data.period.label} · {units.length.toLocaleString("id-ID")} unit dalam cakupan Section · ketuk KPI untuk dasar hitung.</p>
+    <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
       {data.monthly.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">Backlog | Saat ini</h3><Link to="/backlog" search={{unit:undefined,part:undefined,create:undefined,section:selectedSections.join(",")||undefined}} className="text-xs font-semibold text-steel underline underline-offset-2">Lihat backlog</Link></div>
-    <div className="grid min-w-0 grid-cols-2 items-start gap-1.5 lg:grid-cols-4">
+    <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 lg:grid-cols-4">
       {data.backlog.map(m=><KpiTile key={m.key} metric={m} onClick={()=>setSelected(m.key)}/>)}
     </div>
     {detail&&<Details key={detail.key+data.period.month} metric={detail} period={data.backlog.some(m=>m.key===detail.key)?"Status saat ini":data.period.label} close={()=>setSelected(null)}/>}

@@ -1,3 +1,4 @@
+import { appBuild } from "@/lib/app-version";
 import { Card } from "@/components/ui/card";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/logo-menu";
@@ -11,6 +12,7 @@ export function AuthFrame({ subtitle, children }: { subtitle: string; children: 
   return (
     <main className="grid min-h-dvh place-items-center bg-bg px-4 py-6 sm:py-8">
       <div className="w-full max-w-sm">
+        {appBuild.environment!=="production"&&<p role="status" className="mb-3 rounded-md bg-amber-bg px-2 py-1 text-center text-xs font-semibold text-amber">{appBuild.environment==="development"?"DEV":appBuild.environment==="preview"?"PREVIEW":"LOKAL"} · Lingkungan uji, bukan produksi</p>}
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <BrandLogo logo={brand.logo} name={brand.name} size="lg" className="!h-16 sm:!h-20 !max-w-[14rem] !rounded-xl" />
           <div className="min-w-0">

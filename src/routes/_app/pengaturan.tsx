@@ -1,3 +1,8 @@
+import { LoadingMark } from "@/components/app-loading";
+import { Textarea } from "@/components/ui/textarea";
+import { appBuild } from "@/lib/app-version";
+import { refreshSiteNavigation } from "@/lib/site-navigation";
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { filterTriggerLabel } from "@/lib/filter-label";
 import { DeviceLimits } from "@/components/device-sessions";
 import { getGithubBackups, dispatchGithubBackup, getGithubBackupDetail, getGithubRestoreTests, dispatchGithubRestoreTest, getDatabaseStatus } from "@/lib/github-backup-api";
@@ -24,7 +29,7 @@ import { BrandLogo } from "@/components/logo-menu";
 import { fitImage } from "@/lib/fit-image";
 import { SelectField } from "@/components/select-field";
 import { Field, FormActions, FormGrid, ListRow, Modal, SectionCard, Toolbar } from "@/components/ui";
-import { Badge, RoleBadge } from "@/components/ui/badge";
+import { Badge, BadgeGroup, RoleBadge } from "@/components/ui/badge";
 import { ChatCustomBadgeChip } from "@/components/chat-custom-badge";
 import { CHAT_BADGE_TONES, type ChatCustomBadge } from "@/lib/chat-badge-style";
 import { UserAvatar } from "@/components/profile-editor";
@@ -49,6 +54,8 @@ import {
   revokeUserSessions,
   saveAsset,
   saveBranding,
+  saveLoadingBranding,
+  saveIconName,
   saveSessionSecurity,
   saveMaintenance,
   saveSite,
@@ -136,19 +143,19 @@ function Settings() {
 
 function BackupStatusBadge({status,restore=false}:{status:"normal"|"maintenance"|"queued"|"running"|"success"|"failure"|"cancelled"|"skipped"|"expired"|"available"|"online"|"offline"|"unconfigured";restore?:boolean}) {
   const styles = {
-    normal: {tone:"ok",label:"Pemeliharaan nonaktif",Icon:CheckCircle2},
+    normal: {tone:"history",label:"Pemeliharaan nonaktif",Icon:MinusCircle},
     maintenance: {tone:"warning",label:"Pemeliharaan aktif",Icon:Wrench},
-    queued: {tone:"neutral",label:"Menunggu",Icon:Clock},
-    running: {tone:"warning",label:"Berjalan",Icon:LoaderCircle},
+    queued: {tone:"prepare",label:"Menunggu",Icon:Clock},
+    running: {tone:"progress",label:"Berjalan",Icon:LoaderCircle},
     success: {tone:"ok",label:restore?"Lulus":"Berhasil",Icon:CheckCircle2},
     failure: {tone:"danger",label:"Gagal",Icon:CircleX},
-    cancelled: {tone:"neutral",label:"Dibatalkan",Icon:Ban},
-    skipped: {tone:"neutral",label:"Dilewati",Icon:MinusCircle},
-    expired: {tone:"warning",label:"Kedaluwarsa",Icon:Clock},
+    cancelled: {tone:"history",label:"Dibatalkan",Icon:Ban},
+    skipped: {tone:"history",label:"Dilewati",Icon:MinusCircle},
+    expired: {tone:"overdue",label:"Kedaluwarsa",Icon:Clock},
     available: {tone:"ok",label:"Tersedia",Icon:ShieldCheck},
     online: {tone:"ok",label:"Online",Icon:CheckCircle2},
     offline: {tone:"danger",label:"Offline",Icon:CircleX},
-    unconfigured: {tone:"neutral",label:"Belum terhubung",Icon:MinusCircle},
+    unconfigured: {tone:"warning",label:"Belum terhubung",Icon:MinusCircle},
   } as const;
   const {tone,label,Icon}=styles[status];
   return <Badge tone={tone} className="shrink-0 whitespace-nowrap"><Icon aria-hidden="true" strokeWidth={2.25} className={`h-3.5 w-3.5 shrink-0 ${status==="running"?"motion-safe:animate-spin":""}`}/>{label}</Badge>;
@@ -162,7 +169,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const [maintenanceBusy,setMaintenanceBusy]=useState(false);
   async function toggleMaintenance(enabled:boolean){
     setMaintenanceBusy(true);
-    try{await saveMaintenance({data:{enabled,note}});await router.invalidate();showToast(enabled?"Pemeliharaan aktif.":"Pemeliharaan berakhir.");}catch{setMessage("Status pemeliharaan gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
+    try{await saveMaintenance({data:{enabled,note}});await router.invalidate({sync:true});showToast(enabled?"Pemeliharaan aktif.":"Pemeliharaan berakhir.");}catch{setMessage("Status pemeliharaan gagal diubah. Muat ulang untuk memeriksa.");}finally{setMaintenanceBusy(false);}
   }
   const url = "https://github.com/enggipratama/pantau-ac/actions/workflows/production-database-backup.yml";
   const [data,setData]=useState<Awaited<ReturnType<typeof getGithubBackups>> | null>(null);
@@ -172,7 +179,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const [sending,setSending]=useState(false);
   const [testing,setTesting]=useState(false);
   const [submitted,setSubmitted]=useState<{at:number;previous:number[]}|null>(null);
-  const isPreview=typeof window!=="undefined"&&window.location.hostname==="dev.mektek.site";
+  const isPreview=appBuild.environment!=="production";
   const [recoveryOpen,setRecoveryOpen]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
@@ -199,7 +206,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
   const failed=runs.filter(r=>r.status==="completed"&&r.conclusion!=="success");
   const running=runs.some(r=>r.status!=="completed");
   const date=(v:string)=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",dateStyle:"medium",timeStyle:"short"}).format(new Date(v))+" WITA";
-  const canTest=detailId!==null&&runs.some(r=>r.id===detailId&&r.conclusion==="success")&&Boolean(detail?.artifacts?.some(a=>!a.expired&&a.name.endsWith(".dump.enc")));
+  const canTest=!isPreview&&detailId!==null&&runs.some(r=>r.id===detailId&&r.conclusion==="success")&&Boolean(detail?.artifacts?.some(a=>!a.expired&&a.name.endsWith(".dump.enc")));
   const pages=Math.max(1,Math.ceil(runs.length/perPage));
   const current=Math.min(page,pages);
   async function dispatch(){
@@ -210,33 +217,34 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
     setTesting(true);setMessage("");
     try{const result=await dispatchGithubRestoreTest({data:id});setMessage(result.message);if(result.ok){showToast(result.message);setSubmitted({at:Date.now(),previous:restore?.runs.map(r=>r.id)??[]});}else showErrorToast(result.message);setDetailId(null);await load();}catch{setMessage("Permintaan uji pemulihan gagal.");showErrorToast("Permintaan uji pemulihan gagal.");}finally{setTesting(false);}
   }
-  return <Section title="Cadangan" note="Salinan data, 30 hari">
+  return <Section title="Cadangan" note={isPreview?"Lingkungan uji · cadangan produksi tidak dapat diakses":"Salinan data produksi · retensi 30 hari"}>
     <div className="mb-1.5 grid min-w-0 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"><div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-2"><span className="rounded-lg bg-soft p-2 text-steel"><Wrench className="h-5 w-5"/></span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">Mode pemeliharaan</h3><BackupStatusBadge status={maintenance?"maintenance":"normal"}/></div><p className="mt-0.5 text-xs text-muted">Semua site dibatasi; super admin tetap masuk.</p></div></div><Button className="w-full sm:w-auto min-w-0 shrink-0 justify-center px-3" aria-label={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} title={maintenance?"Akhiri pemeliharaan":"Aktifkan pemeliharaan"} variant={maintenance?"primary":"dangerSoft"} disabled={maintenanceBusy} onClick={()=>setConfirm({kind:"maintenance",enabled:!maintenance})}><Wrench className="h-4 w-4 shrink-0"/>{maintenance?"Akhiri":"Aktifkan"}</Button></div>
-    <div className="min-w-0 space-y-1 border-t border-line pt-1.5 xl:border-l xl:border-t-0 xl:pl-2 xl:pt-0"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><textarea id="maintenance-note" className="min-h-12 min-w-0 w-full resize-y rounded-lg border border-field bg-card p-2 text-sm" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div></div>
+    <div className="min-w-0 space-y-1 border-t border-line pt-1.5 xl:border-l xl:border-t-0 xl:pl-2 xl:pt-0"><Label htmlFor="maintenance-note">Catatan pemeliharaan</Label><Textarea id="maintenance-note" maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: Pembaruan sistem. Estimasi selesai pukul 22.00 WITA."/><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 text-xs tabular-nums text-muted">Tampil saat pemeliharaan. {note.length}/500</p>{maintenance&&<Button className="w-full sm:w-auto shrink-0 px-3" aria-label="Simpan catatan pemeliharaan" variant="secondary" loading={maintenanceBusy} disabled={note.trim()===maintenanceNote} onClick={()=>void toggleMaintenance(true)}>Simpan catatan pemeliharaan</Button>}</div></div></div>
 
     <div className="mb-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><DatabaseBackup className="h-4 w-4 text-steel"/>Status database</h3>
       <p className="mt-0.5 text-xs leading-relaxed text-muted">{dbStatus ? (dbStatus.failoverEnabled ? "Saat database utama bermasalah, aplikasi otomatis pindah ke Prisma cadangan." : "Perpindahan otomatis tidak aktif di lingkungan ini.") : "Memeriksa database utama dan cadangan."}</p>
-      {dbStatus?<><div className="mt-1.5 grid grid-cols-1 items-start gap-1.5 sm:grid-cols-2">{dbStatus.databases.map(db=><div key={db.role} className={`flex h-auto min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?"Database utama":"Prisma cadangan"}</p><span className="flex shrink-0 flex-wrap items-center gap-1.5">{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="neutral" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></span></div>
+      {dbStatus?<><div className={`mt-1.5 grid grid-cols-1 items-start gap-1.5 ${isPreview?"":"sm:grid-cols-2"}`}>{dbStatus.databases.filter(db=>!isPreview||db.role==="Utama").map(db=><div key={db.role} className={`flex h-auto min-w-0 flex-col gap-1 rounded-xl border bg-card px-2.5 py-1.5 ${db.active?"border-steel ring-1 ring-steel/30":"border-line opacity-90"}`}>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-sm font-bold">{db.role==="Utama"?(db.provider==="PGlite"?"Database uji lokal (PGlite)":isPreview?"Database pengembangan":"Database utama"):"Prisma cadangan"}</p><BadgeGroup>{db.active?<Badge tone="steel" className="whitespace-nowrap">Sedang dipakai aplikasi</Badge>:<Badge tone="history" className="whitespace-nowrap">Tidak aktif di aplikasi</Badge>}<BackupStatusBadge status={db.state}/></BadgeGroup></div>
         <p className="text-xs text-muted">{db.active?"Sumber data yang dipakai aplikasi.":db.role==="Utama"?"Aplikasi tidak sedang memakai database ini.":dbStatus.failoverEnabled?"Siaga bila database utama bermasalah.":"Perpindahan otomatis nonaktif."}</p>
-        {db.role==="Cadangan"?<p className="text-xs text-muted">Jadwal sinkron cadangan: 03.00 WITA. Pencadangan berhasil terakhir: {success[0]?date(success[0].updated_at):"belum tercatat"}. Waktu sinkron aktual tidak tersedia.</p>:<p className="text-xs text-muted">Dicadangkan otomatis tiap hari pukul 03.00 WITA.</p>}
+        {!isPreview&&(db.role==="Cadangan"?<p className="text-xs text-muted">Sinkron mengikuti backup 03.00 WITA (02.00 WIB). {data?.sync?.conclusion==="success"&&data.sync.completedAt?`Sinkron terverifikasi: ${date(data.sync.completedAt)}`:data?.sync?.conclusion?`Sinkron terakhir: ${data.sync.conclusion==="skipped"?"dilewati":data.sync.conclusion==="failure"?"gagal":"belum terverifikasi"}`:"Waktu sinkron belum terverifikasi."}</p>:<p className="text-xs text-muted">Backup otomatis 03.00 WITA (02.00 WIB), dapat terlambat. Terakhir berhasil: {success[0]?date(success[0].updated_at):"belum tercatat"}.</p>)}
       </div>)}</div>{dbStatus.active==="standby"?<p role="alert" className="mt-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs font-semibold">Mode cadangan aktif{dbStatus.stickyStandby?"; catatan baru perlu digabung ke utama.":"."}</p>:null}</>:<p role="status" className="mt-2 text-xs text-muted">{busy?"Memuat status database…":"Status database belum dapat dimuat."}</p>}
     </div>
+    {isPreview?<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-2"><p className="text-xs text-muted">Cadangan, sinkron Prisma dan uji pemulihan produksi tidak tersedia di lingkungan uji.</p><Button variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="size-4"/>Muat ulang</Button></div>:<>
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
       {[["Pencadangan berhasil",data&&!data.error?`${success.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—","text-ok"],["Pencadangan gagal",data&&!data.error?`${failed.length.toLocaleString("id-ID")} kali`:busy?"Memuat…":"—",failed.length?"text-danger":"text-muted"],["Pencadangan terakhir berhasil",success[0]?date(success[0].updated_at):busy?"Memuat…":"Belum ada","text-ink"],["Jadwal cadangan","Tiap hari 03.00 WITA","text-steel"]].map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-2.5 py-1.5"><p className="text-[11px] leading-tight text-muted">{label}</p><p title={value} className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${tone}`}>{value}</p></div>)}
     </div>
     <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
     <div className="min-w-0 flex-1 space-y-0.5 empty:hidden sm:empty:block">
     {running?<p role="status" className="text-xs text-muted">Pencadangan berjalan.</p>:null}
-    {isPreview?<p className="text-xs text-muted">Lingkungan uji; data utama tetap dicadangkan.</p>:null}
+    {isPreview?<p className="text-xs text-muted">Backup, Prisma cadangan dan uji pemulihan produksi hanya dapat dibuka di produksi.</p>:null}
     {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
     {error||data?.error?<p role="alert" className="text-xs text-danger">{error||data?.error}</p>:null}
     </div>
     <div className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0 max-sm:[&>*]:w-full [&>*]:justify-center">
       <Button className="min-w-0 justify-center px-3" variant="secondary" disabled={busy} onClick={()=>void load()}><RotateCcw className="h-4 w-4 shrink-0"/>Muat ulang</Button>
-      <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")+" min-w-0 justify-center gap-1.5 px-3"}><ExternalLink className="h-4 w-4 shrink-0"/>Riwayat cadangan</a>
-      <Button className="min-w-0 justify-center px-3" aria-label="Cadangkan sekarang" title="Cadangkan sekarang" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Cadangkan sekarang</Button>
+      {!isPreview&&<a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")+" min-w-0 justify-center gap-1.5 px-3"}><ExternalLink className="h-4 w-4 shrink-0"/>Riwayat cadangan</a>}
+      {!isPreview&&<Button className="min-w-0 justify-center px-3" aria-label="Cadangkan sekarang" title="Cadangkan sekarang" variant="primary" disabled={sending||running||!data?.configured||!!data.error} loading={sending} onClick={()=>setConfirm({kind:"backup"})}><DatabaseBackup className="h-4 w-4 shrink-0"/>Cadangkan sekarang</Button>}
     </div>
     </div>
     <div className="mt-1.5 grid min-w-0 items-start gap-1.5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -292,7 +300,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
           ["Validasi & alihkan","Verifikasi ulang, autentikasi, setujui pengalihan koneksi dan simpan branch lama untuk pengembalian."],
           ["Catat hasil","Dokumentasikan tindakan dan hasil pada audit operasional."]
         ].map(([title,desc],i)=><div key={title} className="flex items-start gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
-        <Alert tone="warning" title="Panduan saja">Tidak mengubah data atau sambungan website.</Alert>
+        <Alert tone="warning" title="Panduan manual">Tidak mengubah data atau sambungan website.</Alert>
       </div>
     </Modal>
     <Modal open={detailId!==null} title="Detail cadangan" onClose={()=>setDetailId(null)}>
@@ -307,13 +315,14 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
       {canTest&&detailId!==null?<Button className="min-w-0" aria-label="Uji pemulihan arsip ini" title="Uji pemulihan arsip ini" variant="primary" disabled={testing||!!submitted||restore?.runs.some(r=>r.status!=="completed")} onClick={()=>{setConfirm({kind:"restore",id:detailId});setDetailId(null);}}><ShieldCheck className="h-4 w-4 shrink-0"/>Uji pemulihan arsip</Button>:null}
       </FormActions>
     </Modal>
+    </>}
     <ConfirmDialog open={confirm!==null} onOpenChange={open=>{if(!open)setConfirm(null);}}
       title={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan pemeliharaan?":"Akhiri pemeliharaan?"):confirm?.kind==="restore"?"Uji pemulihan arsip?":"Jalankan pencadangan?"}
       description={confirm?.kind==="maintenance"?(confirm.enabled?"Akses semua site dihentikan, kecuali super admin.":"Akses semua pengguna dibuka lagi."):confirm?.kind==="restore"?"Ke data sementara; utama tidak berubah.":"Dicadangkan + terenkripsi; data tidak diubah."}
       confirmLabel={confirm?.kind==="maintenance"?(confirm.enabled?"Aktifkan":"Akhiri"):confirm?.kind==="restore"?"Uji pemulihan":"Cadangkan sekarang"}
       tone={confirm?.kind==="maintenance"&&confirm.enabled?"danger":"primary"} busy={maintenanceBusy||sending||testing} loadingText="Memproses…"
       onConfirm={()=>{if(!confirm)return;const action=confirm;void (async()=>{try{if(action.kind==="maintenance")await toggleMaintenance(action.enabled);else if(action.kind==="backup")await dispatch();else await testRestore(action.id);}finally{setConfirm(null);}})();}}/>
-    <p className="mt-1.5 text-xs text-muted">Jadwal bisa terlambat beberapa menit.</p>
+    {!isPreview&&<p className="mt-1.5 text-xs text-muted">Jadwal bisa terlambat beberapa menit.</p>}
   </Section>;
 }
 
@@ -333,7 +342,6 @@ function WebsiteTab({ data }: { data: Data }) {
   const router = useRouter();
   const b = data.branding;
   const [name, setName] = useState(b.name);
-  const [shortName, setShortName] = useState(b.shortName);
   const [subtitle, setSubtitle] = useState(b.subtitle);
   const [accent, setAccent] = useState(b.accent ?? "");
   const [footer, setFooter] = useState(b.footer);
@@ -344,81 +352,122 @@ function WebsiteTab({ data }: { data: Data }) {
   async function save() {
     setBusy(true);
     setMessage(null);
-    const result = await saveBranding({ data: { name, shortName, subtitle, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    const result = await saveBranding({ data: { name, subtitle, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
     setBusy(false);
     if (!result.ok) {
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast("Tampilan web tersimpan.");
   }
 
   return (
     <BentoGrid layout="split" className="settings-website">
-      <div className="flex min-w-0 flex-col gap-2">
-      <Section title="Nama & warna" note="Berlaku setelah disimpan.">
+      <div className="settings-website-column flex min-w-0 flex-col gap-2">
+      <Section title="Nama & warna">
         <div className="space-y-2">
-          <FormGrid>
+          <FormGrid className="website-identity-fields">
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Nama aplikasi di layar HP">
-            <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Maks. 12 karakter.</p>
-          </Field>
-          <div className="min-w-0 sm:col-span-2"><Field label="Subjudul">
+          <Field label="Subjudul web">
             <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Maks. 100 karakter.</p>
-          </Field></div>
-          <div className="min-w-0 sm:col-span-2">
-            <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
-            <div className="flex min-w-0 items-center gap-2">
-              <input
-                type="color"
-                aria-label="Pilih warna aksen"
-                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-8"
-                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
-                onChange={(e) => setAccent(e.target.value)}
-              />
-              <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
-              {accent ? (
-                <Button variant="ghost" className="shrink-0 px-2.5" aria-label="Pakai warna bawaan" onClick={() => setAccent("")}>
-                  Pakai bawaan
-                </Button>
-              ) : null}
+          </Field>
+          <div className="website-accent-grid min-w-0 col-span-full">
+            <div className="min-w-0">
+              <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
+              <div className="website-color-controls grid min-w-0 items-center gap-1.5">
+                <input type="color" aria-label="Pilih warna aksen" className="h-9 w-full min-w-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-8"
+                  value={/^#[0-9a-f]{6}$/i.test(accent)?accent:DEFAULT_ACCENT} onChange={e=>setAccent(e.target.value)}/>
+                <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={e=>setAccent(e.target.value.trim())} className="min-w-0 font-mono"/>
+                {accent?<Button variant="secondary" className="min-w-0 px-2" aria-label="Pakai warna bawaan" onClick={()=>setAccent("")}>Bawaan</Button>:null}
+              </div>
+              {accent&&/^#[0-9a-f]{6}$/i.test(accent)?<p className={`mt-1 text-[11px] leading-snug ${issue?"text-danger":"text-ok"}`}>Kontras putih {contrastRatio(accent,"#ffffff").toFixed(1)}:1 · latar {contrastRatio(accent,PAGE_BG).toFixed(1)}:1 (min. 4,5)</p>:null}
             </div>
-            {accent && /^#[0-9a-f]{6}$/i.test(accent) ? (
-              <p className={`mt-1.5 text-xs ${issue ? "text-danger" : "text-ok"}`}>
-                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, PAGE_BG).toFixed(2)}:1 (minimal 4.5:1).
-              </p>
-            ) : null}
-            <div className="mt-1.5 flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white sm:col-span-2" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
-              <BrandLogo logo={b.logo} name={name || "Nama web"} size="sm" />
-              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]"><span className="block">{name || "Nama web"}</span><span className="mt-0.5 block text-xs font-normal text-white/80">{subtitle || "Subjudul web"}</span></span>
+            <div className="min-w-0">
+              <span className="mb-1 block text-[13px] font-medium text-ink">Pratinjau header</span>
+              <div className="website-header-preview flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-white" style={{background:accent&&!issue?accent:"var(--color-steel)"}}>
+                <span className="shrink-0"><BrandLogo logo={b.logo} name={name||"Nama web"} size="sm"/></span>
+                <span className="min-w-0 flex-1 leading-tight"><span className="block truncate" title={name}>{name||"Nama web"}</span><span className="block truncate text-[11px] font-normal text-white/80" title={subtitle}>{subtitle||"Subjudul web"}</span></span>
+              </div>
             </div>
           </div>
-          <div className="min-w-0 sm:col-span-2"><Field label="Teks footer website">
+          <div className="website-footer-field min-w-0 col-span-full"><Field label="Teks footer website">
             <Input value={footer} maxLength={200} onChange={(e) => setFooter(e.target.value)} />
           </Field></div>
           </FormGrid>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <FormActions>
-            <Button variant="primary" className="px-3" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim() || !subtitle.trim()} onClick={() => void save()}>
+            <Button variant="primary" className="px-3" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !subtitle.trim()} onClick={() => void save()}>
               Simpan tampilan
             </Button>
           </FormActions>
         </div>
       </Section>
-        <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /></div></Section>
-      </div>
-      <div className="flex min-w-0 flex-col gap-2">
+        <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /><IconNameEditor name={b.shortName}/></div></Section>
         <EmailPreview />
+      </div>
+      <div className="settings-website-column flex min-w-0 flex-col gap-2">
+        <LoadingBrandEditor title={b.loadingTitle} subtitle={b.loadingSubtitle}/>
         <SessionSecurity data={data}/>
         <DeviceLimits/>
       </div>
     </BentoGrid>
   );
+}
+
+function LoadingBrandEditor({title,subtitle}:{title:string;subtitle:string}){
+  const router=useRouter();
+  const [draftTitle,setTitle]=useState(title),[draftSubtitle,setSubtitle]=useState(subtitle);
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null);
+  async function save(){
+    if(busy||!draftTitle.trim())return;
+    setBusy(true);setMessage(null);
+    try{
+      await saveLoadingBranding({data:{title:draftTitle,subtitle:draftSubtitle}});
+      await router.invalidate({sync:true});
+      showToast("Loading screen tersimpan.");
+    }catch(err){setMessage(failText(err));}finally{setBusy(false);}
+  }
+  return <Section title="Loading Screen">
+    <div className="space-y-2">
+      <div className="website-loading-grid grid min-w-0 items-start gap-2">
+        <div className="min-w-0 space-y-2">
+          <Field label="Judul loading"><Input value={draftTitle} maxLength={40} onChange={e=>setTitle(e.target.value)}/></Field>
+          <Field label="Subjudul loading"><Input value={draftSubtitle} maxLength={100} placeholder="Opsional" onChange={e=>setSubtitle(e.target.value)}/></Field>
+        </div>
+        <div className="website-loading-preview min-w-0 rounded-lg border border-line bg-bg px-2.5 py-2 text-steel" title={`${draftTitle.trim()} · ${draftSubtitle.trim()}`}>
+          <p className="mb-1 text-[11px] text-muted">Pratinjau</p>
+          <div className="min-w-0 overflow-y-auto overscroll-contain"><LoadingMark title={draftTitle.trim()||"Judul loading"} subtitle={draftSubtitle.trim()} preview/></div>
+        </div>
+      </div>
+      {message?<Alert tone="danger" title="Belum tersimpan">{message}</Alert>:null}
+      <FormActions><Button variant="primary" loading={busy} disabled={!draftTitle.trim()||(draftTitle.trim()===title&&draftSubtitle.trim()===subtitle)} onClick={()=>void save()}>Simpan loading screen</Button></FormActions>
+    </div>
+  </Section>;
+}
+
+function IconNameEditor({name}:{name:string}){
+  const router=useRouter();
+  const [draft,setDraft]=useState(name),[busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null);
+  async function save(){
+    if(busy||!draft.trim())return;
+    setBusy(true);setMessage(null);
+    try{
+      await saveIconName({data:{shortName:draft}});
+      await router.invalidate({sync:true});
+      showToast("Nama ikon HP tersimpan.");
+    }catch(err){setMessage(failText(err));}finally{setBusy(false);}
+  }
+  return <div className="space-y-1.5 pt-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+      <Field label="Nama ikon HP"><Input maxLength={12} value={draft} onChange={e=>setDraft(e.target.value)}/></Field>
+      <Button variant="secondary" loading={busy} disabled={!draft.trim()||draft.trim()===name} onClick={()=>void save()}>Simpan</Button>
+    </div>
+    <p className="text-xs text-muted">Nama saat dipasang di layar utama HP (maks. 12 karakter).</p>
+    {message?<Alert tone="danger" title="Belum tersimpan">{message}</Alert>:null}
+  </div>;
 }
 
 function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: string | null }) {
@@ -449,13 +498,13 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
       return;
     }
     setDraft(null);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`${label} tersimpan.`);
   }
 
   return (
     <div className="asset-editor py-2 first:pt-0 last:pb-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="website-asset-row grid min-w-0 items-center gap-1.5">
       <div className="shrink-0">
         {kind === "logo" ? (
           <BrandLogo logo={shown} name={label} size="lg" />
@@ -465,18 +514,18 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
           </span>
         )}
       </div>
-      <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{label}</p><p className="text-xs text-muted">{kind==="logo"?"PNG/JPG/WebP · maks. 256 KB":"PNG persegi · maks. 64 KB"}</p></div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-        <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
+      <div className="min-w-0"><p className="text-[13px] font-semibold text-ink">{label}</p><p className="text-xs text-muted">{kind==="logo"?"PNG/JPG/WebP · maks. 256 KB":"PNG persegi · maks. 64 KB"}</p></div>
+      <div className="website-asset-actions grid min-w-0 items-center gap-1.5">
+        <label className={buttonClass("secondary")+" min-w-0 cursor-pointer justify-center px-2"}>
           Pilih {label.toLowerCase()}
           <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Pilih file ${label.toLowerCase()}`} className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {draft ? (
-          <Button variant="primary" className="px-3" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
+          <Button variant="primary" className="min-w-0 px-2" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
             Simpan {label.toLowerCase()}
           </Button>
         ) : current ? (
-          <Button variant="secondary" className="px-3" aria-label={`Pakai ${label.toLowerCase()} bawaan`} loading={busy} onClick={() => void save(null)}>
+          <Button variant="secondary" className="min-w-0 px-2" aria-label={`Pakai ${label.toLowerCase()} bawaan`} loading={busy} onClick={() => void save(null)}>
             Pakai bawaan
           </Button>
         ) : null}
@@ -498,10 +547,10 @@ function EmailPreview() {
     };
   }, []);
   return (
-    <Section title="Email atur ulang kata sandi" note="Pratinjau email, belum dikirim.">
+    <Section title="Pratinjau email reset">
       {mail ? (
         <details className="group">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat pratinjau</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup pratinjau</span></summary>
+          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 line-clamp-2 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup</span></summary>
           <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="mt-1.5 h-64 w-full rounded-xl border border-line bg-white" />
         </details>
       ) : (
@@ -537,7 +586,7 @@ function UsersTab({ data }: { data: Data }) {
   const [editing, setEditing] = useState<SettingsUser | "new" | null>(null);
   const [detail, setDetail] = useState<SettingsUser | null>(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.users.filter((u) => {
@@ -611,7 +660,7 @@ function UsersTab({ data }: { data: Data }) {
 
       <p className="mb-1.5 text-xs tabular-nums text-muted">{users.length.toLocaleString("id-ID")} pengguna</p>
       {users.length ? (
-        <ul className="settings-collection">
+        <ul ref={gridRef} className="settings-collection">
           {visibleUsers.map((u) => (
             <li key={u.id} className="min-w-0">
               <Card className="relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors ui-interactive focus-within:border-steel sm:p-0">
@@ -627,7 +676,7 @@ function UsersTab({ data }: { data: Data }) {
                     <p className="truncate text-xs font-semibold text-steel" title={u.username || "belum diatur"}>@{u.username || "belum diatur"}</p>
                     <p className="truncate text-xs leading-snug text-muted" title={u.email}>{u.email}</p>
                   </div>
-                  {u.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
+                  {u.aktif ? <Badge tone={(!u.globalRole&&!u.grants.some(g=>data.sites.some(s=>s.kode===g.site&&s.aktif)))||u.mustChangePassword?"warning":"ok"} className="shrink-0 whitespace-nowrap" title="Status akun, bukan kehadiran atau izin site">Akun aktif</Badge> : <Badge tone="history" className="shrink-0 whitespace-nowrap">Akun nonaktif</Badge>}
                 </div>
                 <dl className="pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-2 gap-1.5 sm:mx-3">
                   <div className="fact-tile col-span-2">
@@ -642,7 +691,7 @@ function UsersTab({ data }: { data: Data }) {
                       {u.grants.length>1&&!u.globalRole?<span className="shrink-0 text-[11px] text-muted">+{u.grants.length-1} site</span>:null}
                     </dd>
                   </div>
-                  <div className="fact-tile"><dt className="truncate">Sesi aktif</dt><dd>{u.sessions} sesi</dd>
+                  <div className="fact-tile"><dt className="truncate" title="Sesi login yang belum kedaluwarsa; bukan pengguna sedang online">Sesi login</dt><dd>{u.sessions} sesi</dd>
                   </div>
                   <div className="fact-tile"><dt className="truncate">Label chat</dt><dd>{u.badgeIds.length} label</dd>
                   </div>
@@ -659,30 +708,30 @@ function UsersTab({ data }: { data: Data }) {
           ))}
         </ul>
       ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 pengguna sesuai filter.</div>}
-      {(pageCount>1 || users.length>10 || perPage!==10) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
+      {(pageCount>1 || users.length>sizes[0] || perPage!==sizes[0]) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{users.length ? start + 1 : 0}–{Math.min(start + perPage, users.length)} dari {users.length} pengguna</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
-          sizes={[10, 20, 50]} noun="Pengguna" />
+          sizes={sizes} noun="Pengguna" />
       </div> : null}
       <Modal open={detail !== null} title={detail ? `Detail pengguna · ${detail.name}` : "Detail pengguna"}
         description={detail ? detail.email : undefined} onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {([
                 ["Nama", detail.name],
                 ["Username", detail.username ? `@${detail.username}` : "Belum diatur"],
                 ["Email", detail.email],
                 ["Status akun", detail.aktif ? "Aktif" : "Nonaktif"],
                 ["Akses", roleSummary(detail, data.sites)],
-                ["Sesi aktif", `${detail.sessions} sesi`],
+                ["Sesi login belum kedaluwarsa", `${detail.sessions} sesi`],
                 ["Label chat", `${detail.badgeIds.length} label`],
-                ["Kata sandi", detail.mustChangePassword ? "Wajib ganti" : "Normal"],
+                ["Kata sandi", detail.mustChangePassword ? "Wajib ganti sebelum akses data" : detail.hasPassword?"Sudah diatur":"Belum diatur"],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="fact-tile">
                   <dt className="truncate">{label}</dt>
-                  <dd title={value}>{value}</dd>
+                  <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>
@@ -742,7 +791,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           setMessage(result.message);
           return;
         }
-        await router.invalidate();
+        await router.invalidate({sync:true});
         if (result.tempPassword) setSecret(result.tempPassword);
         else {
           showToast("User dibuat.");
@@ -755,7 +804,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
         setMessage(result.message);
         return;
       }
-      await router.invalidate();
+      await router.invalidate({sync:true});
       showToast("Akses tersimpan. Berlaku di permintaan berikutnya.");
       onClose();
     } catch (err) {
@@ -776,7 +825,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       setBadgeCatalog(latest.customBadges);
       const created = latest.customBadges.find((b) => b.label.toLocaleLowerCase("id-ID") === newBadgeLabel.trim().toLocaleLowerCase("id-ID"));
       if (created && badgeIds.length < 2) setBadgeIds((current) => current.includes(created.id) ? current : [...current, created.id]);
-      setNewBadgeLabel(""); await router.invalidate(); showToast("Label chat kustom berhasil dibuat.");
+      setNewBadgeLabel(""); await router.invalidate({sync:true}); showToast("Label chat kustom berhasil dibuat.");
     } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
   }
 
@@ -788,7 +837,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       if (!result.ok) { setMessage(result.message); return; }
       setBadgeIds((current) => current.filter((id) => id !== pendingBadgeDelete.id));
       setBadgeCatalog((current) => current.filter((b) => b.id !== pendingBadgeDelete.id));
-      setPendingBadgeDelete(null); await router.invalidate(); showToast("Label chat dihapus dari semua pengguna.");
+      setPendingBadgeDelete(null); await router.invalidate({sync:true}); showToast("Label chat dihapus dari semua pengguna.");
     } catch (err) { setMessage(failText(err)); } finally { setBadgeBusy(false); }
   }
 
@@ -803,7 +852,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    await router.invalidate({sync:true});
     if (result.tempPassword) setSecret(result.tempPassword);
     else showToast("Tautan reset dikirim ke email user.");
   }
@@ -814,7 +863,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
     await revokeUserSessions({ data: { id: user.id } }).catch(() => undefined);
     setBusy(false);
     setConfirm(null);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast("Semua sesi user dicabut.");
   }
 
@@ -866,7 +915,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <Input required type="email" value={email} disabled={Boolean(user)} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             <div className="min-w-0 sm:col-span-2">
-              <Field label="Nama pengguna Chat">
+              <Field label="Nama di chat">
                 <Input required autoComplete="off" pattern="[a-z][a-z0-9_]{2,29}" minLength={3} maxLength={30} value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="contoh: fadil_amm"/>
                 <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter (@nama).</p>
@@ -878,12 +927,12 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
           <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
             <div className="min-w-0">
               <Label htmlFor="user-active-status" className="font-semibold">Status akun</Label>
-              <p className="mt-0.5 text-xs text-muted">{aktif === "ya" ? "Aktif, sesuai izin." : "Nonaktif setelah disimpan."}</p>
+              <p className="mt-0.5 text-xs text-muted">{aktif === "ya" ? "Login diizinkan, data hanya sesuai izin dan setelah ganti sandi wajib." : "Login ditolak; sesi dicabut setelah disimpan."}</p>
             </div>
             <Switch id="user-active-status" aria-label="Aktifkan akun" checked={aktif === "ya"} onCheckedChange={(checked) => setAktif(checked ? "ya" : "tidak")} />
           </div>
         ) : null}
-        <SectionCard title="Akses" description="Izin per site.">
+        <SectionCard title="Akses" description="Tanpa izin site aktif, akun tidak dapat membaca data. Akun aktif bukan berarti online.">
           <SegmentedControl label="Jenis akses" value={access} onChange={setAccess} options={ACCESS_OPTIONS} />
         {access === "site" ? (
           <ul className="mt-1.5 divide-y divide-line rounded-xl border border-line" aria-label="Akses per site">
@@ -1034,7 +1083,7 @@ function ChangeEmailDialog({ user, open, onOpenChange, onDone }: { user: Setting
       return;
     }
     onOpenChange(false);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`Email diganti ke ${result.email}. Semua sesi user ini keluar.`);
     onDone();
   }
@@ -1097,7 +1146,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
       return;
     }
     onOpenChange(false);
-    await router.invalidate();
+    await router.invalidate({sync:true});
     showToast(`User ${result.email} dihapus.`);
     onDone();
   }
@@ -1121,7 +1170,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           <Field label={`Ketik email user (${user.email}) untuk konfirmasi`}>
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
-          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          {message ? <Alert tone="danger" title="Gagal hapus">{message}</Alert> : null}
           <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
@@ -1143,7 +1192,7 @@ function SitesTab({ data }: { data: Data }) {
   const [detail, setDetail] = useState<Data["sites"][number] | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
   const sites = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("id-ID");
     return data.sites.filter((item) => !needle || `${item.nama} ${item.kode} ${item.lokasi ?? ""}`.toLocaleLowerCase("id-ID").includes(needle));
@@ -1155,7 +1204,7 @@ function SitesTab({ data }: { data: Data }) {
   return (
     <Section
       title="Site"
-      note="Kode unik; data ikut site."
+      note="Setiap site memiliki data sendiri. Super admin mengelola semua site; jumlah pengguna di kartu adalah izin site eksplisit."
     >
       <Toolbar
         className="mb-1.5 rounded-2xl border border-line bg-soft/50 p-2.5 sm:p-3"
@@ -1177,7 +1226,7 @@ function SitesTab({ data }: { data: Data }) {
 
       <p className="mb-1.5 text-xs tabular-nums text-muted">{sites.length} site</p>
       {sites.length ? (
-        <ul className="settings-collection">
+        <ul ref={gridRef} className="settings-collection">
           {visibleSites.map((s) => (
             <li key={s.id} className="min-w-0">
               <Card className="relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl p-0 transition-colors ui-interactive focus-within:border-steel sm:p-0">
@@ -1191,7 +1240,7 @@ function SitesTab({ data }: { data: Data }) {
                       {s.kode}{s.lokasi ? ` · ${s.lokasi}` : ""}
                     </p>
                   </div>
-                  {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="danger" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
+                  {s.aktif ? <Badge tone="ok" className="shrink-0 whitespace-nowrap">Aktif</Badge> : <Badge tone="history" className="shrink-0 whitespace-nowrap">Nonaktif</Badge>}
                 </div>
                 <div className="settings-facts pointer-events-none relative z-[1] mx-2.5 mt-1.5 grid grid-cols-3 items-stretch gap-1.5 sm:mx-3">
                   <div className="fact-tile">
@@ -1200,7 +1249,7 @@ function SitesTab({ data }: { data: Data }) {
                   </div>
                   <div className="fact-tile">
                     <p className="whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums text-ink">{s.users.toLocaleString("id-ID")}</p>
-                    <p className="text-[11px] leading-tight text-muted">pengguna</p>
+                    <p className="text-[11px] leading-tight text-muted">izin site</p>
                   </div>
                   <div className="fact-tile">
                     <p className="whitespace-nowrap text-[13px] font-semibold leading-snug tabular-nums text-ink">{s.events.toLocaleString("id-ID")}</p>
@@ -1213,29 +1262,31 @@ function SitesTab({ data }: { data: Data }) {
           ))}
         </ul>
       ) : <div className="rounded-2xl border border-dashed border-line bg-card p-2.5 text-center text-sm text-muted sm:p-3">0 site sesuai filter.</div>}
-      {(pageCount>1 || sites.length>10 || perPage!==10) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
+      {(pageCount>1 || sites.length>sizes[0] || perPage!==sizes[0]) ? <div className="mt-1.5 flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:p-3 sm:items-center sm:justify-between">
         <p className="text-xs tabular-nums text-muted">{sites.length ? start + 1 : 0}–{Math.min(start + perPage, sites.length)} dari {sites.length} site</p>
         <PageControls page={currentPage} pageCount={pageCount} perPage={perPage}
           onPage={setPage} onPerPage={(value) => { setPerPage(value); setPage(1); }}
-          sizes={[10, 20, 50]} noun="Site" />
+          sizes={sizes} noun="Site" />
       </div> : null}
       <Modal open={detail !== null} title={detail ? `Detail site · ${detail.nama}` : "Detail site"}
         description={detail ? [detail.kode, detail.lokasi].filter(Boolean).join(" · ") : undefined} onClose={() => setDetail(null)}>
         {detail ? (
           <div className="space-y-2">
-            <dl className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5 text-sm">
               {([
                 ["Nama site", detail.nama],
                 ["Kode", detail.kode],
                 ["Lokasi", detail.lokasi || "-"],
                 ["Status site", detail.aktif ? "Aktif" : "Nonaktif"],
                 ["Unit", `${detail.units.toLocaleString("id-ID")} unit`],
-                ["Pengguna", `${detail.users} pengguna`],
-                ["Riwayat", `${detail.events.toLocaleString("id-ID")} catatan`],
+                ["Izin site eksplisit", `${detail.users} pengguna`],
+                ["Riwayat total", `${detail.events.toLocaleString("id-ID")} catatan`],
+                ["Ganti part", `${detail.replacements.toLocaleString("id-ID")} catatan`],
+                ["Update HM", `${detail.hmUpdates.toLocaleString("id-ID")} catatan`],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="fact-tile">
                   <dt className="truncate">{label}</dt>
-                  <dd title={value}>{value}</dd>
+                  <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
               ))}
             </dl>
@@ -1257,29 +1308,35 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
   const [nama, setNama] = useState(site?.nama ?? "");
   const [lokasi, setLokasi] = useState(site?.lokasi ?? "");
   const [aktif, setAktif] = useState<"ya" | "tidak">(site?.aktif === false ? "tidak" : "ya");
-  const [copyFrom, setCopyFrom] = useState(site ? "" : (data.sites[0]?.kode ?? ""));
+  const [copyFrom, setCopyFrom] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   async function save() {
+    if(busy)return;
     setBusy(true);
     setMessage(null);
-    const result = await saveSite({ data: { id: site?.id ?? null, kode: kode.trim().toLowerCase(), nama, lokasi, aktif: aktif === "ya", copyFrom: copyFrom || null } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
-    setBusy(false);
+    const savedSite={kode:kode.trim().toLowerCase(),nama:nama.trim()};
+    const result = await saveSite({ data: { id: site?.id ?? null, ...savedSite, lokasi, aktif: aktif === "ya", copyFrom: copyFrom || null } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
     setConfirm(false);
     if (!result.ok) {
+      setBusy(false);
       setMessage(result.message);
       return;
     }
-    await router.invalidate();
+    // Server committed. Do not close or unlock submit before the picker has
+    // the new site's identity. If the view is stale, retry reads only.
+    const synced=await refreshSiteNavigation(router,{site:savedSite,active:aktif==="ya",previousCode:site?.kode});
+    if(!synced){window.location.reload();return;}
     showToast("Site tersimpan.");
+    setBusy(false);
     onClose();
   }
 
   return (
-    <Modal open title={site ? `Ubah ${site.nama}` : "Tambah site"} dirty={kode!==(site?.kode??"")||nama!==(site?.nama??"")||lokasi!==(site?.lokasi??"")||aktif!==(site?.aktif===false?"tidak":"ya")||copyFrom!==(site?"":(data.sites[0]?.kode??""))} onClose={onClose}>
+    <Modal open title={site ? `Ubah ${site.nama}` : "Tambah site"} dirty={kode!==(site?.kode??"")||nama!==(site?.nama??"")||lokasi!==(site?.lokasi??"")||aktif!==(site?.aktif===false?"tidak":"ya")||copyFrom!==""} onClose={onClose}>
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -1309,12 +1366,15 @@ function SiteModal({ data, site, onClose }: { data: Data; site: Data["sites"][nu
             <SegmentedControl label="Status site" value={aktif} onChange={setAktif} options={[{ value: "ya", label: "Aktif" }, { value: "tidak", label: "Nonaktif" }]} />
           </div>
         ) : (
-          <SelectField
-            label="Salin master dari"
-            value={copyFrom}
-            onChange={setCopyFrom}
-            options={[{ value: "", label: "Tanpa menyalin data site lain" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
-          />
+          <div className="space-y-1">
+            <SelectField
+              label="Salin master dari (opsional)"
+              value={copyFrom}
+              onChange={setCopyFrom}
+              options={[{ value: "", label: "Mulai tanpa salinan" }, ...data.sites.map((s) => ({ value: s.kode, label: s.nama }))]}
+            />
+            <p className="text-xs text-muted">Salinan awal saja. Perubahan berikutnya tetap terpisah per site.</p>
+          </div>
         )}
         {site ? (
           <SectionCard title="Hapus" description={data.sites.length <= 1 ? "Site terakhir tidak bisa dihapus." : "Site + data dihapus permanen."}>
@@ -1364,17 +1424,18 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
   }, [open]);
 
   async function run() {
-    if (!match) return;
+    if (!match||busy) return;
     setBusy(true);
     setMessage(null);
     const result = await deleteSite({ data: { id: site.id, konfirmasiKode: typed } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setMessage(result.message);
       return;
     }
+    if(!await refreshSiteNavigation(router,{site:{kode:site.kode,nama:site.nama},active:false})){window.location.reload();return;}
+    setBusy(false);
     onOpenChange(false);
-    await router.invalidate();
     showToast(`${result.nama} dihapus beserta datanya (${result.counts.units.toLocaleString("id-ID")} unit, ${result.counts.events.toLocaleString("id-ID")} riwayat).`);
     onDeleted();
   }
@@ -1399,7 +1460,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           <Field label={`Ketik kode site (${site.kode}) untuk konfirmasi`}>
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
-          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          {message ? <Alert tone="danger" title="Gagal hapus">{message}</Alert> : null}
           <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
@@ -1507,8 +1568,8 @@ function AuditTab({ data }: { data: Data }) {
             <SelectField label="Site" value={draft.site} onChange={v=>setDraft(d=>({...d,site:v}))} options={[{value:"",label:"Semua site"},...data.sites.map(s=>({value:s.kode,label:s.nama}))]}/>
             <SelectField label="Aksi" value={draft.aksi} onChange={v=>setDraft(d=>({...d,aksi:v}))} options={[{value:"",label:"Semua aksi"},...AKSI.map(a=>({value:a,label:aksiLabel(a)}))]}/>
             <SelectField label="Entitas" value={draft.entity} onChange={v=>setDraft(d=>({...d,entity:v}))} options={[{value:"",label:"Semua entitas"},...[...new Set([...entities,...(draft.entity?[draft.entity]:[])])].map(v=>({value:v,label:entityLabel(v)}))]}/>
-            <DatePicker label="Dari tanggal" value={draft.from} onChange={v=>setDraft(d=>({...d,from:v}))}/>
-            <DatePicker label="Sampai tanggal" value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/>
+            <DatePicker label="Dari tanggal" clearable value={draft.from} onChange={v=>setDraft(d=>({...d,from:v}))}/>
+            <DatePicker label="Sampai tanggal" clearable value={draft.to} onChange={v=>setDraft(d=>({...d,to:v}))}/>
           </FormGrid>
           {invalidDates?<p role="alert" className="text-xs text-danger">Tanggal akhir sebelum awal.</p>:null}
           <FormActions><Button type="button" variant="secondary" aria-label="Atur ulang filter log" onClick={()=>setDraft({user:"",site:"",aksi:"",entity:"",from:"",to:""})}>Atur ulang</Button><Button type="button" variant="primary" disabled={invalidDates} onClick={()=>{setUser(draft.user);setSite(draft.site);setAksi(draft.aksi);setEntity(draft.entity);setFrom(draft.from);setTo(draft.to);setFilterOpen(false);}}>Terapkan</Button></FormActions>
@@ -1555,12 +1616,12 @@ function SessionSecurity({data}:{data:Data}){
  useEffect(()=>setPolicy(data.sessionSecurity),[data.sessionSecurity]);
  return <Section title="Keamanan sesi" note="Semua site, maks. 24 jam.">
  <div className="space-y-2">
- <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-sm font-medium"><span className="min-w-0 break-words">Keluar otomatis setelah tidak aktif</span><input type="checkbox" aria-label="Keluar otomatis setelah tidak aktif" className="h-5 w-5 shrink-0 accent-steel" checked={policy.enabled} onChange={e=>setPolicy(p=>({...p,enabled:e.target.checked}))}/></label>
- <FormGrid className="sm:grid-cols-3">
- {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><label key={item.key} className="space-y-1 text-xs font-medium"><span>{item.label}</span><select className="h-9 w-full min-w-0 rounded-lg border border-field bg-card px-2.5 text-[13px] font-medium md:h-8" disabled={!policy.enabled&&item.key!=="warning_minutes"} value={policy[item.key]} onChange={e=>setPolicy(p=>({...p,[item.key]:Number(e.target.value)}))}>{[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} menit</option>)}</select></label>)}
+ <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-sm font-medium"><span className="min-w-0 break-words">Keluar otomatis setelah tidak aktif</span><Switch aria-label="Keluar otomatis setelah tidak aktif" checked={policy.enabled} onCheckedChange={enabled=>setPolicy(p=>({...p,enabled}))}/></label>
+ <FormGrid className="website-session-fields">
+ {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><SelectField key={item.key} label={item.label} disabled={!policy.enabled&&item.key!=="warning_minutes"} value={String(policy[item.key])} onChange={v=>setPolicy(p=>({...p,[item.key]:Number(v)}))} options={[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=>({value:String(n),label:`${n} menit`}))}/>)}
  </FormGrid>
- <p className="text-xs leading-relaxed text-muted">Tidak aktif melewati batas = keluar otomatis (tercatat di Log).</p>
+ <p className="text-xs leading-relaxed text-muted">Keluar otomatis tercatat di Log.</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
- <FormActions><button type="button" disabled={busy} aria-label="Simpan pengaturan sesi" className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate();}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan sesi"}</button></FormActions>
+ <FormActions><Button type="button" loading={busy} variant="primary" aria-label="Simpan pengaturan sesi" onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate({sync:true});}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>Simpan pengaturan sesi</Button></FormActions>
  </div></Section>;
 }

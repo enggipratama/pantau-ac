@@ -8,6 +8,7 @@ import {buildEmployeeWorkbook,parseEmployeeWorkbook} from "./employee-excel.ts";
 import {planEmployeeImport} from "./employee-import-plan.ts";
 import {biodataAvailable,readEmployeeBiodata,saveEmployeeBiodata} from "./employee-biodata-store.ts";
 import type {Sql} from "./db.ts";
+import {updateEmployeeMembership,canEditSharedIdentity,blockedSharedIdentityIds} from "./employee-membership.ts";
 
 const today="2026-12-27";
 const profile={birthDate:"1994-06-17",permitNumber:"0007",permitExpiry:"2027-03-10",workLocation:"Haju"};
@@ -99,7 +100,7 @@ test("Biodata store: migration additive, site isolation, no orphan membership, l
  const sql=async(strings:TemplateStringsArray,...args:unknown[])=>db.query(strings.reduce((s,v,i)=>s+(i?"$"+i:"")+v,""),args).then(v=>v.rows);
  const asSql=sql as unknown as Sql;
  try{
-  await db.exec("create table employee_sites(employee_id bigint,site_id int,primary key(employee_id,site_id)); insert into employee_sites values(1,1),(1,2),(2,1);");
+  await db.exec("create table employee_sites(employee_id bigint,site_id int,active boolean not null default true,ended_at timestamptz,primary key(employee_id,site_id)); insert into employee_sites(employee_id,site_id) values(1,1),(1,2),(2,1); create table employees(id bigint primary key,status text); insert into employees values(1,'Aktif'),(2,'Aktif'); create table history(employee_id bigint,site_id int,foreign key(employee_id,site_id) references employee_sites(employee_id,site_id)); insert into history values(1,1);");
   assert.equal(await biodataAvailable(asSql),false);
   await db.exec(readFileSync(new URL("../../migrations/0026_employee_biodata.sql",import.meta.url),"utf8"));
   assert.equal(await biodataAvailable(asSql),true);
@@ -111,8 +112,33 @@ test("Biodata store: migration additive, site isolation, no orphan membership, l
   await saveEmployeeBiodata(asSql,1,1,{...profile,workLocation:"WS HIA"});
   assert.equal((await readEmployeeBiodata(asSql,2,1)).get(1)?.permitNumber,"OTHER");
   await assert.rejects(()=>saveEmployeeBiodata(asSql,2,2,profile));
-  await db.exec("delete from employee_sites where employee_id=1 and site_id=1");
+  // Membership-only changes are site-scoped and preserve linked activity and biodata.
+  assert.equal(await updateEmployeeMembership(asSql,1,1,false),true);
+  assert.deepEqual((await db.query("select site_id,active from employee_sites where employee_id=1 order by site_id")).rows,[{site_id:1,active:false},{site_id:2,active:true}]);
+  assert.equal((await db.query<{status:string}>("select status from employees where id=1")).rows[0].status,"Aktif");
+  assert.equal((await db.query("select * from history")).rows.length,1);
+  assert.ok((await db.query<{ended_at:unknown}>("select ended_at from employee_sites where employee_id=1 and site_id=1")).rows[0].ended_at);
+  assert.equal((await readEmployeeBiodata(asSql,1,1)).get(1)?.workLocation,"WS HIA");
+  assert.equal(await updateEmployeeMembership(asSql,1,1,true),true);
+  assert.equal((await db.query<{ended_at:unknown}>("select ended_at from employee_sites where employee_id=1 and site_id=1")).rows[0].ended_at,null);
+  assert.equal(await updateEmployeeMembership(asSql,3,1,false),false);
+  await db.exec("delete from history where employee_id=1 and site_id=1; delete from employee_sites where employee_id=1 and site_id=1");
   assert.equal((await readEmployeeBiodata(asSql,1,1)).size,0);
   assert.equal((await readEmployeeBiodata(asSql,2,1)).size,1);
+ }finally{await db.close();}
+});
+
+test("local admin cannot change a shared identity belonging to an unauthorized site",async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec("create table employee_sites(employee_id bigint,site_id int);create table user_sites(user_id text,site_id int,role text);insert into employee_sites values(1,1),(1,2),(2,1),(3,1),(3,3);insert into user_sites values('admin-a',1,'admin'),('admin-ab',1,'admin'),('admin-ab',2,'admin'),('admin-a-view-b',1,'admin'),('admin-a-view-b',2,'viewer');");
+  const sql={query:async(text:string,args:unknown[])=>db.query(text,args).then(r=>r.rows)} as unknown as Sql;
+  assert.equal(await canEditSharedIdentity(sql,1,1,"admin-a","admin"),false);
+  assert.equal(await canEditSharedIdentity(sql,1,1,"admin-a-view-b","admin"),false);
+  assert.equal(await canEditSharedIdentity(sql,1,1,"admin-ab","admin"),true);
+  assert.equal(await canEditSharedIdentity(sql,1,2,"admin-a","admin"),true);
+  assert.equal(await canEditSharedIdentity(sql,1,1,"super","superadmin"),true);
+  assert.equal(await canEditSharedIdentity(sql,1,2,"viewer","viewer"),false);
+  assert.deepEqual([...await blockedSharedIdentityIds(sql,1,[1,2,3],"admin-a","admin")].sort(),[1,3]);
  }finally{await db.close();}
 });

@@ -47,6 +47,7 @@ export type EventRow = {
   problem: string | null;
   mechanic_name?: string | null;
   mechanic_name_display?: string | null;
+  note?: string | null;
 };
 
 export function mapUnit(r: UnitRow): UnitRec {
@@ -83,6 +84,7 @@ export function mapEvent(r: EventRow): EventRec {
     problem: r.problem,
     mechanicName: r.mechanic_name ?? null,
     mechanicNameDisplay: r.mechanic_name_display ?? r.mechanic_name ?? null,
+    ...(r.note ? {note:r.note} : {}),
   };
 }
 
@@ -94,11 +96,13 @@ export async function readMasters(sql: Sql, siteId: number) {
     sql<ComponentRow>`select id, nama, spo_hm, brand, status from components where site_id = ${siteId} order by nama`,
     readWorkTaxonomy(sql,siteId),
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
-    sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name,
+    sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name, to_jsonb(ev)->>'note' as note,
       coalesce(m.names, ev.mechanic_name) as mechanic_name_display
       from events ev
-      left join (select em.event_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
-        from event_mechanics em join employees emp on emp.id=em.employee_id group by em.event_id) m on m.event_id=ev.id
+      left join (select em.event_id, em.site_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
+        from event_mechanics em join employees emp on emp.id=em.employee_id
+        join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id where em.site_id=${siteId}
+        group by em.event_id,em.site_id) m on m.event_id=ev.id and m.site_id=ev.site_id
       where ev.site_id = ${siteId} order by ev.id`,
   ]);
   return {
@@ -132,6 +136,8 @@ export type ImportResult = {
   updated: number;
   skipped: number;
   rejected: number;
+  /** Deliberately omitted rows in a successful, explicitly selected import. */
+  excluded?: number;
   /** Every rejected row ("Baris 12 (CN): alasan."), capped at 200 for the summary banner. */
   errors?: string[];
 };
@@ -144,12 +150,24 @@ export async function runImportWith(
   withTx: WithTx, siteId: number, rows: ImportRow[], today: string,
   after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[]) => Promise<void>,
   updateMechanics = false,
+  selectedRows?: readonly number[],
+  ackMissingHm=false,
 ): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
       await lockEvents(tx, siteId);
       const masters = await readMasters(tx, siteId);
-      const plan = planImport(rows, masters, today, updateMechanics);
+      let plan = planImport(rows, masters, today, updateMechanics);
+      // Revalidate the original workbook first, even on a partial import. This
+      // prevents accepting conflicting first rows while silently dropping the rest.
+      if (selectedRows !== undefined && !plan.blocked) {
+        const valid = new Set(plan.validIndices);
+        const chosen = new Set(selectedRows);
+        if (!selectedRows.length || chosen.size !== selectedRows.length || selectedRows.some(index => !valid.has(index))) {
+          return {ok:false,message:"Pilihan baris berubah atau tidak valid. Tinjau ulang file sebelum impor.",added:0,updated:0,skipped:0,rejected:rows.length};
+        }
+        plan = planImport(rows.filter((_,index)=>chosen.has(index)), masters, today, updateMechanics);
+      }
       if (plan.errors.length) {
         const preview = plan.errors.slice(0, 5).join(" ");
         const more = plan.errors.length > 5 ? ` +${plan.errors.length - 5} masalah lain.` : "";
@@ -163,15 +181,21 @@ export async function runImportWith(
           errors: plan.errors.slice(0, 200),
         };
       }
+      const missingHmNew=plan.pending.filter(row=>row.jenis==="GANTI KOMPONEN"&&row.hm==null).length;
+      if(missingHmNew>0&&!ackMissingHm){
+        return {ok:false,message:`Konfirmasi ${missingHmNew} catatan ganti part tanpa HM sebelum impor. Umur dan jadwal belum bisa dihitung.`,added:0,updated:0,skipped:plan.skipped,rejected:missingHmNew};
+      }
       for (let offset = 0; offset < plan.pending.length; offset += 80) {
         const chunk = plan.pending.slice(offset, offset + 80);
         const values: unknown[] = [];
+        const hasNote=chunk.some(r=>r.note);
+        const width=hasNote?9:8;
         const tuples = chunk.map((row, index) => {
-          const base = index * 8;
-          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null);
-          return "(" + Array.from({ length: 8 }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
+          const base = index * width;
+          values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null,...(hasNote?[row.note??""]:[]));
+          return "(" + Array.from({ length: width }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
         });
-        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name) values ${tuples.join(",")}`, values);
+        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name${hasNote?", note":""}) values ${tuples.join(",")}`, values);
       }
       for (const change of plan.updates) {
         // All validations happened before writes; lockEvents serializes writers per site.
@@ -192,6 +216,7 @@ export async function runImportWith(
         updated: plan.updates.length,
         skipped: plan.skipped,
         rejected: 0,
+        excluded: selectedRows ? rows.length-selectedRows.length : 0,
       };
     });
   } catch (err) {

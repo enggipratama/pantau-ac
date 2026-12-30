@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -62,7 +63,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
   const shownRows = summary
     ? []
     : selected.filter((r) =>
-        [r.cn, r.title, r.group, r.description, r.note, r.missingData].join(" ").toLocaleLowerCase("id").includes(needle),
+        [r.cn, r.title, r.group, r.description, r.note, r.missingData,...(r.facts??[]).map(f=>f.value)].join(" ").toLocaleLowerCase("id").includes(needle),
       );
 
   const backToSummary = () => {
@@ -102,7 +103,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           <div
-            className={`grid items-stretch gap-1.5 [&>*]:min-w-0 ${tiles.length>3?"grid-cols-2 sm:grid-cols-4":tiles.length===3?"grid-cols-3":"grid-cols-2"}`}
+            className="detail-card-grid summary-facts-grid summary-facts-grid--wide gap-1.5"
           >
             {tiles.map((tile, index) => (
               <div key={tile.label} className="fact-tile">
@@ -135,13 +136,13 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
           )}
 
           {showSearch ? (
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-field bg-card px-2.5 focus-within:border-steel focus-within:ring-2 focus-within:ring-steel/20">
-            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-            <input
+          <div className="relative min-w-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <Input
               type="search"
               aria-label={summary ? "Cari kategori" : "Cari rincian"}
               placeholder={summary ? `Cari ${groupLabel.toLocaleLowerCase("id")}` : "Cari kode unit, part, atau keterangan"}
-              className="h-9 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted md:h-8 md:text-[13px]"
+              className="pl-9"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -192,7 +193,7 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
               ))}
             </ul>
           ) : (
-            <ul className="grid items-start gap-1.5 sm:grid-cols-2 [&>*]:min-w-0">
+            <ul className="detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {shownRows.map((r) => (
                 <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px] sm:p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,23 +207,29 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
                     </Link>
                     {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
-                  <dl className="mt-1.5 grid grid-cols-2 gap-1.5">
-                    <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd>{r.title}</dd>
+                  {r.facts?<div className="mt-1.5 space-y-1.5">
+                    <p className="min-w-0 break-words font-semibold text-ink">{r.title}</p>
+                    <dl className="detail-card-grid summary-facts-grid chart-row-facts gap-1.5">
+                      {r.facts.map(f=><div className="fact-tile" key={f.label}><dt>{f.label}</dt><dd className="detail-value" title={f.value} tabIndex={f.value.length>60?0:undefined}>{f.value}</dd></div>)}
+                    </dl>
+                    {r.missingData?<div className="fact-tile"><dt>Data yang kurang</dt><dd className="detail-value text-amber">{r.missingData}</dd>{r.fixData?<p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p>:null}</div>:null}
+                  </div>:<dl className="detail-card-grid chart-row-facts mt-1.5 grid-cols-2 gap-1.5">
+                    <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd className="detail-value" tabIndex={r.title.length>60?0:undefined}>{r.title}</dd>
                     </div>
-                    <div className="fact-tile"><dt>Keterangan</dt><dd>{r.description || "-"}</dd>
+                    <div className="fact-tile"><dt>Keterangan</dt><dd className="detail-value" tabIndex={(r.description?.length??0)>60?0:undefined}>{r.description || "-"}</dd>
                     </div>
                     {!grouped && r.group && r.group !== r.title ? (
-                      <div className="fact-tile"><dt>{groupLabel}</dt><dd>{r.group}</dd>
+                      <div className="fact-tile"><dt>{groupLabel}</dt><dd className="detail-value" tabIndex={r.group.length>60?0:undefined}>{r.group}</dd>
                       </div>
                     ) : null}
                     {r.missingData ? (
-                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="text-amber">{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
+                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="detail-value text-amber" tabIndex={r.missingData.length>60?0:undefined}>{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
                     ) : null}
                     {r.note ? (
-                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd>{r.note}</dd>
+                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd className="detail-value detail-value--note" tabIndex={r.note.length>60?0:undefined}>{r.note}</dd>
                       </div>
                     ) : null}
-                  </dl>
+                  </dl>}
                 </li>
               ))}
             </ul>

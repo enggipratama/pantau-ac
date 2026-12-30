@@ -12,9 +12,13 @@ import * as XLSX from "xlsx";
 import type { Sql } from "@/lib/db";
 import { excelDate, parseBook } from "@/lib/excel";
 import { dbMessage, hmIssues, lastHmBefore, planImport } from "@/lib/import-plan";
-import type { EventRec } from "@/lib/engine";
+import { matchesWorkName, resolveWorkName } from "@/lib/work-name-alias";
+import { buildReport, type EventRec } from "@/lib/engine";
+import { missingHmIssue, parseStrictInteger, parseWholeHm } from "@/lib/strict-numbers";
+import { avgLifetimeRiwayat } from "@/lib/analytics";
+import { buildLifetimeIntervals } from "@/lib/post-service";
 import { readMasters, runImportWith, type WithTx } from "@/lib/import-run";
-import { importSchema, inputSchema, unitSchema } from "@/lib/schemas";
+import { eventEditSchema, importSchema, inputSchema, unitSchema } from "@/lib/schemas";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 
 const TODAY = "2026-11-16";
@@ -30,6 +34,15 @@ describe("zod schemas", () => {
     for (const site of ["", "MACO", "a", "x'; drop", "-maco", "a".repeat(21)]) assert.equal(inputSchema.safeParse({ ...base, site }).success, false, site);
   });
   it("rejects wrong types, unknown jenis, negative HM and oversize payloads", () => {
+    const valid={site:"maco",jenis:"UPDATE HM",cn:"A",tanggal:"2026-11-10",lines:[]};
+    const edited={site:"maco",id:1,tanggal:"2026-11-10",komponen:null,problem:null};
+    const imported={site:"maco",rows:[{jenis:"UPDATE HM",cn:"A",tanggal:"2026-11-10",komponen:null,problem:null}]};
+    for(const hm of [-1,1.5,"12,5","12.5","-1","1e3",Infinity,10_000_001]){
+      assert.equal(inputSchema.safeParse({...valid,hm}).success,false,String(hm));
+      assert.equal(eventEditSchema.safeParse({...edited,hm}).success,false,String(hm));
+      assert.equal(importSchema.safeParse({...imported,rows:[{...imported.rows[0],hm}]}).success,false,String(hm));
+    }
+    assert.equal(inputSchema.safeParse({...valid,hm:0}).success,true);
     assert.equal(inputSchema.safeParse({ jenis: "HAPUS", cn: "A", tanggal: "2026-11-10", hm: 1, lines: [] }).success, false);
     assert.equal(inputSchema.safeParse({ jenis: "UPDATE HM", cn: "A", tanggal: "2026-11-10", hm: -1, lines: [] }).success, false);
     assert.equal(inputSchema.safeParse({ jenis: "UPDATE HM", cn: 5, tanggal: "2026-11-10", hm: 1, lines: [] }).success, false);
@@ -38,6 +51,31 @@ describe("zod schemas", () => {
     assert.equal(importSchema.safeParse({ site: "maco", rows: [] }).success, false);
     const row = { jenis: "UPDATE HM", cn: "A", tanggal: "2026-01-01", hm: 1, komponen: null, problem: null };
     assert.equal(importSchema.safeParse({ site: "maco", rows: Array(8001).fill(row) }).success, false);
+  });
+});
+
+describe("strict raw HM input",()=>{
+  it("preserves empty and zero, rejects raw minus/decimal/exponent without stripping",()=>{
+    assert.deepEqual(parseWholeHm(""),{kind:"empty",value:null});
+    assert.deepEqual(parseWholeHm("   "),{kind:"empty",value:null});
+    assert.deepEqual(parseWholeHm("0"),{kind:"valid",value:0});
+    assert.deepEqual(parseWholeHm(12000),{kind:"valid",value:12000});
+    assert.deepEqual(parseWholeHm(" 00123 "),{kind:"valid",value:123});
+    for(const value of ["-12","12,5","12.5","1.000","1e3","+12","12 34","1,000","a123",-1,7.5,Infinity,10_000_001,true])assert.deepEqual(parseWholeHm(value),{kind:"invalid",value:null},String(value));
+    assert.equal(parseStrictInteger("8",{min:10,max:20}).kind,"invalid");
+    assert.equal(parseStrictInteger("12",{min:10,max:20}).kind,"valid");
+    assert.deepEqual(parseWholeHm("1.000",true),{kind:"valid",value:1000});
+    for(const value of ["12.5","12,5","1.00","1.000,5","-1.000","0.123","1.2.3"])assert.equal(parseWholeHm(value,true).kind,"invalid",value);
+  });
+  it("requires explicit acknowledgement of new or cleared HM but preserves already-incomplete history",()=>{
+    assert.match(missingHmIssue("GANTI KOMPONEN",null,false)??"",/Konfirmasi/);
+    assert.equal(missingHmIssue("GANTI KOMPONEN",null,true),null);
+    assert.match(missingHmIssue("GANTI KOMPONEN",null,false,100)??"",/Konfirmasi/);
+    assert.equal(missingHmIssue("GANTI KOMPONEN",null,false,null),null);
+    assert.equal(missingHmIssue("UPDATE HM",null,false,null),null);
+    assert.match(missingHmIssue("UPDATE HM",null,true)??"",/wajib/);
+    assert.match(missingHmIssue("UPDATE HM",null,true,100)??"",/wajib/);
+    assert.equal(missingHmIssue("GANTI KOMPONEN",0,false),null);
   });
 });
 
@@ -87,10 +125,13 @@ describe("parseBook", () => {
     assert.equal(legacy.error, undefined);
     assert.equal(legacy.rows[0].mechanicName, null);
   });
-  it("rejects the whole file when one row has a bad date", () => {
+  it("retains readable rows and the original Excel row number when a row has a bad date", () => {
     const out = parseBook(XLSX, book([header, ["UPDATE HM", "A", "10/11/2026", 100, "", ""], ["UPDATE HM", "B", "31/02/2026", 5, "", ""]]));
     assert.ok(out.error);
     assert.match(out.error!, /Baris 3 \(B\): tanggal tidak valid/);
+    assert.equal(out.invalidCount,1);
+    assert.equal(out.rows.length,1);
+    assert.equal(out.rows[0].excelRow,2);
   });
 });
 
@@ -102,6 +143,50 @@ const masters = {
 };
 const upd = (cn: string, tanggal: string, hm: number | null) => ({ jenis: "UPDATE HM" as const, cn, tanggal, hm, komponen: null, problem: null });
 
+describe("incomplete HM remains history, not part lifetime",()=>{
+  const replace=(id:number,tanggal:string,hm:number|null):EventRec=>({id,jenis:"GANTI KOMPONEN",cn:"A",tanggal,hm,komponen:"V-BELT",problem:"PS 2000"});
+  it("does not bridge a missing-HM middle replacement or estimate an incomplete active replacement",()=>{
+    const events=[replace(40,"2026-01-01",100),replace(41,"2026-02-01",null),replace(42,"2026-03-01",200)];
+    const report=buildReport({today:TODAY,units:masters.units,components:masters.components,categories:[],events});
+    assert.equal(report.parts.length,3);
+    assert.equal(report.parts.find(p=>p.id===41)?.hmGanti,null);
+    assert.equal(report.parts.find(p=>p.id===41)?.aktual,null);
+    assert.equal(report.parts.find(p=>p.id===41)?.hmPlanNext,null);
+    assert.equal(report.parts.find(p=>p.id===40)?.lifetimeRiwayat,null);
+    assert.equal(avgLifetimeRiwayat(report.parts),null);
+    const intervals=buildLifetimeIntervals(events,masters.components,TODAY);
+    assert.equal(intervals.length,2);
+    assert.ok(intervals.every(interval=>interval.status==="invalid"&&interval.lifetimeHm===null));
+    const latestMissing=buildReport({today:TODAY,units:masters.units,components:masters.components,categories:[],events:[...events,replace(43,"2026-04-01",null)]}).parts.find(p=>p.id===43)!;
+    assert.equal(latestMissing.aktif,true);
+    assert.deepEqual([latestMissing.hmGanti,latestMissing.aktual,latestMissing.estimasi,latestMissing.sisaHm,latestMissing.tglPlan,latestMissing.status],[null,null,null,null,null,null]);
+  });
+});
+
+describe("work aliases", () => {
+  it("maps only a recognized, unique alias to the exact site Master name", ()=>{
+    const names=["General Overhaul (GOH)", "PS 1 (250 HM)", "PS 2 (500 HM)", "PS 3 (1000 HM)", "PS 4 (2000 HM)", "Periodic inspection (PI)"];
+    for(const [name,expected] of [[" go h ","General Overhaul (GOH)"],["PS1","PS 1 (250 HM)"],["ps  2","PS 2 (500 HM)"],["PS3","PS 3 (1000 HM)"],["PS 2000","PS 4 (2000 HM)"],["pi","Periodic inspection (PI)"]]) {
+      assert.deepEqual(resolveWorkName(name,names),{name:expected,ambiguous:false});
+    }
+    assert.deepEqual(resolveWorkName("GOH",["General Overhaul","General Overhaul (GOH)"]),{name:null,ambiguous:true});
+    assert.deepEqual(resolveWorkName("GOH",["GOH","General Overhaul (GOH)"]),{name:"GOH",ambiguous:false});
+    assert.equal(resolveWorkName("PS1",["PS 3 (1000 HM)"]).name,null);
+    assert.equal(resolveWorkName(" ac   panas ",["AC PANAS"]).name,"AC PANAS");
+    assert.equal(resolveWorkName("GOH",["GOH TERJADWAL"]).name,null);
+    assert.ok(matchesWorkName("PS 1 (250 HM)","PS1"));
+    assert.equal(matchesWorkName("PS 1000","PS1"),false);
+    assert.ok(matchesWorkName("General Overhaul (GOH)","goh"));
+  });
+  it("normalizes aliases before plan validation and duplicate detection", ()=>{
+    const replacement={jenis:"GANTI KOMPONEN" as const,cn:"A",tanggal:"2026-02-01",hm:200,komponen:"V-BELT",problem:"ps4",excelRow:7};
+    const plan=planImport([replacement,{...replacement,problem:"PS 2000",excelRow:8}],masters,TODAY);
+    assert.equal(plan.pending[0].problem,"PS 2000");
+    assert.equal(plan.skipped,1);
+    assert.deepEqual(plan.validIndices,[0,1]);
+    assert.equal(plan.errors.length,0);
+  });
+});
 describe("planImport", () => {
   it("skips rows already saved and adds new ones", () => {
     const plan = planImport([upd("A", "2026-01-01", 100), upd("A", "2026-02-01", 400)], masters, TODAY);
@@ -115,6 +200,7 @@ describe("planImport", () => {
     assert.equal(plan.pending.length, 1);
     assert.equal(plan.skipped, 0);
     assert.match(plan.errors.join(" "), /HM berbeda/);
+    assert.equal(plan.blocked,true);
   });
   it("plans mechanic-only updates for exact matching replacements, never for Update HM", () => {
     const replacement: EventRec = {id: 20, jenis:"GANTI KOMPONEN", cn:"A", tanggal:"2026-02-01",
@@ -137,7 +223,7 @@ describe("planImport", () => {
     const wrongProblem = planImport([{...file[0],problem:"LAIN"}], {...current,problems:[...current.problems,{id:2,nama:"LAIN"}]},TODAY,true);
     assert.match(wrongProblem.errors.join(" "),/jenis pekerjaan berbeda/);
     const duplicateNames = planImport([file[0],{...file[0],mechanicName:"Orang lain"}],current,TODAY,true);
-    assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik berbeda/);
+    assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik.*berbeda/);
   });
 
   it("tracks duplicate counts by type for the server review", () => {
@@ -156,6 +242,18 @@ describe("planImport", () => {
     assert.match(plan.errors.join(" "), /tanggal masih di depan/);
     assert.match(plan.errors.join(" "), /unit belum ada/);
     assert.match(plan.errors.join(" "), /lebih kecil/);
+  });
+  it("separates row-local errors from conflicts and keeps original Excel references",()=>{
+    const plan=planImport([
+      {...upd("A","2027-01-01",105),excelRow:9},
+      {...upd("A","2026-02-01",120),excelRow:10},
+      {...upd("Z","2026-02-01",120),excelRow:11}
+    ],masters,TODAY);
+    assert.deepEqual(plan.validIndices,[1]);
+    assert.deepEqual(plan.invalidRows.map(row=>row.sourceRow).sort((a,b)=>a-b),[9,11]);
+    assert.equal(plan.blocked,false);
+    const conflict=planImport([upd("A","2026-02-01",120),upd("A","2026-02-01",130)],masters,TODAY);
+    assert.equal(conflict.blocked,true);
   });
   it("turns database errors into Indonesian text", () => {
     assert.match(dbMessage({ code: "23505", message: "duplicate key" }), /sudah ada/);
@@ -219,11 +317,16 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
     const rows = [
       { jenis: "GANTI KOMPONEN" as const, cn: "DT030-0191", tanggal: "2026-11-14", hm: null, komponen: "V-BELT", problem: "PS 2000", mechanicName: "Budi Santoso" },
     ];
-    const res = await runImportWith(withTx, MACO, rows, TODAY);
+    const denied=await runImportWith(withTx, MACO, rows, TODAY);
+    assert.equal(denied.ok,false);
+    assert.match(denied.message,/Konfirmasi.*tanpa HM/);
+    assert.equal(await count(),beforeCount);
+    const res = await runImportWith(withTx, MACO, rows, TODAY, undefined, false, undefined, true);
     assert.equal(res.ok, true, res.message);
     assert.equal(await count(), beforeCount + 1);
-    const saved = await pg.query<{ mechanic_name: string | null }>("select mechanic_name from events where site_id = $1 and cn_unit = $2 and jenis = 'GANTI KOMPONEN' and tanggal = $3", [MACO, "DT030-0191", "2026-11-14"]);
+    const saved = await pg.query<{ mechanic_name: string | null; hm:number|null }>("select mechanic_name,hm from events where site_id = $1 and cn_unit = $2 and jenis = 'GANTI KOMPONEN' and tanggal = $3", [MACO, "DT030-0191", "2026-11-14"]);
     assert.equal(saved.rows[0].mechanic_name, "Budi Santoso");
+    assert.equal(saved.rows[0].hm,null);
     const masters = await withTx((tx) => readMasters(tx, MACO));
     assert.equal(masters.events.find((event) => event.cn === "DT030-0191" && event.tanggal === "2026-11-14")?.mechanicName, "Budi Santoso");
   });
@@ -323,6 +426,25 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
       assert.equal(b.events.length, 0);
     });
 
+    it("history ignores cross-site mechanic links and employees without site membership",async()=>{
+      const rollback=new Error("End isolated fixture");
+      await assert.rejects(pg.transaction(async tx=>{
+        const part=(await tx.query<{nama:string}>("select nama from components where site_id=$1 limit 1",[B])).rows[0].nama;
+        const job=(await tx.query<{nama:string}>("select nama from problems where site_id=$1 limit 1",[B])).rows[0].nama;
+        const id=(await tx.query<{id:number}>("insert into events(site_id,jenis,cn_unit,tanggal,hm,komponen,problem,mechanic_name) values($1,'GANTI KOMPONEN','DT030-0191','2026-10-01',100,$2,$3,'Legacy') returning id",[B,part,job])).rows[0].id;
+        const own=(await tx.query<{id:number}>("insert into employees(nrp,full_name) values ('QA-ISOLATION-B','QA Own Site') returning id")).rows[0].id;
+        const other=(await tx.query<{id:number}>("insert into employees(nrp,full_name) values ('QA-ISOLATION-A','QA Other Site') returning id")).rows[0].id;
+        await tx.query("insert into employee_sites(employee_id,site_id,active,ended_at) values($1,$2,false,now()),($3,$4,true,null)",[own,B,other,MACO]);
+        await tx.query("insert into event_mechanics(event_id,employee_id,site_id,raw_name_snapshot) values($1,$2,$3,'Own inactive historical'),($1,$4,$3,'Wrong membership')",[id,own,B,other]);
+        const sql=wrap(async(q,p)=>(await tx.query(q,p)).rows);
+        const b=await readMasters(sql,B);
+        assert.equal(b.events.find(e=>e.id===Number(id))?.mechanicNameDisplay,"QA Own Site");
+        const a=await readMasters(sql,MACO);
+        assert.ok(!a.events.some(e=>e.id===Number(id)));
+        throw rollback;
+      }),err=>err===rollback);
+    });
+
     it("an import into site B leaves SIS Maco untouched", async () => {
       const snapshot = async () => (await pg.query("select id, site_id, jenis, cn_unit, tanggal::text, hm, komponen, problem from events where site_id = 1 order by id")).rows;
       const maco = JSON.stringify(await snapshot());
@@ -334,9 +456,75 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
       assert.equal(Number(inB.rows[0].n), 2);
     });
 
+    it("imports only explicitly selected valid rows and still rejects all global conflicts",async()=>{
+      const source=[upd("DT030-0191","2027-01-01",260),upd("DT030-0191","2026-11-15",220)];
+      const before=await count();
+      const invalidSelection=await runImportWith(withTx,B,source,TODAY,undefined,false,[0]);
+      assert.equal(invalidSelection.ok,false);
+      assert.equal(await count(),before);
+      const conflict=await runImportWith(withTx,B,[source[1],{...source[1],hm:230}],TODAY,undefined,false,[0]);
+      assert.equal(conflict.ok,false);
+      assert.equal(await count(),before);
+      const partial=await runImportWith(withTx,B,source,TODAY,undefined,false,[1]);
+      assert.equal(partial.ok,true,partial.message);
+      assert.deepEqual([partial.added,partial.excluded],[1,1]);
+      assert.equal(await count(),before+1);
+      const stale=await runImportWith(withTx,B,[{...source[1],hm:230}],TODAY,undefined,false,[0]);
+      assert.equal(stale.ok,false);
+      assert.equal(await count(),before+1);
+      await pg.query("delete from problems where site_id=$1 and upper(nama)='GOH'",[B]);
+      await pg.query("insert into problems (site_id,nama) values ($1,'General Overhaul (GOH)')",[B]);
+      const alias=await runImportWith(withTx,B,[{jenis:"GANTI KOMPONEN",cn:"DT030-0191",tanggal:"2026-11-15",hm:220,komponen:"V-BELT",problem:"goh"}],TODAY);
+      assert.equal(alias.ok,true,alias.message);
+      assert.equal((await pg.query<{problem:string}>("select problem from events where site_id=$1 and jenis='GANTI KOMPONEN'",[B])).rows[0].problem,"General Overhaul (GOH)");
+    });
     it("an import into site B refuses a CN that only exists in SIS Maco", async () => {
       const res = await runImportWith(withTx, B, [upd("DT030-0074", "2026-11-01", 100)], TODAY);
       assert.equal(res.ok, false);
+    });
+
+    it("PI in Catat HM persists work and note without part; older HM and other sites stay unchanged",async()=>{
+      const original=await pg.query("select id,tanggal,hm,problem,note from events where site_id=1 and jenis='UPDATE HM' order by id");
+      const old=await pg.query("select id,tanggal,hm,problem,note from events where site_id=$1 and jenis='UPDATE HM' order by id",[B]);
+      await pg.query("insert into problems (site_id,nama,work_category_code) values ($1,'QA PI','pi')",[B]);
+      const book=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN","PROBLEM","NAMA_MEKANIK","NOTE"],["UPDATE HM","DT030-0191","2026-11-16",230,"","QA PI","QA Mekanik","Kondisi AC normal"]]),"INPUT");
+      const parsed=parseBook(XLSX,book);
+      assert.equal(parsed.error,undefined);
+      assert.equal(parsed.rows[0].note,"Kondisi AC normal");
+      assert.equal(parsed.rows[0].komponen,null);
+      const imported=await runImportWith(withTx,B,parsed.rows,TODAY);
+      assert.equal(imported.ok,true,imported.message);
+      const snapshot=await withTx(tx=>readMasters(tx,B));
+      const pi=snapshot.events.find(e=>e.tanggal==="2026-11-16")!;
+      assert.deepEqual([pi.jenis,pi.komponen,pi.problem,pi.note,pi.mechanicName,pi.workCategory?.code],["UPDATE HM",null,"QA PI","Kondisi AC normal","QA Mekanik","pi"]);
+      assert.equal((await runImportWith(withTx,B,parsed.rows,TODAY)).skipped,1);
+      const legacy=await runImportWith(withTx,B,[upd("DT030-0191","2026-11-16",230)],TODAY);
+      assert.equal(legacy.ok,true);assert.equal(legacy.skipped,1);
+      assert.equal((await runImportWith(withTx,B,[{...parsed.rows[0],note:"Berbeda"}],TODAY)).ok,false);
+      assert.deepEqual((await pg.query("select id,tanggal,hm,problem,note from events where site_id=1 and jenis='UPDATE HM' order by id")).rows,original.rows);
+      assert.deepEqual((await pg.query("select id,tanggal,hm,problem,note from events where site_id=$1 and jenis='UPDATE HM' and tanggal<'2026-11-16' order by id",[B])).rows,old.rows);
+      const report=buildReport({...snapshot,today:TODAY});
+      assert.ok(!report.parts.some(p=>p.id===pi.id));
+      const {rankWorkCategoryActivities}=await import("./analytics.ts");
+      assert.equal(rankWorkCategoryActivities(snapshot.events).byName.get("Periodic Inspection")?.length,1);
+      const {classifyWork}=await import("./repeat-breakdown.ts");
+      assert.equal(classifyWork(pi),"scheduled");assert.equal(classifyWork({...pi,problem:null,workCategory:null}),"ignored");
+      const {psFromEvent}=await import("./ps-planning.ts");assert.equal(psFromEvent(pi),null);
+      assert.equal(psFromEvent({...pi,problem:"PS 250",workCategory:undefined}),250);
+      await assert.rejects(pg.query("update events set komponen='V-BELT' where site_id=$1 and id=$2",[B,pi.id]),/check constraint/i);
+      const {hmWorkEmployees,replaceHmWorkMechanics}=await import("./hm-work-store.ts");
+      await pg.query("insert into \"user\" (id,name,email,\"emailVerified\") values ('qa-pi','QA PI','qa-pi@example.invalid',true)").catch(async()=>{throw new Error("QA user fixture failed")});
+      const emp=(await pg.query<{id:number}>("insert into employees(nrp,full_name) values ('QA-PI','QA Mekanik') returning id")).rows[0].id;
+      await pg.query("insert into employee_sites(employee_id,site_id,active) values ($1,$2,true)",[emp,B]);
+      await withTx(async tx=>{
+        await assert.rejects(hmWorkEmployees(tx,MACO,"QA PI","QA Mekanik"),/Master/);
+        await assert.rejects(hmWorkEmployees(tx,B,"QA PI","Wrong employee"),/site ini/);
+        const team=await hmWorkEmployees(tx,B,"QA PI","QA Mekanik, QA Mekanik");assert.equal(team.length,1);
+        await replaceHmWorkMechanics(tx,B,pi.id,"qa-pi",team);
+      });
+      assert.equal((await pg.query("select event_id from event_mechanics where site_id=$1 and employee_id=$2",[B,emp])).rows.length,1);
+
     });
 
     it("the database refuses an event of site B pointing at a SIS Maco-only unit", async () => {
@@ -365,7 +553,7 @@ describe("lastHmBefore (Catat prefill)", () => {
 });
 
 it("activity import rejects ambiguous fractional HM rather than rounding or dropping decimal marks",()=>{
-  for(const value of [1.5,"1.5","2,5","1,000","1.2.3"]){
+  for(const value of [1.5,-12,"-12","1.5","12,5","1,000","1.2.3","1e3","+12","0.123"]){
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM"],["UPDATE HM","A","2026-11-10",value]]),"INPUT");
     assert.ok(parseBook(XLSX,wb).error,String(value));
@@ -374,4 +562,10 @@ it("activity import rejects ambiguous fractional HM rather than rounding or drop
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM"],["UPDATE HM","A","2026-11-10","1.000"]]),"RIWAYAT_AKTIVITAS");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["SITE","maco"],["JENIS_FILE","AKTIVITAS"]]),"META");
   const result=parseBook(XLSX,wb);assert.equal(result.sourceSite,"maco");assert.equal(result.rows[0].hm,1000);
+});
+
+it("activity Excel retains blank HM only for Ganti Part and refreshes no fake reading",()=>{
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN","PROBLEM"],["GANTI KOMPONEN","A","2026-11-10","","V-BELT","PS 2000"],["UPDATE HM","A","2026-11-11",""]]),"INPUT");
+  const parsed=parseBook(XLSX,wb);assert.equal(parsed.rows.length,1);assert.equal(parsed.rows[0].hm,null);assert.equal(parsed.invalidCount,1);
 });

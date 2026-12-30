@@ -38,7 +38,10 @@ describe("engine parity with Excel v6 MONITORING", () => {
       } else {
         assert.equal(p.status, m.status, at);
       }
-      assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
+      // Reached targets now use observed crossing, not last reading date.
+      if(p.status==="OVERDUE") {
+        assert.ok(p.tglPlan==null||p.tglPlan<=p.tglHm,at);
+      } else assert.equal(p.tglPlan ?? "", (m.plan ?? "").slice(0, 10), at);
       assert.equal(p.aktual, m.aktual, at);
       assert.equal(p.sisaHm, m.sisa, at);
       assert.equal(p.avg, m.avg, at);
@@ -187,6 +190,12 @@ describe("status split actual vs plan", () => {
     assert.match(part.cek,/lebih kecil/);
   });
 
+  it("dates actual target crossing from adjacent readings, not last HM date", () => {
+    const r=buildReport({...base,today:"2027-01-20",events:[ganti,upd("2026-12-11",1300),upd("2026-12-31",1700),upd("2027-01-10",1900)]});
+    assert.equal(r.parts[0].status,"OVERDUE");
+    assert.equal(r.parts[0].tglPlan,"2026-12-26");
+    assert.equal(r.parts[0].targetDateBasis,"interpolated");
+  });
   it("actual reaching SPO today = OVERDUE same day", () => {
     const r = buildReport({ ...base, today: "2026-12-31", events: [ganti, upd("2026-12-31", 1600)] });
     assert.equal(r.parts[0].status, "OVERDUE");
@@ -236,7 +245,7 @@ describe("UI indicator semantics and section navigation", () => {
 describe("Verified mechanic activity scope",()=>{
   it("same name, different identity and Section stay separate",()=>{
     const base:EventRec={id:1,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-12-01",hm:100,komponen:"Filter",problem:"P",mechanicName:"Nama Sama"};
-    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const}];
+    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const,komponen:null,problem:null}];
     const eventMap=new Map(rows.map(row=>[row.id,row]));
     const sectionMap=new Map([["A","HAJU"],["B","PDL"],["C","HAJU"]]);
     assert.deepEqual(scopedMechanicEvents([1,2,1,4],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[1]);
@@ -268,5 +277,28 @@ describe("chart period scopes", () => {
     assert.equal(days[28].month,"2024-02-29");
     assert.equal(days.reduce((n,r)=>n+r.count,0),3);
     assert.equal(monthDayCounts([],2026,2).length,28);
+  });
+});
+
+describe("site-specific unit category resolution",()=>{
+  it("normalizes exact Master labels and resolves unique known aliases",async()=>{
+    const {resolveUnitCategory,chooseUnitCategory}=await import("./category-integrity.ts");
+    const master=["WASHING TRUCK","MAN LIFT","LOWBOY TRUCK","TOWER LAMP","WASTE OIL TRUCK"].map(nama=>({nama}));
+    for(const [i,input] of ["wash truck","MANLIFT","LOWBOY","TOWER LIGHT","WASTE TRUCK"].entries()){
+      assert.equal(resolveUnitCategory(input,master).name,master[i].nama);
+    }
+    assert.equal(resolveUnitCategory(" washING  truck ",master).name,"WASHING TRUCK");
+    assert.equal(resolveUnitCategory("WASH TRUCK",[...master,{nama:"WASH TRUCK"}]).name,"WASH TRUCK");
+    assert.equal(resolveUnitCategory("wash truck",[{nama:"WASHING TRUCK"},{nama:"Washing Truck"}]).kind,"ambiguous");
+    assert.equal(resolveUnitCategory("LOWBOY",[{nama:"DUMP TRUCK"}]).kind,"unknown");
+    assert.equal(chooseUnitCategory("EXTERNAL","",master).ok,false);
+    assert.deepEqual(chooseUnitCategory("","",master,"LEGACY UNKNOWN"),{ok:true,name:"LEGACY UNKNOWN"});
+  });
+  it("selects the longest specific equipment type, never a word substring",()=>{
+    const cats=[{nama:"DUMP TRUCK",sort:1},{nama:"ARTICULATED DUMP TRUCK",sort:2},{nama:"TRUCK",sort:3},{nama:"WASHING TRUCK",sort:4}];
+    assert.equal(kategoriFromEqType("ARTICULATED DUMP TRUCK VOLVO",cats),"ARTICULATED DUMP TRUCK");
+    assert.equal(kategoriFromEqType("WASH TRUCK HINO",cats),"WASHING TRUCK");
+    assert.equal(kategoriFromEqType("DUMP TRUCKS",cats),"");
+    assert.equal(kategoriFromEqType("ARTICULATED DUMP TRUCK",cats),"ARTICULATED DUMP TRUCK");
   });
 });

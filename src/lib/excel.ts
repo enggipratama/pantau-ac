@@ -1,6 +1,7 @@
 import { isRealIsoDate, type EventRec, type PartRow } from "@/lib/engine";
 import { displaySisaHm } from "@/lib/part-display";
 import { STATUS_LABEL } from "@/lib/status-label";
+import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 
 /** SheetJS is ~400 kB; load it only when someone imports or exports Excel. */
 async function loadXlsx() {
@@ -8,6 +9,7 @@ async function loadXlsx() {
 }
 
 export type ImportRow = {
+  excelRow?: number;
   jenis: "GANTI KOMPONEN" | "UPDATE HM";
   cn: string;
   tanggal: string;
@@ -15,9 +17,10 @@ export type ImportRow = {
   komponen: string | null;
   problem: string | null;
   mechanicName?: string | null;
+  note?: string | null;
 };
 
-const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM", "NAMA_MEKANIK"] as const;
+const INPUT_HEADERS = ["JENIS", "CN_UNIT", "TANGGAL", "HM", "KOMPONEN", "PROBLEM", "NAMA_MEKANIK", "NOTE"] as const;
 
 const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT","STATUS_TINDAKAN"] as const;
 
@@ -81,14 +84,15 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     HM: blank(event.hm),
       KOMPONEN: event.komponen ?? "",
       PROBLEM: event.problem ?? "",
-      NAMA_MEKANIK: event.jenis === "GANTI KOMPONEN" ? event.mechanicName ?? "" : "",
+      NAMA_MEKANIK: event.mechanicName ?? "",
+      NOTE: event.note ?? "",
     }));
   const book = XLSX.utils.book_new();
   const headers = report === "monitoring" ? MONITORING_HEADERS : INPUT_HEADERS;
   const rows = report === "monitoring" ? monitoring : input;
   const sheet = XLSX.utils.aoa_to_sheet([Array.from(headers)]);
   if (rows.length) XLSX.utils.sheet_add_json(sheet, rows, { header: Array.from(headers), skipHeader: true, origin: "A2" });
-  sheet["!cols"] = headers.map((header) => ({ wch: header === "STATUS_TINDAKAN" ? 26 : header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
+  sheet["!cols"] = headers.map((header) => ({ wch: header === "STATUS_TINDAKAN" ? 26 : header === "NOTE" ? 42 : header === "NAMA_MEKANIK" ? 32 : header === "KOMPONEN" || header === "PROBLEM" || header === "KET" ? 30 : Math.max(16, header.length + 3) }));
   if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
   XLSX.utils.book_append_sheet(book, sheet, report === "monitoring" ? "MONITORING" : "RIWAYAT_AKTIVITAS");
   if(siteKode)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([["SITE",siteKode],["JENIS_FILE",report==="monitoring"?"MONITORING":"AKTIVITAS"]]),"META");
@@ -100,19 +104,21 @@ export async function downloadActivityTemplate() {
   const XLSX = await loadXlsx();
   const book = XLSX.utils.book_new();
   const input = XLSX.utils.aoa_to_sheet([Array.from(INPUT_HEADERS)]);
-  input["!cols"] = [ { wch: 22 }, { wch: 20 }, { wch: 17 }, { wch: 15 }, { wch: 28 }, { wch: 36 }, { wch: 27 } ];
+  input["!cols"] = [ { wch: 22 }, { wch: 20 }, { wch: 17 }, { wch: 15 }, { wch: 28 }, { wch: 36 }, { wch: 27 }, { wch: 42 } ];
   XLSX.utils.book_append_sheet(book, input, "INPUT");
   const guide = XLSX.utils.aoa_to_sheet([
     ["PANDUAN TEMPLATE IMPORT AKTIVITAS MEKTEK"],
     ["1. Isi hanya sheet INPUT. Jangan mengubah nama kolom."],
     ["2. JENIS harus UPDATE HM atau GANTI KOMPONEN."],
     ["3. CN_UNIT harus sudah terdaftar pada site yang dipilih."],
-    ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa angka tanpa pemisah ribuan."],
-    ["Nama mekanik diisi untuk GANTI KOMPONEN; kosongkan untuk UPDATE HM."],
+    ["4. TANGGAL gunakan YYYY-MM-DD; HM harus berupa bilangan bulat (0–10.000.000). Teks ribuan harus memakai titik dengan pengelompokan tepat, contoh 1.000. Desimal ditolak."],
+    ["HM kosong hanya untuk GANTI KOMPONEN sebagai riwayat belum lengkap. Umur dan jadwal terkait belum dapat dihitung."],
+    ["Nama mekanik diisi untuk GANTI KOMPONEN. UPDATE HM boleh diisi PROBLEM, NAMA_MEKANIK (jika ada pekerjaan), NOTE; KOMPONEN tetap kosong."],
+    ["Jenis pekerjaan mengikuti master site. Alias PS1–PS4, GOH, PI diterima bila cocok unik."],
     ["5. Baris contoh di bawah hanya panduan dan TIDAK akan diimpor."],
     [],
     Array.from(INPUT_HEADERS),
-    ["UPDATE HM", "DT001", "2026-11-19", 15200, "", "", ""],
+    ["UPDATE HM", "DT001", "2026-11-19", 15200, "", "PI", "BUDI", "Inspeksi AC tanpa ganti part"],
     ["GANTI KOMPONEN", "DT001", "2026-11-19", 15200, "COMPRESSOR", "RUSAK", "BUDI"],
   ]);
   guide["!cols"] = [ { wch: 58 }, { wch: 21 }, { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 30 }, { wch: 25 } ];
@@ -169,7 +175,9 @@ function pick(names: string[], aliases: string[]): number {
   return -1;
 }
 
-export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRow[]; error?: string; problems?: string[]; sourceSite?: string }> {
+export type ActivityParseResult = { rows: ImportRow[]; error?: string; problems?: string[]; invalidCount?: number; sourceSite?: string };
+
+export async function parseImport(buffer: ArrayBuffer): Promise<ActivityParseResult> {
   const XLSX = await loadXlsx();
   const book = XLSX.read(buffer, { type: "array", cellDates: false });
   return parseBook(XLSX, book);
@@ -177,7 +185,7 @@ export async function parseImport(buffer: ArrayBuffer): Promise<{ rows: ImportRo
 
 type XlsxModule = Pick<typeof import("xlsx"), "utils" | "read">;
 
-export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): { rows: ImportRow[]; error?: string; problems?: string[]; sourceSite?: string } {
+export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>): ActivityParseResult {
   const metaName=book.SheetNames.find(name=>norm(name)==="META");
   const meta=metaName?XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[metaName],{header:1,defval:"",raw:true}):[];
   const sourceSite=String(meta.find(r=>norm(r[0])==="SITE")?.[1]??"").trim().toLowerCase()||undefined;
@@ -205,6 +213,7 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
   const partCol = pick(names, ["KOMPONEN", "COMPONENT", "KOMPONEN_ID"]);
   const problemCol = pick(names, ["JENIS_PEKERJAAN", "PROBLEM"]);
   const mechanicCol = pick(names, ["NAMA_MEKANIK", "MEKANIK", "MECHANIC", "MECHANIC_NAME"]);
+  const noteCol=pick(names,["NOTE","CATATAN"]);
   if (dateCol < 0 || hmCol < 0) return { rows: [], error: "Kolom TANGGAL atau HM tidak ada." };
 
   if (matrix.length - headerAt - 1 > 12000) return { rows: [], error: "File memiliki terlalu banyak baris. Maksimal 8.000 data aktivitas per file (hapus baris kosong yang berlebihan)." };
@@ -220,20 +229,16 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     const komponen = partCol >= 0 ? String(line[partCol] ?? "").trim() : "";
     const problem = problemCol >= 0 ? String(line[problemCol] ?? "").trim() : "";
     const mechanicName = mechanicCol >= 0 ? String(line[mechanicCol] ?? "").trim() : "";
+    const note=noteCol>=0?String(line[noteCol]??"").trim():"";
     const jenisText = String(line[jenisCol] ?? "").trim().toUpperCase();
     const dateGiven = String(dateRaw ?? "").trim() !== "";
-    if (!cn && !dateGiven && !komponen && (hmRaw === "" || hmRaw == null)) return;
     const where = `Baris ${excelRow}${cn ? ` (${cn})` : ""}`;
-    let hm: number | null = null;
-    if (hmRaw !== "" && hmRaw != null) {
-      const text=String(hmRaw).trim();
-      const parsed=typeof hmRaw==="number"?hmRaw:/^\d+$/.test(text)?Number(text):/^\d{1,3}(?:\.\d{3})+$/.test(text)?Number(text.replace(/\./g,"")):NaN;
-      if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 10_000_000) {
-        problems.push(`${where}: HM harus bilangan bulat 0–10.000.000.`);
-        return;
-      }
-      hm=parsed;
+    const parsedHm=parseWholeHm(hmRaw,true); // Strict Indonesian thousands notation only for workbook text.
+    if(parsedHm.kind==="invalid"){
+      problems.push(`${where}: ${WHOLE_HM_MESSAGE}`);
+      return;
     }
+    const hm=parsedHm.value;
     let jenis: ImportRow["jenis"] | null = null;
     if (["UPDATE HM","CATAT HM"].includes(jenisText)) jenis = "UPDATE HM";
     else if (["GANTI KOMPONEN","GANTI PART"].includes(jenisText)) jenis = "GANTI KOMPONEN";
@@ -241,23 +246,28 @@ export function parseBook(XLSX: XlsxModule, book: ReturnType<XlsxModule["read"]>
     else if (!jenisText && cn) jenis = "UPDATE HM";
     if (!jenis) return void problems.push(`${where}: JENIS harus GANTI KOMPONEN atau UPDATE HM.`);
     if (!cn) return void problems.push(`${where}: CN unit kosong.`);
+    if (cn.length>40 || [komponen,problem,mechanicName].some(value=>value.length>120)) return void problems.push(`${where}: teks melebihi batas panjang kolom (CN 40, part/pekerjaan/mekanik 120 karakter).`);
     if (!tanggal) return void problems.push(`${where}: tanggal ${dateGiven ? "tidak valid" : "kosong"}.`);
+    if(note.length>1000)return void problems.push(`${where}: NOTE maksimal 1000 karakter.`);
+    if(jenis==="UPDATE HM"&&komponen)return void problems.push(`${where}: KOMPONEN harus kosong untuk UPDATE HM.`);
     if (jenis === "UPDATE HM" && hm == null) return void problems.push(`${where}: angka HM wajib untuk UPDATE HM.`);
     rows.push({
+      excelRow,
       jenis,
       cn,
       tanggal,
       hm,
       komponen: jenis === "GANTI KOMPONEN" ? komponen || null : null,
-      problem: jenis === "GANTI KOMPONEN" ? problem || null : null,
-      mechanicName: jenis === "GANTI KOMPONEN" ? mechanicName || null : null,
+      problem: problem || null,
+      mechanicName: jenis==="UPDATE HM"&&!problem?null:mechanicName || null,
+      ...(note?{note}:{}),
     });
   });
+  if (rows.length + problems.length > 8000) return { rows: [], error: "Maksimal 8000 baris sekali impor.", sourceSite };
   if (problems.length) {
     const more = problems.length > 5 ? ` +${problems.length - 5} masalah lain.` : "";
-    return { rows: [], error: `Tidak ada yang diimpor: ${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}`, problems: problems.slice(0, 200) };
+    return { rows, error: `${problems.length} baris tidak bisa dibaca. ${problems.slice(0, 5).join(" ")}${more}`, problems: problems.slice(0, 200), invalidCount:problems.length, sourceSite };
   }
-  if (rows.length > 8000) return { rows: [], error: "Maksimal 8000 baris sekali impor." };
   if (!rows.length) return { rows: [], error: "Tidak ada baris yang bisa dibaca." };
   return { rows, ...(sourceSite?{sourceSite}:{}) };
 }

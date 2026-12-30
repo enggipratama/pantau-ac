@@ -1,16 +1,21 @@
+import { DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { syncAfterMutation } from "@/lib/mutation-sync";
+import { useCardPagination } from "@/lib/use-card-pagination";
+import { PanelListControls } from "@/components/panel-list-controls";
 import { useMemo, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { ClipboardCheck, ChevronRight } from "lucide-react";
 import { SectionCard, Modal, Picker } from "@/components/ui";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { EVALUATION_BADGE_TONE } from "@/lib/badge-semantics";
 import { Textarea } from "@/components/ui/textarea";
 import { PageControls } from "@/components/ui/page-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buttonClass } from "@/lib/button-style";
 import { formatDate, formatHm, formatAvg } from "@/lib/format";
 import { useIsAdmin, useSiteKode, adminErrorMessage } from "@/lib/role";
-import { showToast } from "@/lib/toast";
 import { savePostService } from "@/lib/post-service-api";
 import { buildLifetimeIntervals, evaluationRows, needsEvaluation, isScheduledEarly, lifetimeEvidence, lifetimeSignature, displayEvidence,
   type EvaluationRow, type EvaluationStatus, type LifetimeEvidence, type PostServiceReview, type ReviewOutcome } from "@/lib/post-service";
@@ -22,7 +27,7 @@ const outcomeLabel:Record<ReviewOutcome,string>={planned:"Ganti terjadwal",failu
 const workLabel={breakdown:"Breakdown tercatat",scheduled:"Terjadwal",unknown:"Jenis belum pasti",ignored:"Jenis belum pasti"};
 const ratio=(p:number)=>p>0&&p<0.05?"<0,1%":p<100&&p>=99.95?"<100%":formatAvg(p)+"%";
 function Status({status}:{status:EvaluationStatus}){
-  return <Badge tone={status==="done"?"ok":status==="cancelled"||status==="scheduled"?"info":"warning"}>{statusLabel[status]}</Badge>;
+  return <Badge tone={EVALUATION_BADGE_TONE[status]}>{statusLabel[status]}</Badge>;
 }
 function EvidenceDetails({evidence,stored}:{evidence:LifetimeEvidence;stored:boolean}){
   const lifetime=evidence.replaced.hm!-evidence.installed.hm!;
@@ -56,18 +61,18 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       const result=await savePostService({data:{site,cn:row.cn,replacementId:row.replacementId,id:record?.id??null,revision:record?.revision??null,evidence:lifetimeSignature(fresh),
         refreshEvidence:draft.refreshEvidence,outcome,cause:draft.cause,action:draft.action,verification:draft.verification,reason:draft.reason,state}});
       if(!result.ok){setError(result.message);return;}
-      await router.invalidate();showToast(state==="done"?"Evaluasi selesai.":state==="cancelled"?"Evaluasi dibatalkan.":"Evaluasi tersimpan.");close();
+      await syncAfterMutation(router,state==="done"?"Evaluasi selesai.":state==="cancelled"?"Evaluasi dibatalkan.":"Evaluasi tersimpan.");close();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
   return <Modal open title={record?`Evaluasi part #${record.id}`:row.status==="scheduled"?"Umur pakai part":"Evaluasi umur pakai"} description={`${row.cn} · ${evidence?.component??row.interval?.component??"Part"}`} onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
     <div className="space-y-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work,workCategory:evidence.replaced.workCategory})]:"Riwayat belum layak dinilai"}</span>
+        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work,workCategory:evidence.replaced.workCategory})]:"Data umur belum valid"}</span>
         {available&&<Status status={row.status}/>}
       </div>
       {changed&&<div className="rounded-lg border border-line bg-soft p-2 text-xs">
         <p className="font-semibold text-s-urgent">Riwayat atau target HM berubah</p>
-        {fresh&&editable?<label className="mt-1 flex items-center gap-2 text-ink"><input className="size-4 shrink-0 accent-steel" type="checkbox" checked={draft.refreshEvidence} onChange={e=>set("refreshEvidence",e.target.checked)}/>Gunakan bukti terbaru</label>:<p className="mt-1 text-muted">{fresh?"Buka kembali untuk memperbarui bukti.":"Bukti tersimpan tidak lagi cocok dengan data saat ini."}</p>}
+        {fresh&&editable?<label className="mt-1 flex items-center gap-2 text-ink"><Checkbox checked={draft.refreshEvidence} onChange={e=>set("refreshEvidence",e.target.checked)}/>Gunakan bukti terbaru</label>:<p className="mt-1 text-muted">{fresh?"Buka kembali untuk memperbarui bukti.":"Bukti tersimpan tidak lagi cocok dengan data saat ini."}</p>}
         {row.interval?.status==="target"&&<p className="mt-1 text-muted">Umur terbaru {formatHm(row.interval.lifetimeHm)} HM · target {formatHm(row.interval.targetHm)} HM</p>}
       </div>}
       {evidence?<EvidenceDetails evidence={evidence} stored={Boolean(record&&!draft.refreshEvidence)}/>:row.interval&&<div className="rounded-lg border border-line p-2 text-xs">
@@ -90,21 +95,22 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       {decision==="done"&&<p className="text-xs font-medium text-ink">Konfirmasi hasil evaluasi dan verifikasi.</p>}
       {discard&&<p className="text-xs font-medium text-ink">Buang perubahan yang belum disimpan?</p>}
       {error&&<p role="alert" className="break-words text-xs font-medium text-danger">{error}</p>}
-      <div className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line pt-2">
+      <DialogFooter>
         {discard?<><button type="button" className={buttonClass("secondary",{size:"sm"})} onClick={()=>setDiscard(false)}>Lanjutkan edit</button><button type="button" className={buttonClass("primary",{size:"sm"})} onClick={close}>Buang perubahan</button></>:decision?<><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision(null)}>Kembali</button><button type="button" className={buttonClass("primary",{size:"sm"})} disabled={busy} onClick={()=>void save(decision)}>Konfirmasi</button></>
         :<>{dashboard&&!dirty&&!busy&&<Link to="/unit/$cn" params={{cn:row.cn}} hash="pasca-service" onClick={close} className={buttonClass("secondary",{size:"sm"})}>Detail unit</Link>}
           <button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>dirty?setDiscard(true):close()}>Tutup</button>
           {editable&&record&&<><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision("cancelled")}>Batalkan evaluasi</button><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision("done")}>Tandai selesai</button></>}
           {editable&&<button type="button" className={buttonClass("primary",{size:"sm"})} disabled={busy} onClick={()=>void save("open")}>{busy?"Menyimpan…":record?"Simpan":"Buat evaluasi"}</button>}
           {admin&&available&&record&&record.state!=="open"&&<button type="button" className={buttonClass("primary",{size:"sm"})} onClick={()=>setDecision("open")}>Buka kembali</button>}</>}
-      </div>
+      </DialogFooter>
     </div>
   </Modal>;
 }
 type Filter="pending"|"scheduled"|"done"|"invalid"|"cancelled"|"all";
-const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal < target",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
+const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal <100%",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
 export function PostServicePanel({units,events,components,today,workspace,dashboard=false}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;workspace:{available:boolean;reviews:PostServiceReview[]};dashboard?:boolean}){
-  const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[perPage,setPerPage]=useState(4),[selected,setSelected]=useState<number|null>(null);
+  const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[selected,setSelected]=useState<number|null>(null);
+  const {gridRef,perPage,setPerPage,sizes}=useCardPagination([4,8,12,24],setPage);
   const lookup=useMemo(()=>new Map(units.map(u=>[u.cn,u])),[units]);
   const intervals=useMemo(()=>buildLifetimeIntervals(events,components,today).filter(i=>lookup.has(i.cn)),[events,components,today,lookup]);
   const rows=useMemo(()=>evaluationRows(intervals,workspace.reviews.filter(r=>lookup.has(r.cn))),[intervals,workspace.reviews,lookup]);
@@ -114,44 +120,45 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
   const count=Math.max(1,Math.ceil(visible.length/perPage)),p=Math.min(page,count);
   const selection=rows.find(r=>r.replacementId===selected);
   return <div id="pasca-service" className="min-w-0 scroll-mt-24">
-    <SectionCard title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
-      description="Seluruh riwayat · Target HM Master saat ini">
-      <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"><div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:col-start-1 lg:row-start-1">
-        {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
-      </div>
-      {rows.length>0&&<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-self-end">
+    <SectionCard className="panel-list-card" title={<span className="flex min-w-0 items-center gap-2"><ClipboardCheck className="size-4 shrink-0 text-steel" aria-hidden="true"/>Kontrol Pasca-Service</span>}
+      description="Seluruh riwayat · Target HM Master saat ini"
+      actions={rows.length>0?<PanelListControls filter={
         <Select value={filter} onValueChange={v=>{setFilter(v as Filter);setPage(1);}}>
-          <SelectTrigger aria-label="Filter evaluasi part" className="w-full lg:w-56"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
+          <SelectTrigger aria-label="Filter evaluasi part" className="w-full"><SelectValue>{filters[filter]} ({counts[filter]})</SelectValue></SelectTrigger>
           <SelectContent>{Object.entries(filters).map(([key,label])=><SelectItem key={key} value={key}>{label} ({counts[key as Filter]})</SelectItem>)}</SelectContent>
         </Select>
-      </div>}
-      <div className="min-w-0 space-y-1.5 lg:col-span-full lg:row-start-2">
+      } pagination={visible.length>sizes[0]?<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={sizes} noun="Catatan"/>:null}/>:null}>
+      <div className="panel-metric-grid min-w-0 gap-1.5">
+        {([["Ganti sebelum target",total+" catatan"],["Terjadwal <100%",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
+      </div>
+      <div className="mt-1.5 min-w-0 space-y-1.5">
       {!workspace.available&&<p className="text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}
-      {visible.length?<div className="compact-record-grid gap-1.5">
+      {visible.length?<div ref={gridRef} className="compact-record-grid compact-record-grid--four gap-1.5">
         {visible.slice((p-1)*perPage,p*perPage).map(row=>{
           const unit=lookup.get(row.cn)!;const e=displayEvidence(row),interval=row.interval;
           const component=e?.component??interval?.component??"Part";
           const life=e&&e.installed.hm!=null&&e.replaced.hm!=null?e.replaced.hm-e.installed.hm:interval?.lifetimeHm;
           const target=e?.targetHm??interval?.targetHm;const percentage=life!=null&&target?life/target*100:null;
           const date=e?.replaced.date??interval?.replaced.date;
+          const installedDate=e?.installed.date??interval?.installed.date;
           return <button type="button" key={row.replacementId} aria-label={`Evaluasi ${row.cn} ${component} ${row.replacementId}`} onClick={()=>setSelected(row.replacementId)}
-            className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
+            className="ui-interactive flex min-w-0 items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold text-ink" title={component}>{component}</p>
               {dashboard&&<p className="truncate font-mono text-xs font-medium text-ink" title={row.cn}>{row.cn}</p>}
-              <p className="truncate text-xs text-muted" title={`${unit.section||"Section belum diisi"} · ${date?formatDate(date):"Tanggal kosong"}`}>{dashboard?unit.section||"Section belum diisi":""}{dashboard?" · ":""}{formatDate(date)}</p>
+              {dashboard?<p className="truncate text-xs text-muted" title={unit.section||"Section belum diisi"}>{unit.section||"Section belum diisi"}</p>:null}
+              <p className="break-words text-[11px] tabular-nums text-muted">Pasang | {formatDate(installedDate)}</p>
+              <p className="break-words text-[11px] tabular-nums text-muted">Ganti | {formatDate(date)}</p>
               {life!=null&&target!=null?<p className="text-xs tabular-nums text-muted" title={row.review?"Umur aktual dan target HM saat evaluasi":"Umur aktual dibanding target HM Master"}>{formatHm(life)} / {formatHm(target)} HM{row.status==="changed"?" · tersimpan":""}</p>:<p className="truncate text-xs text-muted" title={interval?.issue}>{interval?.issue||"Data tidak tersedia"}</p>}
               {e&&<p className="truncate text-xs text-muted" title={e.replaced.work}>{e.replaced.work||"Jenis belum diisi"} · {workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:e.replaced.work,workCategory:e.replaced.workCategory})]}</p>}
             </div>
             <div className="min-w-0 shrink-0 text-right">
               {percentage!=null&&<p className={`text-[13px] font-semibold tabular-nums ${row.status==="scheduled"?"text-muted":"text-s-urgent"}`}>{ratio(percentage)} <span className="text-[11px] font-normal text-muted">target</span></p>}
               {workspace.available&&<Status status={row.status}/>}
-            </div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
+            </div><ChevronRight className="size-4 shrink-0 self-center text-muted" aria-hidden="true"/>
           </button>;
         })}
       </div>:<div><EmptyState compact message={filter==="pending"?"Tidak ada evaluasi tertunda.": "Tidak ada catatan pada filter ini."}/></div>}
-      </div>
-      {visible.length>4&&<div className="flex min-w-0 justify-end lg:col-start-3 lg:row-start-1"><PageControls page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={[4,8,12,24]} noun="Catatan"/></div>}
       </div>
     </SectionCard>
     {selection&&<ReviewEditor key={selection.replacementId} row={selection} available={workspace.available} dashboard={dashboard} close={()=>setSelected(null)}/>}

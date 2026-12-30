@@ -3,6 +3,8 @@
  */
 import { isRealIsoDate, type ComponentRec, type EventRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 import type { ImportRow } from "@/lib/schemas";
+import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
+import { resolveWorkName } from "@/lib/work-name-alias";
 
 export function clean(value: string): string {
   return value.trim().replace(/\s+/g, " ");
@@ -48,6 +50,7 @@ export type PendingRow = {
   komponen: string | null;
   problem: string | null;
   mechanicName?: string | null;
+  note?: string | null;
 };
 
 export type MechanicUpdate = {
@@ -58,6 +61,11 @@ export type ImportPlan = {
   pending: PendingRow[];
   updates: MechanicUpdate[];
   errors: string[];
+  /** Zero-based indexes in the submitted row array; sourceRow is the Excel line if available. */
+  invalidRows: { index: number; sourceRow: number; message: string }[];
+  validIndices: number[];
+  /** Conflicts with stored data or between workbook rows require correction, not partial import. */
+  blocked: boolean;
   skipped: number;
   skippedByKind: { hm: number; part: number };
 };
@@ -81,46 +89,68 @@ export function planImport(
   }
   const unitSet = new Set(masters.units.map((u) => u.cn));
   const componentSet = new Set(masters.components.map((c) => c.nama));
-  const problemSet = new Set(masters.problems.map((p) => p.nama));
+  const problemNames = masters.problems.map((p) => p.nama);
   const pending: PendingRow[] = [];
   const updates: MechanicUpdate[] = [];
   const errors: string[] = [];
-  const seen = new Map<string, { hm: number | null; mechanic: string; problem: string }>();
+  const invalidRows: ImportPlan["invalidRows"] = [];
+  const validIndices: number[] = [];
+  let blocked = false;
+  const seen = new Map<string, { hm: number | null; mechanic: string; problem: string; note:string }>();
   let skipped = 0;
   const skippedByKind = { hm: 0, part: 0 };
 
-  const ordered = [...rows].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.cn.localeCompare(b.cn));
-  for (const row of ordered) {
+  const ordered = rows.map((row,index)=>({row,index})).sort((a,b)=>a.row.tanggal.localeCompare(b.row.tanggal)||a.row.cn.localeCompare(b.row.cn)||a.index-b.index);
+  for (const {row,index} of ordered) {
     const cn = clean(row.cn);
     const jenis = row.jenis;
     const tanggal = String(row.tanggal ?? "").slice(0, 10);
     const hm = row.hm;
     const komponen = jenis === "GANTI KOMPONEN" ? clean(row.komponen ?? "") : "";
-    const problem = jenis === "GANTI KOMPONEN" ? clean(row.problem ?? "") : "";
-    const mechanicName = jenis === "GANTI KOMPONEN" ? clean(row.mechanicName ?? "") : "";
-    const label = `${cn || "?"} ${tanggal || "?"}`;
+    const workInput = (row.problem ?? "").trim();
+    let problem = workInput;
+    const mechanicName = jenis==="UPDATE HM"&&!workInput?"":clean(row.mechanicName ?? "");
+    const note=(row.note??"").trim();
+    const sourceRow = row.excelRow ?? index + 1;
+    const label = `Baris ${sourceRow} (${cn || "?"} · ${tanggal || "?"})`;
+    const reject = (reason: string, conflict = false) => {
+      const message = `${label}: ${reason}`;
+      errors.push(message);
+      invalidRows.push({index, sourceRow, message});
+      if (conflict) blocked = true;
+    };
     const badDate = dateIssue(tanggal, today);
     if (badDate) {
-      errors.push(`${label}: ${badDate.toLowerCase().replace(/\.$/, "")}.`);
+      reject(badDate.toLowerCase());
+      continue;
+    }
+    if(parseWholeHm(hm).kind==="invalid"){
+      reject(WHOLE_HM_MESSAGE);
       continue;
     }
     if (jenis === "UPDATE HM" && hm == null) {
-      errors.push(`${label}: catatan angka HM wajib diisi.`);
+      reject("catatan angka HM wajib diisi.");
       continue;
     }
     if (!unitSet.has(cn)) {
-      errors.push(`${label}: unit belum ada di data master.`);
+      reject("unit belum ada di data master.");
       continue;
     }
     if (jenis === "GANTI KOMPONEN") {
       if (!componentSet.has(komponen)) {
-        errors.push(`${label}: komponen "${komponen}" belum ada di data master.`);
+        reject(`komponen "${komponen}" belum ada di data master.`);
         continue;
       }
-      if (!problemSet.has(problem)) {
-        errors.push(`${label}: jenis pekerjaan "${problem}" belum ada di data master.`);
+    }
+    if(jenis==="UPDATE HM"&&row.komponen){reject("komponen harus kosong untuk catatan HM.");continue;}
+    if(note.length>1000){reject("catatan maksimal 1000 karakter.");continue;}
+    if(jenis==="GANTI KOMPONEN"||workInput){
+      const resolved = resolveWorkName(workInput, problemNames);
+      if (!resolved.name) {
+        reject(resolved.ambiguous ? `jenis pekerjaan "${workInput}" cocok dengan beberapa nama master. Gunakan nama persis.` : `jenis pekerjaan "${workInput}" belum ada di data master.`);
         continue;
       }
+      problem = resolved.name;
     }
     const key = `${jenis}|${cn}|${tanggal}|${jenis === "GANTI KOMPONEN" ? komponen : ""}`;
     const list = byUnit.get(cn) ?? [];
@@ -128,46 +158,52 @@ export function planImport(
       (event) => event.jenis === jenis && event.tanggal === tanggal && (jenis === "UPDATE HM" || event.komponen === komponen),
     );
     if(matches.length>1){
-      errors.push(`${label}: beberapa catatan tersimpan memiliki identitas yang sama. Periksa riwayat ganda terlebih dahulu.`);
+      reject("beberapa catatan tersimpan memiliki identitas yang sama. Periksa riwayat ganda terlebih dahulu.",true);
       continue;
     }
     const existing=matches[0];
     const earlier = seen.get(key);
     if (earlier) {
       if (earlier.hm !== hm) {
-        errors.push(`${label}: baris aktivitas yang sama dalam file memiliki HM berbeda.`);
-      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName) {
-        errors.push(`${label}: aktivitas berulang dalam file dengan jenis pekerjaan atau nama mekanik berbeda.`);
+        reject("baris aktivitas yang sama dalam file memiliki HM berbeda.",true);
+      } else if (earlier.problem !== problem || earlier.mechanic !== mechanicName || earlier.note !== note) {
+        reject("aktivitas berulang dalam file dengan pekerjaan, mekanik atau catatan berbeda.",true);
       } else {
         skipped += 1;
         skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
+        validIndices.push(index);
       }
       continue;
     }
-    seen.set(key, { hm, mechanic: mechanicName, problem });
+    seen.set(key, { hm, mechanic: mechanicName, problem,note });
     if (existing && existing.hm === hm) {
       // Only a nonempty mechanic name on an exact matching replacement may be updated.
       // Never modify Update HM, unit/date/HM/part/problem, or clear an existing mechanic.
-      if (jenis === "GANTI KOMPONEN" && clean(existing.problem ?? "") !== problem) {
-        errors.push(`${label}: jenis pekerjaan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.`);
+      if (jenis === "GANTI KOMPONEN" && existing.problem !== problem) {
+        reject("jenis pekerjaan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.",true);
         continue;
       }
       const oldName = clean(existing.mechanicName ?? "");
+      // Legacy HM sheets have blank metadata. Never clear or silently modify an existing reading.
+      if((jenis==="UPDATE HM"&&((problem&&problem!==existing.problem)||(mechanicName&&mechanicName!==oldName)))||(note&&note!==(existing.note??""))){
+        reject("Keterangan berbeda dari catatan tersimpan. Buka Ubah catatan untuk koreksi pekerjaan, mekanik atau note.",true);continue;
+      }
       if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
         updates.push({ id: existing.id, cn, tanggal, hm, komponen, before: oldName || null, after: mechanicName });
       } else {
         skipped += 1;
         skippedByKind[jenis === "UPDATE HM" ? "hm" : "part"] += 1;
       }
+      validIndices.push(index);
       continue;
     }
     if (existing) {
-      errors.push(`${label}: sudah ada catatan ${jenis === "UPDATE HM" ? "HM" : komponen} di tanggal ini dengan HM berbeda.`);
+      reject(`sudah ada catatan ${jenis === "UPDATE HM" ? "HM" : komponen} di tanggal ini dengan HM berbeda.`,true);
       continue;
     }
     const issue = hm == null ? null : hmIssues(list, tanggal, hm);
     if (issue) {
-      errors.push(`${label}: ${issue}`);
+      reject(issue,true);
       continue;
     }
     const draft: EventRec = {
@@ -177,14 +213,16 @@ export function planImport(
       tanggal,
       hm,
       komponen: jenis === "GANTI KOMPONEN" ? komponen : null,
-      problem: jenis === "GANTI KOMPONEN" ? problem : null,
+      problem: problem || null,
       mechanicName: mechanicName || null,
+      ...(note?{note}:{}),
     };
     list.push(draft);
     byUnit.set(cn, list);
-    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName });
+    pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName, ...(note?{note}:{}) });
+    validIndices.push(index);
   }
-  return { pending, updates, errors, skipped, skippedByKind };
+  return { pending, updates, errors, invalidRows, validIndices: validIndices.sort((a,b)=>a-b), blocked, skipped, skippedByKind };
 }
 
 /** Postgres error → short Indonesian message (never the raw driver text). */

@@ -1,3 +1,4 @@
+import { useCardPagination } from "@/lib/use-card-pagination";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { BentoGrid } from "@/components/ui/bento-grid";
@@ -38,9 +39,9 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
 function worstStatus(row: CompareRow) {
   if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: row.partAktif===0?"Belum ada part":"Data belum lengkap", title: row.partAktif===0?"Site ini belum memiliki catatan part terpasang":DATA_INCOMPLETE_HELP, className: "bg-soft text-muted", Icon: CircleDashed };
   if (row.overdue > 0) return { label: `${n(row.overdue)} part perlu ganti`, title: `${n(row.overdue)} part perlu diganti`, className: "bg-danger-bg text-danger", Icon: OctagonX };
-  if (row.urgent > 0) return { label: `${n(row.urgent)} part segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
-  if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part cek HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  if (row.urgent > 0) return { label: `Segera siapkan | ${n(row.urgent)} part`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `Siapkan | ${n(row.prepare)} part`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  if (row.cekHm > 0) return { label: `Update HM | ${n(row.cekHm)} part`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
   return { label: STATUS_LABEL.AMAN, title: `${n(row.aman)} part · ${STATUS_LABEL.AMAN}`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 
@@ -51,7 +52,7 @@ function CompareSites() {
   const [sort, setSort] = useState<SiteSort>("tindakan");
   const [selected, setSelected] = useState<CompareRow | null>(null);
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const {gridRef,perPage,setPerPage,sizes} = useCardPagination([10,20,50],setPage);
 
   const total = useMemo(() => rows.reduce<Omit<CompareRow, "kode" | "nama">>(
     (acc, row) => ({
@@ -154,24 +155,22 @@ function CompareSites() {
         </div>
 
         {visible.length ? (
-          <div className={`site-comparison-grid grid min-w-0 items-start gap-2 ${visible.length===1?"site-single":visible.length===2?"sm:grid-cols-2":"sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"}`}>
+          <div ref={gridRef} className="site-comparison-grid grid min-w-0 items-start gap-2">
             {visible.map((row) => (
-              <article key={row.kode} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
-                <header className="pointer-events-none relative z-[1] flex min-w-0 items-start justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
+              <article key={row.kode} data-slot="site-comparison-record" data-empty={row.partAktif===0?"true":"false"} className="relative flex h-auto min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors ui-interactive focus-within:border-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${row.nama}`} onClick={() => setSelected(row)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
+                <header className="pointer-events-none relative z-[1] flex min-w-0 flex-wrap items-start justify-between gap-1 border-b border-line px-2.5 py-1.5 sm:px-3">
                   <div className="min-w-0 flex-1">
                     <h3 title={row.nama} className="line-clamp-2 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:normal] [word-break:normal]">{row.nama}</h3>
-                    <p title={row.kode} className="mt-0.5 break-words font-mono text-[11px] text-muted">{row.kode}</p>
+                    <p title={row.kode} className="mt-0.5 truncate font-mono text-[11px] text-muted">{row.kode}</p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1"><SiteBadge row={row} /><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>
                 </header>
-                <dl className="pointer-events-none relative z-[1] mx-2.5 mb-2.5 mt-1.5 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/50 sm:mx-3 sm:mb-3">
+                <dl className="pointer-events-none relative z-[1] mx-2 mb-2 mt-1.5 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-soft/50">
                   <div className="grid grid-cols-2 divide-x divide-line">
                     <Metric label="Unit" value={n(row.units)} />
                     <Metric label="Part terpasang" value={n(row.partAktif)} />
                   </div>
-                  {row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0 ? (
-                    <p className="px-2.5 py-1.5 text-xs leading-relaxed text-ink/75">{row.partAktif===0?"Belum ada part terpasang.":"Status belum tersedia karena data belum lengkap."}</p>
-                  ) : (
+                  {row.aman + row.prepare + row.urgent + row.cekHm + row.overdue > 0 ? (
                   <div className="site-mini-metrics grid grid-cols-5 divide-x divide-line text-xs">
                     <MetricMini label={STATUS_LABEL.AMAN} value={row.aman} color="text-ok" />
                     <MetricMini label="Siapkan" value={row.prepare} color="text-prepare" />
@@ -179,8 +178,8 @@ function CompareSites() {
                     <MetricMini label="Update HM" value={row.cekHm} color="text-s-cekhm" />
                     <MetricMini label={STATUS_LABEL.OVERDUE} value={row.overdue} color="text-danger" />
                   </div>
-                  )}
-                  {row.partAktif > row.aman+row.prepare+row.urgent+row.cekHm+row.overdue ? <p className="px-2.5 py-1 text-[11px] text-muted">{n(row.partAktif-row.aman-row.prepare-row.urgent-row.cekHm-row.overdue)} part data belum lengkap</p> : null}
+                  ) : null}
+                  {row.partAktif > row.aman+row.prepare+row.urgent+row.cekHm+row.overdue ? <p className="px-2.5 py-1 text-[11px] text-muted">{n(row.partAktif-row.aman-row.prepare-row.urgent-row.cekHm-row.overdue)} part belum lengkap</p> : null}
                 </dl>
               </article>
             ))}
@@ -198,10 +197,10 @@ function CompareSites() {
           </div>
         )}
 
-        {(pageCount > 1 || filtered.length > 10 || perPage !== 10) ? (
+        {(pageCount > 1 || filtered.length > sizes[0] || perPage !== sizes[0]) ? (
           <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
             <p className="text-xs tabular-nums text-muted" aria-live="polite">{n(start)}–{n(end)} dari {n(filtered.length)} site</p>
-            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={[10, 20, 50]} noun="Site"
+            <PageControls page={currentPage} pageCount={pageCount} perPage={perPage} sizes={sizes} noun="Site"
               onPage={setPage} onPerPage={(size) => { setPerPage(size); setPage(1); }} />
           </div>
         ) : null}
@@ -212,7 +211,7 @@ function CompareSites() {
         onClose={() => setSelected(null)}>
         {selected ? (
           <div className="space-y-2">
-            <dl className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <dl className="summary-facts-grid gap-1.5">
               {([
                 ["Unit", selected.units, "text-ink"],
                 ["Part terpasang", selected.partAktif, "text-steel"],
@@ -250,8 +249,8 @@ function Stat({ label, value, unit, icon, tone }: { label: string; value: string
   return <KpiCard label={label} value={value} unit={unit} icon={icon} tone={tone} />;
 }
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 px-2.5 py-1.5"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-[13px] font-semibold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
+  return <div className="min-w-0 px-2 py-1"><dt className="text-[11px] leading-tight text-muted">{label}</dt><dd className="mt-0.5 break-words text-[13px] font-semibold leading-snug tabular-nums text-ink" title={`${value} ${label === "Unit" ? "unit" : "part"}`}>{value} <span className="text-[11px] font-normal text-muted">{label === "Unit" ? "unit" : "part"}</span></dd></div>;
 }
 function MetricMini({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="flex min-w-0 flex-col px-1 py-1.5 text-center"><dt className="flex min-h-7 items-start justify-center hyphens-none text-[11px] leading-tight text-muted [overflow-wrap:normal] [word-break:normal]" title={`${label} (part)`}>{label}</dt><dd className={`mt-auto break-words text-[13px] font-semibold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)} <small className="text-[10px] font-normal">part</small></dd></div>;
+  return <div className="flex min-w-0 flex-col justify-center gap-0.5 px-1 py-1 text-center"><dt className="hyphens-none text-[11px] leading-tight text-muted [overflow-wrap:normal] [word-break:normal]" title={`${label} (part)`}>{label}</dt><dd className={`break-words text-[13px] font-semibold leading-snug tabular-nums ${value ? color : "text-muted"}`} title={`${n(value)} part ${label.toLowerCase()}`}>{n(value)} <small className="text-[10px] font-normal">part</small></dd></div>;
 }

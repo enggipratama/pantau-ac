@@ -87,19 +87,34 @@ export const inlineTouchLinkClass = "relative inline-block px-2 py-3.5 -mx-2 -my
 export const badgeVariants = cva("inline-flex h-[20px] min-h-[20px] max-h-[20px] w-fit max-w-full shrink-0 items-center gap-1 overflow-hidden rounded-md px-1.5 py-0 align-middle text-center text-[11px] font-semibold leading-none whitespace-nowrap [&>*]:min-w-0 [&_svg]:h-3 [&_svg]:w-3 [&_svg]:shrink-0", {
   variants: {
     tone: {
-      neutral: "bg-soft text-muted",
-      ok: "bg-ok-bg text-ok",
-      prepare: "bg-s-prepare-bg text-s-prepare-ink",
-      urgent: "bg-s-urgent text-white",
-      hm: "bg-hm-bg text-hm-ink",
-      overdue: "bg-s-overdue text-white",
-      warning: "bg-amber-bg text-amber",
-      danger: "bg-danger-bg text-danger",
-      info: "bg-steel/10 text-steel",
-      steel: "bg-steel text-white",
+      neutral: "badge-tone-neutral",
+      ok: "badge-tone-ok",
+      prepare: "badge-tone-prepare",
+      urgent: "badge-tone-urgent",
+      hm: "badge-tone-hm",
+      overdue: "badge-tone-overdue",
+      warning: "badge-tone-warning",
+      danger: "badge-tone-danger",
+      info: "badge-tone-info",
+      steel: "badge-tone-steel",
+      progress: "badge-tone-progress",
+      scheduled: "badge-tone-scheduled",
+      history: "badge-tone-history",
+      privilege: "badge-tone-privilege",
+      unread: "badge-tone-unread",
     },
   },
   defaultVariants: { tone: "neutral" },
 });
 
 export type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>;
+
+/** Shared compact action footer and overlay geometry across component families. */
+export const actionFooterClass = "grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal";
+export const overlayPanelClass = "rounded-2xl border border-line bg-card text-ink shadow-lg";
+export const choicePopupClass = cn(overlayPanelClass,"flex min-w-0 max-h-[min(24rem,var(--available-height,65dvh))] flex-col overflow-hidden");
+export const choiceSearchRowClass = "flex shrink-0 items-center gap-2 border-b border-line bg-card px-2.5";
+export const choiceSearchClass = "h-9 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none placeholder:text-muted md:h-8";
+export const choiceListClass = "min-h-0 flex-1 max-h-72 overflow-y-auto overscroll-contain p-2";
+
+export const recordActionClass = "flex min-w-0 flex-wrap items-center justify-start gap-1.5 border-t border-line [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]";

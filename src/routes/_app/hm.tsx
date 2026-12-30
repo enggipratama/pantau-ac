@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { UnitSpoHistory } from "@/components/unit-spo-history";
 
+import { compactPlanRate, partPlanRateText } from "@/lib/part-data-label";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { hmRows, type HmRow } from "@/lib/hm-summary";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -70,9 +71,9 @@ function HmPage() {
 
   const stats: { id: Filter; label: string; hint: string; icon: typeof Layers3; tone: KpiTone }[] = [
     { id: "semua", label: "Semua unit", hint: "Sesuai Section dan pencarian", icon: Layers3, tone: "steel" },
-    { id: "ada", label: "Unit punya angka HM", hint: "Dari ganti part atau catat HM", icon: CheckCircle2, tone: "ok" },
-    { id: "belum", label: "Unit tanpa angka HM", hint: "Belum ada angka HM tersimpan", icon: TriangleAlert, tone: "prepare" },
-    { id: "syarat", label: "Rata-rata tersedia", hint: "Dari Update HM, jarak ≥7 hari, HM naik", icon: Activity, tone: "neutral" },
+    { id: "ada", label: "Unit ada HM", hint: "Dari ganti part atau catat HM", icon: CheckCircle2, tone: "ok" },
+    { id: "belum", label: "Unit tanpa HM", hint: "Belum ada angka HM tersimpan", icon: TriangleAlert, tone: "prepare" },
+    { id: "syarat", label: "Rata-rata HM ada", hint: "Dari Update HM, jarak ≥7 hari, HM naik", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -104,7 +105,7 @@ function HmPage() {
                 { value: "semua", label: "Semua unit" },
                 { value: "ada", label: "HM tercatat" },
                 { value: "belum", label: "Belum ada HM" },
-                { value: "syarat", label: "Rata-rata tersedia" },
+                { value: "syarat", label: "Rata-rata HM ada" },
               ]} onChange={(value) => setFilter(value as Filter)} /></>}
             actions={<>
               {(filter!=="semua" || query.trim() || selectedSections.length>0 || sort.key!=="cn" || sort.desc) && <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
@@ -121,11 +122,11 @@ function HmPage() {
           const active = filter === stat.id;
           return (
             <KpiCard key={stat.id} pressed={active} onClick={() => setFilter(active && stat.id !== "semua" ? "semua" : stat.id)}
-              className="compact-filter-kpi" icon={stat.icon} tone={stat.tone} label={<><span className="hidden md:inline">{stat.label}</span><span className="md:hidden" title={stat.label}>{stat.id==="semua"?"Semua":stat.id==="ada"?"Ada HM":stat.id==="belum"?"Belum HM":"HM/hari | Update"}</span></>} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
+              className="compact-filter-kpi" icon={stat.icon} tone={stat.tone} label={<><span className="hidden md:inline">{stat.label}</span><span className="md:hidden" title={stat.label}>{stat.id==="semua"?"Semua":stat.id==="ada"?"Ada HM":stat.id==="belum"?"Belum HM":"Ada rata-rata"}</span></>} value={counts[stat.id].toLocaleString("id-ID")} unit="unit" hint={stat.hint} />
           );
         })}
       </BentoGrid>
-      <p className="text-[11px] text-muted" title="Minimal dua catatan Update HM, selang 7 hari atau lebih, dan HM meningkat.">{counts.syarat} dari {counts.ada} unit dengan HM memiliki rata-rata dari Update HM.</p>
+      <p className="text-[11px] text-muted" title="Minimal dua catatan Update HM, selang 7 hari atau lebih, dan HM meningkat.">{counts.syarat} dari {counts.ada} unit punya rata-rata HM/hari.</p>
 
 
       <section aria-label="Daftar HM per unit" className="min-w-0 space-y-2">
@@ -135,7 +136,7 @@ function HmPage() {
           </h2>
           <p className="mt-0.5 break-words text-xs text-muted">{shown.length.toLocaleString("id-ID")} hasil · HM terbaru</p>
         </div>
-        <HmList key={`${q}|${filter}|${selectedSections.join(",")}|${sort.key}|${sort.desc}`} rows={shown} />
+        {!shown.length?<EmptyState compact message="0 unit sesuai filter." action={{label:"Atur ulang",onClick:resetFilters}}/>:<HmList key={`${q}|${filter}|${selectedSections.join(",")}|${sort.key}|${sort.desc}`} rows={shown} />}
       </section>
     </div>
   );
@@ -143,9 +144,9 @@ function HmPage() {
 
 /** Badge singkat 1 baris; arti penuh di title/aria-label. */
 function HmBadge({ row }: { row: HmRow }) {
-  const label = (row.avgLog ?? 0)>24 ? "HM/hari tidak wajar" : row.qualifies ? "Rata-rata tersedia" : row.hmTerakhir == null ? "Belum ada HM" : "Catatan HM kurang";
-  const full = row.qualifies ? "Rata-rata dari Update HM tersedia: ≥2 catatan, selang ≥7 hari, HM meningkat" : row.hmTerakhir == null ? "Belum ada HM tercatat" : `${row.reason||"Catatan Update HM belum memenuhi syarat"} · syarat: ≥2 catatan HM, selang ≥7 hari, HM meningkat`;
-  return <Badge tone={row.qualifies ? "ok" : "warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
+  const label = (row.avgLog ?? 0)>24 ? "HM/hari tidak wajar" : row.qualifies ? "Rata-rata HM ada" : row.hmTerakhir == null ? "Belum ada HM" : "Kurang catatan HM";
+  const full = (row.avgLog??0)>24 ? "HM/hari tidak wajar: lebih dari 24 HM/hari" : row.qualifies ? "Rata-rata dari Update HM tersedia: ≥2 catatan, selang ≥7 hari, HM meningkat" : row.hmTerakhir == null ? "Belum ada HM tercatat" : `${row.reason||"Catatan Update HM belum memenuhi syarat"} · syarat: ≥2 catatan HM, selang ≥7 hari, HM meningkat`;
+  return <Badge tone={(row.avgLog??0)>24?"warning":row.qualifies?"ok":"warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
 }
 
 function HmList({ rows }: { rows: HmRow[] }) {
@@ -163,13 +164,18 @@ function HmList({ rows }: { rows: HmRow[] }) {
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Daftar HM unit mobile">
+        <div className="mobile-record-list bg-soft/50 p-2 md:hidden" aria-label="Daftar HM unit mobile">
           {visible.map((row) => (
             <ListRow key={row.cn} className="hm-preview-row"
               title={<Link to="/unit/$cn" params={{ cn: row.cn }} className={`${inlineTouchLinkClass} break-all font-mono text-steel hover:underline`}>{row.cn}</Link>}
-              meta={<><span className="block break-words" title={`${row.kategori || "Tanpa kategori"} · ${row.section || "-"}`}>{row.kategori || "Tanpa kategori"} · {row.section || "-"}</span><span className="block break-words tabular-nums">HM {formatDate(row.tglTerakhir)}</span><span className="block break-words tabular-nums">{row.readings.toLocaleString("id-ID")} catatan HM</span>{!row.qualifies && row.reason ? <span className="block break-words text-[11px] text-muted">{row.reason}</span> : null}</>}
+              meta={<span className="block break-words" title={`${row.kategori || "Tanpa kategori"} · ${row.section || "-"}`}>{row.kategori || "Tanpa kategori"} · {row.section || "-"}</span>}
+              metaDetail={<div className="space-y-0.5 text-[11px] tabular-nums">
+                <p>HM per {formatDate(row.tglTerakhir)}</p>
+                <p title={partPlanRateText({avg:row.avgUsed,avgSumber:row.avgUsedSource,kategori:row.kategori})}>Acuan | {compactPlanRate({avg:row.avgUsed,avgSumber:row.avgUsedSource,kategori:row.kategori})}</p>
+                <p>Riwayat | {row.avgLog==null?"—":formatAvg(row.avgLog)+" HM/hari"}</p>
+              </div>}
               value={<span className={row.hmTerakhir == null ? "text-danger" : undefined}>{row.hmTerakhir==null?"—":formatHm(row.hmTerakhir)+" HM"}</span>}
-              valueLabel="Terakhir"
+              valueLabel="HM terakhir"
               badge={<HmBadge row={row} />}
               onOpen={() => setSelected(row)} openLabel={`Lihat detail HM ${row.cn}`}
             />
@@ -177,7 +183,7 @@ function HmList({ rows }: { rows: HmRow[] }) {
           {!visible.length ? <EmptyState compact message="0 unit sesuai filter." /> : null}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel HM unit" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden xl:table-column"/><col className="w-28"/><col className="w-28"/><col className="hidden w-20 xl:table-column"/><col className="w-24"/><col className="hidden w-24 2xl:table-column"/><col className="w-40"/><col className="w-10"/></colgroup>
+          <Table className="w-full min-w-[49rem] table-auto text-left lg:min-w-[52rem] xl:min-w-[65rem] 2xl:min-w-[78rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col className="w-32"/><col className="w-40"/><col className="hidden xl:table-column"/><col className="w-28"/><col className="w-28"/><col className="hidden w-20 xl:table-column"/><col className="w-24"/><col className="hidden w-24 2xl:table-column"/><col className="w-40"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col" className={`${th} hidden lg:table-cell`}>No</TableHead>
@@ -186,10 +192,10 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableHead scope="col" className={`${th} hidden xl:table-cell`}>Section</TableHead>
                 <TableHead scope="col" className={`${th} text-right`}>HM terakhir</TableHead>
                 <TableHead scope="col" className={th} title="Tanggal HM terakhir">Tanggal HM</TableHead>
-                <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`} title="Jumlah catatan UPDATE HM">Catat HM</TableHead>
-                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata dari kategori atau angka khusus unit untuk perkiraan ganti">HM/hari | Acuan</TableHead>
-                <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`} title="Rata-rata dari catatan UPDATE HM">HM/hari | Update</TableHead>
-                <TableHead scope="col" className={th} title="Status data HM">Rata-rata catatan</TableHead>
+                <TableHead scope="col" className={`${th} hidden text-right xl:table-cell`} title="Jumlah catatan UPDATE HM">Catatan HM</TableHead>
+                <TableHead scope="col" className={`${th} text-right`} title="Rata-rata acuan dan catatan HM">HM/hari <span className="hidden 2xl:inline">| Acuan</span></TableHead>
+                <TableHead scope="col" className={`${th} hidden text-right 2xl:table-cell`} title="Rata-rata dari catatan UPDATE HM">HM/hari | Riwayat</TableHead>
+                <TableHead scope="col" className={th} title="Ketersediaan rata-rata HM dari riwayat">Status data HM</TableHead>
                 <TableHead scope="col" className={`${th} w-10 px-2`}><span className="sr-only">Detail</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -198,12 +204,12 @@ function HmList({ rows }: { rows: HmRow[] }) {
                 <TableRow key={row.cn} className="cursor-pointer" onClick={() => setSelected(row)} title={`Lihat detail HM ${row.cn}`}>
                   <TableCell className={`${td} hidden tabular-nums text-muted lg:table-cell`}>{start + index}</TableCell>
                   <TableCell className={`${td} min-w-0 font-mono font-bold text-steel`}><Link to="/unit/$cn" params={{ cn: row.cn }} className="block min-h-8 truncate leading-8 hover:underline" title={row.cn} onClick={(event) => event.stopPropagation()}>{row.cn}</Link></TableCell>
-                  <TableCell className={`${td} truncate text-muted`} title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}</TableCell>
+                  <TableCell className={`${td} truncate text-muted`} title={row.kategori || undefined}>{row.kategori || "Tanpa kategori"}<span className="block truncate text-[11px] text-muted xl:hidden" title={row.section||"Section belum diisi"}>{row.section||"Section belum diisi"}</span></TableCell>
                   <TableCell className={`${td} hidden truncate text-muted xl:table-cell`} title={row.section || undefined}>{row.section || "-"}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap text-right font-bold tabular-nums ${row.hmTerakhir == null ? "text-danger" : "text-ink"}`}>{row.hmTerakhir == null ? "—" : <>{formatHm(row.hmTerakhir)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className={`${td} whitespace-nowrap tabular-nums`}>{formatDate(row.tglTerakhir)}</TableCell>
                   <TableCell className={`${td} hidden text-right tabular-nums xl:table-cell`}>{row.readings.toLocaleString("id-ID")} catatan</TableCell>
-                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{row.avgUsed == null || row.avgUsed <= 0 ? "Belum diisi" : formatAvg(row.avgUsed)+" HM/hari"}</TableCell>
+                  <TableCell className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}><span className="font-normal text-muted 2xl:hidden">Acuan | </span>{row.avgUsed == null || row.avgUsed <= 0 ? "Belum diisi" : formatAvg(row.avgUsed)+" HM/hari"}<span className="block max-w-40 truncate text-[11px] font-normal text-muted" title={partPlanRateText({avg:row.avgUsed,avgSumber:row.avgUsedSource,kategori:row.kategori})}>{row.avgUsedSource==="unit"?"Khusus unit":row.avgUsedSource==="kategori"?"Kategori "+row.kategori:"Acuan belum valid"}</span><span className="block text-[11px] font-normal text-muted 2xl:hidden">Riwayat | {row.avgLog==null?"—":formatAvg(row.avgLog)+" HM/hari"}</span></TableCell>
                   <TableCell className={`${td} hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell`}>{row.avgLog == null ? "—" : formatAvg(row.avgLog)+" HM/hari"}</TableCell>
                   <TableCell className={td}><HmBadge row={row} />{!row.qualifies&&row.reason?<span className="mt-0.5 block break-words text-[11px] text-muted">{row.reason}</span>:null}</TableCell>
                   <TableCell className={`${td} px-2 text-muted`}><ChevronRight className="size-4" aria-hidden="true" /></TableCell>
@@ -244,17 +250,17 @@ function HmDetail({ selected, onClose }: { selected: HmRow | null; onClose: () =
         <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{formatHm(selected.hmTerakhir)} <span className="text-sm font-normal text-muted">HM</span></p>
         <p className="mt-1 text-xs text-muted">Dicatat: {formatDate(selected.tglTerakhir)}</p>
       </div>
-      <dl className="grid grid-cols-2 items-stretch gap-2 text-xs lg:grid-cols-3 [&>*]:h-full">
+      <dl className="summary-facts-grid gap-2 text-xs [&>*]:h-full">
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Catatan HM</dt><dd className="font-semibold tabular-nums">{selected.readings} <span className="font-normal text-muted">catatan</span></dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari | Acuan</dt><dd className="font-semibold tabular-nums">{selected.avgUsed==null||selected.avgUsed<=0?"Belum diisi":formatAvg(selected.avgUsed)+" HM/hari"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari | Update</dt><dd className="font-semibold tabular-nums">{selected.avgLog==null?"Belum tersedia":formatAvg(selected.avgLog)+" HM/hari"+(selected.avgLog>24?" · Cek":"")}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">HM/hari | Riwayat</dt><dd className="font-semibold tabular-nums">{selected.avgLog==null?"Belum tersedia":formatAvg(selected.avgLog)+" HM/hari"+(selected.avgLog>24?" · Cek":"")}</dd></div>
         <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Rentang</dt><dd className="break-words font-semibold tabular-nums">{selected.firstDate ? formatDate(selected.firstDate) : "-"} – {selected.lastDate ? formatDate(selected.lastDate) : "-"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Data cukup menghitung rata-rata dari catatan HM?">Syarat rata-rata</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Siap hitung HM/hari | Update" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Memenuhi syarat" : selected.reason || "Belum memenuhi syarat"}</dd></div>
-        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Sumber acuan</dt><dd className="break-words font-semibold">{selected.avgUsed==null||selected.avgUsed<=0?"Belum ada angka yang valid":selected.avgUsedSource === "unit" ? "Khusus unit" : selected.avgUsedSource === "kategori" ? "Kategori" : "Belum ada"}</dd></div>
-        <div className="col-span-2 min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Status di Master Unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted" title="Data cukup menghitung rata-rata dari catatan HM?">Status riwayat HM</dt><dd className="break-words font-semibold" title={selected.qualifies ? "Siap hitung HM/hari | Riwayat" : selected.reason || "Belum cukup"}>{selected.qualifies ? "Memenuhi syarat" : selected.reason || "Belum memenuhi syarat"}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="break-words text-muted">Sumber acuan</dt><dd className="break-words font-semibold">{partPlanRateText({avg:selected.avgUsed,avgSumber:selected.avgUsedSource,kategori:selected.kategori})}</dd></div>
+        <div className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-muted">Status di Master Unit</dt><dd className="break-words font-semibold" title={selected.status}>{selected.status}</dd></div>
       </dl>
       <UnitSpoHistory cn={selected.cn} />
-      <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">HM/hari | Update: dari Catat HM. Acuan: dari Master.</p>
+      <p className="border-t border-line pt-3 text-xs leading-relaxed text-muted">Riwayat: Catat HM. Acuan: Master.</p>
     </div>
   );
   if (!wide) {

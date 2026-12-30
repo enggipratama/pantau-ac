@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   backup:
+    if: github.ref == 'refs/heads/main'
     name: pg_dump PostgreSQL 18 to encrypted private artifact
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -110,6 +111,7 @@ jobs:
           compression-level: 0
 
       - name: Sync standby Prisma Postgres from backup
+        id: sync_prisma
         if: steps.prerequisites.outputs.configured == 'true'
         shell: bash
         run: |
@@ -138,6 +140,12 @@ jobs:
             postgres:18 \
             sh -ec 'pg_restore --dbname="$PRISMA_SYNC_DATABASE_URL" --clean --if-exists --no-owner --no-acl --schema=public /backup/database.dump && psql "$PRISMA_SYNC_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "select count(*) from information_schema.tables where table_schema='\''public'\''"'
           echo "Prisma standby synced from Neon backup."
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+
+      - name: Prisma standby sync confirmed
+        if: steps.sync_prisma.outputs.synced == 'true'
+        run: echo "Prisma standby restore completed and verified."
+
 
       - name: Remove unencrypted dump
         if: always()

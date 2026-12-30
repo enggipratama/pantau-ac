@@ -141,11 +141,11 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
       })}
     </li>
   );
-  const groupChips = (label: string, group: LifetimeRow[]) => group.length === 0 ? null : (
+  const groupChips = (label: string, group: LifetimeRow[], tone: "warning"|"neutral") => group.length === 0 ? null : (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <span className="font-semibold text-ink">{label} ({group.length} jenis):</span>
       {group.map((row) => (
-        <span key={row.komponen} title={row.komponen} className="inline-flex h-[20px] min-w-0 max-w-full items-center whitespace-nowrap rounded-md border border-line bg-soft/50 px-1.5 text-[11px] font-semibold leading-none text-ink"><span className="truncate">{row.komponen}</span></span>
+        <Badge key={row.komponen} title={row.komponen} tone={tone}><span className="truncate">{row.komponen}</span></Badge>
       ))}
     </p>
   );
@@ -163,8 +163,8 @@ export function LifetimeBars({ rows, onPick }: { rows: LifetimeRow[]; onPick: (r
           Lihat semua {withData.length} jenis part
         </button>
       ) : null}
-      {groupChips("Target HM belum diisi", noTarget)}
-      {groupChips("Belum ada umur pakai", noData)}
+      {groupChips("Target HM belum diisi", noTarget, "warning")}
+      {groupChips("Belum ada umur pakai", noData, "neutral")}
       <Modal
         open={openAll}
         title="Rata-rata umur part vs target"
@@ -192,10 +192,10 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
       {rows.length === 0 ? (
         <p className="text-[13px] text-muted">Belum ada catatan.</p>
       ) : (
-        <ul className="compact-record-grid compact-record-grid--short gap-1.5">
+        <ul className="compact-record-grid compact-record-grid--five gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
-            const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;
+            const subject = row.jenis === "UPDATE HM" ? row.problem||"Catatan HM" : row.komponen;
             const mechanic = row.mechanicName || "Belum dicatat";
             return (
               <li key={row.id} className="min-w-0">
@@ -207,12 +207,12 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                       {cek === "OK" ? "Tidak ada temuan" : "Cek data"}
                     </Badge>
                   </span>
-                  <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-                    <span className="whitespace-nowrap text-muted">{formatDate(row.tanggal)}</span>
-                    <span title={subject ?? undefined} className="min-w-0 truncate font-medium text-ink">{subject}</span>
-                    <span className="ml-auto whitespace-nowrap font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
+                  <span className="mt-0.5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-xs">
+                    <span className="truncate text-muted" title={formatDate(row.tanggal)}>{formatDate(row.tanggal)}</span>
+                    <span className="whitespace-nowrap text-right font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
                   </span>
-                  {row.jenis === "GANTI KOMPONEN" ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
+                  <span title={subject ?? undefined} className="mt-0.5 block min-w-0 truncate text-xs font-medium text-ink">{subject}</span>
+                  {(row.jenis === "GANTI KOMPONEN"||row.problem) ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
                 </Link>
               </li>
             );

@@ -1,3 +1,4 @@
+import { syncAfterMutation } from "@/lib/mutation-sync";
 import { useIsAdmin, adminErrorMessage, useSiteKode, useSiteName } from "@/lib/role";
 import { ImportReviewDialog } from "@/components/import-review-dialog";
 import type { ImportRow } from "@/lib/schemas";
@@ -5,7 +6,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { buttonClass } from "@/lib/button-style";
 import { Alert } from "@/components/alert";
-import { showToast } from "@/lib/toast";
+import { showErrorToast, showToast } from "@/lib/toast";
 import { Button } from "@/components/button";
 import { ExcelDownloadMenu } from "@/components/excel-download-menu";
 import { importEvents, previewImportEvents } from "@/lib/api";
@@ -44,29 +45,47 @@ export function ExcelBar({
   const site = useSiteKode();
   const siteName = useSiteName();
   const brand = useBranding();
-  const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[]; sourceSite?:string; targetSite?:string } | null>(null);
+  const [pending, setPending] = useState<{ name: string; rows: ImportRow[]; errors: string[]; localErrors: string[]; invalidCount: number; sourceSite?:string; targetSite?:string } | null>(null);
   type Review = {
     groups: { label: string; total: number; added: number; updated: number; duplicate: number }[];
     updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
     errors: string[];
+    invalidRows: {index: number; sourceRow: number; message: string}[];
+    missingHmNew: number;
+    validIndices: number[];
+    blocked: boolean;
     canImport: boolean;
+    canImportValid: boolean;
   };
   const [serverReview, setServerReview] = useState<Review | null>(null);
   const [updateMechanics, setUpdateMechanics] = useState(true);
+  const [partialSelected, setPartialSelected] = useState(false);
+  const [ackMissingHm,setAckMissingHm]=useState(false);
+  const [downloading, setDownloading] = useState(false);
   const reviewToken = useRef(0);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function download(rows: PartRow[], list: EventRec[]) {
+  async function download(action: () => Promise<void>, template = false) {
+    if (downloading) return;
+    setDownloading(true);
     setMessage(null);
     try {
-      await downloadWorkbook(rows, list, today, site, brand.name, mode);
+      await action();
+      showToast(template?"Unduhan template Excel dimulai.":"Unduhan Excel dimulai.");
     } catch {
-      setMessage("Excel tidak bisa dibuat. Coba lagi.");
-    }
+      const reason=template?"Template Excel tidak bisa dibuat.":"Excel tidak bisa dibuat. Coba lagi.";
+      setMessage(reason);
+      showErrorToast(reason);
+    } finally {setDownloading(false);}
   }
+  function downloadRows(rows:PartRow[],list:EventRec[]){return download(()=>downloadWorkbook(rows,list,today,site,brand.name,mode));}
+  const reviewFailure = (message: string): Review => ({
+    groups: [], updates: [], errors: [message], invalidRows: [], missingHmNew:0, validIndices: [],
+    blocked: true, canImport: false, canImportValid: false,
+  });
 
   async function onFile(list: FileList | null) {
     const picked = list?.[0];
@@ -76,25 +95,27 @@ export function ExcelBar({
     setOutcome(null);
     setServerReview(null);
     setUpdateMechanics(true);
+    setPartialSelected(false);
+    setAckMissingHm(false);
     const token = ++reviewToken.current;
     const name = picked.name;
     try {
       if (picked.size > 20_000_000) throw new Error("File terlalu besar. Maksimal 20 MB.");
       const parsed = await parseImport(await picked.arrayBuffer());
       // Always open a review, including when Excel validation fails.
-      const errors = parsed.problems?.length ? parsed.problems : parsed.error ? [parsed.error] : [];
+      const errors = parsed.error&&!parsed.problems?.length ? [parsed.error] : [];
       if(parsed.sourceSite&&parsed.sourceSite!==site) errors.push(`File berasal dari site ${parsed.sourceSite}, bukan ${site}.`);
-      setPending({ name, rows: parsed.rows, errors, sourceSite:parsed.sourceSite,targetSite:site });
+      setPending({ name, rows: parsed.rows, errors, localErrors: parsed.problems??[], invalidCount:parsed.invalidCount??0, sourceSite:parsed.sourceSite,targetSite:site });
       if (!errors.length && parsed.rows.length) {
         try {
           const review = await previewImportEvents({ data: { site, sourceSite:parsed.sourceSite, rows: parsed.rows, updateMechanics: true } });
           if (token === reviewToken.current) setServerReview(review);
         } catch (error) {
-          if (token === reviewToken.current) setServerReview({ groups: [], updates: [], errors: [adminErrorMessage(error) || "Review server gagal. Coba kembali."], canImport: false });
+          if (token === reviewToken.current) setServerReview(reviewFailure(adminErrorMessage(error) || "Review server gagal. Coba kembali."));
         }
       }
     } catch (err) {
-      setPending({ name, rows: [], errors: [err instanceof Error && err.message.startsWith("File terlalu besar") ? err.message : "File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
+      setPending({ name, rows: [], localErrors:[], invalidCount:0, errors: [err instanceof Error && err.message.startsWith("File terlalu besar") ? err.message : "File tidak bisa dibaca. Periksa filenya lalu impor lagi."] });
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
@@ -102,31 +123,40 @@ export function ExcelBar({
   }
 
   async function reviewMechanicOption(enabled: boolean) {
-    if (!pending?.rows.length || pending.errors.length || busy) return;
+    if (!pending?.rows.length || pending.targetSite!==site || pending.errors.length || busy) return;
     setUpdateMechanics(enabled);
+    setPartialSelected(false);
+    setAckMissingHm(false);
     setServerReview(null);
     const token = ++reviewToken.current;
     try {
       const result = await previewImportEvents({ data: { site, sourceSite:pending.sourceSite, rows: pending.rows, updateMechanics: enabled } });
       if (token === reviewToken.current) setServerReview(result);
     } catch(error) {
-      if (token === reviewToken.current) setServerReview({
-        groups: [], updates: [], errors: [adminErrorMessage(error) || "Review gagal, coba lagi."], canImport: false,
-      });
+      if (token === reviewToken.current) setServerReview(reviewFailure(adminErrorMessage(error) || "Review gagal, coba lagi."));
     }
   }
 
+  const invalidCount=(pending?.invalidCount??0)+(serverReview?.invalidRows.length??0);
+  const totalRows=(pending?.rows.length??0)+(pending?.invalidCount??0);
+  const siteChanged=!!pending?.rows.length&&pending.targetSite!==site;
+  const canPartial=!!pending&&!siteChanged&&!pending.errors.length&&invalidCount>0&&!!serverReview?.canImportValid;
   async function runImport(name: string, rows: ImportRow[]) {
-    if (!rows.length || pending?.targetSite!==site) return;
+    if (!rows.length || pending?.targetSite!==site || !serverReview) return;
+    const selectedRows=canPartial&&partialSelected ? serverReview.validIndices : undefined;
+    if(invalidCount>0&&!selectedRows || pending.errors.length || serverReview.blocked || serverReview.missingHmNew>0&&!ackMissingHm) return;
+    const localExcluded=pending.invalidCount;
     setBusy(true);
     try {
-      const result = await importEvents({ data: { site, sourceSite:pending?.sourceSite, rows, updateMechanics } });
+      const result = await importEvents({ data: { site, sourceSite:pending.sourceSite, rows, updateMechanics, selectedRows, ackMissingHm } });
       setPending(null);
       if (result.ok) {
         setServerReview(null);
-        setOutcome({ ok: true, title: `Impor selesai di ${result.site}`, text: `${result.added.toLocaleString("id-ID")} aktivitas baru, ${result.updated.toLocaleString("id-ID")} nama mekanik diperbarui, ${result.skipped.toLocaleString("id-ID")} data identik dilewati. File: ${name}.` });
-        showToast(`Impor selesai. ${result.added} baru, ${result.updated} mekanik diperbarui.`);
-        if (result.added + result.updated > 0) await router.invalidate();
+        const excluded = (result.excluded??0) + localExcluded;
+        const syncOk = result.added+result.updated>0 ? await syncAfterMutation(router) : true;
+        const syncWarning=syncOk?"":" Data sudah tersimpan; penyegaran gagal. Muat ulang halaman.";
+        setOutcome({ ok: true, title: `Impor selesai di ${result.site}`, text: `${result.added.toLocaleString("id-ID")} aktivitas baru, ${result.updated.toLocaleString("id-ID")} nama mekanik diperbarui, ${result.skipped.toLocaleString("id-ID")} data identik dilewati.${excluded? ` ${excluded.toLocaleString("id-ID")} baris bermasalah tidak diimpor.`:""} File: ${name}.${syncWarning}` });
+        if(syncOk)showToast(`Impor selesai. ${result.added} baru, ${result.updated} mekanik diperbarui.`);
       } else {
         const rows = result.errors ?? [];
         setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${result.rejected.toLocaleString("id-ID")} baris ditolak, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : result.message, rows });
@@ -148,37 +178,47 @@ export function ExcelBar({
 
   return (
     <div className={compactRow ? "min-w-0 max-w-full space-y-1" : "min-w-0 w-full space-y-2 sm:w-auto"}>
-      <ImportReviewDialog
+      <ImportReviewDialog key={pending?.name??"activity-review"}
         open={pending !== null}
         title="Tinjau Impor"
         fileName={pending?.name ?? ""}
         siteName={siteName}
         groups={serverReview?.groups ?? []}
+        totalRows={totalRows}
+        invalidCount={invalidCount}
+        validCount={serverReview?.validIndices.length??0}
+        parserInvalidCount={pending?.invalidCount??0}
+        allowPartial={canPartial}
+        partialSelected={partialSelected}
+        onTogglePartial={setPartialSelected}
+        missingHmCount={serverReview?.missingHmNew??0}
+        ackMissingHm={ackMissingHm}
+        onAckMissingHm={setAckMissingHm}
         updates={serverReview?.updates ?? []}
         updateMechanics={updateMechanics}
         onToggleMechanics={(enabled) => void reviewMechanicOption(enabled)}
-        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "-"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
-        errors={[...(pending?.errors ?? []), ...(serverReview?.errors ?? [])]}
+        samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "belum diisi"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
+        errors={[...(pending?.errors ?? []), ...(pending?.localErrors ?? []), ...(serverReview?.errors ?? []), ...(siteChanged?["Site aktif berubah. Pilih ulang file."]:[])]}
         busy={busy}
         reviewing={Boolean(pending?.rows.length) && !pending?.errors.length && serverReview === null}
         onClose={() => { ++reviewToken.current; setPending(null); setServerReview(null); }}
-        onConfirm={() => { if (pending && serverReview?.canImport && !busy) void runImport(pending.name, pending.rows); }}
+        onConfirm={() => { if (pending && !siteChanged && (invalidCount ? canPartial&&partialSelected : serverReview?.canImport) && !busy) void runImport(pending.name, pending.rows); }}
       />
       {compactRow && mode === "monitoring" ? (
-        <ExcelDownloadMenu onDownload={() => void download(parts, events)} onDownloadAll={all ? () => void download(all.parts, all.events) : undefined} />
+        <ExcelDownloadMenu onDownload={() => void downloadRows(parts, events)} onDownloadAll={all ? () => void downloadRows(all.parts, all.events) : undefined} />
       ) : <div className="grid min-w-0 auto-rows-fr grid-cols-2 items-stretch gap-2 [&>button:last-of-type:nth-of-type(odd)]:col-span-2 sm:[&>button:last-of-type:nth-of-type(odd)]:col-span-auto sm:flex sm:flex-wrap sm:justify-end [&>*]:min-w-0">
-        <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" onClick={() => void download(parts, events)}>
+        <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh Excel yang tampil" disabled={downloading} onClick={() => void downloadRows(parts, events)}>
           <Download className="size-4 shrink-0" aria-hidden="true" />
           {all ? "Unduh hasil filter" : "Unduh Excel"}
         </button>
         {all ? (
-          <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site yang dipilih" onClick={() => void download(all.parts, all.events)}>
+          <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })} aria-label="Unduh semua data site yang dipilih" disabled={downloading} onClick={() => void downloadRows(all.parts, all.events)}>
             <Download className="size-4 shrink-0" aria-hidden="true" />
             Unduh semua data
           </button>
         ) : null}
         {mode === "activity" ? <button type="button" className={buttonClass("secondary", { className: "w-full self-stretch justify-center gap-1 px-1.5 text-center leading-snug shadow-none hover:shadow-none sm:w-auto sm:gap-1.5 sm:whitespace-nowrap sm:px-3" })}
-          aria-label="Unduh template Excel" onClick={() => void downloadActivityTemplate().catch(() => setMessage("Template Excel tidak bisa dibuat."))}>
+          aria-label="Unduh template Excel" disabled={downloading} onClick={() => void download(downloadActivityTemplate,true)}>
           <FileDown className="size-4 shrink-0" aria-hidden="true" />
           Template Excel
         </button> : null}
@@ -192,6 +232,7 @@ export function ExcelBar({
           </>
         ) : null}
       </div>}
+      {downloading?<p className="text-xs text-muted" role="status">Menyiapkan Excel…</p>:null}
       {message ? (
         <Alert tone="danger" title="Excel belum terunduh">
           {message}

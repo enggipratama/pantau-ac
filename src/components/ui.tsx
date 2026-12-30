@@ -1,3 +1,4 @@
+import { actionFooterClass, recordActionClass } from "@/lib/button-style";
 import { DATA_INCOMPLETE_LABEL, DATA_INCOMPLETE_HELP } from "@/lib/part-data-label";
 import { STATUS_SHORT_LABEL } from "@/lib/status-label";
 import { Children, cloneElement, isValidElement, useId, useState, useEffect, type ReactNode, type ReactElement } from "react";
@@ -29,7 +30,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
  * Badge status: label tindakan singkat.
  */
 export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
-  if (!status) return <Badge tone="neutral" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
+  if (!status) return <Badge tone="warning" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
     <Badge tone={STATUS_TONE[status]} title={STATUS_SHORT_LABEL[status]} aria-label={STATUS_SHORT_LABEL[status]}>
       <StatusIcon status={status} className="h-3 w-3" />
@@ -218,7 +219,7 @@ export function FormActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="form-actions"
       className={cn(
-        "grid shrink-0 auto-cols-fr grid-flow-col items-stretch gap-1.5 border-t border-line bg-card [&>*]:min-w-0 [&_a]:h-full [&_a]:min-h-[2rem] [&_a]:w-full [&_a]:justify-center [&_a]:px-2 [&_a]:text-center [&_button]:h-full [&_button]:min-h-[2rem] [&_button]:w-full [&_button]:justify-center [&_button]:px-2 [&_button]:text-center max-md:[&_a]:min-h-[2.25rem] max-md:[&_button]:min-h-[2.25rem] [&_span]:whitespace-normal",
+        actionFooterClass,
         className,
       )}>
       {children}
@@ -232,8 +233,7 @@ export function CardActions({ children, className }: { children: ReactNode; clas
   return (
     <div data-slot="card-actions"
       className={cn(
-        "flex flex-wrap items-center justify-start gap-1.5 border-t border-line px-2.5 py-1.5 sm:px-3",
-        "[&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]",
+        recordActionClass, "px-2.5 py-1.5 sm:px-3",
         className,
       )}>
       {children}
@@ -242,17 +242,20 @@ export function CardActions({ children, className }: { children: ReactNode; clas
 }
 
 /** Form section card: header (title + description) and body. */
-export function SectionCard({ title, description, actions, children, className }: {
-  title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+export function SectionCard({ title, titleBadge, description, actions, children, className }: {
+  title: ReactNode; titleBadge?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
     <section data-slot="section-card" className={cn("flex h-auto min-w-0 flex-col rounded-2xl border border-line bg-card", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1.5 sm:px-3">
         <div className="min-w-0">
-          <h2 title={typeof title==="string"?title:undefined} className="min-w-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink">{title}</h2>
-          {description ? <p title={typeof description==="string"?description:undefined} className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-muted">{description}</p> : null}
+          <div data-slot="section-card-heading" className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <h2 data-slot="section-card-title" title={typeof title==="string"?title:undefined} className={cn("min-w-0 break-words text-[15px] font-semibold leading-snug text-ink", typeof title==="string"&&"line-clamp-2")}>{title}</h2>
+            {titleBadge}
+          </div>
+          {description ? <p title={typeof description==="string"?description:undefined} className={cn("mt-0.5 break-words text-xs leading-snug text-muted",typeof description==="string"&&"line-clamp-2")}>{description}</p> : null}
         </div>
-        {actions ? <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
+        {actions ? <div data-slot="section-card-actions" className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_button]:min-h-[2rem]">{actions}</div> : null}
       </header>
       <div className="flex min-w-0 flex-col px-2.5 py-2 sm:px-3">{children}</div>
     </section>
@@ -266,8 +269,8 @@ export function FormGrid({ children, className }: { children: ReactNode; classNa
 
 /** Phone list row, two tiers: title + meta left, key number + badge right,
  *  actions (when given) on a full-width equal row underneath. */
-export function ListRow({ title, meta, value, valueLabel, badge, actions, className, onOpen, openLabel }: {
-  title: ReactNode; meta?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
+export function ListRow({ title, meta, metaDetail, value, valueLabel, badge, actions, className, onOpen, openLabel }: {
+  title: ReactNode; meta?: ReactNode; metaDetail?: ReactNode; value?: ReactNode; valueLabel?: ReactNode;
   badge?: ReactNode; actions?: ReactNode; className?: string;
   /** Seluruh card clickable membuka detail; tombol Lihat tidak perlu. Aksi sekunder tetap terpisah. */
   onOpen?: () => void; openLabel?: string;
@@ -279,6 +282,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
         <div className="min-w-0 flex-1">
           <div data-slot="list-row-title" className="min-w-0 hyphens-none text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] [word-break:normal]" title={typeof title === "string" ? title : undefined}>{title}</div>
           {meta ? <div data-slot="list-row-meta" title={typeof meta==="string"?meta:undefined} className="mt-0.5 min-w-0 hyphens-none text-xs leading-relaxed text-muted [overflow-wrap:anywhere] [word-break:normal]">{meta}</div> : null}
+          {metaDetail ? <div data-slot="list-row-meta-detail" className="mt-0.5 min-w-0 text-xs text-muted">{metaDetail}</div> : null}
         </div>
         {value != null || badge ? (
           <div className="flex min-w-0 max-w-[45%] shrink flex-col items-end gap-1 text-right">
@@ -294,7 +298,7 @@ export function ListRow({ title, meta, value, valueLabel, badge, actions, classN
       </div>
       
       {actions ? (
-        <div className="relative z-[1] flex flex-wrap items-center justify-start gap-1.5 border-t border-line pt-1.5 [&>*]:min-w-0 [&>*]:shrink-0 [&_a]:min-h-9 [&_a]:w-auto [&_a]:justify-center [&_button]:min-h-9 [&_button]:w-auto [&_button]:justify-center md:[&_a]:min-h-[2rem] md:[&_button]:min-h-[2rem]">
+        <div data-slot="record-actions" className={cn(recordActionClass,"relative z-[1] pt-1.5")}>
           {actions}
         </div>
       ) : null}

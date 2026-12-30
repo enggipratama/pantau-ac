@@ -1,0 +1,1747 @@
+{
+  "version": "29 Desember 2026",
+  "sourceCommit": "fab38ec + audit 26 temuan & isolasi site",
+  "chapters": [
+    {
+      "id": "mulai",
+      "title": "Mulai & alur kerja",
+      "route": "",
+      "intro": "Pantau AC membantu mengelola riwayat pekerjaan AC, HM unit, umur part, kebutuhan part dan tindak lanjut. Pilih site yang benar sebelum membaca atau mengubah data.",
+      "groups": [
+        {
+          "title": "Langkah kerja",
+          "rows": [
+            {
+              "label": "1. Master",
+              "text": "Site baru: buka Hari ini → Mulai dari nol. Urutan: kategori unit → part → jenis pekerjaan → unit → karyawan → HM awal → catat penggantian aktual. Checklist mengikuti data, hilang setelah lengkap."
+            },
+            {
+              "label": "2. Catat",
+              "text": "Masukkan HM aktual dan penggantian part sesuai tanggal kejadian. Jangan masukkan hasil perkiraan sebagai HM meter."
+            },
+            {
+              "label": "3. Planning Service",
+              "text": "Konfirmasi acuan PS terakhir bila diperlukan. Jadwalkan PS, siapkan part, catat realisasi, lalu verifikasi."
+            },
+            {
+              "label": "4. Backlog & Kebutuhan Part",
+              "text": "Tinjau kebutuhan yang diperkirakan; catat permintaan dan progres pengadaan yang benar-benar ditindaklanjuti di Backlog."
+            },
+            {
+              "label": "5. Hari ini & Daftar",
+              "text": "Buka Daftar Part, Kebutuhan Part, Planning Service dan Backlog. PICA untuk breakdown berulang. Jangan membuat backlog/PICA fiktif untuk menyelesaikan checklist."
+            }
+          ]
+        },
+        {
+          "title": "Akses & navigasi",
+          "rows": [
+            {
+              "label": "Super admin",
+              "text": "Mengatur seluruh site, akun, izin, website dan cadangan sesuai hak akses."
+            },
+            {
+              "label": "Admin site",
+              "text": "Mencatat, mengoreksi, mengimpor dan mengelola data pada site yang diberikan."
+            },
+            {
+              "label": "Lihat saja / Lihat semua site",
+              "text": "Membaca data sesuai akses. Tidak dapat mengubah data operasional. Mekanik bukan otomatis admin; hak akses mengikuti akun."
+            },
+            {
+              "label": "Desktop & HP",
+              "text": "Pilih menu di sidebar desktop. Di HP: Hari ini, Catat, Daftar, HM dan Lainnya. Cari unit lewat pencarian global atau buka CN dari daftar. Menu tertentu hanya tampil jika berhak. Jam mengikuti zona perangkat; tanggal operasional dan laporan tetap WITA."
+            },
+            {
+              "label": "Filter & popup",
+              "text": "Pilih Section, periode dan part jika tersedia; reset untuk melihat semua. Arahkan kursor ke batang atau ketuk grafik untuk detail bila interaktif. Gulir tabel untuk kolom lainnya. Mode Ringkas menampilkan data pokok; ketuk baris untuk detail."
+            }
+          ]
+        }
+      ],
+      "example": "Contoh alur: Catat HM 12.750 → cek Planning Service → siapkan part → kerjakan → catat actual → verifikasi → evaluasi umur part."
+    },
+    {
+      "id": "hari-ini",
+      "title": "Hari ini | Ringkasan",
+      "route": "/",
+      "intro": "Pusat prioritas operasional berdasarkan site dan Section terpilih. Ringkasan saat ini berbeda dengan grafik periode; filter grafik tidak mengubah status aktual.",
+      "groups": [
+        {
+          "title": "Arti card & tindakan",
+          "rows": [
+            {
+              "label": "Prioritas part",
+              "text": "Jumlah part berstatus Ganti part + Segera siapkan. Jumlah unit unik yang terdampak ditampilkan terpisah."
+            },
+            {
+              "label": "Perkiraan ganti bulan depan",
+              "text": "Jumlah part terpasang dengan tanggal perkiraan ganti di bulan berikutnya. Bukan pesanan part."
+            },
+            {
+              "label": "Unit belum dicatat",
+              "text": "Unit aktif dalam Master yang belum pernah memiliki catatan sesuai pemeriksaan sistem. Buka Master untuk melihat unit."
+            },
+            {
+              "label": "HM ganti kosong",
+              "text": "Part yang belum ada HM pemasangan. Buka Daftar, lalu koreksi sumber catatan di Catat."
+            },
+            {
+              "label": "Data jadwal belum lengkap",
+              "text": "HM ganti ada tetapi target HM atau HM/hari belum memadai. Periksa Master dan riwayat HM."
+            },
+            {
+              "label": "Status part | Saat ini",
+              "text": "Lima status + Data belum lengkap. Penyebut: semua part terpasang dalam Section terpilih. Pembulatan dibagi agar total 100% jika ada part."
+            },
+            {
+              "label": "Statistik operasional | Saat ini",
+              "text": "Part terpasang, total catatan ganti seluruh riwayat, unit terdaftar dan rata-rata umur saat ganti dari interval HM yang valid."
+            },
+            {
+              "label": "Tindak lanjut",
+              "text": "Prioritas segera dan perkiraan bulan depan selain part yang sudah masuk prioritas. Catatan perlu dicek dan Master perlu dicek dipisahkan."
+            },
+            {
+              "label": "Unit per Section",
+              "text": "Jumlah unit terdaftar menurut Section. Ketuk Section → daftar unit → detail riwayat, HM, part serta pekerjaan."
+            },
+            {
+              "label": "Aktivitas terakhir & Validasi data",
+              "text": "Lihat input terbaru dan temuan data yang harus diperiksa; pilih catatan untuk detail, koreksi melalui sumber input."
+            }
+          ]
+        },
+        {
+          "title": "Input & filter",
+          "rows": [
+            {
+              "label": "Input sumber",
+              "text": "Tidak memasukkan angka grafik di Hari ini. Data otomatis berasal dari Catat, Master, Planning Service, Backlog dan Karyawan. PICA dan evaluasi dapat ditindaklanjuti dari panel terkait."
+            },
+            {
+              "label": "Section",
+              "text": "Menyaring data lokasi kerja unit. Selain Section, Grafik periode dan KPI memiliki pilihan periode masing-masing."
+            }
+          ]
+        }
+      ],
+      "example": "Jika 3 part pada 2 unit perlu ganti dan 4 part segera disiapkan, prioritas segera = 7 part; jumlah unit dihitung unik."
+    },
+    {
+      "id": "grafik-hari-ini",
+      "title": "Hari ini | Grafik periode",
+      "route": "/",
+      "intro": "Grafik menampilkan data berdasarkan Section dan periode yang dipilih. Batang dan warna menunjukkan jumlah atau persentase, bukan kesehatan fisik AC.",
+      "groups": [
+        {
+          "title": "Cara membaca setiap grafik",
+          "rows": [
+            {
+              "label": "Perkiraan ganti",
+              "text": "Jumlah part terpasang berstatus menurut tanggal perkiraan ganti. Pilih semua tahun/tahun/bulan; ketuk batang atau jenis part untuk daftar part yang diperkirakan."
+            },
+            {
+              "label": "Part masih terpasang",
+              "text": "Jumlah part yang masih terpasang sekarang dan dipasang dalam periode terpilih, dipilah menurut status saat ini. Bukan jumlah seluruh penggantian historis."
+            },
+            {
+              "label": "Tindak lanjut per Section",
+              "text": "Kelompok part terpasang dari part yang dipasang pada periode terpilih; menunjukkan prioritas/status dan data belum lengkap, 6 teratas. Ketuk baris untuk rincian."
+            },
+            {
+              "label": "Tindak lanjut per jenis part",
+              "text": "Seperti grafik Section tetapi dikelompokkan menurut jenis komponen. Gunakan untuk menentukan fokus pengecekan/persiapan part."
+            },
+            {
+              "label": "Penggantian part per unit",
+              "text": "5 unit dengan catatan ganti terbanyak pada periode. Satu unit mengganti 3 komponen = 3 catatan; bukan 3 unit atau 3 breakdown."
+            },
+            {
+              "label": "Pekerjaan per kategori",
+              "text": "5 kategori berdasarkan catatan pekerjaan: baris ganti part dan Catat HM dengan jenis pekerjaan. HM rutin tanpa pekerjaan tidak dihitung. 30 catatan PS 500 tidak berarti 30 PS terverifikasi. Ketuk kategori untuk daftar jenis pekerjaan dan unit."
+            },
+            {
+              "label": "Part terpasang per kategori unit",
+              "text": "Jumlah part masih terpasang dari periode pemasangan yang dipilih, dikelompokkan kategori unit, misalnya Dump Truck. Bukan kategori pekerjaan atau jumlah unit."
+            },
+            {
+              "label": "Rata-rata umur part vs target",
+              "text": "Persentase rata-rata umur part terpasang dan umur hingga diganti dari data valid dibanding target HM Master. 100% = batas HM; di atas 100% berarti umur melebihi target."
+            }
+          ]
+        },
+        {
+          "title": "Input & tindakan",
+          "rows": [
+            {
+              "label": "Sumber data",
+              "text": "Tanggal/HM dan jenis pekerjaan dari Catat; Section, kategori, target HM dan pekerjaan dari Master. Rincian grafik menampilkan tanggal ganti, HM ganti dan fakta sesuai jenis grafik."
+            },
+            {
+              "label": "Periode tidak sama",
+              "text": "Grafik historis penggantian memakai tanggal kejadian; grafik perkiraan memakai tanggal rencana; status tergantung data terkini. KPI memiliki filter bulan tersendiri."
+            }
+          ]
+        }
+      ],
+      "example": "Contoh: Compressor diganti 8 catatan dan Belt 4 → total 12 catatan ganti. Jika 2 catatan terjadi pada unit/tanggal sama, keduanya bukan dua kejadian breakdown."
+    },
+    {
+      "id": "kpi",
+      "title": "Hari ini | KPI Operasional",
+      "route": "/",
+      "intro": "Enam KPI berbasis periode bulan yang dipilih (bulan berjalan sampai hari ini), empat indikator Backlog aktual. Gunakan Section yang sama; klik card untuk bukti/detail.",
+      "groups": [
+        {
+          "title": "KPI periode",
+          "rows": [
+            {
+              "label": "PS selesai | Jadwal (%)",
+              "text": "Jumlah jadwal periode yang benar-benar selesai sesuai target nominal dan terverifikasi hingga akhir periode ÷ semua jadwal jatuh tempo × 100%. PS susulan yang mencakup jadwal lama tidak dihitung selesai tersendiri. Tepat waktu berdasar tanggal."
+            },
+            {
+              "label": "PS aktual | Periode (PS)",
+              "text": "Jumlah realisasi terverifikasi berdasarkan tanggal aktual pada periode. PS susulan dihitung satu realisasi menurut target PS aktual. Acuan awal dan pending tidak dihitung."
+            },
+            {
+              "label": "Breakdown unschedule (unit)",
+              "text": "Jumlah unit unik dengan catatan pekerjaan karena breakdown tidak terencana dalam periode. Bukan jumlah part."
+            },
+            {
+              "label": "Breakdown berulang (unit)",
+              "text": "Unit dengan ≥2 tanggal breakdown tidak terencana berbeda dalam 30 hari sampai akhir periode; PS rutin tidak dihitung."
+            },
+            {
+              "label": "Umur part / target (%)",
+              "text": "Rata-rata rasio umur setiap interval ganti valid terhadap target HM Master saat ini. Bukan persentase pekerjaan selesai; dapat >100%."
+            },
+            {
+              "label": "Mekanik tercatat (orang)",
+              "text": "Mekanik unik terverifikasi pada catatan pekerjaan periode. Satu catatan bersama dapat melibatkan beberapa orang. Bukan produktivitas per jam."
+            }
+          ]
+        },
+        {
+          "title": "Backlog | Saat ini",
+          "rows": [
+            {
+              "label": "Backlog aktif",
+              "text": "Pekerjaan masih terbuka atau dijadwalkan; tidak termasuk selesai/dibatalkan."
+            },
+            {
+              "label": "Lewat tenggat",
+              "text": "Backlog aktif dengan tanggal target sebelum hari ini; tanpa target tidak masuk hitungan."
+            },
+            {
+              "label": "Menunggu part",
+              "text": "Backlog aktif dengan pengadaan belum ditandai part tersedia."
+            },
+            {
+              "label": "Part tersedia",
+              "text": "Backlog aktif dengan status pengadaan tersedia. Pekerjaan belum tentu selesai."
+            }
+          ]
+        },
+        {
+          "title": "Periksa dasar angka",
+          "rows": [
+            {
+              "label": "Sumber",
+              "text": "Planning Service terverifikasi, Catat, Master, Karyawan dan Backlog. Angka — berarti belum bisa dihitung, bukan otomatis nol. Jadwal/target dapat berubah sehingga rasio retrospektif bisa berubah."
+            }
+          ]
+        }
+      ],
+      "example": "Contoh 8 PS jatuh tempo, 6 selesai terverifikasi: PS selesai | Jadwal = 75%. Jika 5 dari 6 tepat waktu, 5 terlihat dalam detail."
+    },
+    {
+      "id": "pica",
+      "title": "Hari ini & Detail unit | PICA",
+      "route": "/",
+      "intro": "Repeat Breakdown & PICA membantu menyelidiki breakdown tidak terencana yang terjadi berulang, tanpa mengubah catatan kerja asli.",
+      "groups": [
+        {
+          "title": "Bagaimana terdeteksi",
+          "rows": [
+            {
+              "label": "Repeat breakdown",
+              "text": "Minimal 2 tanggal breakdown berbeda dalam 30 hari untuk unit yang sama. Beberapa part diganti pada satu tanggal dihitung satu hari-unit."
+            },
+            {
+              "label": "Jenis pekerjaan",
+              "text": "Hanya kategori Breakdown Unschedule (termasuk kategori tambahan yang berperilaku breakdown tidak terencana) masuk. PS, GOH, PI dan pekerjaan terjadwal tidak masuk."
+            },
+            {
+              "label": "Part berulang",
+              "text": "Komponen yang muncul lebih dari sekali dalam bukti tanggal breakdown berbeda. Bisa juga terjadi breakdown dengan part berbeda."
+            },
+            {
+              "label": "Jenis belum berkategori",
+              "text": "Sistem tidak dapat memastikan klasifikasi. Admin buka Master → Pekerjaan dan pilih kategori yang sesuai."
+            }
+          ]
+        },
+        {
+          "title": "Input PICA (admin)",
+          "rows": [
+            {
+              "label": "1. Buka kasus",
+              "text": "Hari ini → Repeat Breakdown & PICA atau Detail unit. Pilih kasus/unit, baca tanggal, part dan jenis pekerjaan, lalu buat PICA jika memenuhi aturan breakdown berulang."
+            },
+            {
+              "label": "2. Analisis",
+              "text": "Isi akar masalah, tindakan perbaikan, PIC dan target selesai. Simpan/Buat PICA berdasarkan pemeriksaan mekanik."
+            },
+            {
+              "label": "3. Verifikasi",
+              "text": "Isi hasil verifikasi sebelum menandai selesai. Jika perlu buka kembali/batalkan dengan alasan."
+            },
+            {
+              "label": "Hasil",
+              "text": "Kasus, status, bukti breakdown, tindakan, PIC, target dan hasil verifikasi tersimpan. Tidak mengganti HM atau kegiatan lama."
+            }
+          ]
+        }
+      ],
+      "example": "Unit A: 3 part diganti 1 Des dan 1 part 15 Des karena breakdown unschedule → 2 tanggal breakdown, 4 catatan ganti; masuk repeat."
+    },
+    {
+      "id": "pasca-service",
+      "title": "Hari ini & Detail unit | Kontrol Pasca-Service",
+      "route": "/",
+      "intro": "Mengevaluasi umur pakai part yang telah diganti kembali. Tidak mewajibkan setiap penggantian mencapai 100% dan bukan inspeksi kondisi AC.",
+      "groups": [
+        {
+          "title": "Indikator",
+          "rows": [
+            {
+              "label": "Umur aktual",
+              "text": "HM ganti berikutnya − HM pemasangan sebelumnya untuk part dan unit yang sama."
+            },
+            {
+              "label": "Target umur part",
+              "text": "Target HM dari Master Part. Persentase umur = umur aktual ÷ target × 100%."
+            },
+            {
+              "label": "Perlu evaluasi",
+              "text": "Interval valid di bawah target yang tidak dikategorikan terjadwal; perlu diperiksa, bukan otomatis kerusakan."
+            },
+            {
+              "label": "Terjadwal <100%",
+              "text": "Umur di bawah target namun penggantian terjadwal, misalnya PS/GOH/PI. Ditampilkan terpisah agar tidak dianggap kegagalan otomatis."
+            },
+            {
+              "label": "Data perlu dicek",
+              "text": "Bukti interval tidak lengkap/tidak valid (misalnya HM kosong atau target tidak tersedia). Koreksi Catat/Master, jangan mengarang angka."
+            },
+            {
+              "label": "Evaluasi selesai / Dibatalkan",
+              "text": "Status tindak lanjut evaluasi. Riwayat evaluasi dan alasan tetap dapat dilihat."
+            }
+          ]
+        },
+        {
+          "title": "Input evaluasi (admin)",
+          "rows": [
+            {
+              "label": "1. Buka detail",
+              "text": "Klik baris part di panel. Lihat tanggal pasang, HM pasang dan ganti, jenis pekerjaan, target serta persentase."
+            },
+            {
+              "label": "2. Isi hasil",
+              "text": "Pilih hasil evaluasi, isi penyebab, tindakan dan hasil verifikasi. Buat/simpan evaluasi; selesaikan setelah pemeriksaan."
+            },
+            {
+              "label": "3. Bukti berubah",
+              "text": "Jika riwayat atau target HM Master berubah, tinjau bukti terbaru sebelum memperbarui evaluasi. Evaluasi tidak mengubah data Ganti part."
+            }
+          ]
+        }
+      ],
+      "example": "Compressor target 6.000 HM, diganti umur 4.500 HM = 75%. Jika terjadwal, bukan otomatis rusak; jika breakdown, evaluasi penyebab."
+    },
+    {
+      "id": "validasi",
+      "title": "Hari ini & Detail unit | Validasi data",
+      "route": "/",
+      "intro": "Pemeriksaan otomatis bersifat read-only. Temuan memberi petunjuk koreksi, bukan penghapusan atau penggantian otomatis.",
+      "groups": [
+        {
+          "title": "Temuan & cara koreksi",
+          "rows": [
+            {
+              "label": "HM belum diisi / tanggal salah",
+              "text": "Buka detail catatan, lalu Catat → Ubah. Isikan HM meter dan tanggal yang sumbernya terverifikasi."
+            },
+            {
+              "label": "Tanggal masih di depan",
+              "text": "Gunakan tanggal kejadian/pembacaan yang sebenarnya; jangan menulis realisasi masa depan."
+            },
+            {
+              "label": "HM mundur / HM beda",
+              "text": "Periksa catatan sebelumnya dan HM pada tanggal yang sama. Selaraskan HM ganti dan Catat HM sesuai bukti."
+            },
+            {
+              "label": "Duplikat HM",
+              "text": "Periksa dua Catat HM untuk unit/tanggal sama. Koreksi atau hapus hanya catatan yang benar-benar ganda."
+            },
+            {
+              "label": "HM/hari tidak wajar",
+              "text": "Kenaikan >24 HM/hari dalam rentang minimal 7 hari menjadi petunjuk anomali; periksa tanggal dan angka input."
+            },
+            {
+              "label": "Unit/part belum terdaftar",
+              "text": "Lengkapi Master atau koreksi referensi catatan."
+            },
+            {
+              "label": "Jenis pekerjaan belum dipilih / berkategori",
+              "text": "Pilih jenis pekerjaan di Catat; pemetaan kategori di Master → Pekerjaan."
+            },
+            {
+              "label": "OK / tidak ada temuan",
+              "text": "Tidak terdeteksi masalah oleh aturan yang ada, bukan jaminan catatan benar atau AC sehat."
+            }
+          ]
+        },
+        {
+          "title": "Input & hasil",
+          "rows": [
+            {
+              "label": "Alur",
+              "text": "Buka temuan → baca bukti → buka unit atau riwayat → admin koreksi sumber. Jalankan pemeriksaan kembali/muat ulang untuk melihat hasil."
+            },
+            {
+              "label": "Koreksi PS",
+              "text": "Untuk bukti HM yang terkait PS, buka Ubah catatan → Koreksi catatan PS. Ubah tanggal/HM atau pilih bukti pengganti sesuai realisasi, isi alasan dan konfirmasi; catatan HM lama dapat dihapus jika tidak terkait backlog. Target nominal, status verifikasi, dan jadwal lain tetap tersimpan."
+            }
+          ]
+        }
+      ],
+      "example": "HM 10.000 → 10.600 selama 10 hari = 60 HM/hari. Angka tidak wajar; cek sumber catatan, jangan otomatis ubah ke 24."
+    },
+    {
+      "id": "catat",
+      "title": "Catat | Ganti part & Catat HM",
+      "route": "/input",
+      "intro": "Menu input aktivitas untuk admin. Pilih site, jenis catatan, unit dan tanggal kejadian.",
+      "groups": [
+        {
+          "title": "Input Ganti part",
+          "rows": [
+            {
+              "label": "Unit dan HM",
+              "text": "Pilih unit aktif, tanggal dan HM aktual bilangan bulat. HM ganti kosong perlu konfirmasi; simpan sebagai riwayat belum lengkap, tanpa estimasi/lifetime. Jangan ubah -50 atau 12,5 menjadi angka lain."
+            },
+            {
+              "label": "Mekanik dan part",
+              "text": "Pilih nama mekanik dari Karyawan (wajib); beberapa mekanik dapat dicatat. Pilih part serta jenis pekerjaan per baris."
+            },
+            {
+              "label": "Tambah part",
+              "text": "Jika beberapa part pada unit dan tanggal sama dengan mekanik yang sama, tambah baris. Setiap baris menjadi catatan ganti part; kategori mengikuti Master."
+            },
+            {
+              "label": "Simpan catatan",
+              "text": "Periksa CN, tanggal, HM, part dan mekanik. Simpan sekali; tunggu sinkronisasi. Jika tampilan gagal diperbarui, muat ulang halaman, jangan simpan ulang."
+            }
+          ]
+        },
+        {
+          "title": "Input Catat HM",
+          "rows": [
+            {
+              "label": "Unit dan tanggal",
+              "text": "Pilih Catat HM, CN, tanggal pembacaan, angka HM meter wajib. Part kosong. Jenis pekerjaan dan catatan opsional; HM rutin tanpa pekerjaan tetap valid."
+            },
+            {
+              "label": "PI dan service tanpa ganti part",
+              "text": "Pilih jenis pekerjaan PI (Periodic Inspection), mekanik bila ada, dan Catatan. HM rutin cukup unit, tanggal dan HM. Jika catatan HM tanggal yang sama sudah ada, gunakan Ubah untuk melengkapi pekerjaan, bukan buat duplikat."
+            }
+          ]
+        },
+        {
+          "title": "Riwayat & Excel",
+          "rows": [
+            {
+              "label": "Riwayat input",
+              "text": "Pilih catatan untuk rincian, Ubah jika keliru. Bukti PS yang terhubung: pilih Koreksi catatan PS, ubah HM atau ganti bukti dengan alasan. Hapus hanya catatan yang salah; jadwal lain tetap tersimpan."
+            },
+            {
+              "label": "Impor / unduh Excel",
+              "text": "Unduh template, isi kolom dan tinjau baris. Pada UPDATE HM, PROBLEM, NAMA_MEKANIK dan NOTE opsional, KOMPONEN kosong. File lama tetap sah. Alias seperti PS1, GOH, PI diterima jika cocok unik dengan Master site. Pilih impor baris valid bila ditawarkan; file beda site/konflik tetap ditolak."
+            },
+            {
+              "label": "Catat PS",
+              "text": "Tombol Catat PS membuka Planning Service. Catatan Ganti part atau Catat HM dengan jenis PS tidak otomatis menyatakan seluruh PS selesai; verifikasi dilakukan lewat modul PS."
+            }
+          ]
+        }
+      ],
+      "example": "Contoh DT030-0250, 5 Sep, HM 12.019, ganti Receiver Drier dan Expansion Valve: satu formulir, dua baris part."
+    },
+    {
+      "id": "daftar",
+      "title": "Daftar | Daftar Part",
+      "route": "/monitoring",
+      "intro": "Melihat part terpasang, kondisi berdasarkan HM, tanggal perkiraan, dan detail. Tab Riwayat pergantian memberi data historis.",
+      "groups": [
+        {
+          "title": "Angka pada card & status",
+          "rows": [
+            {
+              "label": "Umur aktual (HM)",
+              "text": "Umur aktual = HM terakhir − HM ganti. Target umur = SPO HM; Target HM ganti = HM ganti + target umur. Jika HM kosong jangan anggap umur nol."
+            },
+            {
+              "label": "Sisa HM | Aktual",
+              "text": "Target HM − umur aktual. Jika negatif, part lewat target sebesar nilai absolut."
+            },
+            {
+              "label": "Estimasi hari ini",
+              "text": "Perkiraan umur berdasarkan HM/hari dan hari sejak HM terakhir; tampil terpisah dari aktual. Bukan pembacaan meter."
+            },
+            {
+              "label": "Pantau HM",
+              "text": "Perkiraan penggantian masih di luar batas persiapan. Tetap pantau HM."
+            },
+            {
+              "label": "Siapkan part / Segera siapkan",
+              "text": "Tanggal estimasi masuk batas persiapan / batas segera. Admin dapat mengubah batas di Atur batas status (standar 2 dan 1 bulan)."
+            },
+            {
+              "label": "Update HM",
+              "text": "Perkiraan tanggal telah lewat dan HM sudah terlalu lama (>7 hari). Perbarui angka aktual sebelum menyimpulkan part lewat target."
+            },
+            {
+              "label": "Ganti part",
+              "text": "Umur aktual telah mencapai atau melewati target HM. Ini bukan konfirmasi part sudah diganti atau rusak."
+            },
+            {
+              "label": "Data belum lengkap",
+              "text": "HM pemasangan, target HM atau HM/hari kurang sehingga jadwal/status tidak tersedia. Buka detail untuk penyebab."
+            }
+          ]
+        },
+        {
+          "title": "Filter & input",
+          "rows": [
+            {
+              "label": "Filter",
+              "text": "Cari CN/part; pilih status, Section, Part, bulan rencana ganti, bulan pemasangan, cakupan, urutan. Default part masih terpasang; gunakan riwayat untuk part lama."
+            },
+            {
+              "label": "Detail dan tindakan",
+              "text": "Daftar Part dan kartu menampilkan tanggal ganti (pemasangan), HM ganti, HM terakhir dan perkiraan berikutnya secara terpisah. Klik baris untuk detail, CN untuk riwayat unit dan Backlog untuk tindak lanjut."
+            }
+          ]
+        }
+      ],
+      "example": "Target 1.000 HM, HM pasang 6.998, HM terakhir 7.504 → umur 506 HM, sisa 494 HM, 50,6%."
+    },
+    {
+      "id": "riwayat",
+      "title": "Daftar | Riwayat pergantian",
+      "route": "/monitoring",
+      "intro": "Pilih tab Riwayat pergantian untuk menilai frekuensi dan umur pakai berdasarkan catatan ganti yang benar-benar tersimpan.",
+      "groups": [
+        {
+          "title": "Ringkasan & grafik",
+          "rows": [
+            {
+              "label": "Pergantian part / Unit pernah ganti part",
+              "text": "Jumlah catatan ganti dan jumlah CN unik. Keduanya berbeda satuan."
+            },
+            {
+              "label": "Ganti pertama / Ganti ke-2+",
+              "text": "Urutan pemasangan/ganti yang tercatat untuk kombinasi unit dan part. Ganti ke-2+ menandakan ada riwayat sebelumnya, bukan otomatis breakdown."
+            },
+            {
+              "label": "Umur vs target",
+              "text": "Rasio interval umur HM yang valid terhadap target HM Master kini. Merah <50%, kuning 50–<100%, hijau ≥100%; warna mengukur pencapaian umur, bukan status rusak. Pilih part untuk bukti."
+            },
+            {
+              "label": "Part sering ganti ulang",
+              "text": "Urutan jenis part dari jumlah ganti ke-2 dan seterusnya. Klik untuk rincian; tidak menunjukkan kerusakan tanpa klasifikasi."
+            },
+            {
+              "label": "Ganti part per bulan",
+              "text": "Batang bertumpuk menunjukkan jumlah catatan ganti tiap bulan menurut jenis part, termasuk Lainnya. Tinggi batang sebanding jumlah catatan; ketuk untuk daftar unit/part."
+            },
+            {
+              "label": "Catatan data perlu diperiksa",
+              "text": "Jumlah catatan dengan mekanik kosong, HM tidak wajar, potensi duplikasi atau part tidak ada di Master. Ketuk kotak untuk memfilter, koreksi sumber setelah verifikasi."
+            }
+          ]
+        },
+        {
+          "title": "Filter & tindakan",
+          "rows": [
+            {
+              "label": "Filter",
+              "text": "Ringkasan atas mengikuti filter dasar; filter jenis rincian menyaring daftar berikutnya. Gunakan Atur ulang bila tidak ada hasil."
+            },
+            {
+              "label": "Input sumber",
+              "text": "Data berasal dari Catat → Ganti part serta Master. Isi HM pemasangan dan ganti yang valid agar interval bisa dihitung. Jangan memasukkan angka ulang dari grafik."
+            }
+          ]
+        }
+      ],
+      "example": "Unit A ganti Belt pada Januari dan Maret, kemudian Compressor April: Belt ganti ke-2; Compressor ganti pertama. Unit unik tetap 1."
+    },
+    {
+      "id": "hm",
+      "title": "HM | HM terakhir",
+      "route": "/hm",
+      "intro": "Memantau hasil pembacaan HM unit dan dasar estimasi pemakaian per hari. Tidak ada input HM tambahan di halaman ini.",
+      "groups": [
+        {
+          "title": "Indikator",
+          "rows": [
+            {
+              "label": "Semua unit",
+              "text": "Unit dalam lingkup Section dan pencarian; status memudahkan memilih unit."
+            },
+            {
+              "label": "Unit punya angka HM",
+              "text": "Ada HM valid dari catatan ganti part atau Catat HM. Tanggal adalah catatan terakhir yang digunakan."
+            },
+            {
+              "label": "Unit tanpa angka HM",
+              "text": "Belum ada angka HM tersimpan. Buka Catat HM untuk input."
+            },
+            {
+              "label": "Rata-rata HM ada",
+              "text": "Riwayat Catat HM dengan jarak minimal 7 hari dan angka meningkat cukup untuk menghitung rata-rata."
+            },
+            {
+              "label": "HM/hari | Acuan",
+              "text": "Rata-rata acuan dari Master Unit atau kategori unit, dipakai dalam estimasi."
+            },
+            {
+              "label": "HM/hari | Riwayat",
+              "text": "Selisih angka HM ÷ selang hari pada riwayat Catat HM yang memenuhi syarat. Periksa bila menyimpang dari acuan atau >24 HM/hari."
+            }
+          ]
+        },
+        {
+          "title": "Cara pakai",
+          "rows": [
+            {
+              "label": "Filter dan urutkan",
+              "text": "Pilih Section, kondisi HM, cari unit dan urutkan HM terbesar/catatan terbaru/terlama/terbanyak."
+            },
+            {
+              "label": "Buka detail",
+              "text": "Klik baris/angka untuk rincian dan CN menuju Detail unit. Periksa tanggal HM aktual; isi baru melalui Catat → Catat HM."
+            }
+          ]
+        }
+      ],
+      "example": "HM 10.000 pada 1 Des dan 10.140 pada 8 Des → 20 HM/hari pada interval 7 hari."
+    },
+    {
+      "id": "unit",
+      "title": "Detail unit | Riwayat dan HM",
+      "route": "",
+      "intro": "Buka melalui pencarian global, HM, Daftar, Master atau Unit per Section. Detail menampilkan satu CN dalam site aktif.",
+      "groups": [
+        {
+          "title": "Informasi & grafik",
+          "rows": [
+            {
+              "label": "Identitas unit",
+              "text": "CN, model, kategori, Section, status Master."
+            },
+            {
+              "label": "HM | Tercatat / Estimasi hari ini",
+              "text": "Tercatat = meter terakhir. Estimasi = angka proyeksi jika data lama; periksa tanggal dan HM/hari acuan/riwayat."
+            },
+            {
+              "label": "Riwayat angka HM unit",
+              "text": "Grafik garis HM terhadap tanggal catatan. Ketuk titik untuk detail catatan. Garis naik seiring pemakaian; penurunan atau lonjakan perlu diperiksa."
+            },
+            {
+              "label": "Part terpasang & riwayat umur pakai",
+              "text": "Part aktif, sisa/umur/target HM, serta riwayat umur pakai saat diganti. Riwayat ke-1 tidak memiliki interval sebelumnya; — berarti interval/target tidak valid."
+            },
+            {
+              "label": "Riwayat catatan",
+              "text": "Ganti part dan Catat HM, tanggal, HM, jenis pekerjaan, mekanik; pilih baris untuk detail."
+            },
+            {
+              "label": "Repeat Breakdown & PICA / Kontrol Pasca-Service",
+              "text": "Bukti dan evaluasi khusus CN ini. Gunakan panel untuk analisis, tindakan dan verifikasi."
+            },
+            {
+              "label": "Validasi data",
+              "text": "Temuan anomali dari catatan unit; buka bukti untuk koreksi."
+            }
+          ]
+        },
+        {
+          "title": "Input dan koreksi",
+          "rows": [
+            {
+              "label": "Catat",
+              "text": "Tombol/tautan Catat memudahkan input dengan CN terkait; periksa tanggal dan HM sebelum Simpan."
+            },
+            {
+              "label": "Master / Planning Service",
+              "text": "Koreksi identitas di Master. Acuan PS, jadwal dan realisasi di Planning Service; jangan mengganti CN sembarangan."
+            }
+          ]
+        }
+      ],
+      "example": "Untuk cek SUPPORT: Hari ini → Unit per Section → SUPPORT → pilih CN; lihat HM, part, riwayat pekerjaan dan PICA."
+    },
+    {
+      "id": "ps",
+      "title": "Planning Service PS",
+      "route": "/planning-service",
+      "intro": "Rencana Periodic Service berdasarkan target HM nominal. Realisasi aktual dapat terlambat; jenis PS ditentukan dari target nominal, bukan sekadar HM meter.",
+      "groups": [
+        {
+          "title": "Input & alur administrasi",
+          "rows": [
+            {
+              "label": "1. Acuan PS",
+              "text": "Konfirmasi usulan riwayat PS (maks. 50 unit) atau isi HM nominal PS terakhir, tanggal dan HM meter saat PS. Pratinjau menampilkan kategori PS, target berikutnya dan sisa dari HM terbaru yang valid. Konfirmasi hanya jika PS benar-benar selesai."
+            },
+            {
+              "label": "2. Jadwal",
+              "text": "Pilih tanggal rencana atau mekanik, simpan eksplisit. Rencana kosong ditolak; gunakan Hapus rencana untuk rencana yang sudah ada."
+            },
+            {
+              "label": "3. Catat PS",
+              "text": "Pilih target nominal, tanggal & HM aktual. Jika PS yang lebih tinggi benar-benar dikerjakan, gunakan opsi susulan dengan catatan Ganti part kategori PS yang sesuai dan alasan; ajukan verifikasi."
+            },
+            {
+              "label": "4. Verifikasi",
+              "text": "Admin cek realisasi/bukti. Verifikasi memajukan target nominal terakhir +250, bukan HM aktual +250. PS yang terlewat tidak otomatis dianggap selesai hanya karena HM tinggi."
+            },
+            {
+              "label": "Koreksi PS terakhir",
+              "text": "Gunakan jika acuan/realisasi terakhir perlu dikoreksi. Isi alasan dan cek efek pada target berikutnya."
+            }
+          ]
+        },
+        {
+          "title": "Indikator & siklus",
+          "rows": [
+            {
+              "label": "Acuan PS kosong / Cek HM",
+              "text": "Acuan belum dikonfirmasi atau HM aktual perlu diperbarui/diperiksa. Belum ada catatan PS berarti ada riwayat HM/part, tetapi belum ada PS yang dikenali. Cek riwayat PS berarti bukti PS perlu ditinjau."
+            },
+            {
+              "label": "Belum jatuh tempo / Jatuh tempo / Lewat HM",
+              "text": "Bandingkan HM aktual dengan target nominal. PS yang terlewat tetap ditandai; penyelesaian PS tingkat lebih tinggi harus tercatat dan diverifikasi eksplisit."
+            },
+            {
+              "label": "Perlu verifikasi / Sudah dijadwalkan",
+              "text": "Realisasi menunggu pengesahan / tanggal jadwal tersedia. Filter Section, status, atau cari CN."
+            },
+            {
+              "label": "Siklus nominal (HM)",
+              "text": "12.750 PS 250 → 13.000 PS 1000 → 13.250 PS 250 → 13.500 PS 500 → 13.750 PS 250 → 14.000 PS 2000. Kelipatan terbesar 2.000/1.000/500/250 menentukan PS."
+            }
+          ]
+        }
+      ],
+      "example": "Acuan 2.000 → PS 250 @2.250, aktual 2.700: target 2.500 PS 500 lewat 200 HM. Jika PS 500 benar terlaksana dan diverifikasi dengan bukti, target berikutnya 2.750 PS 250, sisa 50 HM. Siklus tetap nominal."
+    },
+    {
+      "id": "backlog",
+      "title": "Backlog | Backlog Part",
+      "route": "/backlog",
+      "intro": "Mengelola kebutuhan part dan pekerjaan dari permintaan hingga selesai. Kebutuhan prediksi tidak otomatis menjadi backlog; backlog adalah tindak lanjut yang dicatat.",
+      "groups": [
+        {
+          "title": "Indikator & filter",
+          "rows": [
+            {
+              "label": "Backlog aktif",
+              "text": "Belum selesai atau dijadwalkan. Riwayat berisi selesai/dibatalkan."
+            },
+            {
+              "label": "Backlog menunggu part",
+              "text": "Pengadaan belum lengkap atau belum berstatus tersedia."
+            },
+            {
+              "label": "Backlog dengan part tersedia",
+              "text": "Part tersedia, pekerjaan belum tentu selesai."
+            },
+            {
+              "label": "Backlog lewat tenggat",
+              "text": "Target pekerjaan sebelum hari ini dan masih aktif. Filter Section, jenis, status, pencarian unit/part/PIC."
+            }
+          ]
+        },
+        {
+          "title": "Input & tindak lanjut (admin)",
+          "rows": [
+            {
+              "label": "1. Tambah backlog",
+              "text": "Pilih unit/part yang masih perlu penggantian, Korektif atau Preventif dan prioritas. Dari Catat, buka formulir terisi awal; jangan membuat backlog untuk penggantian yang sudah selesai."
+            },
+            {
+              "label": "2. Jumlah & tanggal",
+              "text": "Jumlah wajib bilangan bulat positif; target baru/diubah tidak boleh sebelum tanggal buat WITA. Target lama yang tidak valid ditandai, tidak ditimpa otomatis."
+            },
+            {
+              "label": "3. Progres pengadaan",
+              "text": "Catat PR/PO, nomor PO wajib saat Dipesan; masukkan jumlah diterima nyata dalam bilangan bulat. Penerimaan sebagian diperbolehkan."
+            },
+            {
+              "label": "4. Penyelesaian",
+              "text": "Tutup dengan bukti Ganti part yang sesuai unit/part/site. Jika penerimaan kurang dari kebutuhan, isi alasan; jumlah penerimaan tidak diubah otomatis."
+            },
+            {
+              "label": "Riwayat & pembatalan",
+              "text": "Periksa log perubahan pada detail. Batalkan dengan alasan bila tidak diperlukan; pertahankan jejak."
+            }
+          ]
+        }
+      ],
+      "example": "Backlog 2 Belt, diterima 1 → belum lengkap. Setelah semua tersedia dan pekerjaan selesai, catat penggantian aktual dan selesaikan backlog."
+    },
+    {
+      "id": "kebutuhan",
+      "title": "Kebutuhan Part",
+      "route": "/kebutuhan-part",
+      "intro": "Memperkirakan jumlah part dari part terpasang berdasarkan tanggal estimasi ganti; belum mengurangi stok gudang, PR atau PO.",
+      "groups": [
+        {
+          "title": "Angka & grafik",
+          "rows": [
+            {
+              "label": "Kebutuhan pasti + estimasi",
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Perlu update HM dan jadwal belum lengkap di luar total."
+            },
+            {
+              "label": "Estimasi mendatang",
+              "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
+            },
+            {
+              "label": "Perlu ganti",
+              "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
+            },
+            {
+              "label": "Perlu update HM",
+              "text": "Estimasi telah tiba/lewat tanpa HM aktual mencapai target, atau HM tidak valid. Catat HM terbaru; di luar total."
+            },
+            {
+              "label": "Jadwal belum lengkap",
+              "text": "Part tanpa tanggal perkiraan dan belum terbukti mencapai target. Periksa HM, target umur, atau acuan; di luar total."
+            },
+            {
+              "label": "Perkiraan kebutuhan per bulan",
+              "text": "Batang per bulan estimasi mendatang + kelompok part perlu ganti; ketuk untuk langsung melihat daftar unit dan part."
+            },
+            {
+              "label": "Perkiraan kebutuhan per jenis",
+              "text": "Kebutuhan pasti + estimasi mendatang per jenis; klik untuk rincian unit. Bukan jumlah stok atau PO."
+            }
+          ]
+        },
+        {
+          "title": "Cara pakai & input",
+          "rows": [
+            {
+              "label": "Filter & Excel",
+              "text": "Pilih bulanan, multi-bulan atau rentang tanggal dengan akhir periode hari ini atau lebih baru; filter Section, model dan part; unduh Excel untuk daftar sesuai filter."
+            },
+            {
+              "label": "Sumber input",
+              "text": "Catat HM/ganti part aktual di Catat; target HM dan acuan HM/hari di Master. Catat PR/PO, penerimaan dan PIC pekerjaan melalui Backlog."
+            }
+          ]
+        }
+      ],
+      "example": "10 part estimasi Januari + 3 part perlu ganti = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
+    },
+    {
+      "id": "tren",
+      "title": "Tren | Grafik penggantian",
+      "route": "/tren",
+      "intro": "Analisis jumlah catatan ganti dan Catat HM berdasarkan Section, Part, tahun atau bulan. Grafik tidak mengukur jumlah servis keseluruhan.",
+      "groups": [
+        {
+          "title": "Grafik & card",
+          "rows": [
+            {
+              "label": "Catatan ganti part",
+              "text": "Jumlah baris Ganti part dalam periode/filter. Rata-rata per tahun tercatat, bulan kalender atau hari sesuai periode; lihat pembagi di card."
+            },
+            {
+              "label": "Terbanyak & 3 periode terakhir",
+              "text": "Nilai puncak jumlah catatan per periode, serta total 3 periode terakhir yang ditampilkan. Pada bulan: puncak per hari dan jumlah jenis part."
+            },
+            {
+              "label": "Ganti part per tahun/bulan",
+              "text": "Batang jumlah catatan; garis rata-rata bergerak 3 tahun tercatat atau 3 bulan kalender membantu membaca kecenderungan. Garis bukan target, HM atau prediksi."
+            },
+            {
+              "label": "Ganti part per jenis (bulan)",
+              "text": "Batang horizontal menunjukkan jumlah catatan per komponen pada bulan terpilih. Ketuk untuk rincian unit dan tanggal."
+            },
+            {
+              "label": "Catatan ganti per jenis part",
+              "text": "Ranking kontribusi jenis = catatan jenis ÷ total sesuai filter. Ketuk baris untuk filter; buka detail untuk bukti."
+            },
+            {
+              "label": "Catatan HM",
+              "text": "Batang jumlah catatan Update HM (bukan nilai HM); garis rata-rata bergerak 3 periode. Saat pilih bulan, grafik harian. Filter part membatasi unit dengan penggantian part sesuai periode."
+            }
+          ]
+        },
+        {
+          "title": "Filter & input",
+          "rows": [
+            {
+              "label": "Periode / Section / Part",
+              "text": "Semua tahun, per tahun atau per bulan. Filter mengubah grafik, ranking dan rincian yang relevan. Pada bulan berjalan, hari mendatang belum menjadi data aktual."
+            },
+            {
+              "label": "Sumber",
+              "text": "Catat → Ganti part/Catat HM. Master untuk jenis part/Section. Masukkan tanggal kejadian sebenarnya, bukan bulan laporan."
+            }
+          ]
+        }
+      ],
+      "example": "Jan 10, Feb 20, Mar 30 catatan → batang 10/20/30, rata-rata bergerak tiga bulan pada Mar = 20 catatan/bulan."
+    },
+    {
+      "id": "laporan",
+      "title": "Tren | Laporan operasional",
+      "route": "/tren",
+      "intro": "Bagian laporan pada halaman Tren. Gunakan ringkasan bulanan untuk pembahasan pekerjaan, evaluasi part dan mekanik.",
+      "groups": [
+        {
+          "title": "Informasi & grafik",
+          "rows": [
+            {
+              "label": "Ringkasan bulanan",
+              "text": "Unit Master, jumlah penggantian, unit ditangani, interval lifetime valid, rata-rata umur/target, orang dan keterlibatan mekanik, rencana bulan depan serta backlog terkait."
+            },
+            {
+              "label": "Ganti part per mekanik",
+              "text": "Ranking keterlibatan pada catatan ganti (nama yang tercatat). 1 catatan bersama 2 mekanik = 2 keterlibatan, bukan 2 penggantian. Nama belum tercatat dipisahkan."
+            },
+            {
+              "label": "Umur part per mekanik pemasang",
+              "text": "Interval pakai valid diatribusikan ke mekanik yang memasang sebelumnya. Bukan otomatis kualitas kerja: kondisi unit dan jenis pekerjaan turut berpengaruh."
+            },
+            {
+              "label": "Detail mekanik",
+              "text": "Klik nama/baris untuk catatan, jenis part, unit, interval pemasangan atau penggantian. KPI Mekanik tercatat terpisah, hanya identitas terverifikasi."
+            }
+          ]
+        },
+        {
+          "title": "Input, filter & hasil",
+          "rows": [
+            {
+              "label": "Bulan laporan",
+              "text": "Pilih bulan laporan; filter bulan pada Tren mengikat periode laporan, filter tahun membatasi pilihan bulan. Section dan Part ikut diterapkan."
+            },
+            {
+              "label": "Unduh Excel / Cetak laporan",
+              "text": "Ekspor ringkasan, penggantian, mekanik, lifetime, plan bulan depan, backlog bulan laporan dan backlog aktif terkini. Cetak menggunakan popup browser; simpan PDF lewat dialog cetak."
+            },
+            {
+              "label": "Sumber",
+              "text": "Catat → mekanik dan part; verifikasi identitas melalui Karyawan. Master menentukan target HM; Backlog untuk progres."
+            }
+          ]
+        }
+      ],
+      "example": "Belt diganti bersama dua mekanik = 1 catatan ganti, 2 keterlibatan. Umur Belt berikutnya dihitung dari HM pemasangan sampai penggantian berikutnya."
+    },
+    {
+      "id": "master",
+      "title": "Master | Data Master",
+      "route": "/master",
+      "intro": "Master unit, part, pekerjaan, dan kategori terpisah per site. Periksa nama site sebelum menyimpan; perubahan hanya berlaku pada site tersebut.",
+      "groups": [
+        {
+          "title": "Empat tab data",
+          "rows": [
+            {
+              "label": "Unit",
+              "text": "CN unik, model/tipe, kategori unit, Section, status, HM/hari | Acuan unit (opsional). Cek pratinjau Section saat mengisi. Gunakan filter dan pencarian."
+            },
+            {
+              "label": "Part",
+              "text": "Nama part, Target HM (SPO/umur yang ditetapkan), merek dan status. Target HM dipakai di Daftar, estimasi serta lifetime."
+            },
+            {
+              "label": "Pekerjaan",
+              "text": "Nama jenis pekerjaan seperti AC panas atau Schedule Overhaul. Tetapkan kategori secara konsisten agar PS, PICA, KPI dan grafik benar."
+            },
+            {
+              "label": "Kategori",
+              "text": "Kategori unit (misal Dump Truck) dan acuan HM/hari (>0 sampai 24). Kategori tidak dikenal harus diperiksa saat tambah/impor; acuan 0 lama belum valid. Acuan unit boleh mengkhususkan nilai kategori."
+            },
+            {
+              "label": "Kelola kategori pekerjaan",
+              "text": "Delapan kategori dasar: PS 250, PS 500, PS 1000, PS 2000, GOH, Breakdown Schedule, Breakdown Unschedule, Periodic Inspection. Kategori tambahan per site dengan klasifikasi yang sesuai; kategori dasar dilindungi."
+            }
+          ]
+        },
+        {
+          "title": "Tambah, ubah & Excel (admin)",
+          "rows": [
+            {
+              "label": "Tambah/Ubah",
+              "text": "Unit dan pekerjaan baru memerlukan kategori Master yang valid; Tinjau Master menandai Section/ejaan/duplikasi potensial dan pemetaan belum lengkap tanpa menggabungkan atau menghapus data."
+            },
+            {
+              "label": "Kategori historis",
+              "text": "Ubah pemetaan pekerjaan di Master sekali; klasifikasi catatan terhubung mengikuti pemetaan baru. Teks catatan asli/PICA tidak diganti."
+            },
+            {
+              "label": "Impor & ekspor",
+              "text": "Unduh template atau hasil filter. Ubah identitas CN/nama yang sama; alias kategori unik dinormalkan ke Master. Tinjau perubahan dan kategori tidak dikenal; kolom kosong tidak menimpa data lama."
+            }
+          ]
+        }
+      ],
+      "example": "Unit SUPPORT diubah Section menjadi HAJU melalui Master Unit (CN sama): riwayat unit tetap, kelompok Section berubah sesuai master. AC panas → Breakdown Unschedule bila memang tidak terencana."
+    },
+    {
+      "id": "karyawan",
+      "title": "Karyawan | Biodata & mekanik",
+      "route": "/karyawan",
+      "intro": "Mengelola identitas karyawan dan keterhubungan nama mekanik dengan riwayat pekerjaan. Data biodata site hanya tersedia sesuai izin admin.",
+      "groups": [
+        {
+          "title": "Indikator & data",
+          "rows": [
+            {
+              "label": "Karyawan / Aktif / Tidak aktif",
+              "text": "Jumlah orang pada scope Section yang didukung data; status karyawan serta keanggotaan site."
+            },
+            {
+              "label": "Nama belum cocok",
+              "text": "Jumlah entri nama mekanik menunggu pencocokan identitas, bukan jumlah orang unik."
+            },
+            {
+              "label": "Pekerjaan mekanik",
+              "text": "Catatan pekerjaan terverifikasi dan unit unik menurut Section dari seluruh riwayat. Bukan jumlah jam kerja atau total service."
+            },
+            {
+              "label": "Umur / Exp permit / Sisa hari",
+              "text": "Umur dihitung dari tanggal lahir. Sisa hari = Exp permit − hari ini (hari kalender); hari ini atau lewat jika tanggal sudah tercapai/terlewati."
+            },
+            {
+              "label": "Plan MCU",
+              "text": "Otomatis 70 hari kalender sebelum Exp permit. Jangan input tanggal perkiraan MCU secara manual."
+            }
+          ]
+        },
+        {
+          "title": "Input & verifikasi (admin)",
+          "rows": [
+            {
+              "label": "Tambah / Ubah karyawan",
+              "text": "Isi NRP, nama, jabatan, status kerja global dan keanggotaan site. Identitas bersama hanya dapat diubah admin seluruh site terkait atau super admin. Biodata per-site; umur, sisa permit dan Plan MCU otomatis."
+            },
+            {
+              "label": "Verifikasi mekanik",
+              "text": "Pilih entri nama belum cocok, cocokkan orang berdasarkan NRP/nama, tekan verifikasi. Jangan menebak bila ada nama mirip."
+            },
+            {
+              "label": "Excel",
+              "text": "Unduh hasil filter, edit/isi sesuai kolom, impor dan tinjau jumlah tambah/ubah/lewati/error. Sel kosong menjaga biodata yang sudah ada; cek NRP dan site sebelum konfirmasi."
+            },
+            {
+              "label": "Detail",
+              "text": "Klik nama untuk profil/permit; klik mekanik untuk catatan/unit. Identitas global, keanggotaan dan biodata per-site. Hapus permanen hanya Superadmin tanpa keterkaitan riwayat/site lain; gunakan nonaktif bila diperlukan."
+            }
+          ]
+        }
+      ],
+      "example": "Exp permit 10 Maret 2027 → Plan MCU 30 Desember 2026. Saat nama salah ketik, verifikasi ke NRP yang benar, bukan membuat orang baru."
+    },
+    {
+      "id": "chat",
+      "title": "Chat & notifikasi",
+      "route": "/chat",
+      "intro": "Komunikasi antarpengguna yang memiliki akses sesuai aturan. Tidak menggantikan pencatatan pekerjaan operasional.",
+      "groups": [
+        {
+          "title": "Cara pakai",
+          "rows": [
+            {
+              "label": "Mulai percakapan",
+              "text": "Chat membuka ruang site aktif. Pilih Umum hanya untuk semua site, atau pilih pengguna untuk DM. Pastikan judul ruang sebelum mengirim. Gunakan balas/reaksi jika tersedia."
+            },
+            {
+              "label": "Pesan belum dibaca",
+              "text": "Badge angka pada menu Chat menunjukkan pesan belum dibaca. Buka percakapan untuk membaca."
+            },
+            {
+              "label": "Online sekarang",
+              "text": "Pengguna aktif terdeteksi dalam 75 detik terakhir pada cakupan site, tidak termasuk Anda. Bukan hitungan sesi login."
+            },
+            {
+              "label": "Label pengguna",
+              "text": "Badge peran dan label chat dapat memberi konteks identitas. Warna menunjukkan fungsi; baca teks label, jangan menafsirkan dari warna saja."
+            },
+            {
+              "label": "Hapus pesan / obrolan",
+              "text": "Baca dialog konfirmasi dengan teliti. Hapus pesan hanya sesuai opsi yang ditawarkan; hapus obrolan DM dapat menghapus riwayat bagi kedua pihak."
+            },
+            {
+              "label": "Notifikasi & data",
+              "text": "Ganti part: HM aktual mencapai target; Segera siapkan mengikuti batas site; Update HM jika estimasi lewat dan pembacaan lama atau tidak valid. Notifikasi mengikuti site."
+            }
+          ]
+        }
+      ],
+      "example": "Jika mekanik melaporkan penggantian via chat, admin tetap memasukkan CN, HM, tanggal, part dan jenis pekerjaan di Catat."
+    },
+    {
+      "id": "pengaturan",
+      "title": "Pengaturan | Admin sistem",
+      "route": "/pengaturan",
+      "intro": "Hanya pengguna yang berhak, terutama super admin, dapat mengelola konfigurasi sistem. Perubahan bukan bagian dari input aktivitas AC.",
+      "groups": [
+        {
+          "title": "Menu pengaturan",
+          "rows": [
+            {
+              "label": "Website",
+              "text": "Ubah nama web, warna, logo, favicon dan Nama ikon HP (untuk instalasi layar utama). Loading Screen memiliki judul/subjudul dan pratinjau tersendiri. Simpan tiap form. Pratinjau email reset tidak mengirim email."
+            },
+            {
+              "label": "Pengguna",
+              "text": "Akun aktif mengizinkan login, bukan otomatis izin data. Izin site kosong berarti tidak dapat membaca data; sandi sementara wajib diganti, sesi login berbeda dari online."
+            },
+            {
+              "label": "Keamanan akun",
+              "text": "Reset kata sandi sementara atau kirim tautan reset (jika tersedia); kata sandi sementara tampil sekali. Cabut sesi bila diperlukan. Jangan bagikan sandi melalui chat umum."
+            },
+            {
+              "label": "Site",
+              "text": "Super admin mengelola semua site. Kartu menampilkan izin site eksplisit, bukan seluruh pengguna global; riwayat total terdiri dari catatan ganti dan catat HM."
+            },
+            {
+              "label": "Log",
+              "text": "Lihat aktivitas pengguna/perubahan yang tercatat; pakai filter dan detail untuk audit. Bukan tempat mengedit catatan operasional."
+            },
+            {
+              "label": "Cadangan",
+              "text": "Produksi saja: backup 03.00 WITA/02.00 WIB, retensi 30 hari. Waktu sinkron Prisma ditampilkan dari langkah workflow terverifikasi, bukan sekadar waktu backup."
+            },
+            {
+              "label": "Uji pemulihan",
+              "text": "Produksi saja: uji arsip di database sementara. Dev tidak dapat akses operasi cadangan produksi."
+            },
+            {
+              "label": "Mode pemeliharaan",
+              "text": "Menghentikan akses pengguna selain super admin; gunakan hanya saat dibutuhkan dan sesuai otorisasi. Prosedur pemulihan adalah panduan, tidak mengganti database otomatis."
+            }
+          ]
+        },
+        {
+          "title": "Akun pribadi",
+          "rows": [
+            {
+              "label": "Login & reset",
+              "text": "Masuk dengan akun yang diberikan. Ikuti Ganti kata sandi bila diwajibkan, Lupa kata sandi/reset sesuai mekanisme yang tersedia. Logout setelah penggunaan bersama."
+            }
+          ]
+        }
+      ],
+      "example": "Berikan akses Lihat saja bila tugasnya hanya membaca dashboard. Jangan memberi Super admin jika tidak diperlukan."
+    },
+    {
+      "id": "semua-site",
+      "title": "Semua site | Perbandingan",
+      "route": "/semua-site",
+      "intro": "Ringkasan status part terpasang beberapa site yang dapat diakses oleh pengguna dengan izin lintas-site.",
+      "groups": [
+        {
+          "title": "Indikator & filter",
+          "rows": [
+            {
+              "label": "Ringkasan site",
+              "text": "Jumlah unit, part terpasang serta indikator status part tiap site. Tidak mencampur riwayat input antar-site."
+            },
+            {
+              "label": "Prioritas segera",
+              "text": "Part dengan status Ganti part atau Segera siapkan. Filter status bisa menampilkan site dengan prioritas atau overdue."
+            },
+            {
+              "label": "Detail indikator",
+              "text": "Klik card site untuk rincian jumlah menurut status, satuan unit/part. Persentase mengacu pada part terpasang site tersebut."
+            },
+            {
+              "label": "Urutan & akses",
+              "text": "Cari site; urutkan prioritas segera, nama site, atau unit terbanyak. Buka satu site melalui pemilih site untuk analisis lebih detail."
+            },
+            {
+              "label": "Input",
+              "text": "Tidak ada pengubahan data dari ringkasan ini. Pilih site tujuan dan gunakan menu input dengan hak admin yang tepat."
+            }
+          ]
+        }
+      ],
+      "example": "Bandingkan 3 site: jika site A memiliki 10 part prioritas dan site B 4, angka itu bukan otomatis jumlah unit bermasalah."
+    },
+    {
+      "id": "istilah",
+      "title": "Referensi | Istilah & cara baca",
+      "route": "",
+      "intro": "Gunakan satuan, tanggal, status dan sumber data untuk menghindari salah tafsir. Angka contoh di pedoman ini adalah ilustrasi, bukan data produksi.",
+      "groups": [
+        {
+          "title": "Satuan & rumus",
+          "rows": [
+            {
+              "label": "CN / HM",
+              "text": "CN = kode unit. HM = Hour Meter (jam kerja mesin). HM/hari = rata-rata kenaikan HM per hari."
+            },
+            {
+              "label": "Part / catatan / unit / orang",
+              "text": "Part terpasang = komponen yang masih terpasang; catatan ganti = satu baris penggantian; unit = CN unik; orang = identitas karyawan unik."
+            },
+            {
+              "label": "SPO / lifetime",
+              "text": "Target HM di Master Part; lifetime = selisih HM pemasangan dan penggantian/pembacaan sesuai konteks. Persen = umur ÷ target × 100%."
+            },
+            {
+              "label": "Estimasi tanggal",
+              "text": "Sisa HM dibagi acuan HM/hari dan tanggal pembacaan; estimasi tidak menggantikan HM aktual. Semakin rutin HM diperbarui, semakin berguna perkiraan."
+            },
+            {
+              "label": "PS / GOH / PI",
+              "text": "Periodic Service, General Overhaul, Periodic Inspection. Jenis pekerjaan asli dipetakan ke kategori sesuai kebijakan site."
+            },
+            {
+              "label": "PICA / PIC / MCU",
+              "text": "Problem Identification and Corrective Action (analisis dan tindak lanjut), Person in Charge (penanggung jawab), Medical Check-Up."
+            },
+            {
+              "label": "Warna / kosong",
+              "text": "Badge berwarna membedakan fungsi/status; baca teks. — atau Data belum lengkap berarti tidak tersedia/tidak dapat dihitung, bukan 0."
+            }
+          ]
+        },
+        {
+          "title": "Pemeriksaan sebelum memakai laporan",
+          "rows": [
+            {
+              "label": "1. Cakupan",
+              "text": "Pastikan site, Section, periode, jenis part dan cakupan (aktual, riwayat, estimasi) sesuai pertanyaan."
+            },
+            {
+              "label": "2. Satuan",
+              "text": "Bedakan jumlah part, catatan, unit unik, keterlibatan mekanik, PS dan backlog. Baca label, hover/tap grafik."
+            },
+            {
+              "label": "3. Bukti",
+              "text": "Buka rincian. Cocokkan ke Catat/Master/Planning Service dan periksa validasi sebelum menyimpulkan."
+            }
+          ]
+        }
+      ],
+      "example": "Jika chart menampilkan 100 catatan ganti, jangan menyebut 100 unit atau 100 service tanpa menghitung unit atau realisasi PS secara terpisah."
+    },
+    {
+      "id": "rumus-sumber-data",
+      "title": "Rumus 01 | Sumber data dan satuan",
+      "route": "/master",
+      "intro": "Dashboard tidak menerima angka grafik secara manual. Semua indikator dihitung dari data Master, Catat dan modul operasional pada site yang sedang dipilih.",
+      "groups": [
+        {
+          "title": "Data yang menjadi dasar",
+          "rows": [
+            {
+              "label": "Master Unit",
+              "text": "CN sebagai identitas unit; model, Section, kategori, status aktif, dan HM/hari khusus unit. Section juga menjadi dasar filter laporan."
+            },
+            {
+              "label": "Master Part",
+              "text": "Nama part dan target umur (SPO dalam HM). Target ini menjadi pembagi persentase umur dan dasar rencana ganti."
+            },
+            {
+              "label": "Master Kategori",
+              "text": "HM/hari acuan per kategori, misalnya Dump Truck atau Excavator. Dipakai jika unit tidak memiliki acuan khusus yang valid."
+            },
+            {
+              "label": "Master Pekerjaan",
+              "text": "Nama pekerjaan asli dipetakan ke kategori pekerjaan (PS, GOH, PI, breakdown). Pemetaan menentukan pengelompokan grafik dan PICA."
+            },
+            {
+              "label": "Catat • Ganti part",
+              "text": "Setiap baris adalah catatan penggantian/pemasangan satu jenis part: CN, tanggal, HM, part, jenis pekerjaan dan mekanik."
+            },
+            {
+              "label": "Catat • Catat HM",
+              "text": "CN, tanggal dan HM meter aktual. Tidak dihitung sebagai penggantian part, tetapi dapat memperbarui HM terakhir dan estimasi."
+            },
+            {
+              "label": "Modul lainnya",
+              "text": "Planning Service menyimpan jadwal/realisasi PS; Backlog menyimpan pekerjaan dan pengadaan; Karyawan mengelola identitas mekanik terverifikasi."
+            }
+          ]
+        },
+        {
+          "title": "Bedakan satuan sebelum menyimpulkan",
+          "rows": [
+            {
+              "label": "Catatan / part / unit",
+              "text": "Catatan ganti = jumlah baris penggantian. Part terpasang = catatan pemasangan yang masih aktif. Unit = jumlah CN unik, bukan jumlah catatan."
+            },
+            {
+              "label": "Orang / PS / backlog",
+              "text": "Orang = nama atau identitas mekanik sesuai judul indikator; PS = realisasi/jadwal service; backlog = catatan pekerjaan. Tidak bisa disamakan."
+            },
+            {
+              "label": "Data saat ini / historis",
+              "text": "Status saat ini berubah mengikuti HM dan Master terbaru. Historis berdasarkan tanggal kejadian, tetapi referensi Master yang digunakan adalah versi terkini."
+            }
+          ]
+        }
+      ],
+      "example": "Unit A mengganti Compressor, Belt dan Drier pada satu tanggal: 3 catatan ganti, 1 unit. Jika pekerjaan breakdown unschedule, hanya 1 tanggal breakdown. Jika satu PS terverifikasi, tetap 1 PS."
+    },
+    {
+      "id": "rumus-hm-estimasi",
+      "title": "Rumus 02 | HM, umur part dan estimasi",
+      "route": "/monitoring",
+      "intro": "HM adalah angka hour meter aktual unit. Estimasi menggunakan acuan pemakaian per hari dan tanggal HM terakhir; tidak mengubah meter aktual.",
+      "groups": [
+        {
+          "title": "Perhitungan dasar",
+          "rows": [
+            {
+              "label": "HM terakhir",
+              "text": "Ambil catatan terbaru yang berisi HM, dari Catat HM atau Ganti part. Jika pada tanggal sama ada beberapa HM, digunakan angka tertinggi."
+            },
+            {
+              "label": "Umur aktual (HM)",
+              "text": "HM terakhir yang valid − HM saat part dipasang. Bila HM terbaru lebih kecil dari HM pemasangan, umur tidak valid dan perlu dicek."
+            },
+            {
+              "label": "Sisa HM | Aktual",
+              "text": "Target HM − umur aktual. Nilai negatif berarti sudah melewati target; ditampilkan sebagai lewat sejumlah HM."
+            },
+            {
+              "label": "Umur (% target)",
+              "text": "Umur aktual ÷ target HM × 100%. Target 0 atau kosong dianggap belum tersedia, bukan target 0 HM."
+            },
+            {
+              "label": "Target HM ganti",
+              "text": "HM pemasangan + target umur part. Contoh 10.000 + 1.000 = 11.000 HM."
+            }
+          ]
+        },
+        {
+          "title": "Perkiraan tanggal ganti",
+          "rows": [
+            {
+              "label": "HM/hari | Acuan",
+              "text": "Utamakan acuan khusus unit yang valid (>0 sampai 24 HM/hari), jika tidak ada gunakan Master Kategori. Rata-rata dari riwayat bukan pengganti acuan otomatis."
+            },
+            {
+              "label": "Estimasi umur hari ini",
+              "text": "Umur aktual + (selang hari sejak HM dasar × HM/hari acuan). Jika pembacaan masih baru (≤7 hari), tampilan mengutamakan aktual."
+            },
+            {
+              "label": "Sisa HM | Estimasi",
+              "text": "Target HM − estimasi umur hari ini. Nilai ini adalah proyeksi, bukan hasil membaca hour meter."
+            },
+            {
+              "label": "Rencana tanggal ganti",
+              "text": "Jika umur di bawah target: tanggal HM dasar + sisa HM aktual ÷ acuan. Jika sudah mencapai target: gunakan tanggal pembacaan tepat target atau estimasi interpolasi antar dua pembacaan yang mengapit target; jangan menggeser ke HM terakhir."
+            }
+          ]
+        }
+      ],
+      "example": "Part dipasang pada 10.000 HM; HM terakhir 10.500; target 1.000: umur 500 HM, sisa 500 HM, 50%. Acuan 20 HM/hari → perkiraan ganti 25 hari setelah tanggal HM terakhir. Setelah 10 hari tanpa update, estimasi umur 700 HM dan sisa 300 HM. Contoh lain: sisa aktual 1.000 HM pada 27 Okt, acuan 15 HM/hari dan 62 hari berlalu → sisa estimasi 1.000 − 930 = 70 HM pada 28 Des."
+    },
+    {
+      "id": "rumus-status",
+      "title": "Rumus 03 | Status part dan prioritas",
+      "route": "/",
+      "intro": "Status merupakan hasil perhitungan aktual dan estimasi. Ganti part hanya ditentukan oleh umur aktual mencapai target, bukan oleh lewatnya tanggal estimasi saja.",
+      "groups": [
+        {
+          "title": "Aturan status (batas standar)",
+          "rows": [
+            {
+              "label": "Pantau HM",
+              "text": "Estimasi tanggal ganti lebih jauh dari batas persiapan, standar 2 bulan kalender dari hari ini."
+            },
+            {
+              "label": "Siapkan part",
+              "text": "Tanggal estimasi dalam batas persiapan 2 bulan, tetapi di luar batas segera 1 bulan."
+            },
+            {
+              "label": "Segera siapkan",
+              "text": "Tanggal estimasi dalam 1 bulan; termasuk jadwal estimasi yang telah lewat tetapi HM masih baru (≤7 hari) dan aktual belum mencapai target."
+            },
+            {
+              "label": "Update HM",
+              "text": "Tanggal estimasi lewat, HM berusia >7 hari, aktual belum mencapai target; atau HM terbaru lebih kecil dari HM pemasangan."
+            },
+            {
+              "label": "Ganti part",
+              "text": "Umur aktual ≥ target HM yang valid, walaupun acuan HM/hari atau tanggal estimasi tidak tersedia. Status tidak berarti part sudah diganti."
+            },
+            {
+              "label": "Data belum lengkap",
+              "text": "Data dasar tidak cukup untuk menentukan status; misalnya HM pemasangan kosong, target belum ada atau acuan tidak valid. Koreksi sumber di Catat/Master."
+            }
+          ]
+        },
+        {
+          "title": "Cara menghitung card",
+          "rows": [
+            {
+              "label": "Total dan persentase",
+              "text": "Setiap status = jumlah part terpasang dalam status itu. Persentase = jumlah status ÷ semua part terpasang × 100%, dibulatkan ke persen utuh."
+            },
+            {
+              "label": "Prioritas segera",
+              "text": "Ganti part + Segera siapkan. Jumlah unit terdampak dihitung CN unik; satu unit dapat memiliki beberapa part prioritas."
+            },
+            {
+              "label": "Unit belum dicatat",
+              "text": "Unit aktif di Master yang belum memiliki catatan apa pun. Perkiraan bulan depan = part terpasang dengan tanggal rencana pada bulan berikutnya."
+            }
+          ]
+        }
+      ],
+      "example": "150 Pantau HM + 65 Siapkan + 48 Segera + 67 Update HM + 3 Ganti = 333 part. Pantau HM: 150 ÷ 333 × 100% ≈ 45%. Jika ada part belum berstatus, tampilkan sebagai Data belum lengkap; keenam kelompok berjumlah 100% setelah pembulatan."
+    },
+    {
+      "id": "rumus-grafik-hari-ini",
+      "title": "Rumus 04 | Grafik periode Hari Ini",
+      "route": "/",
+      "intro": "Filter Section menggunakan Unit Master saat ini. Filter periode memilih tanggal pemasangan, tanggal kejadian atau tanggal rencana sesuai jenis grafik; warna status tetap kondisi hari ini.",
+      "groups": [
+        {
+          "title": "Grafik jadwal dan pemasangan",
+          "rows": [
+            {
+              "label": "Perkiraan ganti",
+              "text": "Hitung part masih terpasang yang mempunyai status dan tanggal rencana valid di periode. Tahun: batang per bulan. Bulan: batang per jenis part. Segmen warna = status saat ini."
+            },
+            {
+              "label": "Part masih terpasang",
+              "text": "Hitung part yang masih aktif sekarang, berstatus dan tanggal pemasangan masuk periode. 100 dipasang Oktober, 15 sudah diganti lagi → 85 part jika seluruhnya berstatus."
+            },
+            {
+              "label": "Tindak lanjut per Section",
+              "text": "Kelompokkan part aktif yang dipasang dalam periode menurut Section. Tindak lanjut = Siapkan + Segera + Update HM + Ganti. Urutkan jumlah tindak lanjut, data belum lengkap, lalu total part; tampil 6 teratas."
+            },
+            {
+              "label": "Tindak lanjut per jenis part",
+              "text": "Perhitungan sama seperti per Section, tetapi dikelompokkan berdasarkan jenis part. Ketuk baris untuk bukti status dan daftar unit."
+            }
+          ]
+        },
+        {
+          "title": "Grafik peringkat",
+          "rows": [
+            {
+              "label": "Penggantian part per unit",
+              "text": "Jumlah catatan penggantian dengan part terisi per CN, berdasarkan tanggal kejadian. Urut terbesar, tampil 5 teratas; rincian dan total meliputi seluruh kelompok."
+            },
+            {
+              "label": "Penggantian per kategori pekerjaan",
+              "text": "Kelompokkan catatan ganti part dan Catat HM dengan pekerjaan menurut kategori Master. HM tanpa pekerjaan tidak dihitung. 30 catatan PS 500 bukan 30 PS terverifikasi."
+            },
+            {
+              "label": "Part terpasang per kategori unit",
+              "text": "Hitung part aktif dari periode pemasangan yang dipilih, berdasarkan kategori unit (mis. Dump Truck), bukan kategori pekerjaan ataupun jumlah unit."
+            },
+            {
+              "label": "Cara membaca skala",
+              "text": "Panjang batang menunjukkan jumlah sesuai satuan grafik. Batang peringkat memakai skala 0 sampai nilai terbesar; bukan persentase risiko. Hover/ketuk untuk data sumber."
+            }
+          ]
+        }
+      ],
+      "example": "CN A: 3 penggantian, CN B: 5, CN C: 2 → peringkat B, A, C; total 10 catatan, 3 unit unik. Jika filter HAJU hanya mencakup A dan C, total menjadi 5 catatan."
+    },
+    {
+      "id": "rumus-lifetime",
+      "title": "Rumus 05 | Lifetime, target dan evaluasi",
+      "route": "/monitoring",
+      "intro": "Umur part terpasang dan umur sampai diganti berbeda. Seluruh target memakai Master Part saat ini, sehingga perubahan target dapat mengubah persentase historis.",
+      "groups": [
+        {
+          "title": "Rata-rata umur part vs target",
+          "rows": [
+            {
+              "label": "Umur hingga diganti",
+              "text": "Untuk CN + jenis part yang sama, cari penggantian berikutnya pada tanggal yang lebih baru. Selisih HM berikutnya − HM pemasangan sebelumnya = lifetime riwayat."
+            },
+            {
+              "label": "Umur terpasang",
+              "text": "Untuk catatan pemasangan aktif, HM terakhir − HM pemasangan = umur aktual. Rata-rata dihitung dari nilai HM valid dan nonnegatif untuk jenis tersebut."
+            },
+            {
+              "label": "Dua batang dashboard",
+              "text": "Rata-rata umur hingga diganti dan rata-rata umur terpasang dibagi target HM jenis part × 100%. Bar dibatasi sampai penuh pada 100%; nilai >100% tetap ditulis."
+            },
+            {
+              "label": "Filter periode Hari Ini",
+              "text": "Pemilihan periode berdasarkan tanggal pemasangan awal. Lifetime bisa memakai penggantian berikutnya pada periode yang berbeda. Data tanpa target/umur valid dipisahkan."
+            }
+          ]
+        },
+        {
+          "title": "Riwayat, KPI dan Kontrol Pasca-Service",
+          "rows": [
+            {
+              "label": "Riwayat pergantian",
+              "text": "Interval diatribusikan ke tanggal penggantian berikutnya. Ganti ke-1 belum punya lifetime sebelumnya; interval tidak valid tidak masuk rata-rata."
+            },
+            {
+              "label": "KPI umur / target",
+              "text": "Rata-rata persentase setiap interval valid (bukan jumlah HM dibagi satu target umum). Interval dicek konsistensi HM unit, tanggal, duplikasi dan target; periode = tanggal ganti berikutnya."
+            },
+            {
+              "label": "Kontrol pasca-service",
+              "text": "Interval di bawah target perlu identifikasi: terjadwal dapat wajar; tidak terencana dapat perlu evaluasi. Tidak menyimpulkan otomatis kerusakan atau kesalahan mekanik."
+            },
+            {
+              "label": "Perbedaan hasil",
+              "text": "Dashboard merata-ratakan catatan aktif/riwayat dengan aturan dasar; KPI/pasca-service mengecek interval lebih ketat. Angka tidak harus identik meskipun bulan sama."
+            }
+          ]
+        }
+      ],
+      "example": "Dua Compressor diganti setelah 4.500 dan 6.000 HM, target 6.000: rata-rata 5.250 HM = 87,5% target. Jika target part berbeda, hitung persentase tiap interval dahulu, lalu ambil rata-rata persentase."
+    },
+    {
+      "id": "rumus-riwayat-tren",
+      "title": "Rumus 06 | Riwayat dan Tren",
+      "route": "/tren",
+      "intro": "Grafik riwayat dan Tren menjawab berapa kali catatan ganti terjadi dalam periode, bukan berapa banyak part sekarang atau berapa unit breakdown.",
+      "groups": [
+        {
+          "title": "Daftar • Riwayat pergantian",
+          "rows": [
+            {
+              "label": "Ganti part per bulan",
+              "text": "Kelompokkan baris ganti sesuai tanggal kejadian; batang bertumpuk membagi 5 jenis teratas dan Lainnya. Total batang = jumlah catatan bulan tersebut."
+            },
+            {
+              "label": "Ganti pertama / ganti ulang",
+              "text": "Urutkan seluruh riwayat CN + jenis part berdasarkan tanggal, lalu ID catatan. Ganti ke-2 dan seterusnya = penggantian ulang yang tercatat, bukan otomatis breakdown."
+            },
+            {
+              "label": "Umur vs target",
+              "text": "Rata-rata rasio lifetime riwayat terhadap target. Merah <50%; kuning 50–<100%; hijau ≥100%. HM tidak wajar, duplikasi atau interval tidak valid tidak masuk rata-rata."
+            }
+          ]
+        },
+        {
+          "title": "Tren • Grafik dan ringkasan",
+          "rows": [
+            {
+              "label": "Per tahun / per bulan",
+              "text": "Hitung catatan Ganti part per tahun tercatat atau per bulan kalender pada tahun terpilih. Pilih satu bulan: batang per jenis part."
+            },
+            {
+              "label": "Rata-rata bergerak 3 periode",
+              "text": "Jumlah catatan periode ini dan hingga dua periode sebelumnya ÷ jumlah periode pada jendela. Garis putus = periode masih berjalan, bukan prediksi; periode depan belum terjadi."
+            },
+            {
+              "label": "Kontribusi tiap jenis part",
+              "text": "Jumlah catatan jenis tersebut ÷ semua catatan ganti sesuai filter × 100%. Ketuk peringkat untuk filter dan detail untuk bukti."
+            },
+            {
+              "label": "Rata-rata / puncak",
+              "text": "Tahun: total ÷ 12 bulan; semua tahun: total ÷ jumlah tahun tercatat; bulan: total ÷ hari kalender (bulan berjalan menggunakan hari yang telah berjalan). Puncak = jumlah tertinggi."
+            },
+            {
+              "label": "Catatan HM",
+              "text": "Batang menghitung baris Update HM, bukan total angka HM. Pilih bulan: per hari; pilih part: HM dicakup hanya untuk unit yang mengganti part itu dalam periode."
+            }
+          ]
+        }
+      ],
+      "example": "Jan 10, Feb 20, Mar 30 catatan: rata-rata bergerak Mar = (10+20+30) ÷ 3 = 20 catatan/bulan. Bila 30 Belt dari 100 catatan sesuai filter, kontribusi Belt 30%."
+    },
+    {
+      "id": "rumus-hm-kebutuhan",
+      "title": "Rumus 07 | Grafik HM dan Kebutuhan Part",
+      "route": "/kebutuhan-part",
+      "intro": "HM aktual membantu membaca penggunaan unit; Kebutuhan Part memproyeksikan penggantian berikutnya. Kedua halaman tidak menjumlahkan angka meter sebagai jumlah pekerjaan.",
+      "groups": [
+        {
+          "title": "HM dan Detail Unit",
+          "rows": [
+            {
+              "label": "Unit punya HM",
+              "text": "CN dengan catatan angka HM valid (Catat HM atau Ganti part). HM terbaru mengikuti tanggal terkini."
+            },
+            {
+              "label": "HM/hari | Riwayat",
+              "text": "Selisih HM tertinggi pada tanggal awal dan akhir ÷ selang hari (minimal 7 hari, ≥2 tanggal, HM meningkat). Menu HM menggunakan Catat HM; Detail unit dapat mencakup ganti part juga."
+            },
+            {
+              "label": "Grafik garis HM unit",
+              "text": "Titik menunjukkan tanggal dan angka HM tercatat; garis menunjukkan perubahan meter. Ketuk titik untuk catatan. HM turun atau kenaikan tidak wajar harus diperiksa."
+            },
+            {
+              "label": "Rata-rata bukan estimasi otomatis",
+              "text": "HM/hari riwayat membandingkan acuan dan pemakaian. Acuan dapat dikoreksi di Master setelah validasi, bukan disalin tanpa pemeriksaan."
+            }
+          ]
+        },
+        {
+          "title": "Kebutuhan Part • Hitungan rencana",
+          "rows": [
+            {
+              "label": "Estimasi mendatang",
+              "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
+            },
+            {
+              "label": "Perlu ganti",
+              "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
+            },
+            {
+              "label": "Kebutuhan pasti + estimasi",
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Perlu update HM dan jadwal belum lengkap di luar total."
+            },
+            {
+              "label": "Perlu update HM",
+              "text": "Estimasi tiba/lewat tetapi HM aktual belum mencapai target, atau pembacaan bermasalah; di luar total."
+            },
+            {
+              "label": "Grafik & tabel kebutuhan",
+              "text": "Grafik dan tabel memuat kebutuhan pasti serta estimasi per periode. Perlu update HM dan data belum lengkap terpisah; rincian langsung unit."
+            },
+            {
+              "label": "Bukan jumlah PO",
+              "text": "Kebutuhan tidak memperhitungkan stok/PO secara otomatis. Catat kebutuhan yang ditindaklanjuti dan progres penerimaan di Backlog."
+            }
+          ]
+        }
+      ],
+      "example": "10 part estimasi Januari + 3 part perlu ganti = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
+    },
+    {
+      "id": "rumus-kpi-operasional",
+      "title": "Rumus 08 | KPI, PS dan Breakdown",
+      "route": "/",
+      "intro": "KPI periode menggunakan bulan yang dipilih, untuk bulan berjalan hanya sampai hari ini. Status Backlog adalah kondisi saat ini. Semuanya mengikuti Section.",
+      "groups": [
+        {
+          "title": "KPI periode",
+          "rows": [
+            {
+              "label": "PS selesai | Jadwal (%)",
+              "text": "Jumlah jadwal periode yang benar-benar selesai sesuai target nominal dan terverifikasi hingga akhir periode ÷ semua jadwal jatuh tempo × 100%. PS susulan yang mencakup jadwal lama tidak dihitung selesai tersendiri. Tepat waktu berdasar tanggal."
+            },
+            {
+              "label": "PS aktual | Periode (PS)",
+              "text": "Jumlah realisasi terverifikasi berdasarkan tanggal aktual pada periode. PS susulan dihitung satu realisasi menurut target PS aktual. Acuan awal dan pending tidak dihitung."
+            },
+            {
+              "label": "Kategori PS",
+              "text": "Siklus nominal tiap 250 HM; kategori kelipatan terbesar 2.000, 1.000, 500 atau 250. Realisasi aktual tidak menggeser siklus. PS terlewat perlu bukti/verifikasi eksplisit jika dikerjakan tingkat lebih tinggi."
+            },
+            {
+              "label": "Breakdown unschedule",
+              "text": "Jumlah CN unik dengan catatan penggantian pada kategori breakdown tidak terencana. Satu unit pada satu tanggal = satu tanggal breakdown meski beberapa part diganti."
+            },
+            {
+              "label": "Breakdown berulang",
+              "text": "Unit dengan minimal dua tanggal breakdown tidak terencana berbeda dalam 30 hari sampai akhir periode. PS/GOH/PI rutin dan breakdown schedule tidak masuk."
+            },
+            {
+              "label": "Umur part / target (%)",
+              "text": "Rata-rata rasio umur tiap interval valid terhadap target HM Master. Persentase bisa lebih dari 100%; bukan target kualitas pekerjaan."
+            },
+            {
+              "label": "Mekanik tercatat (orang)",
+              "text": "Jumlah identitas karyawan unik terverifikasi pada catatan pekerjaan periode. Satu catatan dengan dua mekanik = dua keterlibatan, satu catatan."
+            }
+          ]
+        },
+        {
+          "title": "KPI Backlog • Saat ini",
+          "rows": [
+            {
+              "label": "Aktif dan lewat tenggat",
+              "text": "Aktif = open atau scheduled. Lewat tenggat = backlog aktif dengan target tanggal sebelum hari ini. Tanpa target bukan lewat tenggat."
+            },
+            {
+              "label": "Menunggu / part tersedia",
+              "text": "Backlog aktif dibagi menurut status pengadaan: belum tersedia vs tersedia. Part tersedia belum berarti pekerjaan selesai."
+            }
+          ]
+        }
+      ],
+      "example": "8 PS jatuh tempo, 6 selesai terverifikasi → 75%; 5 tepat waktu ditampilkan di detail. Pada HM nominal 12.750: PS 250, berikutnya 13.000 PS 1000. Realisasi terlambat tetap mengikuti nominal target jadwal."
+    },
+    {
+      "id": "rumus-laporan-validasi",
+      "title": "Rumus 09 | Laporan mekanik dan validasi",
+      "route": "/tren",
+      "intro": "Hitung berdasarkan catatan asli, perhatikan cakupan tanggal, dan periksa bukti sebelum menjadikan angka sebagai laporan operasional.",
+      "groups": [
+        {
+          "title": "Mekanik & laporan",
+          "rows": [
+            {
+              "label": "Keterlibatan per nama",
+              "text": "Satu catatan ganti dapat mencantumkan beberapa nama mekanik (dipisahkan koma). Nama yang sama pada catatan itu dihitung sekali per orang; total penggantian tetap satu."
+            },
+            {
+              "label": "Umur per mekanik pemasang",
+              "text": "Atribusikan lifetime valid ke mekanik pada pemasangan sebelumnya, bukan penggantian sekarang. Rata-rata HM dan % target dihitung dari interval terkait."
+            },
+            {
+              "label": "Nama vs identitas",
+              "text": "Laporan Tren menghitung nama yang tercatat; KPI Mekanik tercatat hanya identitas terverifikasi melalui Karyawan. Nama kosong dipisahkan. Bukan ukuran produktivitas per jam."
+            },
+            {
+              "label": "Bulan laporan dan Excel",
+              "text": "Jika filter Tren bulan, laporan mengikuti; jika tahun, pilih bulan dalam tahun tersebut. Section dan part ikut diterapkan. Excel memuat ringkasan, penggantian, mekanik, lifetime, rencana dan backlog."
+            }
+          ]
+        },
+        {
+          "title": "Pemeriksaan agar data tidak disalahartikan",
+          "rows": [
+            {
+              "label": "Status / riwayat / rencana",
+              "text": "Periode pemasangan berbeda dari tanggal penggantian selanjutnya; estimasi menggunakan tanggal rencana. Dua grafik dengan filter bulan yang sama belum tentu sama jumlahnya."
+            },
+            {
+              "label": "Data Master saat ini",
+              "text": "Perubahan Section, pemetaan pekerjaan, atau target HM Master dapat mengubah ringkasan historis. Tidak ada snapshot historis otomatis untuk referensi saat itu."
+            },
+            {
+              "label": "Duplikasi part per unit",
+              "text": "Identitas part menggunakan CN + nama part. Beberapa catatan jenis part pada tanggal paling baru dapat dihitung aktif lebih dari sekali. Validasi menandai duplikasi; tidak menghapus otomatis."
+            },
+            {
+              "label": "Posisi part berbeda",
+              "text": "Jika satu unit mempunyai dua part sejenis, pastikan pencatatan dan identitas membedakan posisi dengan benar. Jangan menganggap catatan ganda adalah dua part tanpa bukti."
+            },
+            {
+              "label": "Validasi HM dan koreksi",
+              "text": "Periksa HM kosong/turun, tanggal, catatan ganda, dan kenaikan di atas 24 HM/hari. Buka detail temuan, cocokkan catatan dan koreksi sumber; jangan menambal angka grafik."
+            }
+          ]
+        }
+      ],
+      "example": "Satu penggantian dilakukan A dan B = 1 catatan ganti, 2 keterlibatan. Jika umur part rendah, telusuri kondisi unit, jadwal dan bukti PICA; tidak otomatis berarti mekanik bekerja buruk."
+    }
+  ],
+  "appendixStart": "rumus-sumber-data"
+}

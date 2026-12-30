@@ -3,6 +3,9 @@ import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
+import { backlogDeleteConfirmed, backlogCreateIssue, backlogProgressIssue, backlogWitaDay } from "@/lib/backlog-rules";
+import { backlogEvidenceIssue, completeBacklogFromEvent, replacementBacklogCandidates } from "@/lib/backlog-completion";
+import { lockEvents } from "@/lib/import-run";
 import { isRealIsoDate } from "@/lib/engine";
 
 const date = z.string().max(10).nullable();
@@ -23,7 +26,7 @@ const editSchema = z.object({
   priority, targetDate: date, etaDate: date, requestNumber: z.string().max(100),
   poNumber: z.string().max(100), pic: z.string().max(120), note: z.string().max(1500),
   receivedDelta: z.number().int().min(0).max(100000),
-  receiptNote: z.string().max(400), eventId: id.nullable(),
+  receiptNote: z.string().max(400), eventId: id.nullable(), completionReason:z.string().max(500).optional(),
 });
 type RecordRow = {
   id: number; cn_unit: string; component_name: string; kind: string; problem: string;
@@ -59,6 +62,8 @@ export const listBacklogs = createServerFn({ method: "GET" })
   .middleware([signedIn])
   .validator(z.object({ site: siteKode }))
   .handler(async ({ data, context }) => {
+    const {setResponseHeader}=await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control","private, no-store");
     const access = await authorize(context.userId, data.site, "read");
     const sql = await getSql();
     const [items, updates] = await Promise.all([
@@ -68,10 +73,12 @@ export const listBacklogs = createServerFn({ method: "GET" })
         case b.work_status when 'open' then 0 when 'scheduled' then 1 else 2 end,
         b.created_at desc, b.id desc`,
       sql<HistoryRow>`select h.id, h.backlog_id, h.action, h.detail, h.created_at, u.name as actor_name
-        from backlog_updates h left join "user" u on u.id = h.actor_id
+        from backlog_updates h join part_backlogs b on b.id=h.backlog_id and b.site_id=h.site_id
+        left join "user" u on u.id = h.actor_id
         where h.site_id = ${access.site.id} order by h.created_at desc, h.id desc limit 2500`,
     ]);
     return {
+      siteCode: access.site.kode,
       items: items.map(normalize),
       updates: updates.map((h) => ({ id: Number(h.id), backlogId: Number(h.backlog_id),
         action: h.action, detail: h.detail, at: new Date(h.created_at).toISOString(), actor: h.actor_name || "Pengguna" })),
@@ -86,6 +93,10 @@ export const createBacklog = createServerFn({ method: "POST" })
     if (!cn || !component) return fail("Unit dan part wajib diisi.");
     try {
       const result = await withTransaction(async (tx) => {
+        // Transaction time matches the DB default created_at even at local midnight.
+        const [clock]=await tx<{day:string}>`select (now() at time zone 'Asia/Makassar')::date::text as day`;
+        const issue=backlogCreateIssue(data,clock.day);
+        if(issue)return fail(issue);
         const [unit, part] = await Promise.all([
           tx`select 1 from units where site_id=${a.site.id} and cn_unit=${cn} and status='Aktif'`,
           tx`select 1 from components where site_id=${a.site.id} and nama=${component} and status='Aktif'`,
@@ -120,10 +131,15 @@ export const updateBacklog = createServerFn({ method: "POST" })
     if (![data.targetDate, data.etaDate].every(validDate)) return fail("Tanggal tidak valid.");
     try {
       return await withTransaction(async (tx) => {
+        await lockEvents(tx,a.site.id);
         const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         if (!rows.length) return fail("Backlog tidak ditemukan.");
         const old = rows[0];
         if (old.work_status === "done" || old.work_status === "cancelled") return fail("Backlog yang sudah selesai atau dibatalkan tidak dapat diubah.");
+        const completionReason=cleaned(data.completionReason??"");
+        const progressIssue=backlogProgressIssue({...data,qtyNeeded:Number(old.qty_needed),qtyReceived:Number(old.qty_received),
+          creationDay:backlogWitaDay(old.created_at),previousTarget:old.target_date,completionReason});
+        if(progressIssue)return fail(progressIssue);
         const qtyReceived = Number(old.qty_received) + data.receivedDelta;
         if (qtyReceived > Number(old.qty_needed)) return fail("Jumlah diterima melebihi kebutuhan.");
         // Receiving quantities are the source of truth, never a manually selected status.
@@ -137,13 +153,8 @@ export const updateBacklog = createServerFn({ method: "POST" })
         const eventId = data.workStatus === "done" ? data.eventId : null;
         if (data.workStatus === "done") {
           if (eventId == null) return fail("Pilih catatan penggantian aktual untuk menutup backlog.");
-          const match = await tx`select 1 from events where site_id=${a.site.id} and id=${eventId}
-            and jenis='GANTI KOMPONEN' and cn_unit=${old.cn_unit} and komponen=${old.component_name}`;
-          if (!match.length) return fail("Catatan penggantian tidak sesuai unit atau part backlog.");
-        }
-        if (eventId != null) {
-          const taken = await tx`select 1 from part_backlogs where site_id=${a.site.id} and completed_event_id=${eventId} and id<>${data.id}`;
-          if (taken.length) return fail("Catatan penggantian sudah digunakan untuk menutup backlog lain.");
+          const issue=await backlogEvidenceIssue(tx,a.site.id,data.id,old.cn_unit,old.component_name,eventId);
+          if(issue) return fail(issue);
         }
         await tx`update part_backlogs set procurement_status=${procurementStatus},
           work_status=${data.workStatus},priority=${data.priority},target_date=${data.targetDate},
@@ -156,10 +167,12 @@ export const updateBacklog = createServerFn({ method: "POST" })
         const after = { procurementStatus,workStatus:data.workStatus,priority:data.priority,
           targetDate:data.targetDate,etaDate:data.etaDate,requestNumber:cleaned(data.requestNumber),
           poNumber:cleaned(data.poNumber),pic:cleaned(data.pic),note:cleaned(data.note),
-          qtyReceived,eventId };
+          qtyReceived,eventId, ...(data.workStatus==="done"&&completionReason?{completionReason}: {}) };
+        const details=[data.receivedDelta>0?`Diterima +${data.receivedDelta} ${old.unit_name}. ${cleaned(data.receiptNote)}`:"Status / informasi backlog diperbarui"];
+        if(data.workStatus==="done"&&completionReason)details.push(`Alasan penyelesaian: ${completionReason}`);
         await tx`insert into backlog_updates (site_id,backlog_id,action,detail,before_data,after_data,actor_id)
           values (${a.site.id},${data.id},${data.workStatus==='done'?'selesai':data.workStatus==='cancelled'?'dibatalkan':'diperbarui'},
-          ${data.receivedDelta>0?`Diterima +${data.receivedDelta} ${old.unit_name}. ${cleaned(data.receiptNote)}`:'Status / informasi backlog diperbarui'},
+          ${details.join(" · ")},
           ${JSON.stringify(old)}::jsonb,${JSON.stringify(after)}::jsonb,${context.userId})`;
         const { audit } = await import("@/lib/access.server");
         await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"backlog",entitasId:data.id,
@@ -175,14 +188,14 @@ export const deleteBacklog = createServerFn({ method: "POST" })
   .validator(z.object({ site: siteKode, id, confirmation: z.string().max(40) }))
   .handler(async ({ data, context }) => {
     const a = await authorize(context.userId, data.site, "write");
-    if (data.confirmation.trim() !== `HAPUS ${data.id}`) return fail("Konfirmasi tidak cocok. Ketik HAPUS diikuti nomor backlog.");
+    if (!backlogDeleteConfirmed(data.confirmation)) return fail("Konfirmasi tidak cocok. Ketik HAPUS.");
     try {
       return await withTransaction(async (tx) => {
         const rows = await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         if (!rows.length) return fail("Backlog tidak ditemukan di site ini.");
         const previous = rows[0];
         // Closed maintenance records must remain in history. Use cancellation for records that will not be executed.
-        if (previous.work_status === "done") return fail("Backlog selesai tersimpan sebagai histori dan tidak dapat dihapus.");
+        if (previous.work_status === "done" || previous.work_status === "cancelled") return fail("Backlog selesai atau dibatalkan tersimpan sebagai histori dan tidak dapat dihapus.");
         const receipts = await tx<{qty:number;note:string;received_at:string}>`select qty,note,received_at from backlog_receipts where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const history = await tx<{action:string;detail:string;created_at:string}>`select action,detail,created_at from backlog_updates where site_id=${a.site.id} and backlog_id=${data.id} order by id`;
         const { audit } = await import("@/lib/access.server");
@@ -205,6 +218,7 @@ export const reopenBacklog = createServerFn({ method: "POST" })
     const a=await authorize(context.userId,data.site,"write");
     try {
       return await withTransaction(async tx=>{
+        await lockEvents(tx,a.site.id);
         const rows=await tx<RecordRow>`select * from part_backlogs where site_id=${a.site.id} and id=${data.id} for update`;
         const old=rows[0];
         if(!old || old.work_status!=="done") return fail("Hanya backlog selesai yang dapat dibuka kembali.");
@@ -221,4 +235,30 @@ export const reopenBacklog = createServerFn({ method: "POST" })
       if(typeof err==="object" && err && "code" in err && err.code==="23505") return fail("Sudah ada backlog aktif untuk unit dan part ini.");
       return fail("Gagal membatalkan penyelesaian. Silakan ulangi.");
     }
+  });
+
+/** Read just the currently available candidates. User chooses one explicitly after Catat. */
+export const getReplacementBacklogCandidates=createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(z.object({site:siteKode,eventIds:z.array(id).min(1).max(20)}))
+  .handler(async ({data,context})=>{
+    const a=await authorize(context.userId,data.site,"write");
+    return replacementBacklogCandidates(await getSql(),a.site.id,[...new Set(data.eventIds)]);
+  });
+
+export const closeBacklogFromCatat=createServerFn({method:"POST"})
+  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id,completionReason:z.string().max(500).optional()}))
+  .handler(async ({data,context})=>{
+    const a=await authorize(context.userId,data.site,"write");
+    try {
+      return await withTransaction(async tx=>{
+        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId,data.completionReason??"");
+        if(!result.ok)return fail(result.message);
+        if(!result.alreadyCompleted){
+          const {audit}=await import("@/lib/access.server");
+          await audit(tx,{viewer:a.viewer,siteId:a.site.id,aksi:"ubah",entitas:"backlog",entitasId:data.id,
+            ringkasan:`Tutup backlog #${data.id} dari catatan ganti #${data.eventId}`,before:result.before,after:result.after});
+        }
+        return {ok:true as const};
+      });
+    }catch{return fail("Gagal menutup backlog. Catatan ganti tetap tersimpan. Coba lagi.");}
   });

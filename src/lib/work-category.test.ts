@@ -29,6 +29,12 @@ test("exactly eight protected built-ins, correct PS intervals and explicit sched
  assert.ok(BUILTIN_WORK_CATEGORIES.every(c=>isBuiltinWorkCategory(c.code)&&c.builtin));
  assert.deepEqual(BUILTIN_WORK_CATEGORIES.filter(c=>c.psInterval).map(c=>c.psInterval),[250,500,1000,2000]);
  assert.equal(inferBuiltinWorkCategory("PS 2")?.code,"ps500");
+ assert.equal(inferBuiltinWorkCategory("PS 1 (250 HM)")?.code,"ps250");
+ assert.equal(inferBuiltinWorkCategory("PS 2 (500 HM)")?.code,"ps500");
+ assert.equal(inferBuiltinWorkCategory("PS 1 (500 HM)"),null);
+ assert.equal(inferBuiltinWorkCategory("General Overhaul (GOH)")?.code,"goh");
+ assert.equal(inferBuiltinWorkCategory("Periodic Inspection (PI)")?.code,"pi");
+ assert.equal(resolveWorkCategory("PS 1 (250 HM)","breakdown-schedule",BUILTIN_WORK_CATEGORIES)?.code,"breakdown-schedule");
  assert.equal(inferBuiltinWorkCategory("Periodic Inspection")?.code,"pi");
  assert.equal(inferBuiltinWorkCategory("GOH")?.behavior,"scheduled");
  assert.equal(inferBuiltinWorkCategory("Breakdown Schedule")?.behavior,"scheduled");
@@ -163,4 +169,18 @@ test("dashboard ranks by assigned work category, not raw work name or service co
   const collision=rankWorkCategoryReplacements([e(11,"CUSTOM","BELT",namedUnknown),e(12,"OTHER","DRIER",null)]);
   assert.equal(collision.rows.length,2);
   assert.equal(collision.byName.get("Belum berkategori")?.[0].id,11);
+});
+
+test("new work master requires an explicit category when available; legacy unclassified remains reviewable",async()=>{
+ const {newWorkCategoryIssue}=await import("./master-audit.ts");
+ const old={units:[],components:[],categories:[],problems:[{nama:"Legacy",workCategoryCode:null,workCategoryName:""}],workCategories:[...BUILTIN_WORK_CATEGORIES],workCategoryAvailable:true};
+ const input={units:[],components:[],categories:[],problems:[{nama:"PS 250"}]};
+ assert.ok(newWorkCategoryIssue(true,true,null)?.includes("wajib"));
+ assert.equal(newWorkCategoryIssue(false,true,null),null);
+ assert.equal(newWorkCategoryIssue(true,false,null),null);
+ assert.ok(planMasterImport(input,old,"upsert").errors.some(e=>e.includes("Kategori pekerjaan wajib")));
+ const valid=planMasterImport({...input,problems:[{nama:"PS 250",workCategoryName:"PS 250"}]},old,"upsert");
+ assert.equal(valid.problems[0].after.workCategoryCode,"ps250");
+ const legacy=planMasterImport({...input,problems:[{nama:"Legacy"}]},old,"upsert");
+ assert.equal(legacy.errors.length,0);assert.equal(legacy.problems.length,0);
 });

@@ -91,14 +91,14 @@ export async function downloadMasterTemplate() {
     ["3. Pilih Tambah & perbarui untuk mengubah data yang ada. Pilih Tambah saja untuk melewati data yang ada."],
     ["4. Kolom kosong mempertahankan data lama. Untuk menghapus nilai yang sudah terisi, gunakan Ubah pada aplikasi."],
     ["5. STATUS: Aktif atau Nonaktif. AVG_HM_HARI: 0–24. SPO_HM: bilangan bulat 0–1.000.000."],
-    ["6. Pada unit baru, KATEGORI kosong mengikuti EQ_TYPE. Untuk part/kategori baru, target HM/HM per hari wajib terisi."],
+    ["6. Kategori wajib untuk unit baru (nama terdaftar atau EQ_TYPE yang cocok unik). Kolom kosong pada unit lama tetap dipertahankan. HM/hari kategori 0 = acuan belum tersedia."],
     ["7. Tinjau perubahan sebelum menyimpan. Maksimal 2.000 baris, tidak ada penghapusan otomatis."],
     ["8. Pastikan site tujuan benar. File ekspor dari site lain ditolak."],
     [],
     ["SHEET", "CONTOH KOLOM", "CONTOH NILAI"],
     ["UNIT", "CN_UNIT / EQ_MODEL / EQ_TYPE / KATEGORI / SECTION / STATUS / AVG_HM_HARI", "DT001 / FMX440 / DUMP TRUCK / DUMP TRUCK / PPS / Aktif / 12"],
     ["KOMPONEN", "NAMA_KOMPONEN / SPO_HM / BRAND / STATUS", "COMPRESSOR / 8000 / DENSO / Aktif"],
-    ["JENIS_PEKERJAAN", "NAMA_JENIS_PEKERJAAN / KATEGORI_PEKERJAAN", "PS 250 / PS 250 (kategori harus sudah tersedia di site)"],
+    ["JENIS_PEKERJAAN", "NAMA_JENIS_PEKERJAAN / KATEGORI_PEKERJAAN", "PS 250 / PS 250 (kategori wajib untuk pekerjaan baru, tersedia di site)"],
     ["KATEGORI", "NAMA_KATEGORI / AVG_HM_HARI", "DUMP TRUCK / 12"],
   ]);
   notes["!cols"] = [{ wch: 98 }, { wch: 85 }, { wch: 75 }];

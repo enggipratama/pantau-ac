@@ -114,10 +114,11 @@ test("master plan updates existing unit, part and category but preserves identit
 test("conflicting duplicate identity blocks batch, exact duplicates counted, new numeric fields required",async()=>{
   const {planMasterImport}=await import("./master-import-plan.ts");
   const empty={units:[],components:[],problems:[],categories:[]};
-  const unit={cn:"U01",model:"",eqType:"",kategori:"",section:"A",status:null,avgOverride:null};
-  const conflict=planMasterImport({...empty,units:[unit,{...unit,section:"B"}]},empty,"upsert");
+  const existing={...empty,categories:[{nama:"TRUCK",avgHmHari:12,sort:1}]};
+  const unit={cn:"U01",model:"",eqType:"",kategori:"TRUCK",section:"A",status:null,avgOverride:null};
+  const conflict=planMasterImport({...empty,units:[unit,{...unit,section:"B"}]},existing,"upsert");
   assert.ok(conflict.errors.some(e=>e.includes("ganda")));
-  const same=planMasterImport({...empty,units:[unit,unit]},empty,"upsert");
+  const same=planMasterImport({...empty,units:[unit,unit]},existing,"upsert");
   assert.deepEqual(same.errors,[]);assert.equal(same.units.length,1);assert.equal(same.units[0].after.status,"Aktif");
   assert.equal(same.groups[0].duplicate,1);
   const missing=planMasterImport({...empty,components:[{nama:"FILTER",spoHm:null,brand:"",status:null}]},empty,"upsert");
@@ -190,4 +191,92 @@ test("master store persists batch edits in a transaction without affecting anoth
     await assert.rejects(()=>db.transaction(async tx=>applyMasterPlan(asSql(tx),1,{id:null,email:"qa@example.test"},planMasterImport(bad,await readExistingMasters(asSql(tx),1,true),"upsert"))));
     assert.deepEqual(await readExistingMasters(asSql(db),1),after);
   }finally{await db.close();}
+});
+
+test("master review accepts unique category aliases and categories added in same workbook, rejects site-unknown categories",async()=>{
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  const unit=(cn:string,kategori:string,eqType="")=>({cn,model:"",eqType,kategori,section:"A",status:null,avgOverride:null});
+  const existing={units:[],components:[],problems:[],categories:[{nama:"WASHING TRUCK",avgHmHari:8,sort:1},{nama:"DUMP TRUCK",avgHmHari:12,sort:2}]};
+  const base={units:[unit("W1","WASH TRUCK"),unit("A1","","ARTICULATED DUMP TRUCK VOLVO"),unit("W1","WASHING TRUCK")],components:[],problems:[],categories:[{nama:"ARTICULATED DUMP TRUCK",avgHmHari:0}]};
+  const plan=planMasterImport(base,existing,"upsert");
+  assert.deepEqual(plan.errors,[]);
+  assert.deepEqual(plan.units.map(v=>v.after.kategori),["WASHING TRUCK","ARTICULATED DUMP TRUCK"]);
+  assert.equal(plan.groups[0].duplicate,1);
+  assert.ok(plan.categoryNotes.some(note=>note.includes("WASH TRUCK → WASHING TRUCK")));
+  assert.equal(plan.categories[0].after.avgHmHari,0);
+  const invalid=planMasterImport({...base,units:[unit("X1","EXTERNAL CATEGORY")]},existing,"add-only");
+  assert.ok(invalid.errors.some(e=>e.includes("EXTERNAL CATEGORY")&&e.includes("Master Kategori site ini")));
+  assert.equal(invalid.units.length,0);
+  assert.equal(invalid.groups.find(g=>g.label==="Unit")?.total,1);
+});
+test("blank existing category retains legacy value, explicitly supplying its alias repairs only that unit",async()=>{
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  const old={cn:"WT01",model:"M",eqType:"WASH TRUCK HINO",kategori:"WASH TRUCK",section:"B",status:"Aktif" as const,avgOverride:4};
+  const existing={units:[old],components:[],problems:[],categories:[{nama:"WASHING TRUCK",avgHmHari:0,sort:1}]};
+  const blank={...old,model:"",eqType:"",kategori:"",section:"A",status:null,avgOverride:null};
+  const plan=planMasterImport({units:[blank],components:[],problems:[],categories:[]},existing,"upsert");
+  assert.equal(plan.units[0].after.kategori,old.kategori);
+  assert.ok(plan.categoryNotes.some(note=>note.includes("dipertahankan")));
+  const repair=planMasterImport({units:[{...blank,kategori:old.kategori}],components:[],problems:[],categories:[]},existing,"upsert");
+  assert.equal(repair.units[0].after.kategori,"WASHING TRUCK");
+  assert.equal(repair.units[0].after.eqType,old.eqType);
+  assert.equal(repair.units[0].after.avgOverride,4);
+});
+test("known spelling corrections never merge separate master identities or change input without explicit rename",async()=>{
+  const {correctedPartName,correctedWorkName,masterRenameCollision}=await import("./master-spelling.ts");
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  assert.equal(correctedPartName("EXPANTION VALVE"),"EXPANSION VALVE");
+  assert.equal(correctedPartName("IDLE PULLY"),"IDLER PULLEY");
+  assert.equal(correctedPartName("EVAPORATOR (ROTABLE)"),"EVAPORATOR (ROTABLE)");
+  assert.equal(correctedWorkName("schedule overhoul"),"SCHEDULED OVERHAUL");
+  assert.equal(masterRenameCollision("expansion valve",[{nama:"EXPANTION VALVE"}],"part"),"EXPANTION VALVE");
+  assert.equal(masterRenameCollision("scheduled overhaul",[{nama:"SCHEDULE OVERHOUL"}],"work"),"SCHEDULE OVERHOUL");
+  const existing={units:[],components:[{nama:"EXPANTION VALVE",spoHm:1000,brand:"",status:"Aktif" as const}],categories:[],problems:[{nama:"SCHEDULE OVERHOUL"}]};
+  const plan=planMasterImport({units:[],components:[{nama:"EXPANSION VALVE",spoHm:1000,brand:"",status:"Aktif"}],categories:[],problems:[{nama:"SCHEDULED OVERHAUL"}]},existing,"upsert");
+  assert.equal(plan.errors.length,2);
+  assert.equal(plan.components.length,0);
+  assert.equal(plan.problems.length,0);
+  assert.equal(existing.components[0].nama,"EXPANTION VALVE");
+});
+
+test("kategori wajib untuk unit baru di manual/preview tetapi unit lama yang belum lengkap tetap aman",async()=>{
+  const {chooseUnitCategory}=await import("./category-integrity.ts");
+  const {planMasterImport}=await import("./master-import-plan.ts");
+  const row={cn:"QA-1",model:"",eqType:"",kategori:"",section:"TE",status:null,avgOverride:null};
+  const existing={units:[],components:[],problems:[],categories:[{nama:"TRUCK",avgHmHari:12,sort:1}]};
+  const empty={units:[row],components:[],problems:[],categories:[]};
+  assert.equal(chooseUnitCategory("","",existing.categories).ok,false);
+  assert.ok(planMasterImport(empty,existing,"upsert").errors.some(e=>e.includes("Kategori wajib")));
+  const valid=planMasterImport({...empty,units:[{...row,eqType:"TRUCK HINO"}]},existing,"upsert");
+  assert.equal(valid.units[0].after.kategori,"TRUCK");
+  assert.ok(valid.categoryNotes.some(n=>n.includes("kategori dari EQ_TYPE")));
+  const legacy={...row,status:"Aktif" as const};
+  const update=planMasterImport({...empty,units:[{...row,model:"NEW"}]},{...existing,units:[legacy]},"upsert");
+  assert.equal(update.units[0].after.kategori,"");
+  assert.ok(update.categoryNotes.some(n=>n.includes("kategori lama belum diisi")));
+});
+test("master HM/day accepts plain decimal without coercion; target requires strict positive integer",async()=>{
+  const {parseHmPerDay}=await import("./master-numeric.ts");
+  const {parseStrictInteger}=await import("./strict-numbers.ts");
+  for(const [raw,expected] of [["8,5",8.5],["8.5",8.5],["0",0],["24",24]] as const)assert.equal(parseHmPerDay(raw),expected);
+  for(const raw of ["-1","1e1","1,2.3","1 2","24,1","NaN",""]){assert.ok(Number.isNaN(parseHmPerDay(raw)),raw);}
+  for(const raw of ["-50","5.5","5,5","1.000","1e3","0","1000001"])assert.notEqual(parseStrictInteger(raw,{min:1,max:1_000_000}).kind,"valid",raw);
+  assert.deepEqual(parseStrictInteger("5000",{min:1,max:1_000_000}),{kind:"valid",value:5000});
+});
+test("Master audit flags only site-supplied Section TE, exact PS 2000 aliases, spelling and unmapped work; never modifies data",async()=>{
+  const {auditMasterData,distinctEquipmentType}=await import("./master-audit.ts");
+  const base={cn:"A",model:"M",eqType:" truck ",kategori:"TRUCK",site:"QA",section:"TE",status:"Aktif",avgOverride:null};
+  const categories=[{id:1,nama:"TRUCK",avgHmHari:12,sort:1}];
+  const components=[{id:1,nama:"EXPANTION VALVE",spoHm:1000,brand:"",status:"Aktif"}];
+  const problems=[{id:1,nama:"PS2000",workCategory:null},{id:2,nama:"PS 4 (2000 HM)",workCategory:null},{id:3,nama:"PS 2000 - BACKLOG",workCategory:null}];
+  const data={units:[base],components,problems,categories,workCategoryAvailable:true};
+  const before=JSON.stringify(data),findings=auditMasterData(data);
+  assert.equal(findings.filter(f=>f.label==="Tinjau Section TE").length,1);
+  assert.deepEqual(findings.filter(f=>f.label==="Nama PS 2000 beririsan").map(f=>f.identity),["PS2000","PS 4 (2000 HM)"]);
+  assert.equal(findings.filter(f=>f.label==="Pekerjaan belum berkategori").length,3);
+  assert.equal(findings.find(f=>f.label==="Tinjau ejaan part")?.identity,"EXPANTION VALVE");
+  assert.equal(JSON.stringify(data),before);
+  assert.equal(distinctEquipmentType(" truck ","TRUCK"),"");
+  assert.equal(distinctEquipmentType("TRUCK HINO","TRUCK"),"TRUCK HINO");
+  assert.equal(auditMasterData({units:[{...base,section:"HAJU"}],components:[],problems:[{id:1,nama:"PS 2000",workCategory:null}],categories,workCategoryAvailable:false}).length,0);
 });

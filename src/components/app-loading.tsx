@@ -1,15 +1,24 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useBranding } from "@/lib/brand-hooks";
+import { loadingLetterDelay } from "@/lib/loading-brand";
 import { AppVersion } from "@/components/app-version";
 
+/** Shared wordmark and bar: settings preview is static, screen keeps animation. */
+export function LoadingMark({title,subtitle,welcome=false,duration=3000,preview=false}:{title:string;subtitle:string;welcome?:boolean;duration?:number;preview?:boolean}){
+  const letters=Array.from(title);
+  return <div className={"loading-wordmark flex min-w-0 max-w-full flex-col items-center gap-3 text-center "+(welcome&&!preview?"mektek-welcome":"")} style={welcome&&!preview?{animationDuration:duration+"ms"}:undefined}>
+    <span className="loading-wordmark-title max-w-full break-words text-[clamp(1.5rem,4vw,1.75rem)] font-bold leading-tight tracking-[0.14em]">
+      {preview?title:letters.map((letter,index)=><span key={index} className="mektek-wordmark-letter" style={{animationDelay:`${loadingLetterDelay(index,letters.length,duration)}ms`}}>{letter===" "?"\u00a0":letter}</span>)}
+    </span>
+    {subtitle?<span className="max-w-full break-words text-xs font-medium tracking-wide text-muted">{subtitle}</span>:null}
+    <div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome&&!preview?{animationDuration:duration+"ms"}:undefined} className={"h-full rounded-md bg-steel "+(preview?"w-2/3":welcome?"w-full mektek-welcome-fill":"w-1/2 mektek-loading-bar")}/></div>
+  </div>;
+}
 export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
+  const brand=useBranding();
   return <div role="status" className="grid min-h-dvh grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
-    <div className={"row-start-2 flex flex-col items-center gap-4 " + (welcome ? "mektek-welcome" : "")} style={welcome ? {animationDuration: duration + "ms"} : undefined} aria-hidden="true">
-      <span className="text-[clamp(1.5rem,4vw,1.75rem)] font-bold tracking-[0.14em]">
-        {"MEKTEK".split("").map((letter, index) => <span key={index} className="mektek-wordmark-letter" style={{animationDelay: `${index * (duration === 1500 ? 60 : 90)}ms`}}>{letter}</span>)}
-      </span>
-      <span className="text-xs font-medium tracking-wide text-muted">Monitoring Komponen Ac</span><div className="h-1 w-24 overflow-hidden rounded-md bg-line"><div style={welcome ? {animationDuration: duration + "ms"} : undefined} className={"h-full rounded-md bg-steel " + (welcome ? "w-full mektek-welcome-fill" : "w-1/2 mektek-loading-bar")}/></div>
-    </div>
+    <div className="row-start-2 min-w-0 max-w-full px-2" aria-hidden="true"><LoadingMark title={brand?.loadingTitle||brand?.name||"Pantau AC"} subtitle={brand?.loadingSubtitle??brand?.subtitle??"Monitoring komponen AC"} welcome={welcome} duration={duration}/></div>
     <footer className="row-start-3 self-end pb-[env(safe-area-inset-bottom)]"><AppVersion interactive={false} className="text-muted"/></footer>
     <span className="sr-only">Memuat aplikasi</span>
   </div>;

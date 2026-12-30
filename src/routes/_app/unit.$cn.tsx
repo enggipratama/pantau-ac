@@ -4,6 +4,8 @@ import { validateData } from "@/lib/data-validation";
 import { PostServicePanel } from "@/components/post-service-panel";
 import { getPostServiceWorkspace } from "@/lib/post-service-api";
 import { UnitRepeatBreakdown } from "@/components/repeat-breakdown-panel";
+import { findUnitLocations } from "@/lib/unit-location-api";
+import { partPlanRateText } from "@/lib/part-data-label";
 import { getPicaWorkspace } from "@/lib/pica-api";
 import { PageControls } from "@/components/ui/page-controls";
 import { EmptyState } from "@/components/empty-state";
@@ -15,11 +17,12 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, Clock3, Gauge, Layers3, Wrench, TrendingUp, ChevronRight } from "lucide-react";
-import { useSnapshot } from "@/lib/role";
+import { useSnapshot, useIsAdmin } from "@/lib/role";
 import { AnalyticsChart } from "@/components/ui/chart";
 import { ChartDetailPopup } from "@/components/chart-detail-popup";
 import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
+import { activityBadgeTone } from "@/lib/badge-semantics";
 import { ListRow, Modal, SectionCard } from "@/components/ui";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
@@ -33,12 +36,13 @@ import { daysFrom } from "@/lib/insights";
 
 
 export const Route = createFileRoute("/_app/unit/$cn")({
-  loader: async ({context,params}) => {
-    if(!context.app.active)return {pica:{available:false,cases:[]},post:{available:false,reviews:[]}};
+  loader:{staleReloadMode:"blocking",handler:async ({context,params}) => {
+    if(!context.app.active)return {siteCode:null,pica:{available:false,cases:[]},post:{available:false,reviews:[]},otherSites:[] as {kode:string;nama:string}[]};
     const data={site:context.app.active.kode,cn:params.cn};
-    const [pica,post]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data})]);
-    return {pica,post};
-  },
+    const [pica,post,locations]=await Promise.all([getPicaWorkspace({data}),getPostServiceWorkspace({data}),findUnitLocations({data})]);
+    if(pica.siteCode!==data.site||post.siteCode!==data.site||locations.siteCode!==data.site)throw new Error("Site data tidak sesuai.");
+    return {siteCode:data.site,pica,post,otherSites:locations.otherSites};
+  }},
   component: UnitPage,
 });
 
@@ -46,7 +50,8 @@ function UnitPage() {
   const { cn } = Route.useParams();
   const [chartDetail,setChartDetail]=useState<ChartDetail|null>(null);
   const data = useSnapshot();
-  const {pica,post} = Route.useLoaderData();
+  const {pica,post,otherSites} = Route.useLoaderData();
+  const isAdmin=useIsAdmin();
   const unit = data.units.find((item) => item.cn === cn);
   const parts = data.parts.filter((part) => part.cn === cn);
   const aktif = parts.filter((part) => part.aktif);
@@ -86,10 +91,10 @@ function UnitPage() {
     return (
       <div className="min-w-0">
         <PageHeader icon={Gauge} title="Unit tidak ditemukan"
-          description="Kode unit belum ada di master site yang dipilih."
+          description={otherSites.length ? `Unit ${cn} ada di ${otherSites.map(s=>s.nama||s.kode).join(", ")}. Pilih site tersebut melalui pemilih site di header.` : `Kode ${cn} tidak ditemukan di site yang dapat Anda akses.`}
           actions={<>
             <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-            <Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>
+            {isAdmin&&!otherSites.length?<Link to="/master" aria-label="Tambah unit di master" className={buttonClass("primary", { size: "sm" })}>Tambah unit</Link>:null}
           </>} />
       </div>
     );
@@ -101,7 +106,8 @@ function UnitPage() {
   const soon = aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
   const maxOverHm = Math.max(0,...overdue.map(part=>(part.aktual??0)-(part.spoHm??0)));
   const hasOverride = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24;
-  const avgUsed = hasOverride ? unit.avgOverride : (category?.avgHmHari!=null&&category.avgHmHari<=24?category.avgHmHari:null);
+  const avgUsed = hasOverride ? unit.avgOverride : (category?.avgHmHari!=null&&category.avgHmHari>=0&&category.avgHmHari<=24?category.avgHmHari:null);
+  const acuanText=partPlanRateText({avg:avgUsed,avgSumber:hasOverride?"unit":avgUsed!=null?"kategori":"kosong",kategori:unit.kategori});
   const hasPlanAvg = avgUsed != null && avgUsed > 0;
   const check = avgCheck(data.events, cn, avgUsed);
   const sinceLast = last ? Math.max(0, daysFrom(last.tanggal, data.today)) : 0;
@@ -162,7 +168,7 @@ function UnitPage() {
             </div>
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
               <dt className="text-muted">HM/hari | Acuan</dt>
-              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatAvg(avgUsed)} HM/hari</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums text-ink">{acuanText}</dd>
             </div>
           </dl>
           <p className="mt-2 text-xs text-pretty text-muted">
@@ -184,8 +190,8 @@ function UnitPage() {
       <BentoGrid role="group" aria-label="Ringkasan unit" className="unit-summary">
         {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM | Terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
-        <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Kategori" : "Isi HM/hari di Master"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Ganti part + Update HM"} />
+        <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Kategori "+unit.kategori : "Acuan belum valid"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Pembanding · ganti part + Update HM"} />
       </BentoGrid>
       <p className="text-xs text-pretty text-muted">
         Dasar estimasi:{" "}
@@ -255,26 +261,26 @@ function History({ events }: { events: EventRec[] }) {
   const start = events.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, events.length);
   const visible = events.slice(start ? start - 1 : 0, end);
-  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? "Catat HM" : event.komponen || "Ganti Part";
+  const what = (event: EventRec) => event.jenis === "UPDATE HM" ? event.problem||"Catat HM" : event.komponen || "Ganti Part";
 
   if (!events.length) return <EmptyState compact message="0 catatan unit ini." />;
   return (
     <>
       <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="space-y-1.5 bg-soft/50 p-2 md:hidden" aria-label="Riwayat unit mobile">
+        <div className="mobile-record-list bg-soft/50 p-2 md:hidden" aria-label="Riwayat unit mobile">
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Pekerjaan belum diisi")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"||event.problem?<p className="truncate text-[11px]" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>Mekanik | {event.mechanicNameDisplay||event.mechanicName||"Belum dicatat"}</p>:undefined}
               value={event.hm==null?"—":formatHm(event.hm)+" HM"}
-              valueLabel="Saat dicatat"
-              badge={<Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
+              valueLabel="HM tercatat"
+              badge={<Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
               onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
+          <Table className="w-full min-w-[35rem] table-auto text-left xl:min-w-[56rem] 2xl:min-w-[66rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 {["No", "Tanggal", "Jenis", "Part", "Jenis pekerjaan", "Mekanik", "HM", "Aksi"].map((label) => (
@@ -287,10 +293,10 @@ function History({ events }: { events: EventRec[] }) {
                 <TableRow key={event.id} className="cursor-pointer" onClick={() => setSelected(event)} title={`Lihat detail ${what(event)}`}>
                   <TableCell className="hidden tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
-                  <TableCell className="hidden xl:table-cell"><Badge tone={event.jenis === "UPDATE HM" ? "info" : "prepare"} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
-                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span></TableCell>
+                  <TableCell className="hidden xl:table-cell"><Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
+                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span>{event.jenis==="GANTI KOMPONEN"||event.problem?<><span className="block truncate text-[11px] text-muted xl:hidden" title={event.problem||"Jenis pekerjaan belum diisi"}>{event.problem||"Jenis pekerjaan belum diisi"}</span><span className="block truncate text-[11px] text-muted 2xl:hidden" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>{event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}</span></>:null}</TableCell>
                   <TableCell className="hidden min-w-0 truncate text-muted xl:table-cell" title={event.problem || undefined}>{event.problem || "-"}</TableCell>
-                  <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.jenis === "GANTI KOMPONEN" ? event.mechanicNameDisplay || event.mechanicName || "Belum dicatat" : "-"}</TableCell>
+                  <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.mechanicNameDisplay || event.mechanicName || "—"}</TableCell>
                   <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="px-2 text-muted">
                     <ChevronRight className="size-4" aria-hidden="true" />
@@ -308,7 +314,7 @@ function History({ events }: { events: EventRec[] }) {
       <Modal open={selected !== null} size="lg" title={selected ? `Detail catatan · ${formatDate(selected.tanggal)}` : "Detail catatan"}
         description={selected ? what(selected) : undefined} onClose={() => setSelected(null)}>
         {selected ? (
-          <dl className="grid grid-cols-2 items-start gap-2 text-xs lg:grid-cols-3">
+          <dl className="summary-facts-grid gap-2 text-xs">
             {([
               ["Jenis", selected.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"],
               ["Tanggal", formatDate(selected.tanggal)],
@@ -316,10 +322,11 @@ function History({ events }: { events: EventRec[] }) {
               ["Part", selected.komponen || "-"],
               ["Jenis pekerjaan", selected.problem || "-"],
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
+              ...(selected.note?[["Catatan",selected.note]]:[]),
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="break-words text-muted">{label}</dt>
-                <dd className="mt-0.5 break-words font-semibold tabular-nums text-ink" title={value}>{value}</dd>
+                <dd className="detail-value mt-0.5 break-words font-semibold tabular-nums text-ink" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
               </div>
             ))}
           </dl>

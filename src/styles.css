@@ -377,8 +377,6 @@ body {
   }
 }
 
-
-
 /* Layout rombak 2026-12-15: opt-in sticky action column for plain tables.
    Add className="table-sticky-action" to a Table whose last column is actions. */
 @layer components {
@@ -676,7 +674,46 @@ body { font-size: var(--text-body); line-height: 1.5; text-rendering: optimizeLe
   max-width: 100%; padding: 0 calc(var(--spacing) * 1.5);
   border-radius: 0.375rem; font-size: 11px; font-weight: 600; line-height: 1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  box-sizing: border-box;
+  background-color: var(--badge-bg, #e2e8f0); color: var(--badge-fg, #334155);
+  border: 1px solid var(--badge-border, #94a3b8);
 }
+/* Semantic badge palette is independent of the site accent; solid fills remain
+   legible even on selected/hovered rows. All tones share the same 20px geometry. */
+.badge-tone-neutral   { --badge-bg: #e2e8f0; --badge-fg: #334155; --badge-border: #94a3b8; }
+.badge-tone-ok        { --badge-bg: #d1fae5; --badge-fg: #065f46; --badge-border: #34d399; }
+.badge-tone-prepare   { --badge-bg: #fef3c7; --badge-fg: #78350f; --badge-border: #eab308; }
+.badge-tone-urgent    { --badge-bg: #a8370a; --badge-fg: #ffffff; --badge-border: #a8370a; }
+.badge-tone-hm        { --badge-bg: #ede9fe; --badge-fg: #5b21b6; --badge-border: #a78bfa; }
+.badge-tone-overdue   { --badge-bg: #7f1d1d; --badge-fg: #ffffff; --badge-border: #7f1d1d; }
+.badge-tone-warning   { --badge-bg: #ffedd5; --badge-fg: #9a3412; --badge-border: #fb923c; }
+.badge-tone-danger    { --badge-bg: #fee2e2; --badge-fg: #991b1b; --badge-border: #f87171; }
+.badge-tone-info      { --badge-bg: #dbeafe; --badge-fg: #1e40af; --badge-border: #60a5fa; }
+.badge-tone-steel     { --badge-bg: #ccfbf1; --badge-fg: #115e59; --badge-border: #2dd4bf; }
+.badge-tone-progress  { --badge-bg: #cffafe; --badge-fg: #155e75; --badge-border: #22d3ee; }
+.badge-tone-scheduled { --badge-bg: #e0e7ff; --badge-fg: #3730a3; --badge-border: #818cf8; }
+.badge-tone-history   { --badge-bg: #e7e5e4; --badge-fg: #44403c; --badge-border: #a8a29e; }
+.badge-tone-privilege { --badge-bg: #fae8ff; --badge-fg: #86198f; --badge-border: #e879f9; }
+.badge-tone-unread    { --badge-bg: #1d4ed8; --badge-fg: #ffffff; --badge-border: #1d4ed8; }
+
+/* Explicit dark-theme surfaces (the current branded app is light by default).
+   Do not switch a light app merely because a device prefers dark browser chrome. */
+:where(.dark,[data-theme="dark"]) .badge-tone-neutral   { --badge-bg: #334155; --badge-fg: #e2e8f0; --badge-border: #94a3b8; }
+:where(.dark,[data-theme="dark"]) .badge-tone-ok        { --badge-bg: #064e3b; --badge-fg: #a7f3d0; --badge-border: #34d399; }
+:where(.dark,[data-theme="dark"]) .badge-tone-prepare   { --badge-bg: #713f12; --badge-fg: #fef08a; --badge-border: #eab308; }
+:where(.dark,[data-theme="dark"]) .badge-tone-urgent    { --badge-bg: #9a3412; --badge-fg: #fff7ed; --badge-border: #fb923c; }
+:where(.dark,[data-theme="dark"]) .badge-tone-hm        { --badge-bg: #4c1d95; --badge-fg: #ede9fe; --badge-border: #a78bfa; }
+:where(.dark,[data-theme="dark"]) .badge-tone-overdue   { --badge-bg: #7f1d1d; --badge-fg: #fff1f2; --badge-border: #f87171; }
+:where(.dark,[data-theme="dark"]) .badge-tone-warning   { --badge-bg: #431407; --badge-fg: #fed7aa; --badge-border: #fb923c; }
+:where(.dark,[data-theme="dark"]) .badge-tone-danger    { --badge-bg: #450a0a; --badge-fg: #fecaca; --badge-border: #f87171; }
+:where(.dark,[data-theme="dark"]) .badge-tone-info      { --badge-bg: #1e3a8a; --badge-fg: #dbeafe; --badge-border: #60a5fa; }
+:where(.dark,[data-theme="dark"]) .badge-tone-steel     { --badge-bg: #134e4a; --badge-fg: #99f6e4; --badge-border: #2dd4bf; }
+:where(.dark,[data-theme="dark"]) .badge-tone-progress  { --badge-bg: #164e63; --badge-fg: #a5f3fc; --badge-border: #22d3ee; }
+:where(.dark,[data-theme="dark"]) .badge-tone-scheduled { --badge-bg: #312e81; --badge-fg: #e0e7ff; --badge-border: #818cf8; }
+:where(.dark,[data-theme="dark"]) .badge-tone-history   { --badge-bg: #44403c; --badge-fg: #e7e5e4; --badge-border: #a8a29e; }
+:where(.dark,[data-theme="dark"]) .badge-tone-privilege { --badge-bg: #701a75; --badge-fg: #fae8ff; --badge-border: #e879f9; }
+:where(.dark,[data-theme="dark"]) .badge-tone-unread    { --badge-bg: #1d4ed8; --badge-fg: #ffffff; --badge-border: #93c5fd; }
+
 [data-slot="badge"] > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-slot="badge"] svg { width: 12px; height: 12px; flex-shrink: 0; }
 
@@ -790,20 +827,9 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 @theme {
   --color-hm-bg: #ede9fe;
   --color-hm-ink: #5421ad;
+  --color-unread: #1d4ed8;
 }
-.status-kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0.5rem; }
-.status-kpi-grid>* { grid-column:span 2; min-width:0; }
-.status-kpi-grid>*:nth-child(n+4) { grid-column:span 3; }
 .hm-kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
-@media (min-width:1024px) {
-  .status-kpi-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .status-kpi-grid>*, .status-kpi-grid>*:nth-child(n+4) { grid-column:auto; }
-  .site-comparison-grid.site-single { grid-template-columns:minmax(0,1fr); }
-  .site-comparison-grid.site-single article { flex-direction:row; align-items:stretch; }
-  .site-comparison-grid.site-single article>header { flex:0 0 22%; flex-direction:column; justify-content:center; align-items:flex-start; border-bottom:0; border-right:1px solid var(--color-line); }
-  .site-comparison-grid.site-single article>dl { flex:1; margin:0.6rem; display:grid; grid-template-columns:minmax(150px,.75fr) minmax(0,2fr); align-items:stretch; }
-  .site-comparison-grid.site-single article>dl>div { border-top:0; }
-}
 @media (max-width:767.98px) {
   .dashboard-top { display:flex; flex-direction:column; gap:0.5rem; }
   .dashboard-priority { order:0; }
@@ -815,8 +841,6 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
   .dashboard-hero-stats > * > p:first-child { min-height:0; font-size:11px; }
   .dashboard-hero-stats > * > p:last-child { font-size:15px; padding-top:0.25rem; }
   .dashboard-action-heading > div > p { display:none; }
-  .status-kpi-grid.compact-filter-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
-  .status-kpi-grid.compact-filter-grid>*, .status-kpi-grid.compact-filter-grid>*:nth-child(n+4) { grid-column:auto; }
   .hm-kpi-grid.compact-filter-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
   .compact-filter-kpi { min-height:58px; padding:4px 2px; text-align:center; }
   .compact-filter-kpi>span { align-items:center; justify-content:center; gap:2px; }
@@ -855,26 +879,15 @@ table:where(:not(.app-calendar-grid)) { font-size: 13px; line-height: 1.35; font
 }
 [data-slot="bento-grid"] { display:grid; min-width:0; gap:.5rem; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
 [data-slot="bento-grid"] > * {min-width:0;min-height:0;}
-[data-slot="bento-grid"][data-layout="metrics"] > :only-child {grid-column:1/-1;}
-[data-slot="bento-grid"][data-layout="metrics"] > :last-child:nth-child(odd) {grid-column:1/-1;}
-[data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(6,minmax(0,1fr));}
-[data-slot="bento-grid"][data-layout="status"] > * {grid-column:span 2;}
-[data-slot="bento-grid"][data-layout="status"] > :nth-child(n+4) {grid-column:span 3;}
+
+
 [data-slot="bento-grid"][data-layout="split"],
 [data-slot="bento-grid"][data-layout="workspace"] {grid-template-columns:minmax(0,1fr);align-items:start;}
-[data-slot="bento-grid"][data-layout="collection"] {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:start;}
-[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:auto;}
-@media (min-width: 520px) {
-  [data-slot="bento-grid"][data-layout="status"] {grid-template-columns:repeat(5,minmax(0,1fr));}
-  [data-slot="bento-grid"][data-layout="status"] > *,
-  [data-slot="bento-grid"][data-layout="status"] > :nth-child(n+4) {grid-column:auto;}
-}
+[data-slot="bento-grid"][data-layout="collection"] {grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));align-items:stretch;}
+[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:100%;}
 @media (min-width: 768px) {
   [data-slot="bento-grid"][data-layout="metrics"] {grid-template-columns:repeat(4,minmax(0,1fr));}
-  [data-slot="bento-grid"][data-layout="metrics"] > :last-child:nth-child(odd) {grid-column:auto;}
-  [data-slot="bento-grid"][data-layout="metrics"] > :only-child {grid-column:1/-1;}
-  [data-slot="bento-grid"][data-layout="metrics"]:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr));}
-  [data-slot="bento-grid"][data-layout="metrics"]:has(> :nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr));}
+
   [data-slot="bento-grid"][data-layout="split"] {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media (min-width: 1024px) {
@@ -939,10 +952,6 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .master-toolbar [data-slot="toolbar"] > div:nth-child(2) {display:flex;flex-wrap:wrap;}
   .master-toolbar [data-slot="toolbar"] > div:nth-child(2)>* {min-width:0;flex:1 1 8rem;}
   .master-toolbar [data-slot="toolbar"] > div:nth-child(2)>button {white-space:normal;overflow-wrap:anywhere;}
-  .site-mini-metrics {grid-template-columns:repeat(6,minmax(0,1fr));}
-  .site-mini-metrics>* {grid-column:span 2;border-bottom:1px solid var(--color-line);}
-  .site-mini-metrics>*:nth-child(4), .site-mini-metrics>*:nth-child(5) {grid-column:span 3;border-bottom:none;}
-  .site-mini-metrics>*:nth-child(4) {border-left:0;}
 }
 @media (min-width:380px) and (max-width:767.98px) {
   .hm-kpi-grid[data-slot="bento-grid"] {grid-template-columns:repeat(4,minmax(0,1fr));}
@@ -954,28 +963,15 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .master-tabs[data-slot="tabs-list"] {grid-template-columns:repeat(2,minmax(0,1fr));}
   .master-toolbar [data-slot="toolbar"] > div:nth-child(2) > * {flex-basis:100%;}
 }
-@media (min-width:1024px) {
-  .site-comparison-grid.site-single article>header {flex:0 0 auto;width:min(25%,15rem);justify-content:center;gap:.45rem;}
-  .site-comparison-grid.site-single article>header>div {flex:0 0 auto;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] {display:grid;grid-template-columns:minmax(12rem, 1fr) minmax(0,2fr);align-items:center;gap:.5rem;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > :is(dl,div.settings-facts) {margin-block:.5rem;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > .settings-card-spacer {display:none;}
-}
+
 /* Keep intentional page background whitespace; do not stretch cards with no
    content simply to fill the viewport. */
-.settings-collection {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.5rem;align-items:start;}
+.settings-collection {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.5rem;align-items:stretch;}
 .settings-collection > li {min-width:0;}
-.settings-collection > li > [data-slot="card"] {height:auto;}
+.settings-collection > li > [data-slot="card"] {height:100%;}
 @media (max-height:650px) and (max-width:767.98px) {
   [data-slot="drawer-content"] {max-height:min(90dvh,calc(100dvh - 8px));}
   [data-slot="drawer-body"] {min-height:0;overscroll-behavior:contain;}
-}
-.dashboard-status-grid {display:grid;min-width:0;gap:.5rem;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;}
-.dashboard-status-grid > li {grid-column:span 2;}
-.dashboard-status-grid > li:nth-child(n+4){grid-column:span 3;}
-@media (min-width:600px) {
-  .dashboard-status-grid {grid-template-columns:repeat(5,minmax(0,1fr));}
-  .dashboard-status-grid > li,.dashboard-status-grid > li:nth-child(n+4){grid-column:auto;}
 }
 @media (max-width:1023.98px) {
   .dashboard-part-list > li:nth-child(n+3) {display:none;}
@@ -987,6 +983,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .dashboard-status-grid li a>span:first-child>span:last-child {font-size:11px;}
   .dashboard-status-grid li a>span:last-child {flex-wrap:wrap;gap:.15rem .3rem;}
   .dashboard-status-grid li a>span:last-child>span:first-child {font-size:16px;}
+  .dashboard-status-grid li a>span:last-child>span:last-child {margin-left:auto;}
   .dashboard-quick-metrics [data-slot="kpi-unit"] {font-size:11px;}
   .dashboard-part-row [data-slot="list-row"] {height:auto;}
   .trend-toolbar[data-slot="toolbar"] > div:nth-child(2) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;}
@@ -1015,12 +1012,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 }
 
 [data-slot="bento-grid"][data-layout="workspace"] > :only-child {grid-column:1/-1;}
-@media (min-width:1024px) {
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] {grid-template-columns:minmax(12rem,.75fr) minmax(0,2.25fr);}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > dl {grid-template-columns:repeat(3,minmax(0,1fr));}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > dl > .col-span-2 {grid-column:auto;}
-  .settings-collection:has(>:only-child) > li > [data-slot="card"] > .pointer-events-none:first-of-type {padding-block:.5rem;}
-}
+
 
 /* Long content must not change grid track widths. Bound preview text, not the
    card's interactive controls or detail content; actual HM/counts keep their
@@ -1095,44 +1087,484 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .app-workspace .chat-message-action { width: 32px; min-height: 32px; height: 32px; }
 }
 
-/* Record collections are independent of fixed KPI grids. Fit the available
-   width, but bound the last/single card instead of turning it into a banner.
-   Natural heights keep long records from inflating the neighboring cards. */
+/* Stable width tracks: auto-fill retains tracks after filtering. Rows
+   measure their own content, so one tall record never inflates every row.
+   Cards in the same row still align without empty single-column space. */
 .compact-record-grid {
   --record-basis: 20rem;
   --record-max: 31rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
+  grid-auto-rows: auto;
+  align-items: stretch;
+  align-content: start;
   min-width: 0;
 }
 .compact-record-grid > * {
-  flex: 1 1 min(100%, var(--record-basis));
+  width: 100%;
   min-width: 0;
-  max-width: min(100%, var(--record-max));
-  height: auto;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
 }
+.compact-record-grid > li > :is([data-slot="card"],[data-slot="list-row"],button,a) {
+  width: 100%;
+  height: 100%;
+}
+.compact-record-grid > :is(article,li) > [data-slot="card-footer"],
+.compact-record-grid [data-slot="record-actions"] {margin-top:auto;}
+.compact-record-grid [data-slot="list-row"] > [data-slot="record-actions"] {margin-top:auto;}
 .compact-record-grid--short { --record-basis: 16rem; --record-max: 26rem; }
 .compact-record-grid--wide { --record-basis: 22rem; --record-max: 32rem; }
 .compact-record-grid--log { --record-basis: 28rem; --record-max: 36rem; }
 
-/* Pack only variable-height record collections. Four-pixel row tracks limit
-   implicit grid size even on long mobile lists; no dense reordering. */
-.packed-record-grid[data-packed="true"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
-  grid-auto-rows: 4px;
-  grid-auto-flow: row;
-  row-gap: 0;
-  align-items: start;
-}
-.packed-record-grid[data-packed="true"] > * { align-self: start; width: 100%; }
+/* Baseline PS uses the same bounded record tracks; scheduled/pending rows
+   are distinct layouts with different fields and remain natural. */
+.ps-baseline-grid {align-items:stretch;}
+.ps-baseline-grid > article {display:flex;flex-direction:column;align-items:stretch;gap:.375rem;}
+.ps-baseline-grid > article > :last-child {margin-top:auto;}
 
-/* Baseline PS cards contain the same fields; use aligned rows rather than
-   masonry or stretched last-row cards. Schedule rows have their own layout. */
-.ps-baseline-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--record-basis)), 1fr));
-  align-items: start;
+/* Repeated metrics have equal rows, independent dashboards and forms do not.
+   Fixed tracks do not collapse or span when the visible count changes. */
+[data-slot="bento-grid"][data-layout="metrics"],
+[data-slot="bento-grid"][data-layout="status"],
+[data-slot="bento-grid"][data-layout="collection"],
+.equal-card-grid,
+.dashboard-status-grid {
+  grid-auto-rows:1fr; align-items:stretch;
+}
+.equal-card-grid > * {min-width:0;max-width:100%;}
+.equal-card-grid > :is([data-slot="card"],[data-slot="list-row"],.app-kpi-card,article,button) {height:100%;align-self:stretch;}
+[data-slot="bento-grid"][data-layout="collection"] > * > [data-slot="card"] {height:100%;}
+[data-slot="bento-grid"][data-layout="metrics"] > * {grid-column:auto;min-width:0;}
+/* Five fixed categories are not a filtered record list. On a phone use
+   three equal cards followed by two equal cards, filling both rows.
+   The spans never depend on the values, text or active filter. */
+:is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) {
+  display:grid;min-width:0;gap:.5rem;grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-auto-rows:1fr;align-items:stretch;
+}
+:is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) > * {
+  grid-column:span 2;min-width:0;
+}
+:is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) > :nth-child(n+4) {
+  grid-column:span 3;
+}
+@media (min-width:600px) {
+  :is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+  :is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) > *,
+  :is(.fixed-five-grid,[data-slot="bento-grid"][data-layout="status"],.dashboard-status-grid) > :nth-child(n+4) {
+    grid-column:auto;
+  }
+}
+/* Unit detail has either two or four fixed facts, never four empty tracks
+   when the latest HM is already presented above. */
+.unit-summary:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr));}
+[data-slot="bento-grid"][data-layout="collection"] {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));
+}
+
+/* Stable width per track; height follows content in each settings row. */
+.settings-collection {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));
+  grid-auto-rows:auto;
+  align-items:stretch;
+}
+.settings-collection > li {min-width:0;max-width:100%;}
+.settings-collection > li > [data-slot="card"] {display:flex;height:100%;}
+.site-comparison-grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));
+  grid-auto-rows:auto;align-items:start;
+}
+.site-comparison-grid > article {width:100%;height:auto;max-width:100%;container:site-card / inline-size;}
+/* No-data cards must never borrow height from populated cards. */
+.site-comparison-grid > article > dl {margin-top:.375rem;}
+
+/* Details show full facts. Align cells within each row, rather than making
+   every row as tall as the longest name. Only the popup body scrolls. */
+.detail-card-grid {display:grid;align-items:stretch;grid-auto-rows:auto;min-width:0;}
+.detail-card-grid > * {min-width:0;max-width:100%;}
+.detail-value {
+  min-width:0;max-width:100%;
+  overflow-wrap:anywhere;white-space:normal;
+  min-block-size:0;max-block-size:none;overflow:visible;
+}
+.detail-value:focus-visible {outline:2px solid var(--color-steel);outline-offset:2px;}
+.fact-tile, [data-slot="fact-tile"] {min-inline-size:0;max-inline-size:100%;}
+.fact-tile :is(dt,dd),[data-slot="fact-tile"] :is(dt,dd) {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+
+/* Normal and log mobile rows still have a single stable column. */
+@media (max-width:767.98px) {
+  .mobile-record-list {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:calc(var(--spacing)*1.5);align-items:start;}
+  .mobile-record-list > [data-slot="list-row"] {height:auto;}
+}
+
+.part-preview-summary h3 {min-block-size:1lh;}
+.part-preview-alerts {min-width:0;display:flex;flex-wrap:wrap;gap:.25rem;}
+
+/* A grid of read-only popup facts is comparable; free-form sections and inputs
+   are intentionally not subject to the equal-height rule. */
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid {
+  min-width:0;grid-auto-rows:1fr;align-items:stretch;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid > * {min-width:0;max-width:100%;}
+
+/* Stable text budgets for comparable clickable previews; full text on title
+   and in the record popup. Do not truncate numbers, controls or free-form panels. */
+:is(.compact-record-grid,.mobile-record-list) [data-slot="list-row"][data-preview="true"] [data-slot="list-row-title"] {
+  -webkit-line-clamp:1;min-block-size:1lh;max-block-size:1lh;
+}
+:is(.compact-record-grid,.mobile-record-list) [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] {
+  min-block-size:2lh;max-block-size:2lh;
+}
+.mobile-record-list [data-slot="list-row"].hm-preview-row[data-preview="true"] [data-slot="list-row-meta"] {min-block-size:3lh;max-block-size:3lh;}
+[data-card-kind="master-record"] .master-record-title {min-block-size:1lh;max-block-size:1lh;-webkit-line-clamp:1;}
+:is([data-slot="bento-grid"][data-layout="metrics"],[data-slot="bento-grid"][data-layout="status"],.equal-card-grid) [data-slot="kpi-label"] {min-block-size:2lh;max-block-size:2lh;}
+
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .chart-row-facts {grid-auto-rows:auto;}
+.detail-value--note {min-block-size:0;max-block-size:none;white-space:pre-wrap;}
+
+/* Clamp text, never the badge row. WebKit line-clamp can clip taller
+   inline-flex descendants even when a heading appears to fit. */
+:is([data-slot="card-title"],[data-slot="section-card-title"],[data-slot="dialog-title"],[data-slot="drawer-title"],[data-slot="sheet-title"],[data-slot="alert-dialog-title"]):has([data-slot="badge"]) {
+  display:block; -webkit-line-clamp:unset; overflow:visible; max-block-size:none;
+}
+[data-slot="section-card-heading"] {max-width:100%; min-block-size:20px;}
+.mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+  min-block-size:1lh;max-block-size:1lh;-webkit-line-clamp:1;
+}
+[data-slot="list-row-meta-detail"] {min-block-size:0;overflow:visible;}
+/* Badge-containing preview text must not crop a status at the line boundary.
+   Employee permit is in its own fixed-height row; clamp text separately. */
+.mobile-record-list [data-slot="list-row"][data-preview="true"] :is([data-slot="list-row-title"],[data-slot="list-row-meta"]):has([data-slot="badge"]) {
+  display:block;-webkit-line-clamp:unset;overflow:visible;max-block-size:none;
+}
+/* Guide steps link inside semantic list items, so fill the aligned outer row. */
+.equal-card-grid > li > :is([data-slot="card"],[data-slot="list-row"],a,button) {height:100%;width:100%;}
+
+/* Header controls belong to the list, not to the metric grid. The same
+   compact toolbar is used in dashboard panels, unit panels and popups. */
+.panel-list-card { container: panel-list / inline-size; }
+.panel-list-card > header { align-items:center; }
+.panel-list-card > header > [data-slot="section-card-actions"] {
+  max-width:100%; flex:0 1 auto; min-width:0;
+}
+.panel-list-card > header > [data-slot="section-card-actions"] > [data-slot="panel-list-controls"] {
+  flex:0 1 auto; max-width:100%;
+}
+[data-slot="panel-list-controls"] {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+  gap:.375rem; max-width:100%;
+}
+[data-slot="panel-list-filter"] {
+  flex:0 1 13rem; width:13rem; min-width:0; max-width:100%;
+}
+[data-slot="panel-list-pagination"], [data-slot="panel-list-context"] {
+  flex:0 1 auto; min-width:0; max-width:100%;
+}
+.panel-list-inline { container: panel-inline / inline-size; min-width:0; }
+.panel-list-inline [data-slot="panel-list-controls"] { justify-content:space-between; }
+.panel-list-inline [data-slot="panel-list-filter"] { flex:1 1 14rem; width:auto; }
+/* A compact pager combines the page size and its unit, rather than
+   spending a full separate row on a repeated noun. Keep all controls
+   at the existing height and allow wrapping only where width requires it. */
+[data-slot="page-controls"][data-compact="true"] {
+  width:auto; flex-wrap:nowrap; gap:.375rem; justify-content:flex-end;
+}
+[data-slot="page-controls"][data-compact="true"] [data-slot="select-trigger"] {
+  width:5.15rem;min-width:5.15rem;padding-inline:.375rem;gap:.15rem;
+}
+[data-slot="page-controls"][data-compact="true"] [data-slot="pagination"] {
+  margin-left:0;gap:.25rem;
+}
+[data-slot="page-controls"][data-compact="true"] [aria-live="polite"] {
+  min-width:2.2rem;white-space:nowrap;
+}
+@container panel-list (max-width: 42rem) {
+  .panel-list-card > header > [data-slot="section-card-actions"] {
+    flex:1 1 100%; width:100%; margin-left:0;
+  }
+  .panel-list-card [data-slot="panel-list-controls"] {width:100%;justify-content:space-between;}
+  .panel-list-card [data-slot="panel-list-filter"] {
+    flex:1 1 10.25rem; width:auto;min-width:min(100%,10.25rem);
+  }
+  .panel-list-card [data-slot="panel-list-pagination"] {flex:0 0 auto; width:auto;}
+  .panel-list-card [data-slot="panel-list-pagination"]:only-child {flex:1 1 100%;}
+  .panel-list-card [data-slot="panel-list-pagination"]:only-child [data-slot="page-controls"] {width:100%;justify-content:space-between;}
+}
+@container panel-list (max-width: 22.5rem) {
+  .panel-list-card [data-slot="panel-list-filter"],
+  .panel-list-card [data-slot="panel-list-pagination"] {flex:1 1 100%;width:100%;}
+  .panel-list-card [data-slot="page-controls"] {width:100%;justify-content:space-between;}
+}
+@container panel-inline (max-width: 32rem) {
+  .panel-list-inline [data-slot="panel-list-filter"],
+  .panel-list-inline [data-slot="panel-list-pagination"] { flex:1 1 100%; width:100%; }
+  .panel-list-inline [data-slot="page-controls"] { width:100%; justify-content:space-between; }
+}
+
+/* A full page of 4/5/6 previews should occupy the row(s) it was designed
+   for, not leave extra unused tracks. Partial pages keep stable tracks. */
+.compact-record-grid--four {
+  --record-basis: 17rem; --record-max: 31rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - 1.125rem) / 4))), 1fr));
+}
+.compact-record-grid--five {
+  --record-basis: 16rem; --record-max: 26rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - 1.5rem) / 5))), 1fr));
+}
+.compact-record-grid--three {
+  --record-basis: 20rem; --record-max: 35rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--record-basis), calc((100% - .75rem) / 3))), 1fr));
+}
+.panel-metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+@container panel-list (min-width: 70rem) {
+  .panel-list-card .panel-metric-grid,
+  .panel-list-card .compact-record-grid--four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container panel-list (min-width: 35rem) and (max-width: 69.999rem) {
+  .panel-list-card .compact-record-grid--four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container panel-list (max-width: 34.999rem) {
+  .panel-list-card .compact-record-grid--four { grid-template-columns:minmax(0,1fr); }
+}
+
+/* The select fills its assigned toolbar cell, not the label width. */
+[data-slot="panel-list-filter"] [data-slot="select-trigger"] { width:100%; }
+/* Generic action toolbars center action buttons, but field triggers always
+   keep their label left and chevron right (Select, Picker, Section, DatePicker). */
+.ui-field-trigger { justify-content:space-between; text-align:left; }
+
+
+/* Fixed facts in popups use complete rows. Do not apply this to paginated
+   records: their track widths stay unchanged when filtering or paging. */
+.summary-facts-grid {
+  display:grid;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:1fr;align-items:stretch;
+}
+.summary-facts-grid > * {min-width:0;max-width:100%;}
+.summary-facts-grid > :last-child:nth-child(odd) {grid-column:1/-1;}
+@media (min-width:768px) {
+  .summary-facts-grid:has(> :nth-child(3):last-child),
+  .summary-facts-grid:has(> :nth-child(6):last-child),
+  .summary-facts-grid:has(> :nth-child(9):last-child),
+  .summary-facts-grid:has(> :nth-child(12):last-child) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .summary-facts-grid:has(> :nth-child(3):last-child) > *,
+  .summary-facts-grid:has(> :nth-child(6):last-child) > *,
+  .summary-facts-grid:has(> :nth-child(9):last-child) > *,
+  .summary-facts-grid:has(> :nth-child(12):last-child) > * {grid-column:auto;}
+  .summary-facts-grid--wide:has(> :nth-child(4):last-child) {grid-template-columns:repeat(4,minmax(0,1fr));}
+  .summary-facts-grid:has(> :nth-child(7):last-child),
+  .summary-facts-grid:has(> :nth-child(14):last-child) {grid-template-columns:repeat(6,minmax(0,1fr));}
+  .summary-facts-grid:has(> :nth-child(7):last-child) > *,
+  .summary-facts-grid:has(> :nth-child(14):last-child) > * {grid-column:span 2;}
+  .summary-facts-grid:has(> :nth-child(7):last-child) > :nth-child(n+4),
+  .summary-facts-grid:has(> :nth-child(14):last-child) > :nth-child(n+13) {grid-column:span 3;}
+}
+
+/* Status has six mutually exclusive cohorts, including incomplete. */
+.dashboard-status-grid.dashboard-status-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.dashboard-status-grid.dashboard-status-grid > *, .dashboard-status-grid.dashboard-status-grid > :nth-child(n+4) {grid-column:auto;}
+@media(min-width:1000px){.dashboard-status-grid.dashboard-status-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media(min-width:1000px) and (max-width:1200px){.dashboard-status-grid.dashboard-status-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+@media(max-width:1023.98px){
+ html:not(.chat-list-scroll) .app-layout:has(.chat-root) {height:var(--chat-visible-height,100dvh);min-height:0;}
+ html.chat-keyboard:not(.chat-list-scroll) .app-layout:has(.chat-root) :is(.app-footer,nav[aria-label="Menu utama mobile"]){display:none;}
+}
+
+/* Record layout: keep related status chips on one baseline, and let complete
+   chips wrap at the start of the row. Right-hand status groups align only
+   when the surrounding row explicitly places them on the right. */
+[data-slot="badge-group"] { min-inline-size:0; max-inline-size:100%; }
+[data-slot="badge-group"] > [data-slot="badge"] { flex:0 1 auto; }
+
+/* Schedule cards respond to available content width, not viewport width.
+   Identity, facts, and actions each own a track, with no auto margins
+   between action buttons or right-aligned badges under left-aligned CNs. */
+[aria-label="Unit dengan acuan PS"] { container: ps-schedule / inline-size; }
+[data-slot="ps-record"] { display:grid; gap:.5rem; align-items:start; }
+[data-slot="ps-identity"] { min-width:0; }
+[data-slot="ps-facts"] { align-items:start; }
+[data-slot="ps-facts"] > * { min-width:0; }
+[data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] > :last-child:nth-child(odd) {grid-column:1/-1;}
+[data-slot="ps-actions"] { justify-content:flex-start; }
+[data-slot="ps-actions"] > * { min-width:0; }
+@container ps-schedule (min-width: 42rem) {
+  [data-slot="ps-facts"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] > :last-child:nth-child(odd) {grid-column:auto;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"]:has(> :nth-child(8):last-child) {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+@container ps-schedule (min-width: 68rem) {
+  [data-slot="ps-record"][data-baseline="false"] {grid-template-columns: minmax(10.5rem,12rem) minmax(0,1fr) minmax(0,max-content);column-gap:.75rem;align-items:start;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-identity"] {grid-column:1;grid-row:1;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] {grid-column:2;grid-row:1;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] {grid-column:3;grid-row:1;align-self:center;border-top:0;border-left:1px solid var(--color-line);padding-top:0;padding-left:.75rem;max-width:19rem;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] > * {flex:1 1 auto;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-return"] {grid-column:2/-1;grid-row:2;}
+}
+.record-status-with-icon {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.25rem;min-width:0;max-width:100%;}
+.record-status-with-icon > svg {flex-shrink:0;}
+
+/* Shared native checkbox geometry matches the selection indicator in dropdowns. */
+[data-slot="checkbox"] {appearance:none;border:1px solid var(--color-field);border-radius:.25rem;background-color:var(--color-card);background-position:center;background-repeat:no-repeat;background-size:14px;}
+[data-slot="checkbox"]:checked {border-color:var(--color-steel);background-color:var(--color-steel);background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 8 3.2 3.2L13 4.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
+@media(forced-colors:active){[data-slot="checkbox"]{appearance:auto;background-image:none;}}
+/* A group of 4+ actions has no room for long labels on a phone. Keep equal
+   cells, primary last, and fill the final row instead of clipping text. */
+@media(max-width:767.98px){
+  :is([data-slot="dialog-footer"],[data-slot="drawer-footer"],[data-slot="sheet-footer"],[data-slot="form-actions"]):has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;}
+  :is([data-slot="dialog-footer"],[data-slot="drawer-footer"],[data-slot="sheet-footer"],[data-slot="form-actions"]):has(> :nth-child(4)) > :last-child:nth-child(odd){grid-column:1/-1;}
+}
+
+/* Website settings: two independent compact columns, responsive to actual
+   card width (not viewport alone). No equal-height filler or fixed card rows. */
+.settings-website[data-slot="bento-grid"]{align-items:start;grid-template-columns:minmax(0,1fr);}
+.settings-website-column{container-type:inline-size;min-width:0;}
+.settings-website-column > *{min-width:0;height:auto;}
+.website-identity-fields[data-slot="form-grid"]{grid-template-columns:minmax(0,1fr)!important;}
+.website-identity-fields > .website-accent-grid,.website-identity-fields > .website-footer-field{grid-column:1/-1!important;}
+.website-accent-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;}
+.website-color-controls{grid-template-columns:2.5rem minmax(0,1fr) auto;}
+.website-color-controls:has(> :last-child:nth-child(2)){grid-template-columns:2.5rem minmax(0,1fr);}
+.website-header-preview{min-height:2.25rem;}
+.website-loading-grid{grid-template-columns:minmax(0,1fr);}
+.website-loading-preview{display:flex;flex-direction:column;height:6.9rem;min-width:0;overflow:hidden;}
+.website-loading-preview > div:last-child{flex:1;min-height:0;display:flex;align-items:safe center;justify-content:center;}
+.website-loading-preview .loading-wordmark-title{font-size:clamp(1rem,3cqi,1.35rem);line-height:1.2;}
+.website-loading-preview .loading-wordmark{gap:.25rem;}
+.website-asset-row{grid-template-columns:auto minmax(0,1fr);}
+.website-asset-actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));}
+.website-asset-actions > :only-child{grid-column:1/-1;}
+.website-session-fields[data-slot="form-grid"]{grid-template-columns:repeat(2,minmax(0,1fr));}
+.website-session-fields[data-slot="form-grid"] > :last-child:nth-child(3){grid-column:1/-1;}
+.website-device-fields[data-slot="form-grid"]{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media (min-width:768px){
+  .settings-website[data-slot="bento-grid"]{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@container (min-width:18rem){
+  .website-session-fields[data-slot="form-grid"]{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .website-session-fields[data-slot="form-grid"] > :last-child:nth-child(3){grid-column:auto;}
+}
+@container (min-width:24rem){
+  .website-identity-fields[data-slot="form-grid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
+@container (min-width:32rem){
+  .website-accent-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+  .website-loading-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .website-asset-row{grid-template-columns:auto minmax(0,1fr) auto;}
+  .website-asset-actions{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .website-asset-actions > :only-child{grid-column:2;}
+  .website-device-fields[data-slot="form-grid"]{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+
+
+/* Readable data tables: measured content determines column widths. Keep the
+   scroll in the existing region, not the page; never hide a CN, part name,
+   mechanic, job, or status behind an ellipsis. The calendar is unaffected. */
+.readable-data-table {table-layout:auto;max-inline-size:none;}
+.readable-data-table :is(th,td) {overflow-wrap:anywhere;}
+.readable-data-table :is(th,td):not(.whitespace-nowrap) {white-space:normal;}
+.readable-data-table :is(td.truncate,th.truncate,td .truncate,td .line-clamp-1,td .line-clamp-2) {
+  white-space:normal;overflow:visible;text-overflow:clip;
+  -webkit-line-clamp:unset;max-block-size:none;overflow-wrap:anywhere;
+}
+.readable-data-table :is(td.font-mono,td.font-mono a,td.font-mono button) {
+  white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+/* Human-readable minimums for identity/text columns, independent of hidden
+   responsive colgroup tracks. Long words wrap only after a useful width. */
+.readable-data-table :is(th,td).table-text-column,
+.readable-data-table td:is(.truncate,:has(> .truncate),:has(> .flex .truncate)):not(.font-mono) {
+  min-width:10rem;
+  overflow-wrap:break-word;
+}
+.readable-data-table td:has(>button.truncate):not(.font-mono) {min-width:11rem;}
+.readable-data-table td.font-mono {min-width:8rem;}
+.readable-data-table td button.truncate {line-height:1.35;padding-block:.25rem;}
+.readable-data-table :is([data-slot="badge"],[data-slot="badge"]>span){
+  max-inline-size:none;white-space:nowrap;overflow:visible;text-overflow:clip;
+}
+/* Single-column phone lists do not need height reserved for an unrelated
+   tall record. Keep the full unit code; longer names can use two lines.
+   Detail popups remain the source for all secondary facts. */
+@media (max-width:767.98px) {
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-title"] {
+    -webkit-line-clamp:2;min-block-size:0;max-block-size:2lh;
+  }
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;
+  }
+  .mobile-record-list [data-slot="list-row"].hm-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;-webkit-line-clamp:2;
+  }
+  .mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;-webkit-line-clamp:2;
+  }
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] .font-mono {
+    white-space:nowrap;overflow-wrap:normal;
+  }
+  .monitoring-records .monitoring-record {padding:.5rem .625rem;}
+  .monitoring-records .monitoring-record [data-slot="list-row-title"] {font-size:14px;line-height:1.2;}
+  .monitoring-records .monitoring-record [data-slot="list-row-meta"] {line-height:1.3;}
+  .monitoring-records .monitoring-record [data-slot="list-row-meta-detail"] {min-block-size:0;}
+  .monitoring-records .monitoring-record [data-slot="remaining-hm"] {font-size:14px;line-height:1.2;}
+  .monitoring-records .monitoring-record [data-slot="part-change-stamp"] {font-size:11px;}
+}
+
+
+/* Popup facts (names, notes, status labels and dates) are not previews.
+   Keep two/three-column widths, expose full text, and allow the modal's single
+   scroll body to handle longer data. KPI/summary tiles outside detail stay aligned. */
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) {
+  grid-auto-rows:auto;align-items:stretch;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) :is(dt.truncate,dd.truncate,dd .truncate) {
+  white-space:normal;overflow:visible;text-overflow:clip;max-block-size:none;overflow-wrap:anywhere;
+}
+
+
+/* Site comparison: the five statuses fit the card, not an arbitrary viewport.
+   The empty site shows only the two real totals and its status badge. */
+@container site-card (max-width:25rem) {
+  .site-mini-metrics {grid-template-columns:repeat(6,minmax(0,1fr));}
+  .site-mini-metrics>* {grid-column:span 2;border-bottom:1px solid var(--color-line);}
+  .site-mini-metrics>*:nth-child(4),.site-mini-metrics>*:nth-child(5) {grid-column:span 3;border-bottom:none;}
+  .site-mini-metrics>*:nth-child(4) {border-left:0;}
+}
+
+/* In a single column, the record is a compact natural-height row. A desktop
+   grid may equalize peers in the same row, but not unrelated rows. */
+[data-slot="bento-grid"][data-layout="collection"] {grid-auto-rows:auto;}
+[data-slot="ps-record"] {gap:.375rem;align-items:stretch;}
+[data-slot="ps-identity"],[data-slot="ps-facts"],[data-slot="ps-actions"] {width:100%;min-width:0;align-self:stretch;}
+[data-slot="ps-actions"],
+[data-slot="record-actions"]:not(:has(> :not(button,a))) {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.375rem;align-items:stretch;
+}
+[data-slot="ps-actions"] > *,
+[data-slot="record-actions"]:not(:has(> :not(button,a))) > * {
+  width:100%;min-width:0;justify-content:center;padding-inline:.375rem;
+}
+[data-slot="ps-actions"] > * {white-space:nowrap;}
+/* Wide schedule records use the full fact area and a compact action track.
+   Mobile and narrow cards use a full-width equal-button footer. */
+@container ps-schedule (min-width:42rem) and (max-width:67.999rem) {
+  [data-slot="ps-record"][data-baseline="false"] {grid-template-columns:minmax(0,1fr) 14rem;align-items:start;}
+  [data-slot="ps-record"][data-baseline="false"]:has([data-slot="ps-actions"] > :nth-child(3)) {grid-template-columns:minmax(0,1fr) 19rem;}
+  [data-slot="ps-record"][data-baseline="false"]:has([data-slot="ps-actions"] > :only-child) {grid-template-columns:minmax(0,1fr) 8rem;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-identity"] {grid-column:1;grid-row:1;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] {grid-column:2;grid-row:1;border-top:0;padding-top:0;align-self:center;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-facts"] {grid-column:1/-1;grid-row:2;border-top:1px solid var(--color-line);padding-top:.375rem;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-return"] {grid-column:1/-1;grid-row:3;}
+}
+@container ps-schedule (min-width:68rem) {
+  [data-slot="ps-record"][data-baseline="false"] {grid-template-columns:minmax(10.5rem,12rem) minmax(0,1fr) 14rem;}
+  [data-slot="ps-record"][data-baseline="false"]:has([data-slot="ps-actions"] > :nth-child(3)) {grid-template-columns:minmax(10.5rem,12rem) minmax(0,1fr) 19rem;}
+  [data-slot="ps-record"][data-baseline="false"]:has([data-slot="ps-actions"] > :only-child) {grid-template-columns:minmax(10.5rem,12rem) minmax(0,1fr) 8rem;}
+  [data-slot="ps-record"][data-baseline="false"] [data-slot="ps-actions"] {max-width:none;}
 }

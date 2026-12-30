@@ -6,6 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
+import { freezeLoadingBranding } from "@/lib/loading-brand-store";
 import { siteKode } from "@/lib/schemas";
 import {
   AUDIT_RETENTION_DAYS,
@@ -67,6 +68,8 @@ export type SettingsUser = {
 export const getSettings = createServerFn({ method: "GET" })
   .middleware([signedIn])
   .handler(async ({ context }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     const me = await superAdmin(context.userId);
     const sql = await getSql();
     const { allSites } = await import("@/lib/access.server");
@@ -92,10 +95,12 @@ export const getSettings = createServerFn({ method: "GET" })
       from "user" u order by lower(u.name), u.email`;
     const grants = await sql<{ user_id: string; kode: string; role: SiteRole }>`
       select g.user_id, s.kode, g.role from user_sites g join sites s on s.id = g.site_id`;
-    const counts = await sql<{ site_id: number; units: number; events: number; users: number }>`
+    const counts = await sql<{ site_id: number; units: number; events: number; users: number; replacements:number; hmUpdates:number }>`
       select s.id as site_id,
         (select count(*)::int from units u where u.site_id = s.id) as units,
         (select count(*)::int from events e where e.site_id = s.id) as events,
+        (select count(*)::int from events e where e.site_id = s.id and e.jenis='GANTI KOMPONEN') as replacements,
+        (select count(*)::int from events e where e.site_id = s.id and e.jenis='UPDATE HM') as "hmUpdates",
         (select count(*)::int from user_sites g where g.site_id = s.id) as users
       from sites s`;
     const badgeList = await sql<CustomChatBadge>`select id, label, tone from chat_custom_badges order by lower(label), id`;
@@ -109,13 +114,15 @@ export const getSettings = createServerFn({ method: "GET" })
       sessionSecurity: (await sql<{enabled:boolean;admin_minutes:number;viewer_minutes:number;warning_minutes:number}>`select enabled,admin_minutes,viewer_minutes,warning_minutes from session_security where id=1`)[0],
       me: me.id,
       customBadges: badgeList.map((b) => ({ ...b, id: Number(b.id) })),
-      branding: await readBranding(),
+      branding: await readBranding(true),
       sites: sites.map((s) => {
         const c = counts.find((x) => Number(x.site_id) === s.id);
         return {
           ...s,
           units: Number(c?.units ?? 0),
           events: Number(c?.events ?? 0),
+          replacements:Number(c?.replacements??0),
+          hmUpdates:Number(c?.hmUpdates??0),
           users: Number(c?.users ?? 0),
         };
       }),
@@ -141,7 +148,7 @@ export const getSettings = createServerFn({ method: "GET" })
 
 const brandingSchema = z.object({
   name: z.string().trim().min(1).max(40),
-  shortName: z.string().trim().min(1).max(12),
+  shortName: z.string().trim().min(1).max(12).optional(),
   subtitle: z.string().trim().min(1).max(100),
   accent: z.string().trim().max(7),
   footer: z.string().trim().max(200),
@@ -161,9 +168,10 @@ export const saveBranding = createServerFn({ method: "POST" })
         key: string;
         value: string;
       }>`select key, value from app_settings where key like 'brand.%'`;
+      await freezeLoadingBranding(tx,new Map(before.map(b=>[b.key,b.value])));
       const pairs: Array<[string, string]> = [
         ["brand.name", data.name],
-        ["brand.short_name", data.shortName],
+        ...(data.shortName!==undefined?[["brand.short_name",data.shortName] as [string,string]]:[]),
         ["brand.subtitle", data.subtitle],
         ["brand.accent", data.accent.toLowerCase()],
         ["brand.footer", data.footer],
@@ -184,6 +192,34 @@ export const saveBranding = createServerFn({ method: "POST" })
       );
     });
     return { ok: true as const };
+  });
+
+export const saveLoadingBranding = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({title:z.string().trim().min(1).max(40),subtitle:z.string().trim().max(100)}))
+  .handler(async({data,context})=>{
+    const me=await superAdmin(context.userId);
+    await withTransaction(async tx=>{
+      const before=await tx<{key:string;value:string}>`select key,value from app_settings where key in ('brand.loading_title','brand.loading_subtitle')`;
+      const pairs=[["brand.loading_title",data.title],["brand.loading_subtitle",data.subtitle]] as const;
+      for(const [key,value] of pairs)await tx`insert into app_settings(key,value) values(${key},${value}) on conflict(key) do update set value=excluded.value`;
+      await auditLog(tx,me,"ubah","branding",null,"Ubah loading screen",null,Object.fromEntries(before.map(b=>[b.key,b.value])),Object.fromEntries(pairs));
+    });
+    return {ok:true as const};
+  });
+export const saveIconName = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .validator(z.object({shortName:z.string().trim().min(1).max(12)}))
+  .handler(async({data,context})=>{
+    const me=await superAdmin(context.userId);
+    await withTransaction(async tx=>{
+      const before=await tx<{key:string;value:string}>`select key,value from app_settings where key like 'brand.%'`;
+      const map=new Map(before.map(b=>[b.key,b.value]));
+      await freezeLoadingBranding(tx,map);
+      await tx`insert into app_settings(key,value) values('brand.short_name',${data.shortName}) on conflict(key) do update set value=excluded.value`;
+      await auditLog(tx,me,"ubah","branding",null,"Ubah nama ikon HP",null,{"brand.short_name":map.get("brand.short_name")},{"brand.short_name":data.shortName});
+    });
+    return {ok:true as const};
   });
 
 const LIMITS = { logo: 256 * 1024, favicon: 64 * 1024 } as const;

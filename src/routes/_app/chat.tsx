@@ -1,3 +1,5 @@
+import { deviceTimestamp } from "@/lib/device-time";
+import { Switch } from "@/components/ui/switch";
 import { EmptyState } from "@/components/empty-state";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,9 +14,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
-import { Button } from "@/components/button";
+import { Button, SegmentedControl } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { Modal, RoleBadge, Toolbar } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
 import { HeaderChip, PageHeader } from "@/components/page-header";
 import { SelectField } from "@/components/select-field";
 import { Popover, PopoverTrigger, PopoverContent, ActionPopoverContent, ActionPopoverItem } from "@/components/ui/popover";
@@ -48,19 +51,30 @@ type Overview = Awaited<ReturnType<typeof getChatOverview>>;
 type MentionTrigger = { start: number; end: number; query: string };
 
 function ChatPage() {
+  const {active}=useAppContext();
+  // Discard room/draft/message state immediately on site switch; any
+  // in-flight completion belongs to the previous mounted site workspace.
+  return <SiteChatPage key={active?.kode??""}/>;
+}
+
+function SiteChatPage() {
   const app = useAppContext();
   const siteCode = app.active?.kode ?? "";
+  const siteName = app.active?.nama ?? siteCode;
+  const activeSiteRef = useRef(siteCode);
+  activeSiteRef.current = siteCode;
   const [onlineSite, setOnlineSite] = useState(siteCode);
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [selection, setSelection] = useState<Selection>({ kind: "general" });
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loadedOverview, setOverview] = useState<Overview | null>(null);
+  const overview=loadedOverview?.site.kode===siteCode?loadedOverview:null;
+  const [selection, setSelection] = useState<Selection>({ kind: "site" });
+  const [messageState,setMessageState]=useState<{siteCode:string;roomId:number;messages:ChatMessage[]}|null>(null);
   const [firstUnreadId, setFirstUnreadId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [mentionIds, setMentionIds] = useState<string[]>([]);
   const [activeMention, setActiveMention] = useState<MentionTrigger | null>(null);
   const [activeMentionIndex, setActiveMentionIndex] = useState(0);
   const [contactFilter, setContactFilter] = useState("");
-  const [mobileRoomOpen, setMobileRoomOpen] = useState(false);
+  const [mobileRoomOpen, setMobileRoomOpen] = useState(true);
   const [activeList, setActiveList] = useState<"chats" | "people">("chats");
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(true);
@@ -92,20 +106,21 @@ function ChatPage() {
     if (!siteCode) return;
     try {
       const next = await getChatOverview({ data: { site: siteCode, onlineSite } });
+      if (activeSiteRef.current !== siteCode) return;
       setOverview(next);
       setProblem("");
     } catch {
-      setProblem("Chat belum bisa dimuat. Coba buka lagi sebentar lagi.");
+      if (activeSiteRef.current === siteCode) setProblem("Chat belum bisa dimuat. Coba buka lagi sebentar lagi.");
     }
   }, [onlineSite, siteCode]);
 
   useEffect(() => {
     setOnlineSite(siteCode);
     setOverview(null);
-    setSelection({ kind: "general" });
-    setMobileRoomOpen(false);
+    setSelection({ kind: "site" });
+    setMobileRoomOpen(true);
     setActiveList("chats");
-    setMessages([]);
+    setMessageState(null);
     setFirstUnreadId(null);
     messagesRef.current = [];
     setDeleteDialogOpen(false);
@@ -142,17 +157,20 @@ function ChatPage() {
   }, [refreshOverview, siteCode, onlineSite]);
 
   const roomId = useMemo(() => {
-    if (!overview) return null;
+    if (!overview || overview.site.kode !== siteCode) return null;
     if (selection.kind === "general") return overview.generalRoomId;
     if (selection.kind === "site") return overview.siteRoomId;
     return selection.roomId;
-  }, [overview, selection]);
+  }, [overview, selection, siteCode]);
+  const messages=messageState?.siteCode===siteCode&&messageState.roomId===roomId?messageState.messages:[];
+  const activeRoomRef=useRef<number|null>(roomId);
+  activeRoomRef.current=roomId;
 
   useEffect(() => {
     if (!siteCode || !roomId) return;
     let live = true;
     setMessagesLoading(true);
-    setMessages([]);
+    setMessageState(null);
     setFirstUnreadId(null);
     messagesRef.current = [];
     setDraft("");
@@ -170,8 +188,8 @@ function ChatPage() {
         setOverview(latest);
         if (latest.conversations.some((conversation) => conversation.roomId === roomId)) return false;
         messagesRef.current = [];
-        setMessages([]);
-        setSelection({ kind: "general" });
+        setMessageState(null);
+        setSelection({ kind: "site" });
         setDraft("");
         setMentionIds([]);
         setActiveMention(null);
@@ -185,9 +203,9 @@ function ChatPage() {
     const load = async () => {
       try {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
-        if (!live) return;
+        if (!live||result.siteCode!==siteCode||result.roomId!==roomId||activeRoomRef.current!==roomId) return;
         messagesRef.current = result.messages;
-        setMessages(result.messages);
+        setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
         setFirstUnreadId(result.messages.find((message) => message.isUnread)?.id ?? null);
         if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
@@ -203,12 +221,12 @@ function ChatPage() {
       if (!live || document.visibilityState !== "visible") return;
       try {
         const result = await getChatMessages({ data: { site: siteCode, roomId } });
-        if (!live) return;
+        if (!live||result.siteCode!==siteCode||result.roomId!==roomId||activeRoomRef.current!==roomId) return;
         const sameSnapshot = messagesRef.current.length === result.messages.length
           && messagesRef.current.every((message, index) => JSON.stringify(message) === JSON.stringify(result.messages[index]));
         if (sameSnapshot) return;
         messagesRef.current = result.messages;
-        setMessages(result.messages);
+        setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
         setFirstUnreadId((previous) => previous ?? result.messages.find((message) => message.isUnread)?.id ?? null);
         if (mobileRoomOpen || window.matchMedia("(min-width: 1024px)").matches) await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
         document.dispatchEvent(new Event("mektek:chat-read"));
@@ -232,7 +250,7 @@ function ChatPage() {
   const isSelectedRoom = (kind: Selection["kind"], id?: number) => selection.kind === kind && (id === undefined || (selection.kind === "dm" && selection.roomId === id));
   const conversations = overview?.conversations ?? [];
   const selectedConversation = selection.kind === "dm" ? conversations.find((item) => item.roomId === selection.roomId) : undefined;
-  const roomTitle = selection.kind === "general" ? "Umum" : selection.kind === "site" ? (overview?.site.nama ?? "Site") : (selectedConversation?.peerName ?? selection.peerName);
+  const roomTitle = selection.kind === "general" ? "Umum | Semua site" : selection.kind === "site" ? siteName : (selectedConversation?.peerName ?? selection.peerName);
   const selectedPeerName = selection.kind === "dm" ? selection.peerName : "";
   const mentionPeople = useMemo<ChatPerson[]>(() => selection.kind === "general" ? (overview?.generalPeople ?? []) : selection.kind === "site" ? (overview?.sitePeople ?? []) : [], [overview, selection]);
   const filteredPeople = useMemo(() => {
@@ -252,6 +270,8 @@ function ChatPage() {
     if (window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
     setMobileRoomOpen(true);
     if (selection.kind === next.kind && (selection.kind !== "dm" || (next.kind === "dm" && selection.roomId === next.roomId))) return;
+    activeRoomRef.current=null;
+    setMessageState(null);
     setMessagesLoading(true);
     setDraft("");
     setMentionIds([]);
@@ -287,10 +307,10 @@ function ChatPage() {
     try {
       await deleteDirectChat({ data: { site: siteCode, roomId: deletedRoomId } });
       setDeleteDialogOpen(false);
-      setSelection({ kind: "general" });
-      setMobileRoomOpen(false);
+      setSelection({ kind: "site" });
+      setMobileRoomOpen(true);
       messagesRef.current = [];
-      setMessages([]);
+      setMessageState(null);
       setDraft("");
       setMentionIds([]);
       setActiveMention(null);
@@ -360,8 +380,9 @@ function ChatPage() {
   async function refreshMessages() {
     if (!roomId || !siteCode) return;
     const result = await getChatMessages({ data: { site: siteCode, roomId } });
+    if(activeRoomRef.current!==roomId||result.siteCode!==siteCode||result.roomId!==roomId)return;
     messagesRef.current = result.messages;
-    setMessages(result.messages);
+    setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
     await refreshOverview();
   }
   async function messageAction(action: () => Promise<unknown>, message: string, clearDraft = false) {
@@ -369,7 +390,9 @@ function ChatPage() {
     setMessageBusy(true);
     try {
       await action();
+      if(activeRoomRef.current!==roomId)return;
       await refreshMessages();
+      if(activeRoomRef.current!==roomId)return;
       setMessageMenu(null);
       setReactionMenu(null);
       setConfirmMessageDelete(null);
@@ -394,14 +417,16 @@ function ChatPage() {
     setSending(true);
     try {
       await sendChatMessage({ data: { site: siteCode, roomId, body, mentionUserIds: roomMentions, replyToId: replyingTo?.id ?? null } });
+      if(activeRoomRef.current!==roomId)return;
       setDraft("");
       setMentionIds([]);
       setActiveMention(null);
       setActiveMentionIndex(0);
       setReplyingTo(null);
       const result = await getChatMessages({ data: { site: siteCode, roomId } });
+      if(activeRoomRef.current!==roomId||result.siteCode!==siteCode||result.roomId!==roomId)return;
       messagesRef.current = result.messages;
-      setMessages(result.messages);
+      setMessageState({siteCode:result.siteCode,roomId:result.roomId,messages:result.messages});
       await markChatRead({ data: { site: siteCode, roomId } }).catch(() => undefined);
       document.dispatchEvent(new Event("mektek:chat-read"));
       await refreshOverview();
@@ -422,11 +447,11 @@ function ChatPage() {
   const onlineFiltered = (overview?.activityUsers ?? []).filter((p) => !onlineFilter.trim() || p.name.toLocaleLowerCase("id-ID").includes(onlineFilter.trim().toLocaleLowerCase("id-ID")));
 
   return (
-    <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-[calc(3.5rem+env(safe-area-inset-bottom))]":"pb-2"}`}>
+    <div className={`chat-root flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:pb-0 ${mobileRoomOpen?"pb-0":"pb-2"}`}>
       <PageHeader
         icon={PageIcon}
         title="Chat tim"
-        description="Umum, site, dan pribadi."
+        description={`Site aktif: ${siteName} · Ruang site dibuka otomatis.`}
         className={`shrink-0 ${mobileRoomOpen ? "hidden lg:flex" : ""}`}
         actions={(
           <span className="flex w-full min-w-0 flex-wrap items-stretch gap-1.5 sm:w-auto">
@@ -451,7 +476,7 @@ function ChatPage() {
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-[15px] font-semibold leading-snug text-ink" title={chatLoading ? "Memuat…" : roomTitle}>{chatLoading ? "Memuat…" : roomTitle}</h2>
               <p className="break-words text-[11px] leading-snug text-muted">
-                {chatLoading ? "Memuat percakapan…" : selection.kind === "general" ? "Semua site" : selection.kind === "site" ? overview?.site.nama : "Pesan pribadi"}
+                {chatLoading ? "Memuat percakapan…" : selection.kind === "general" ? "Semua site · Site aktif: "+siteName : selection.kind === "site" ? "Ruang site aktif" : "Pesan pribadi · Site aktif: "+siteName}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-soft/50 p-0.5">
@@ -506,7 +531,7 @@ function ChatPage() {
                 && new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000);
               return <div key={message.id} className="mx-auto w-full min-w-0 max-w-3xl lg:max-w-4xl">
                 {showDate ? <div className="my-2 flex items-center gap-2 text-center text-[11px] text-muted"><span className="h-px flex-1 bg-line"/><time className="rounded-md bg-soft px-2 py-0.5 font-medium" dateTime={message.createdAt}>{formatDay(message.createdAt)}</time><span className="h-px flex-1 bg-line"/></div> : null}
-                {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[11px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/><span className="rounded-md bg-steel/10 px-2 py-0.5">Pesan belum dibaca</span><span className="h-px flex-1 bg-steel/30"/></div> : null}
+                {firstUnreadId === message.id ? <div className="my-2 flex items-center gap-2 text-center text-[11px] font-semibold text-steel"><span className="h-px flex-1 bg-steel/30"/><Badge tone="unread">Pesan belum dibaca</Badge><span className="h-px flex-1 bg-steel/30"/></div> : null}
                 <Message own={mine} className={grouped ? "mt-0.5" : "mt-2"}>
                   {!mine ? grouped ? <span className="h-8 w-8 shrink-0" aria-hidden="true" /> : <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-[11px] font-bold text-steel"><UserAvatar name={message.senderName} image={overview?.generalPeople.find((person) => person.id === message.senderId)?.image ?? null} size="sm"/>{onlineIds.has(message.senderId) ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span> : null}
                   <div className={`flex min-w-0 flex-1 flex-col ${mine ? "items-end" : "items-start"}`}>
@@ -553,13 +578,14 @@ function ChatPage() {
             }) : null}
           </div>
 
-          <form onSubmit={submitMessage} className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-card px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2 sm:px-3">
+          <form onSubmit={submitMessage} className="chat-composer relative z-10 shrink-0 border-t border-line bg-card px-2.5 pb-2.5 pt-2 sm:px-3">
             {replyingTo || editing ? <div className="mx-auto mb-2 flex w-full max-w-3xl lg:max-w-4xl items-center justify-between gap-2 rounded-xl border-l-2 border-steel bg-soft/50 px-2.5 py-1.5 text-xs"><span className="min-w-0 truncate" title={editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}>{editing ? "Mengubah pesan" : `Membalas ${replyingTo?.senderName}: ${replyingTo?.body}`}</span><button type="button" aria-label="Batalkan" onClick={() => { setEditing(null); setReplyingTo(null); setDraft(""); }} className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card hover:text-ink"><X className="h-4 w-4"/></button></div> : null}
             <div aria-busy={chatLoading || messagesLoading} className={`mx-auto flex w-full min-w-0 max-w-3xl lg:max-w-4xl items-end gap-2 rounded-2xl border border-line p-2 ${chatLoading || messagesLoading ? "bg-soft/50" : "bg-soft/50"}`}>
               <div className="relative min-w-0 flex-1">
                 <Textarea
                   ref={textareaRef}
                   id="chat-message"
+                  aria-label="Tulis pesan"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-haspopup="listbox"
@@ -622,33 +648,19 @@ function ChatPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="break-words text-[15px] font-semibold leading-snug text-ink">Ruang &amp; kontak</h2>
-                <p className="break-words text-[11px] leading-snug text-muted" title={overview?.site.nama ?? "Memuat…"}>{overview?.site.nama ?? "Memuat…"}</p>
+                <p className="break-words text-[11px] leading-snug text-muted" title={siteName}>Site aktif: {siteName}</p>
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
             </div>
-            <div className="mt-2 grid w-full grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:hidden" role="group" aria-label="Pilih daftar chat">
-              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "chats" ? "bg-card text-steel" : "text-muted"}`}>Percakapan</button>
-              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
-            </div>
+            <SegmentedControl label="Pilih daftar chat" value={activeList} onChange={setActiveList} className="mt-2 lg:hidden" options={[{value:"chats",label:"Percakapan"},{value:"people",label:"Kontak"}]}/>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-lg:overflow-visible">
             <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Ruang chat</h2>
-                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">2 ruang</span>
+                <Badge tone="info" className="tabular-nums">2 ruang</Badge>
               </div>
               <div className="space-y-1">
-                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("general") ? "bg-soft" : "hover:bg-soft"}`}>
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("general") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-semibold text-ink" title="Umum">Umum</span>
-                    <span className="block break-words text-xs text-muted">Semua site</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    {overview?.generalRoomId && unread(overview.generalRoomId) > 0 ? <UnreadBadge count={unread(overview.generalRoomId)} /> : isSelectedRoom("general") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
-                  </span>
-                </button>
                 <button type="button" onClick={() => selectRoom({ kind: "site" })} aria-pressed={isSelectedRoom("site")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("site") ? "bg-soft" : "hover:bg-soft"}`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("site") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><Users className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
@@ -657,6 +669,17 @@ function ChatPage() {
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {overview?.siteRoomId && unread(overview.siteRoomId) > 0 ? <UnreadBadge count={unread(overview.siteRoomId)} /> : isSelectedRoom("site") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
+                  </span>
+                </button>
+                <button type="button" onClick={() => selectRoom({ kind: "general" })} aria-pressed={isSelectedRoom("general")} className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${isSelectedRoom("general") ? "bg-soft" : "hover:bg-soft"}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-steel ${isSelectedRoom("general") ? "bg-card" : "bg-soft"}`} aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-semibold text-ink" title="Umum | Semua site">Umum | Semua site</span>
+                    <span className="block break-words text-xs text-muted">Pesan terlihat lintas site</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {overview?.generalRoomId && unread(overview.generalRoomId) > 0 ? <UnreadBadge count={unread(overview.generalRoomId)} /> : isSelectedRoom("general") ? <span className="h-2 w-2 rounded-full bg-steel" aria-hidden="true" /> : null}
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true"/>
                   </span>
                 </button>
@@ -677,7 +700,7 @@ function ChatPage() {
             <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Pesan langsung">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="text-[13px] font-semibold text-ink">Pesan langsung</h2>
-                <span className="rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</span>
+                <Badge tone="steel" className="tabular-nums">{overview ? `${conversations.length.toLocaleString("id-ID")} percakapan` : "Memuat…"}</Badge>
               </div>
               {conversations.length ? (
                 <ul className="space-y-1">
@@ -698,7 +721,7 @@ function ChatPage() {
             <section className={`px-2.5 py-1.5 sm:px-3 ${activeList === "chats" ? "hidden lg:block" : ""}`} aria-label="Orang di site ini">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink"><Users className="h-4 w-4 shrink-0 text-steel" aria-hidden="true" /><span className="min-w-0 break-words">{overview ? `Orang di ${overview.site.nama}` : "Orang di site ini"}</span></h2>
-                <span className="shrink-0 rounded-md bg-soft px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted">{overview ? `${filteredPeople.length.toLocaleString("id-ID")} orang` : "Memuat…"}</span>
+                <Badge tone="scheduled" className="tabular-nums">{overview ? `${filteredPeople.length.toLocaleString("id-ID")} orang` : "Memuat…"}</Badge>
               </div>
               <Toolbar
                 search={(
@@ -757,14 +780,14 @@ function ChatPage() {
         ) : null}
       </div>
 
-      <Modal open={onlineOpen} title={onlineLabel} description={`${overview?.onlineSite.nama ?? "Site aktif"} · tanpa Anda`} onClose={() => setOnlineOpen(false)}>
+      <Modal open={onlineOpen} title={onlineLabel} description={`${overview?.onlineSite.nama ?? "Site aktif"} · tanpa Anda · aktif terdeteksi ≤ 75 detik, bukan status login`} onClose={() => setOnlineOpen(false)}>
         <div className="space-y-2">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
-            <div className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="h-9 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-16 text-sm md:h-8" aria-label="Cari pengguna" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} />{onlineFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setOnlineFilter("")}>{onlineFiltered.length}<X className="size-4"/></button>:null}</div>
+            <div className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><Input className="pl-9 pr-16" aria-label="Cari pengguna" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} />{onlineFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setOnlineFilter("")}>{onlineFiltered.length}<X className="size-4"/></button>:null}</div>
           )} />
 
-          <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (IP).</span></label>
+          <label className="flex min-h-10 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><span className="min-w-0">Bagikan kota saya (IP).</span><Switch aria-label="Bagikan kota saya (IP)" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onCheckedChange={async share => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/></label>
           <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
             {onlineFiltered.map((person) => <li key={person.id} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 hover:bg-soft">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/>{person.online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>
@@ -841,7 +864,7 @@ function ConversationButton({ conversation, active, onClick, online }: { convers
 }
 
 function UnreadBadge({ count }: { count: number }) {
-  return <span className="inline-flex h-[20px] min-w-[20px] shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-steel px-1.5 py-0 text-[11px] font-semibold leading-none tabular-nums text-steel-ink" aria-label={`${count.toLocaleString("id-ID")} pesan belum dibaca`}>{count.toLocaleString("id-ID")}</span>;
+  return <Badge tone="unread" className="min-w-[20px] justify-center tabular-nums" aria-label={`${count.toLocaleString("id-ID")} pesan belum dibaca`}>{count.toLocaleString("id-ID")}</Badge>;
 }
 
 function findMentionTrigger(value: string, caret: number): MentionTrigger | null {
@@ -856,9 +879,8 @@ function findMentionTrigger(value: string, caret: number): MentionTrigger | null
 }
 
 function formatTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const result = deviceTimestamp(value);
+  return result === "—" ? "" : result;
 }
 
-function activityTime(value?:string|null) { return value ? new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value))+" WITA" : "—"; }
+function activityTime(value?:string|null) { return deviceTimestamp(value,{date:true,zone:true}); }

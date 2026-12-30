@@ -1,3 +1,4 @@
+import { overlayPanelClass } from "@/lib/button-style";
 import * as React from "react";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cn } from "@/lib/cn";
@@ -24,7 +25,7 @@ export function PopoverContent({ className, align = "start", sideOffset = 4, sid
   const bars = React.useContext(FloatingBarsCtx);
   return <BasePopover.Portal>
     <BasePopover.Positioner anchor={anchor} align={align} side={side} sideOffset={sideOffset} collisionPadding={collisionPadding ?? bars?.collisionPadding ?? 8} className="z-[80]">
-      <BasePopover.Popup data-slot="popover-content" className={cn("max-w-[calc(100vw-1rem)] max-h-[min(calc(100dvh-1rem),var(--available-height,90dvh))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-2 text-ink shadow-lg outline-none", className)} {...props}/>
+      <BasePopover.Popup data-slot="popover-content" className={cn(overlayPanelClass,"max-w-[calc(100vw-1rem)] max-h-[min(calc(100dvh-1rem),var(--available-height,90dvh))] overflow-x-hidden overflow-y-auto overscroll-contain p-2 outline-none", className)} {...props}/>
     </BasePopover.Positioner>
   </BasePopover.Portal>;
 }

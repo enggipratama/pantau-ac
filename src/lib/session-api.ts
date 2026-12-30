@@ -6,6 +6,7 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { optionalUser, signedIn } from "@/lib/app-auth";
 import { getSql } from "@/lib/db";
+import { resolveLoadingBrand } from "@/lib/loading-brand";
 import { siteKode } from "@/lib/schemas";
 import type { EffectiveRole, GlobalRole } from "@/lib/site-rules";
 
@@ -15,6 +16,8 @@ export type Branding = {
   name: string;
   shortName: string;
   subtitle: string;
+  loadingTitle:string;
+  loadingSubtitle:string;
   accent: string | null;
   footer: string;
   logo: string | null;
@@ -22,22 +25,25 @@ export type Branding = {
   emailReset: boolean;
 };
 
-export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", subtitle: "Monitoring komponen AC", footer: "" };
+export const DEFAULT_BRAND = { name: "Pantau AC", shortName: "Pantau AC", subtitle: "Monitoring komponen AC", loadingTitle:"Pantau AC",loadingSubtitle:"Monitoring komponen AC",footer: "" };
 
 let brandingCache: { at: number; value: Branding } | null = null;
-export const readBranding = createServerOnlyFn(async (): Promise<Branding> => {
+export const readBranding = createServerOnlyFn(async (fresh=false): Promise<Branding> => {
   // Hemat transfer Neon: branding jarang berubah, cache 60 detik per instance.
-  if (brandingCache && Date.now() - brandingCache.at < 60_000) return brandingCache.value;
+  if (!fresh && brandingCache && Date.now() - brandingCache.at < 60_000) return brandingCache.value;
   const sql = await getSql();
   const rows = await sql<{ key: string; value: string }>`select key, value from app_settings where key like 'brand.%'`;
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const assets = await sql<{ kind: string; sha256: string }>`select kind, sha256 from app_assets`;
   const v = new Map(assets.map((a) => [a.kind, a.sha256.slice(0, 16)]));
   const { emailConfigured } = await import("@/lib/email.server");
+  const name=map.get("brand.name")||DEFAULT_BRAND.name;
+  const subtitle=map.get("brand.subtitle")??map.get("brand.short_name")??DEFAULT_BRAND.shortName;
   const value: Branding = {
-    name: map.get("brand.name") || DEFAULT_BRAND.name,
+    name,
     shortName: map.get("brand.short_name") || DEFAULT_BRAND.shortName,
-    subtitle: map.get("brand.subtitle") ?? map.get("brand.short_name") ?? DEFAULT_BRAND.shortName,
+    subtitle,
+    ...resolveLoadingBrand(map,name,subtitle),
     accent: map.get("brand.accent") || null,
     footer: map.get("brand.footer") ?? DEFAULT_BRAND.footer,
     logo: v.has("logo") ? `/api/brand/logo?v=${v.get("logo")}` : null,
@@ -59,7 +65,7 @@ export const getMaintenanceStatus = createServerFn({ method: "GET" })
   });
 
 /** Public: name, colors, logo URLs (the login page needs them too). */
-export const getBranding = createServerFn({ method: "GET" }).handler(async () => readBranding());
+export const getBranding = createServerFn({ method: "GET" }).handler(async () => readBranding(true));
 
 export type AppSite = { kode: string; nama: string; role: EffectiveRole };
 
@@ -81,6 +87,8 @@ export type AppContext =
 export const getAppContext = createServerFn({ method: "GET" })
   .middleware([optionalUser])
   .handler(async ({ context }): Promise<AppContext> => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     if (!context.viewerId) return { signedIn: false, reason: "signed_out" };
     const { loadViewer, sitesFor } = await import("@/lib/access.server");
     const { canCompare } = await import("@/lib/site-rules");
