@@ -364,44 +364,36 @@ function WebsiteTab({ data }: { data: Data }) {
 
   return (
     <BentoGrid layout="split" className="settings-website">
-      <div className="flex min-w-0 flex-col gap-2">
-      <Section title="Nama & warna" note="Berlaku setelah disimpan.">
+      <div className="settings-website-column flex min-w-0 flex-col gap-2">
+      <Section title="Nama & warna">
         <div className="space-y-2">
-          <FormGrid>
+          <FormGrid className="website-identity-fields">
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Subjudul web">
             <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
           </Field>
-          <div className="min-w-0 sm:col-span-2">
-            <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
-            <div className="flex min-w-0 items-center gap-2">
-              <input
-                type="color"
-                aria-label="Pilih warna aksen"
-                className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-8"
-                value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : DEFAULT_ACCENT}
-                onChange={(e) => setAccent(e.target.value)}
-              />
-              <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value.trim())} className="font-mono" />
-              {accent ? (
-                <Button variant="ghost" className="shrink-0 px-2.5" aria-label="Pakai warna bawaan" onClick={() => setAccent("")}>
-                  Pakai bawaan
-                </Button>
-              ) : null}
+          <div className="website-accent-grid min-w-0 col-span-full">
+            <div className="min-w-0">
+              <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
+              <div className="website-color-controls grid min-w-0 items-center gap-1.5">
+                <input type="color" aria-label="Pilih warna aksen" className="h-9 w-full min-w-0 cursor-pointer rounded-lg border border-field bg-card p-1 md:h-8"
+                  value={/^#[0-9a-f]{6}$/i.test(accent)?accent:DEFAULT_ACCENT} onChange={e=>setAccent(e.target.value)}/>
+                <Input aria-label="Kode warna aksen" placeholder={DEFAULT_ACCENT} value={accent} maxLength={7} onChange={e=>setAccent(e.target.value.trim())} className="min-w-0 font-mono"/>
+                {accent?<Button variant="secondary" className="min-w-0 px-2" aria-label="Pakai warna bawaan" onClick={()=>setAccent("")}>Bawaan</Button>:null}
+              </div>
+              {accent&&/^#[0-9a-f]{6}$/i.test(accent)?<p className={`mt-1 text-[11px] leading-snug ${issue?"text-danger":"text-ok"}`}>Kontras putih {contrastRatio(accent,"#ffffff").toFixed(1)}:1 · latar {contrastRatio(accent,PAGE_BG).toFixed(1)}:1 (min. 4,5)</p>:null}
             </div>
-            {accent && /^#[0-9a-f]{6}$/i.test(accent) ? (
-              <p className={`mt-1.5 text-xs ${issue ? "text-danger" : "text-ok"}`}>
-                Kontras teks putih {contrastRatio(accent, "#ffffff").toFixed(2)}:1, latar {contrastRatio(accent, PAGE_BG).toFixed(2)}:1 (minimal 4.5:1).
-              </p>
-            ) : null}
-            <div className="mt-1.5 flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white sm:col-span-2" style={{ background: accent && !issue ? accent : "var(--color-steel)" }}>
-              <BrandLogo logo={b.logo} name={name || "Nama web"} size="sm" />
-              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]"><span className="block">{name || "Nama web"}</span><span className="mt-0.5 block text-xs font-normal text-white/80">{subtitle || "Subjudul web"}</span></span>
+            <div className="min-w-0">
+              <span className="mb-1 block text-[13px] font-medium text-ink">Pratinjau header</span>
+              <div className="website-header-preview flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-white" style={{background:accent&&!issue?accent:"var(--color-steel)"}}>
+                <span className="shrink-0"><BrandLogo logo={b.logo} name={name||"Nama web"} size="sm"/></span>
+                <span className="min-w-0 flex-1 leading-tight"><span className="block truncate" title={name}>{name||"Nama web"}</span><span className="block truncate text-[11px] font-normal text-white/80" title={subtitle}>{subtitle||"Subjudul web"}</span></span>
+              </div>
             </div>
           </div>
-          <div className="min-w-0 sm:col-span-2"><Field label="Teks footer website">
+          <div className="website-footer-field min-w-0 col-span-full"><Field label="Teks footer website">
             <Input value={footer} maxLength={200} onChange={(e) => setFooter(e.target.value)} />
           </Field></div>
           </FormGrid>
@@ -414,10 +406,10 @@ function WebsiteTab({ data }: { data: Data }) {
         </div>
       </Section>
         <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /><IconNameEditor name={b.shortName}/></div></Section>
-      </div>
-      <div className="flex min-w-0 flex-col gap-2">
-        <LoadingBrandEditor title={b.loadingTitle} subtitle={b.loadingSubtitle}/>
         <EmailPreview />
+      </div>
+      <div className="settings-website-column flex min-w-0 flex-col gap-2">
+        <LoadingBrandEditor title={b.loadingTitle} subtitle={b.loadingSubtitle}/>
         <SessionSecurity data={data}/>
         <DeviceLimits/>
       </div>
@@ -438,15 +430,17 @@ function LoadingBrandEditor({title,subtitle}:{title:string;subtitle:string}){
       showToast("Loading screen tersimpan.");
     }catch(err){setMessage(failText(err));}finally{setBusy(false);}
   }
-  return <Section title="Loading Screen" note="Terpisah dari nama dan subjudul website.">
+  return <Section title="Loading Screen">
     <div className="space-y-2">
-      <FormGrid>
-        <Field label="Judul loading"><Input value={draftTitle} maxLength={40} onChange={e=>setTitle(e.target.value)}/></Field>
-        <Field label="Subjudul loading"><Input value={draftSubtitle} maxLength={100} placeholder="Opsional" onChange={e=>setSubtitle(e.target.value)}/></Field>
-      </FormGrid>
-      <div className="min-w-0 rounded-xl border border-line bg-bg px-3 py-3 text-steel">
-        <p className="mb-2 text-[11px] text-muted">Pratinjau</p>
-        <LoadingMark title={draftTitle.trim()||"Judul loading"} subtitle={draftSubtitle.trim()} preview/>
+      <div className="website-loading-grid grid min-w-0 items-start gap-2">
+        <div className="min-w-0 space-y-2">
+          <Field label="Judul loading"><Input value={draftTitle} maxLength={40} onChange={e=>setTitle(e.target.value)}/></Field>
+          <Field label="Subjudul loading"><Input value={draftSubtitle} maxLength={100} placeholder="Opsional" onChange={e=>setSubtitle(e.target.value)}/></Field>
+        </div>
+        <div className="website-loading-preview min-w-0 rounded-lg border border-line bg-bg px-2.5 py-2 text-steel" title={`${draftTitle.trim()} · ${draftSubtitle.trim()}`}>
+          <p className="mb-1 text-[11px] text-muted">Pratinjau</p>
+          <div className="min-w-0 overflow-y-auto overscroll-contain"><LoadingMark title={draftTitle.trim()||"Judul loading"} subtitle={draftSubtitle.trim()} preview/></div>
+        </div>
       </div>
       {message?<Alert tone="danger" title="Belum tersimpan">{message}</Alert>:null}
       <FormActions><Button variant="primary" loading={busy} disabled={!draftTitle.trim()||(draftTitle.trim()===title&&draftSubtitle.trim()===subtitle)} onClick={()=>void save()}>Simpan loading screen</Button></FormActions>
@@ -510,7 +504,7 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
 
   return (
     <div className="asset-editor py-2 first:pt-0 last:pb-0">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="website-asset-row grid min-w-0 items-center gap-1.5">
       <div className="shrink-0">
         {kind === "logo" ? (
           <BrandLogo logo={shown} name={label} size="lg" />
@@ -520,18 +514,18 @@ function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: str
           </span>
         )}
       </div>
-      <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{label}</p><p className="text-xs text-muted">{kind==="logo"?"PNG/JPG/WebP · maks. 256 KB":"PNG persegi · maks. 64 KB"}</p></div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-        <label className="inline-flex min-h-9 md:min-h-8 w-auto min-w-0 cursor-pointer items-center justify-center rounded-lg border border-steel bg-card px-3 text-[13px] font-semibold text-steel hover:bg-soft sm:min-h-9 sm:text-sm">
+      <div className="min-w-0"><p className="text-[13px] font-semibold text-ink">{label}</p><p className="text-xs text-muted">{kind==="logo"?"PNG/JPG/WebP · maks. 256 KB":"PNG persegi · maks. 64 KB"}</p></div>
+      <div className="website-asset-actions grid min-w-0 items-center gap-1.5">
+        <label className={buttonClass("secondary")+" min-w-0 cursor-pointer justify-center px-2"}>
           Pilih {label.toLowerCase()}
           <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Pilih file ${label.toLowerCase()}`} className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {draft ? (
-          <Button variant="primary" className="px-3" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
+          <Button variant="primary" className="min-w-0 px-2" aria-label={`Simpan ${label.toLowerCase()}`} loading={busy} onClick={() => void save(draft)}>
             Simpan {label.toLowerCase()}
           </Button>
         ) : current ? (
-          <Button variant="secondary" className="px-3" aria-label={`Pakai ${label.toLowerCase()} bawaan`} loading={busy} onClick={() => void save(null)}>
+          <Button variant="secondary" className="min-w-0 px-2" aria-label={`Pakai ${label.toLowerCase()} bawaan`} loading={busy} onClick={() => void save(null)}>
             Pakai bawaan
           </Button>
         ) : null}
@@ -553,10 +547,10 @@ function EmailPreview() {
     };
   }, []);
   return (
-    <Section title="Email atur ulang kata sandi" note="Pratinjau email, belum dikirim.">
+    <Section title="Pratinjau email reset">
       {mail ? (
         <details className="group">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat pratinjau</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup pratinjau</span></summary>
+          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="min-w-0 line-clamp-2 break-words" title={mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}>Subjek: {mail.subject.replace(/\s*\[[0-9A-Fa-f-]{8,}\]\s*$/, "")}</span><span className="shrink-0 text-xs font-medium text-muted group-open:hidden">Lihat</span><span className="hidden shrink-0 text-xs font-medium text-muted group-open:inline">Tutup</span></summary>
           <iframe title="Pratinjau email reset" srcDoc={mail.html} sandbox="" className="mt-1.5 h-64 w-full rounded-xl border border-line bg-white" />
         </details>
       ) : (
@@ -1623,11 +1617,11 @@ function SessionSecurity({data}:{data:Data}){
  return <Section title="Keamanan sesi" note="Semua site, maks. 24 jam.">
  <div className="space-y-2">
  <label className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-sm font-medium"><span className="min-w-0 break-words">Keluar otomatis setelah tidak aktif</span><Switch aria-label="Keluar otomatis setelah tidak aktif" checked={policy.enabled} onCheckedChange={enabled=>setPolicy(p=>({...p,enabled}))}/></label>
- <FormGrid className="sm:grid-cols-3">
+ <FormGrid className="website-session-fields">
  {([{key:"admin_minutes",label:"Admin",options:[15,30,60,120]},{key:"viewer_minutes",label:"Lihat saja",options:[30,60,120]},{key:"warning_minutes",label:"Peringatan",options:[1,2,5]}] as const).map(item=><SelectField key={item.key} label={item.label} disabled={!policy.enabled&&item.key!=="warning_minutes"} value={String(policy[item.key])} onChange={v=>setPolicy(p=>({...p,[item.key]:Number(v)}))} options={[...new Set([...item.options,policy[item.key]])].sort((a,b)=>a-b).map(n=>({value:String(n),label:`${n} menit`}))}/>)}
  </FormGrid>
- <p className="text-xs leading-relaxed text-muted">Tidak aktif melewati batas = keluar otomatis (tercatat di Log).</p>
+ <p className="text-xs leading-relaxed text-muted">Keluar otomatis tercatat di Log.</p>
  {message?<p role="status" className="text-xs text-muted">{message}</p>:null}
- <FormActions><button type="button" disabled={busy} aria-label="Simpan pengaturan sesi" className={buttonClass("primary")} onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate({sync:true});}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>{busy?"Menyimpan…":"Simpan pengaturan sesi"}</button></FormActions>
+ <FormActions><Button type="button" loading={busy} variant="primary" aria-label="Simpan pengaturan sesi" onClick={async()=>{setBusy(true);setMessage("");try{await saveSessionSecurity({data:policy});setMessage("Pengaturan disimpan.");await router.invalidate({sync:true});}catch{setMessage("Pengaturan gagal disimpan.");}finally{setBusy(false);}}}>Simpan pengaturan sesi</Button></FormActions>
  </div></Section>;
 }
