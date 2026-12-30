@@ -1,7 +1,9 @@
+import { useLayoutEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranding } from "@/lib/brand-hooks";
-import { loadingLetterDelay } from "@/lib/loading-brand";
+import { loadingLetterDelay, setLoadingThemeColor } from "@/lib/loading-brand";
+import { PAGE_BG } from "@/lib/site-rules";
 import { AppVersion } from "@/components/app-version";
 
 /** Shared wordmark and bar: settings preview is static, screen keeps animation. */
@@ -17,7 +19,8 @@ export function LoadingMark({title,subtitle,welcome=false,duration=3000,preview=
 }
 export function LoadingScreen({ welcome = false, duration = 3000 }: { welcome?: boolean; duration?: number } = {}) {
   const brand=useBranding();
-  return <div role="status" className="grid min-h-dvh grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
+  useLayoutEffect(()=>setLoadingThemeColor(document,PAGE_BG),[]);
+  return <div role="status" className="app-loading-screen grid min-h-dvh grid-rows-[1fr_auto_1fr] justify-items-center bg-bg px-3 py-3 text-steel">
     <div className="row-start-2 min-w-0 max-w-full px-2" aria-hidden="true"><LoadingMark title={brand?.loadingTitle||brand?.name||"Pantau AC"} subtitle={brand?.loadingSubtitle??brand?.subtitle??"Monitoring komponen AC"} welcome={welcome} duration={duration}/></div>
     <footer className="row-start-3 self-end pb-[env(safe-area-inset-bottom)]"><AppVersion interactive={false} className="text-muted"/></footer>
     <span className="sr-only">Memuat aplikasi</span>

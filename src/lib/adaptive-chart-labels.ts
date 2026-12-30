@@ -14,3 +14,14 @@ export function adaptiveLabels(values: readonly (number | null)[], plotWidth: nu
   return selected;
 }
 export const chartNumber = (v: number) => v.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+
+/** Compact visible units without changing the metric or its tooltip. */
+export function compactChartUnit(unit: string): string {
+  if (/^catatan(?: |$)/i.test(unit)) return "catatan";
+  if (/^part(?: |$)/i.test(unit)) return "part";
+  return unit;
+}
+export function chartValueLabel(value: number, unit: string, format = chartNumber): string {
+  const suffix = compactChartUnit(unit);
+  return format(value) + (suffix ? " " + suffix : "");
+}

@@ -186,6 +186,17 @@ input::-webkit-datetime-edit-fields-wrapper {
   }
 }
 
+/* Use the same light brown canvas throughout the splash, including safe areas. */
+html:has(.app-loading-screen), body:has(.app-loading-screen) {
+  background: var(--color-bg);
+  color-scheme: light;
+}
+.app-loading-screen {
+  padding-top: max(.66rem, env(safe-area-inset-top));
+  padding-bottom: .66rem;
+  color-scheme: light;
+}
+
 /* Landscape notches (viewport-fit=cover). */
 body {
   padding-left: env(safe-area-inset-left);
