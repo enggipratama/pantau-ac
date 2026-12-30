@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-/** Repeated record cards share stable tracks and row heights even when
+/** Repeated record cards share stable column tracks and natural row heights even when
  * filtering/pagination changes the number of records. No measuring/masonry
  * after hydration; unlike panels, these are comparable previews. */
 export function CompactRecordGrid({ children, className = "", as = "div", gridRef }: {

@@ -731,7 +731,7 @@
           "title": "Indikator & siklus",
           "rows": [
             {
-              "label": "Acuan belum diisi / Cek HM",
+              "label": "Acuan PS kosong / Cek HM",
               "text": "Acuan belum dikonfirmasi atau HM aktual perlu diperbarui/diperiksa. Belum ada catatan PS berarti ada riwayat HM/part, tetapi belum ada PS yang dikenali. Cek riwayat PS berarti bukti PS perlu ditinjau."
             },
             {
