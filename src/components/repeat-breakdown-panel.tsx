@@ -75,7 +75,7 @@ export function RepeatBreakdownDashboard({units,events,today,workspace}:{units:U
             {repeat&&<><p className="text-xs text-muted tabular-nums">Breakdown terakhir | {formatDate(repeat.anchor)}</p>{repeat.repeatedComponents.length?<p className="truncate text-xs text-muted" title={repeat.repeatedComponents.join(", ")}>Part berulang | {repeat.repeatedComponents.join(", ")}</p>:null}</>}
           </div>
           <div className="min-w-0 shrink-0 text-right">
-            {repeat?<p className="text-[13px] font-semibold text-s-urgent tabular-nums">{repeat.days.length} hari breakdown</p>:null}
+            {repeat?<p className="text-[13px] font-semibold text-s-urgent tabular-nums">{repeat.days.length} tanggal breakdown</p>:null}
             {active?<p className="text-xs font-medium text-steel">{active} PICA terbuka</p>:record?<p className="text-xs text-muted">{stateLabel[record.state]}</p>:null}
           </div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
           </Link>
@@ -102,7 +102,7 @@ function EvidenceList({evidence}:{evidence:BreakdownEvidence[]}) {
       return <div key={date} className="min-w-0 rounded-lg border border-line px-2.5 py-1.5">
         <p className="text-xs font-semibold text-ink">{formatDate(date)} · {entries.length} catatan pekerjaan</p>
         {entries.map(e=><div key={e.id} className="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-1 border-t border-line pt-1">
-          <div className="min-w-0"><p className="break-words text-[13px] font-medium text-ink">{e.component||"Tanpa part tercatat"}</p><p className="break-words text-xs text-muted">{e.work||"Jenis pekerjaan belum diisi"}</p></div>
+          <div className="min-w-0"><p className="break-words text-[13px] font-medium text-ink">{e.component||"Part tidak tercatat"}</p><p className="break-words text-xs text-muted">{e.work||"Jenis pekerjaan belum diisi"}</p></div>
           <span className="text-right text-xs tabular-nums text-muted">{e.hm==null?"HM kosong":formatHm(e.hm)+" HM"}</span>
         </div>)}
       </div>;
@@ -135,10 +135,10 @@ function PicaEditor({cn,selection,close,available,active}:{cn:string;selection:D
       await syncAfterMutation(router,state==="done"?"PICA ditutup.":state==="cancelled"?"PICA dibatalkan.":"PICA tersimpan.");close();
     }catch(e){setError(adminErrorMessage(e));}finally{setBusy(false);}
   }
-  return <Modal open title={record?`PICA #${record.id}`:"Detail repeat breakdown"} description={`${cn} · ${formatDate(windowStart(anchor))}–${formatDate(anchor)}`}
+  return <Modal open title={record?`PICA #${record.id}`:"Detail breakdown berulang"} description={`${cn} · ${formatDate(windowStart(anchor))}–${formatDate(anchor)}`}
     onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-1"><p className="text-[13px] font-semibold text-ink">{countDays(evidence)} hari breakdown · {evidence.length} catatan pekerjaan</p>{available&&<CaseBadge record={record}/>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-1"><p className="text-[13px] font-semibold text-ink">{countDays(evidence)} tanggal breakdown · {evidence.length} catatan pekerjaan</p>{available&&<CaseBadge record={record}/>}</div>
       {changed&&<div className="rounded-lg border border-line bg-soft p-2 text-xs text-ink">
         <p className="font-medium text-s-urgent">Bukti sumber berubah</p>
         {repeat&&editable?<label className="mt-1 flex items-center gap-2"><Checkbox checked={draft.refreshEvidence} onChange={e=>set("refreshEvidence",e.target.checked)} />Gunakan riwayat terbaru</label>:<p>Riwayat tersimpan tetap ditampilkan.</p>}
@@ -184,7 +184,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
   return <div id="repeat-breakdown" className="min-w-0 scroll-mt-24">
     <SectionCard className="panel-list-card" title={title("Repeat Breakdown & PICA")} description={workspace.available?`${cases.filter(c=>c.state==="open").length} PICA terbuka`:"PICA tidak tersedia"} actions={rows.length>sizes[0]?<PanelListControls pagination={<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={sizes} noun="Riwayat"/>}/>:null}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-        <Badge tone={current?"danger":"ok"}>{current?current.days.length:0} hari breakdown · 30 hari terakhir</Badge>
+        <Badge tone={current?"danger":"ok"}>{current?current.days.length:0} tanggal breakdown · 30 hari terakhir</Badge>
         <span className="text-muted">{windowStart(today)&&formatDate(windowStart(today))}–{formatDate(today)}</span>
       </div>
       {rows.length?<div ref={gridRef} className="compact-record-grid compact-record-grid--five mt-2 gap-1.5">
@@ -192,7 +192,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
           const e=row.record?.evidence??(row.repeat?flattenEvidence(row.repeat):[]);
           return <button type="button" key={row.anchor} onClick={()=>setSelected(row.anchor)} aria-label={`${row.record?"Buka PICA":admin&&workspace.available&&unit.status==="Aktif"?"Buat PICA":"Lihat repeat breakdown"} ${row.anchor}`} className="ui-interactive flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-left hover:border-steel focus-visible:outline-2 focus-visible:outline-steel">
             <History className="size-4 shrink-0 text-steel" aria-hidden="true"/><div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-ink">{formatDate(row.anchor)} · {countDays(e)} hari breakdown</p>
+              <p className="text-[13px] font-semibold text-ink">{formatDate(row.anchor)} · {countDays(e)} tanggal breakdown</p>
               <p className="truncate text-xs text-muted" title={row.repeat?.repeatedComponents.join(", ")}>{row.repeat?.repeatedComponents.length?`Part berulang: ${row.repeat.repeatedComponents.join(", ")}`:`${e.length} catatan pekerjaan`}</p>
               {row.record&&evidenceChanged(row.record,row.repeat)&&<p className="text-xs font-medium text-s-urgent">Bukti sumber berubah</p>}
             </div><div className="min-w-0 shrink-0 text-right">{workspace.available&&<><CaseBadge record={row.record}/>{(row.record||admin&&unit.status==="Aktif")&&<span className="block text-xs font-semibold text-steel">{row.record?"Buka PICA":"Buat PICA"}</span>}</>}</div><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true"/>
@@ -201,7 +201,7 @@ export function UnitRepeatBreakdown({unit,events,today,workspace}:{unit:UnitRec;
       </div>:<div className="mt-2"><EmptyState compact message="Belum ada breakdown berulang dalam riwayat unit."/></div>}
       {unknown.length>0&&<details className="mt-2 min-w-0 rounded-lg border border-line px-2.5 py-1.5"><summary className="cursor-pointer text-xs font-medium text-ink">{unknown.length} catatan belum berkategori</summary>
         <p className="mt-1 text-xs text-muted">Tidak dihitung sebagai breakdown. Tentukan kategori di Master Data.</p>
-        <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{unknown.map(e=><p key={e.id} className="break-words border-t border-line pt-1 text-xs text-muted">{formatDate(e.tanggal)} · {e.problem||"Belum diisi"} · {e.komponen||(e.jenis==="UPDATE HM"?"Tanpa ganti part":"Part belum diisi")}</p>)}</div>
+        <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{unknown.map(e=><p key={e.id} className="break-words border-t border-line pt-1 text-xs text-muted">{formatDate(e.tanggal)} · {e.problem||"Belum diisi"} · {e.komponen||(e.jenis==="UPDATE HM"?"Part tidak tercatat":"Part belum diisi")}</p>)}</div>
       </details>}
       {!workspace.available&&<p className="mt-1 text-xs text-muted">PICA belum tersedia pada database aktif.</p>}
     </SectionCard>

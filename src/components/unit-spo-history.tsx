@@ -52,25 +52,25 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
           <div className="max-h-[24rem] space-y-1.5 overflow-y-auto overscroll-contain bg-soft/50 p-2 md:hidden" aria-label="Histori SPO unit mobile">
             {rows.map((row) => (
               <ListRow key={row.id}
-                title={<span className="block truncate" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
-                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "belum diisi" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? row.incompleteHm?"belum dihitung":"—" : `${formatHm(row.lifetime)} HM`}<span className="block truncate" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
+                title={<span className="block break-words" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
+                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "belum diisi" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? row.incompleteHm?"HM belum lengkap":"—" : `${formatHm(row.lifetime)} HM`}<span className="block break-words" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
                 value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
-                valueLabel="Dari batas HM"
+                valueLabel="Dari target"
                 badge={<Badge tone="history" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
               />
             ))}
           </div>
           <div className="hidden max-h-[24rem] min-w-0 overflow-auto overscroll-contain md:block" role="region" aria-label="Tabel histori SPO unit" tabIndex={0}>
-            <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]">
-              <colgroup><col /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col className="w-24" /><col className="w-28" /><col className="hidden lg:table-column" /></colgroup>
+            <Table className="w-full min-w-[47rem] table-auto text-left lg:min-w-[57rem]">
+              <colgroup><col className="w-40" /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col className="w-24" /><col className="w-28" /><col className="hidden lg:table-column" /></colgroup>
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col" className="whitespace-nowrap">Part</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="HM saat ganti">HM ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti">Umur</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Batas HM</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti dibagi batas HM saat ini">Umur/batas</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Target umur</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti dibagi batas HM saat ini">Umur vs target</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>
                 </TableRow>
               </TableHeader>

@@ -1185,15 +1185,14 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 .site-comparison-grid > article {width:100%;height:100%;max-width:30rem;}
 .site-comparison-grid > article > dl {margin-top:auto;}
 
-/* Full detail values stay readable in the popup, without a huge word or
-   free-text note changing the entire card geometry. Scroll only long fields;
-   the popup's parent body remains the primary vertical scroll area. */
-.detail-card-grid {display:grid;align-items:stretch;grid-auto-rows:1fr;min-width:0;}
+/* Details show full facts. Align cells within each row, rather than making
+   every row as tall as the longest name. Only the popup body scrolls. */
+.detail-card-grid {display:grid;align-items:stretch;grid-auto-rows:auto;min-width:0;}
 .detail-card-grid > * {min-width:0;max-width:100%;}
 .detail-value {
   min-width:0;max-width:100%;
   overflow-wrap:anywhere;white-space:normal;
-  min-block-size:2lh;max-block-size:2lh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;
+  min-block-size:0;max-block-size:none;overflow:visible;
 }
 .detail-value:focus-visible {outline:2px solid var(--color-steel);outline-offset:2px;}
 .fact-tile, [data-slot="fact-tile"] {min-inline-size:0;max-inline-size:100%;}
@@ -1201,8 +1200,8 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 
 /* Normal and log mobile rows still have a single stable column. */
 @media (max-width:767.98px) {
-  .mobile-record-list {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:calc(var(--spacing)*1.5);align-items:stretch;}
-  .mobile-record-list > [data-slot="list-row"] {height:100%;}
+  .mobile-record-list {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:calc(var(--spacing)*1.5);align-items:start;}
+  .mobile-record-list > [data-slot="list-row"] {height:auto;}
 }
 
 .part-preview-summary h3 {min-block-size:1lh;}
@@ -1228,7 +1227,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 :is([data-slot="bento-grid"][data-layout="metrics"],[data-slot="bento-grid"][data-layout="status"],.equal-card-grid) [data-slot="kpi-label"] {min-block-size:2lh;max-block-size:2lh;}
 
 :is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .chart-row-facts {grid-auto-rows:auto;}
-.detail-value--note {min-block-size:3lh;max-block-size:3lh;}
+.detail-value--note {min-block-size:0;max-block-size:none;white-space:pre-wrap;}
 
 /* Clamp text, never the badge row. WebKit line-clamp can clip taller
    inline-flex descendants even when a heading appears to fit. */
@@ -1239,7 +1238,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 .mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
   min-block-size:1lh;max-block-size:1lh;-webkit-line-clamp:1;
 }
-[data-slot="list-row-meta-detail"] {min-block-size:20px;overflow:visible;}
+[data-slot="list-row-meta-detail"] {min-block-size:0;overflow:visible;}
 /* Badge-containing preview text must not crop a status at the line boundary.
    Employee permit is in its own fixed-height row; clamp text separately. */
 .mobile-record-list [data-slot="list-row"][data-preview="true"] :is([data-slot="list-row-title"],[data-slot="list-row-meta"]):has([data-slot="badge"]) {
@@ -1464,4 +1463,69 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
   .website-asset-actions{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr));}
   .website-asset-actions > :only-child{grid-column:2;}
   .website-device-fields[data-slot="form-grid"]{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+
+
+/* Readable data tables: measured content determines column widths. Keep the
+   scroll in the existing region, not the page; never hide a CN, part name,
+   mechanic, job, or status behind an ellipsis. The calendar is unaffected. */
+.readable-data-table {table-layout:auto;max-inline-size:none;}
+.readable-data-table :is(th,td) {overflow-wrap:anywhere;}
+.readable-data-table :is(th,td):not(.whitespace-nowrap) {white-space:normal;}
+.readable-data-table :is(td.truncate,th.truncate,td .truncate,td .line-clamp-1,td .line-clamp-2) {
+  white-space:normal;overflow:visible;text-overflow:clip;
+  -webkit-line-clamp:unset;max-block-size:none;overflow-wrap:anywhere;
+}
+.readable-data-table :is(td.font-mono,td.font-mono a,td.font-mono button) {
+  white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+/* Human-readable minimums for identity/text columns, independent of hidden
+   responsive colgroup tracks. Long words wrap only after a useful width. */
+.readable-data-table :is(th,td).table-text-column,
+.readable-data-table td:is(.truncate,:has(> .truncate),:has(> .flex .truncate)):not(.font-mono) {
+  min-width:10rem;
+  overflow-wrap:break-word;
+}
+.readable-data-table td:has(>button.truncate):not(.font-mono) {min-width:11rem;}
+.readable-data-table td.font-mono {min-width:8rem;}
+.readable-data-table td button.truncate {line-height:1.35;padding-block:.25rem;}
+.readable-data-table :is([data-slot="badge"],[data-slot="badge"]>span){
+  max-inline-size:none;white-space:nowrap;overflow:visible;text-overflow:clip;
+}
+/* Single-column phone lists do not need height reserved for an unrelated
+   tall record. Keep the full unit code; longer names can use two lines.
+   Detail popups remain the source for all secondary facts. */
+@media (max-width:767.98px) {
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-title"] {
+    -webkit-line-clamp:2;min-block-size:0;max-block-size:2lh;
+  }
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;
+  }
+  .mobile-record-list [data-slot="list-row"].hm-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;-webkit-line-clamp:2;
+  }
+  .mobile-record-list [data-slot="list-row"].employee-preview-row[data-preview="true"] [data-slot="list-row-meta"] {
+    min-block-size:0;max-block-size:2lh;-webkit-line-clamp:2;
+  }
+  .mobile-record-list [data-slot="list-row"][data-preview="true"] [data-slot="list-row-meta"] .font-mono {
+    white-space:nowrap;overflow-wrap:normal;
+  }
+  .monitoring-records .monitoring-record {padding:.5rem .625rem;}
+  .monitoring-records .monitoring-record [data-slot="list-row-title"] {font-size:14px;line-height:1.2;}
+  .monitoring-records .monitoring-record [data-slot="list-row-meta"] {line-height:1.3;}
+  .monitoring-records .monitoring-record [data-slot="list-row-meta-detail"] {min-block-size:0;}
+  .monitoring-records .monitoring-record [data-slot="remaining-hm"] {font-size:14px;line-height:1.2;}
+  .monitoring-records .monitoring-record [data-slot="part-change-stamp"] {font-size:11px;}
+}
+
+
+/* Popup facts (names, notes, status labels and dates) are not previews.
+   Keep two/three-column widths, expose full text, and allow the modal's single
+   scroll body to handle longer data. KPI/summary tiles outside detail stay aligned. */
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) {
+  grid-auto-rows:auto;align-items:stretch;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) :is(dt.truncate,dd.truncate,dd .truncate) {
+  white-space:normal;overflow:visible;text-overflow:clip;max-block-size:none;overflow-wrap:anywhere;
 }

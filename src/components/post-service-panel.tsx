@@ -67,7 +67,7 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
   return <Modal open title={record?`Evaluasi part #${record.id}`:row.status==="scheduled"?"Umur pakai part":"Evaluasi umur pakai"} description={`${row.cn} · ${evidence?.component??row.interval?.component??"Part"}`} onClose={close} size="lg" dirty={dirty} dismissible={!busy}>
     <div className="space-y-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work,workCategory:evidence.replaced.workCategory})]:"Riwayat belum layak dinilai"}</span>
+        <span className="text-xs font-medium text-muted">{evidence?workLabel[classifyWork({jenis:"GANTI KOMPONEN",problem:evidence.replaced.work,workCategory:evidence.replaced.workCategory})]:"Data umur belum valid"}</span>
         {available&&<Status status={row.status}/>}
       </div>
       {changed&&<div className="rounded-lg border border-line bg-soft p-2 text-xs">
@@ -107,7 +107,7 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
   </Modal>;
 }
 type Filter="pending"|"scheduled"|"done"|"invalid"|"cancelled"|"all";
-const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal < target",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
+const filters:Record<Filter,string>={pending:"Perlu evaluasi",scheduled:"Terjadwal <100%",done:"Evaluasi selesai",invalid:"Data perlu dicek",cancelled:"Dibatalkan",all:"Semua catatan"};
 export function PostServicePanel({units,events,components,today,workspace,dashboard=false}:{units:UnitRec[];events:EventRec[];components:ComponentRec[];today:string;workspace:{available:boolean;reviews:PostServiceReview[]};dashboard?:boolean}){
   const [filter,setFilter]=useState<Filter>("pending"),[page,setPage]=useState(1),[selected,setSelected]=useState<number|null>(null);
   const {gridRef,perPage,setPerPage,sizes}=useCardPagination([4,8,12,24],setPage);
@@ -129,7 +129,7 @@ export function PostServicePanel({units,events,components,today,workspace,dashbo
         </Select>
       } pagination={visible.length>sizes[0]?<PageControls compact page={p} pageCount={count} perPage={perPage} onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}} sizes={sizes} noun="Catatan"/>:null}/>:null}>
       <div className="panel-metric-grid min-w-0 gap-1.5">
-        {([["Ganti < target",total+" catatan"],["Terjadwal < target",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
+        {([["Ganti sebelum target",total+" catatan"],["Terjadwal <100%",counts.scheduled+" catatan"],["Perlu evaluasi",workspace.available?counts.pending+" catatan":"Tidak tersedia"],["Evaluasi selesai",workspace.available?counts.done+" catatan":"Tidak tersedia"]] as const).map(([label,value])=><div key={label} className="min-w-0 rounded-lg border border-line bg-soft/40 px-2.5 py-1.5"><p className="text-xs text-muted">{label}</p><p className="text-[13px] font-semibold tabular-nums text-ink">{value}</p></div>)}
       </div>
       <div className="mt-1.5 min-w-0 space-y-1.5">
       {!workspace.available&&<p className="text-xs text-muted">Penyimpanan evaluasi belum tersedia pada database aktif.</p>}

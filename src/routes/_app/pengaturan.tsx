@@ -300,7 +300,7 @@ function BackupTab({maintenance,maintenanceNote}:{maintenance:boolean;maintenanc
           ["Validasi & alihkan","Verifikasi ulang, autentikasi, setujui pengalihan koneksi dan simpan branch lama untuk pengembalian."],
           ["Catat hasil","Dokumentasikan tindakan dan hasil pada audit operasional."]
         ].map(([title,desc],i)=><div key={title} className="flex items-start gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-soft text-xs font-bold text-steel">{i+1}</span><div className="min-w-0"><h3 className="text-xs font-semibold">{title}</h3><p className="mt-0.5 text-xs leading-relaxed text-muted">{desc}</p></div></div>)}
-        <Alert tone="warning" title="Panduan saja">Tidak mengubah data atau sambungan website.</Alert>
+        <Alert tone="warning" title="Panduan manual">Tidak mengubah data atau sambungan website.</Alert>
       </div>
     </Modal>
     <Modal open={detailId!==null} title="Detail cadangan" onClose={()=>setDetailId(null)}>
@@ -915,7 +915,7 @@ function UserModal({ data, user, onClose }: { data: Data; user: SettingsUser | n
               <Input required type="email" value={email} disabled={Boolean(user)} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             <div className="min-w-0 sm:col-span-2">
-              <Field label="Nama pengguna Chat">
+              <Field label="Nama di chat">
                 <Input required autoComplete="off" pattern="[a-z][a-z0-9_]{2,29}" minLength={3} maxLength={30} value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="contoh: fadil_amm"/>
                 <p className="mt-1 text-[11px] text-muted">Unik, 3–30 karakter (@nama).</p>
@@ -1170,7 +1170,7 @@ function DeleteUserDialog({ user, open, onOpenChange, onDone }: { user: Settings
           <Field label={`Ketik email user (${user.email}) untuk konfirmasi`}>
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
-          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          {message ? <Alert tone="danger" title="Gagal hapus">{message}</Alert> : null}
           <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal
@@ -1460,7 +1460,7 @@ function DeleteSiteDialog({ site, open, onOpenChange, onDeleted }: { site: Data[
           <Field label={`Ketik kode site (${site.kode}) untuk konfirmasi`}>
             <Input value={typed} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
           </Field>
-          {message ? <Alert tone="danger" title="Belum terhapus">{message}</Alert> : null}
+          {message ? <Alert tone="danger" title="Gagal hapus">{message}</Alert> : null}
           <DialogFooter>
             <AlertDialogCancel className={`${buttonClass("secondary")} min-h-9 w-full min-w-0 md:min-h-8`} disabled={busy}>
               Batal

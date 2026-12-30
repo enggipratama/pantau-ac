@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
-  return <table data-slot="table" className={cn("w-full min-w-0 caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full", className)} {...props} />;
+  return <table data-slot="table" className={cn("readable-data-table w-full min-w-0 table-auto caption-bottom text-[13px] leading-snug tabular-nums [&_[data-slot=badge]]:max-w-full", className)} {...props} />;
 }
 export function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return <thead data-slot="table-header" className={cn("sticky top-0 z-30 bg-soft text-[11px] text-muted [&_tr]:border-0 [&_tr]:hover:bg-soft", className)} {...props} />;

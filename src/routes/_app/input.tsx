@@ -346,8 +346,8 @@ function InputForm({draftKey}:{draftKey:string}) {
                           ? "Pilih unit, lalu isi HM meter."
                           : "Pilih unit. Jika HM tidak tersedia, catatan dapat disimpan sebagai riwayat belum lengkap."
                         : lastHm
-                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " HM kosong: hanya riwayat, umur dan jadwal belum dihitung." : ""}`
-                          : `Belum ada HM unit ini. Isi angka hour meter unit.${jenis === "GANTI KOMPONEN" ? " HM kosong: hanya riwayat, umur dan jadwal belum dihitung." : ""}`}
+                          ? `HM terakhir ${formatHm(lastHm.hm)} (${formatDate(lastHm.tanggal)}). Isi HM aktual.${jenis === "GANTI KOMPONEN" ? " HM kosong: riwayat tersimpan, umur/jadwal belum tersedia." : ""}`
+                          : `Belum ada HM unit ini. Isi HM aktual.${jenis === "GANTI KOMPONEN" ? " HM kosong: riwayat tersimpan, umur/jadwal belum tersedia." : ""}`}
                 </span>
               </p>
             </div>
@@ -459,7 +459,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 </span>}
                 value={event.hm == null ? undefined : formatHm(event.hm)+" HM"}
                 metaDetail={event.jenis==="GANTI KOMPONEN"||event.problem?<div className="space-y-0.5 text-[11px]"><p className="truncate" title={event.problem||"Jenis pekerjaan belum diisi"}>Pekerjaan | {event.problem||"Belum diisi"}</p><p className="truncate" title={(event.mechanicNameDisplay??event.mechanicName)||"Mekanik belum dicatat"}>Mekanik | {(event.mechanicNameDisplay??event.mechanicName)||"Belum dicatat"}</p></div>:undefined}
-                valueLabel={event.hm == null ? undefined : "Saat dicatat"}
+                valueLabel={event.hm == null ? undefined : "HM tercatat"}
                 badge={<span className="record-status-with-icon"><BadgeGroup align="end">
                   <Badge className="shrink-0" tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catatan angka HM" : "Ganti part"}>{event.jenis === "UPDATE HM" ? "HM" : "Ganti part"}</Badge>
                   {event.hm == null ? <Badge className="shrink-0" tone="warning" title="HM belum diisi · umur part belum dapat dihitung">HM belum diisi</Badge> : null}
@@ -472,7 +472,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <li className="col-span-full">
               {needle || selectedSections.length ? (
                 <EmptyState compact title="0 catatan sesuai filter."
-                  message="Ubah cari/Section."
+                  message="Ubah pencarian atau Section."
                   action={{ label: "Atur ulang filter", onClick: () => { setFind(""); setSelectedSections([]); setPage(1); } }} />
               ) : (
                 <EmptyState compact title={jenis === "UPDATE HM" ? "Belum ada catatan HM." : "Belum ada catatan ganti."}

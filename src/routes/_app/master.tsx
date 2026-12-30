@@ -426,7 +426,7 @@ function MasterPage() {
               {(detail.kind === "komponen"
                 ? [["Nama part", detail.item.nama], ["Target umur part", detail.item.spoHm>0?`${formatHm(detail.item.spoHm)} HM`:"Belum diisi"], ["Merek", detail.item.brand || "-"], ["Status di master", detail.item.status]]
                 : detail.kind === "problem"
-                  ? [["Nama jenis pekerjaan", detail.item.nama], ["Kategori pekerjaan",detail.item.workCategory?.label??"Belum berkategori"], ["Catatan ganti", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan ganti`]]
+                  ? [["Nama jenis pekerjaan", detail.item.nama], ["Kategori pekerjaan",detail.item.workCategory?.label??"Belum berkategori"], ["Catatan pekerjaan", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan`]]
                   : [["Nama kategori", detail.item.nama], ["HM/hari | Acuan kategori", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Acuan belum diisi"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
@@ -613,15 +613,15 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
           {visible.map((item) => (
             <ListRow key={item.cn}
               title={<span className="font-mono">{item.cn}</span>}
-              meta={[item.model,item.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}
-              metaDetail={<div className="space-y-0.5 text-[11px]"><p className="break-words">Section | {item.section?.trim()||"Belum diisi"}</p><p>HM/hari | Unit: {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)+" HM/hari"}</p></div>}
+              meta={[item.model,item.kategori].filter(Boolean).join(" · ")||"Model/kategori kosong"}
+              metaDetail={<div className="space-y-0.5 text-[11px]"><p className="break-words">Section | {item.section?.trim()||"Belum diisi"}</p><p>Acuan unit | {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)+" HM/hari"}</p></div>}
               badge={<span className="record-status-with-icon"><BadgeGroup align="end">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}<Badge tone={item.status==="Aktif"?"ok":"history"} className="shrink-0 whitespace-nowrap">{item.status}</Badge></BadgeGroup><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel data master unit" tabIndex={0}>
-          <table className="w-full min-w-[34rem] table-fixed text-left text-[13px] lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col/><col/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
+          <table className="readable-data-table w-full min-w-[37rem] table-auto text-left text-[13px] lg:min-w-[51rem] xl:min-w-[60rem]"><colgroup><col className="hidden w-12 lg:table-column"/><col className="w-32"/><col className="w-40"/><col className="hidden lg:table-column"/><col className="hidden xl:table-column"/><col className="w-24"/><col className="hidden w-32 lg:table-column"/><col className="w-10"/></colgroup>
             <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted">
               <tr>
                 <th scope="col" className="hidden h-10 w-12 whitespace-nowrap px-3 py-2 font-semibold lg:table-cell">No</th>
@@ -640,7 +640,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
                   <td className="hidden px-3 py-2 tabular-nums text-muted lg:table-cell">{start + index}</td>
                   <td className="min-w-0 px-3 py-2 font-mono font-bold text-steel"><button type="button" aria-haspopup="dialog" aria-label={`Lihat detail unit ${item.cn}`} title={item.cn} onClick={(event) => { event.stopPropagation(); setSelected(item); }} className="block min-h-8 w-full min-w-0 truncate text-left underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-steel">{item.cn}</button></td>
                   <td className="truncate px-3 py-2" title={item.model || distinctEquipmentType(item.eqType,item.kategori) || undefined}>{item.model || distinctEquipmentType(item.eqType,item.kategori) || "-"}<span className="block truncate text-[11px] text-muted lg:hidden" title={item.kategori||"Kategori belum diisi"}>{item.kategori||"Kategori belum diisi"}</span><span className="block truncate text-[11px] text-muted xl:hidden" title={item.section||"Section belum diisi"}>{item.section||"Section belum diisi"}</span></td>
-                  <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}<span className="block text-[11px] tabular-nums text-muted">HM/hari | Unit: {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)}</span></td>
+                  <td className="hidden truncate px-3 py-2 text-muted lg:table-cell" title={item.kategori || undefined}>{item.kategori || "-"}<span className="block text-[11px] tabular-nums text-muted">Acuan unit | {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)+" HM/hari"}</span></td>
                   <td className="hidden truncate px-3 py-2 text-muted xl:table-cell" title={item.section?.trim() || "Section belum diisi"}>{item.section?.trim() || "Section belum diisi"}</td>
                   <td className="px-3 py-2">{item.status === "Aktif" ? <Badge tone="ok">Aktif</Badge> : <Badge tone="history" className="whitespace-nowrap">{item.status}</Badge>}</td>
                   <td className="hidden px-3 py-2 lg:table-cell">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="whitespace-nowrap">Belum dicatat</Badge> : <Badge tone="ok">Sudah dicatat</Badge>}</td>

@@ -271,16 +271,16 @@ function History({ events }: { events: EventRec[] }) {
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Tanpa keterangan")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"||event.problem?<p className="truncate text-[11px]" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>Mekanik | {event.mechanicNameDisplay||event.mechanicName||"Belum dicatat"}</p>:undefined}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Pekerjaan belum diisi")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"||event.problem?<p className="truncate text-[11px]" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>Mekanik | {event.mechanicNameDisplay||event.mechanicName||"Belum dicatat"}</p>:undefined}
               value={event.hm==null?"—":formatHm(event.hm)+" HM"}
-              valueLabel="Saat dicatat"
+              valueLabel="HM tercatat"
               badge={<Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
               onOpen={() => setSelected(event)} openLabel={`Lihat detail riwayat ${formatDate(event.tanggal)}`}
             />
           ))}
         </div>
         <div className="hidden min-w-0 overflow-x-auto md:block" role="region" aria-label="Tabel riwayat unit" tabIndex={0}>
-          <Table className="w-full min-w-[34rem] table-fixed text-left lg:min-w-[46rem] xl:min-w-[54rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
+          <Table className="w-full min-w-[35rem] table-auto text-left xl:min-w-[56rem] 2xl:min-w-[66rem]"><colgroup><col className="hidden w-12 xl:table-column"/><col className="w-28"/><col className="hidden w-32 xl:table-column"/><col/><col className="hidden xl:table-column"/><col className="hidden 2xl:table-column"/><col className="w-28"/><col className="w-10"/></colgroup>
             <TableHeader>
               <TableRow>
                 {["No", "Tanggal", "Jenis", "Part", "Jenis pekerjaan", "Mekanik", "HM", "Aksi"].map((label) => (
