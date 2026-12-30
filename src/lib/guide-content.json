@@ -54,7 +54,7 @@
             },
             {
               "label": "Filter & popup",
-              "text": "Pilih Section, periode dan part jika tersedia; reset untuk melihat semua. Arahkan kursor ke batang atau ketuk grafik untuk detail bila interaktif. Gulir di dalam popup sampai selesai."
+              "text": "Pilih Section, periode dan part jika tersedia; reset untuk melihat semua. Arahkan kursor ke batang atau ketuk grafik untuk detail bila interaktif. Gulir tabel untuk kolom lainnya. Mode Ringkas menampilkan data pokok; ketuk baris untuk detail."
             }
           ]
         }
@@ -71,7 +71,7 @@
           "title": "Arti card & tindakan",
           "rows": [
             {
-              "label": "Part prioritas segera",
+              "label": "Prioritas part",
               "text": "Jumlah part berstatus Ganti part + Segera siapkan. Jumlah unit unik yang terdampak ditampilkan terpisah."
             },
             {
@@ -274,7 +274,7 @@
             },
             {
               "label": "Part berulang",
-              "text": "Komponen yang muncul lebih dari sekali dalam bukti hari breakdown berbeda. Bisa juga terjadi breakdown dengan part berbeda."
+              "text": "Komponen yang muncul lebih dari sekali dalam bukti tanggal breakdown berbeda. Bisa juga terjadi breakdown dengan part berbeda."
             },
             {
               "label": "Jenis belum berkategori",
@@ -304,7 +304,7 @@
           ]
         }
       ],
-      "example": "Unit A: 3 part diganti 1 Des dan 1 part 15 Des karena breakdown unschedule → 2 hari breakdown, 4 catatan ganti; masuk repeat."
+      "example": "Unit A: 3 part diganti 1 Des dan 1 part 15 Des karena breakdown unschedule → 2 tanggal breakdown, 4 catatan ganti; masuk repeat."
     },
     {
       "id": "pasca-service",
@@ -328,7 +328,7 @@
               "text": "Interval valid di bawah target yang tidak dikategorikan terjadwal; perlu diperiksa, bukan otomatis kerusakan."
             },
             {
-              "label": "Terjadwal < target",
+              "label": "Terjadwal <100%",
               "text": "Umur di bawah target namun penggantian terjadwal, misalnya PS/GOH/PI. Ditampilkan terpisah agar tidak dianggap kegagalan otomatis."
             },
             {
@@ -491,7 +491,7 @@
           "rows": [
             {
               "label": "Umur aktual (HM)",
-              "text": "Umur aktual = HM terakhir − HM ganti. Target umur = SPO HM; HM target ganti = HM ganti + target umur. Jika HM kosong jangan anggap umur nol."
+              "text": "Umur aktual = HM terakhir − HM ganti. Target umur = SPO HM; Target HM ganti = HM ganti + target umur. Jika HM kosong jangan anggap umur nol."
             },
             {
               "label": "Sisa HM | Aktual",
@@ -557,11 +557,11 @@
               "text": "Urutan pemasangan/ganti yang tercatat untuk kombinasi unit dan part. Ganti ke-2+ menandakan ada riwayat sebelumnya, bukan otomatis breakdown."
             },
             {
-              "label": "Rata-rata umur / batas HM",
+              "label": "Umur vs target",
               "text": "Rasio interval umur HM yang valid terhadap target HM Master kini. Merah <50%, kuning 50–<100%, hijau ≥100%; warna mengukur pencapaian umur, bukan status rusak. Pilih part untuk bukti."
             },
             {
-              "label": "Part paling sering diganti ulang",
+              "label": "Part sering ganti ulang",
               "text": "Urutan jenis part dari jumlah ganti ke-2 dan seterusnya. Klik untuk rincian; tidak menunjukkan kerusakan tanpa klasifikasi."
             },
             {
@@ -612,7 +612,7 @@
               "text": "Belum ada angka HM tersimpan. Buka Catat HM untuk input."
             },
             {
-              "label": "Rata-rata tersedia",
+              "label": "Rata-rata HM ada",
               "text": "Riwayat Catat HM dengan jarak minimal 7 hari dan angka meningkat cukup untuk menghitung rata-rata."
             },
             {
@@ -817,18 +817,18 @@
           "rows": [
             {
               "label": "Kebutuhan pasti + estimasi",
-              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Menunggu verifikasi HM dan jadwal belum lengkap di luar total."
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Perlu update HM dan jadwal belum lengkap di luar total."
             },
             {
               "label": "Estimasi mendatang",
               "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
             },
             {
-              "label": "HM target tercapai",
+              "label": "Perlu ganti",
               "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
             },
             {
-              "label": "Menunggu verifikasi HM",
+              "label": "Perlu update HM",
               "text": "Estimasi telah tiba/lewat tanpa HM aktual mencapai target, atau HM tidak valid. Catat HM terbaru; di luar total."
             },
             {
@@ -837,7 +837,7 @@
             },
             {
               "label": "Perkiraan kebutuhan per bulan",
-              "text": "Batang per bulan estimasi mendatang + kelompok HM target tercapai; ketuk untuk langsung melihat daftar unit dan part."
+              "text": "Batang per bulan estimasi mendatang + kelompok part perlu ganti; ketuk untuk langsung melihat daftar unit dan part."
             },
             {
               "label": "Perkiraan kebutuhan per jenis",
@@ -859,7 +859,7 @@
           ]
         }
       ],
-      "example": "10 part estimasi Januari + 3 HM target tercapai = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
+      "example": "10 part estimasi Januari + 3 part perlu ganti = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
     },
     {
       "id": "tren",
@@ -926,7 +926,7 @@
               "text": "Unit Master, jumlah penggantian, unit ditangani, interval lifetime valid, rata-rata umur/target, orang dan keterlibatan mekanik, rencana bulan depan serta backlog terkait."
             },
             {
-              "label": "Catatan penggantian per nama mekanik",
+              "label": "Ganti part per mekanik",
               "text": "Ranking keterlibatan pada catatan ganti (nama yang tercatat). 1 catatan bersama 2 mekanik = 2 keterlibatan, bukan 2 penggantian. Nama belum tercatat dipisahkan."
             },
             {
@@ -1308,7 +1308,7 @@
           ]
         }
       ],
-      "example": "Unit A mengganti Compressor, Belt dan Drier pada satu tanggal: 3 catatan ganti, 1 unit. Jika pekerjaan breakdown unschedule, hanya 1 hari breakdown. Jika satu PS terverifikasi, tetap 1 PS."
+      "example": "Unit A mengganti Compressor, Belt dan Drier pada satu tanggal: 3 catatan ganti, 1 unit. Jika pekerjaan breakdown unschedule, hanya 1 tanggal breakdown. Jika satu PS terverifikasi, tetap 1 PS."
     },
     {
       "id": "rumus-hm-estimasi",
@@ -1336,7 +1336,7 @@
               "text": "Umur aktual ÷ target HM × 100%. Target 0 atau kosong dianggap belum tersedia, bukan target 0 HM."
             },
             {
-              "label": "HM target ganti",
+              "label": "Target HM ganti",
               "text": "HM pemasangan + target umur part. Contoh 10.000 + 1.000 = 11.000 HM."
             }
           ]
@@ -1540,7 +1540,7 @@
               "text": "Urutkan seluruh riwayat CN + jenis part berdasarkan tanggal, lalu ID catatan. Ganti ke-2 dan seterusnya = penggantian ulang yang tercatat, bukan otomatis breakdown."
             },
             {
-              "label": "Rata-rata umur / batas HM",
+              "label": "Umur vs target",
               "text": "Rata-rata rasio lifetime riwayat terhadap target. Merah <50%; kuning 50–<100%; hijau ≥100%. HM tidak wajar, duplikasi atau interval tidak valid tidak masuk rata-rata."
             }
           ]
@@ -1608,20 +1608,20 @@
               "text": "Part terpasang dengan estimasi setelah hari ini dalam rentang filter dan bukan menunggu verifikasi."
             },
             {
-              "label": "HM target tercapai",
+              "label": "Perlu ganti",
               "text": "Part terpasang yang HM aktualnya sudah mencapai target, tanpa batas periode; tetap dihitung jika tanggal pencapaian tidak diketahui."
             },
             {
               "label": "Kebutuhan pasti + estimasi",
-              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Menunggu verifikasi HM dan jadwal belum lengkap di luar total."
+              "text": "Kebutuhan pasti (HM aktual mencapai target) + perkiraan mendatang dalam periode. Perlu update HM dan jadwal belum lengkap di luar total."
             },
             {
-              "label": "Menunggu verifikasi HM",
+              "label": "Perlu update HM",
               "text": "Estimasi tiba/lewat tetapi HM aktual belum mencapai target, atau pembacaan bermasalah; di luar total."
             },
             {
               "label": "Grafik & tabel kebutuhan",
-              "text": "Grafik dan tabel memuat kebutuhan pasti serta estimasi per periode. Menunggu verifikasi HM dan data belum lengkap terpisah; rincian langsung unit."
+              "text": "Grafik dan tabel memuat kebutuhan pasti serta estimasi per periode. Perlu update HM dan data belum lengkap terpisah; rincian langsung unit."
             },
             {
               "label": "Bukan jumlah PO",
@@ -1630,7 +1630,7 @@
           ]
         }
       ],
-      "example": "10 part estimasi Januari + 3 HM target tercapai = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
+      "example": "10 part estimasi Januari + 3 part perlu ganti = 13 part kebutuhan. 2 menunggu verifikasi HM dan 1 jadwal belum lengkap tidak masuk total. Periksa stok sebelum pengadaan."
     },
     {
       "id": "rumus-kpi-operasional",
@@ -1655,7 +1655,7 @@
             },
             {
               "label": "Breakdown unschedule",
-              "text": "Jumlah CN unik dengan catatan penggantian pada kategori breakdown tidak terencana. Satu unit pada satu tanggal = satu hari breakdown meski beberapa part diganti."
+              "text": "Jumlah CN unik dengan catatan penggantian pada kategori breakdown tidak terencana. Satu unit pada satu tanggal = satu tanggal breakdown meski beberapa part diganti."
             },
             {
               "label": "Breakdown berulang",

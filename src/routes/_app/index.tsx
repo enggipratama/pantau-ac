@@ -195,7 +195,7 @@ function Dashboard() {
       <BentoGrid layout="workspace" aria-label="Ringkasan operasional hari ini" className="dashboard-top">
         <div className="dashboard-priority min-w-0 lg:col-span-7">
           <section className="flex h-auto min-w-0 flex-col rounded-2xl bg-steel p-2.5 text-steel-ink sm:p-3">
-        <p className="flex items-center gap-2 text-xs font-semibold text-steel-ink/80"><Activity className="h-4 w-4" aria-hidden="true" /> Part prioritas segera</p>
+        <p className="flex items-center gap-2 text-xs font-semibold text-steel-ink/80"><Activity className="h-4 w-4" aria-hidden="true" /> Prioritas part</p>
         <p className="mt-1 text-balance text-[15px] font-bold leading-snug sm:text-lg lg:text-xl">
           {aksi === 0
             ? "0 part prioritas segera."

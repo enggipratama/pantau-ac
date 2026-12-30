@@ -73,11 +73,11 @@ function PlanningWorkspace(){
   const setStatus=(next:Filter)=>{setFilter(next);setPage(1);};
   const toggle=(next:Filter)=>setStatus(filter===next?"all":next);
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={CalendarClock} title="Planning Service" description="Angka PS menunjukkan jenis servis, bukan tambahan HM. Target nominal selalu +250 HM; jenis mengikuti kelipatan terbesar 2.000/1.000/500/250. Contoh: PS 250 @12.750 → PS 1000 @13.000 HM. Status berdasarkan HM aktual."
+    <PageHeader icon={CalendarClock} title="Planning Service" description="Jadwal PS berdasarkan target nominal dan HM aktual."
       actions={<Link to="/kebutuhan-part" className={buttonClass("secondary")}>Kebutuhan part <ChevronRight className="size-3.5" aria-hidden="true"/></Link>}/>
     <BentoGrid role="group" aria-label="Ringkasan Planning Service">
-      <KpiCard icon={CalendarDays} tone="neutral" label="Acuan belum diisi" value={number(count("baseline"))} unit="unit" pressed={filter==="baseline"} onClick={()=>toggle("baseline")}/>
-      <KpiCard icon={AlertTriangle} tone="danger" label="Lewat HM | Kini" value={number(count("overdue"))} unit="unit" pressed={filter==="overdue"} onClick={()=>toggle("overdue")}/>
+      <KpiCard icon={CalendarDays} tone="neutral" label="Acuan PS kosong" value={number(count("baseline"))} unit="unit" pressed={filter==="baseline"} onClick={()=>toggle("baseline")}/>
+      <KpiCard icon={AlertTriangle} tone="danger" label="PS lewat HM" value={number(count("overdue"))} unit="unit" pressed={filter==="overdue"} onClick={()=>toggle("overdue")}/>
       <KpiCard icon={Gauge} tone="hm" label="Cek HM" value={number(count("hm"))} unit="unit" pressed={filter==="hm"} onClick={()=>toggle("hm")}/>
       <KpiCard icon={ClipboardCheck} tone="prepare" label="Perlu verifikasi" value={number(count("pending"))} unit="unit" pressed={filter==="pending"} onClick={()=>toggle("pending")}/>
     </BentoGrid>
@@ -160,11 +160,11 @@ function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:bool
     </div>
     <dl data-slot="ps-facts" className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1.5">
       <Metric name="HM aktual" value={<>{r.hm==null?"Belum ada HM":hmText(r.hm)}<span className="block text-[11px] font-normal text-muted">{r.hmDate?dateText(r.hmDate):"Tanggal HM belum ada"}</span></>}/>
-      {baseline?<><Metric name="Usulan acuan PS" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/><Metric name="HM/hari | Acuan" value={avgText(r)} wide/></>:<>
+      {baseline?<><Metric name="Usulan PS terakhir" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/><Metric name="HM/hari | Acuan" value={avgText(r)} wide/></>:<>
       <Metric name="Target PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
       <Metric name="Sisa HM" value={<span className={r.remaining!=null&&r.remaining<0?"text-danger":undefined}>{remaining}</span>}/>
       <Metric name="Estimasi service" full value={<>{r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}<span className="block text-[11px] font-normal text-muted">{avgText(r)}</span></>}/>
-      <Metric name="Jadwal planner" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik | Rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
+      <Metric name="Jadwal PS" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik | Rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
       {pending?<>{r.plan!.actualTargetHm!=null?<Metric name="PS aktual diajukan" value={psText(r.plan!.actualTargetHm)+" · "+hmText(r.plan!.actualTargetHm)}/>:null}<Metric name="HM realisasi" full value={<>{hmText(r.plan!.actualHm)}<span title="Tanggal realisasi" className="block text-[11px] font-normal text-muted">{dateText(r.plan!.actualDate)}</span></>}/><Metric name="Mekanik | Aktual" value={r.plan!.actualMechanicName||"Belum dicatat"}/></>:null}
     </dl>
     {r.plan?.returnReason?<p data-slot="ps-return" className="truncate text-xs text-danger" title={r.plan.returnReason}>Dikembalikan: {r.plan.returnReason}</p>:null}

@@ -384,7 +384,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <div className="sm:col-span-2"><Field label="Keterangan"><Textarea value={note} maxLength={1500} onChange={e=>setNote(e.target.value)}/></Field></div>
       {workStatus==="done" ? <div className="space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 sm:col-span-2">
         <div>
-          <h4 className="text-[13px] font-semibold text-ink">Catatan ganti (wajib)</h4>
+          <h4 className="text-[13px] font-semibold text-ink">Bukti ganti part (wajib)</h4>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">Pilih catatan Ganti Part penyelesainya.</p>
         </div>
         {matches.length ? <DropField label="Riwayat ganti *" value={eventId} onChange={setEventId}
@@ -414,7 +414,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
     </div>:<div className="space-y-2">
       <p className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted">{admin?"Sudah ditutup. Hanya bisa dilihat.":"Hanya admin site yang bisa mengubah."}</p>
       {item.workStatus==="done" ? <div className="rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs">
-        <p className="font-semibold text-ink">Catatan ganti penyelesai</p>
+        <p className="font-semibold text-ink">Bukti ganti part</p>
         {selectedReplacement ? <>
           <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.komponen}</p>
           <p className="mt-1 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>

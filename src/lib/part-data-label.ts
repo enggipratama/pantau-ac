@@ -32,6 +32,13 @@ export function partPlanRateText(part: Pick<PartRow, "avg" | "avgSumber" | "kate
   return "Belum ada acuan yang valid";
 }
 
+/** Compact display for a preview; the detailed fact retains the rate source. */
+export function compactPlanRate(part: Pick<PartRow, "avg" | "avgSumber" | "kategori">): string {
+  return part.avg != null && Number.isFinite(part.avg) && part.avg > 0 && part.avg <= 24 && part.avgSumber !== "kosong"
+    ? formatAvg(part.avg) + " HM/hari"
+    : "Belum diisi";
+}
+
 export function partDataAction(part: PlanInputs): string {
   const actions: string[] = [];
   if (part.hmGanti == null) actions.push("Isi HM ganti di Catat");
@@ -54,5 +61,5 @@ export function absolutePartTarget(part: Pick<PartRow,"hmGanti"|"spoHm">): numbe
 }
 
 export function partTargetDateLabel(part: Pick<PartRow,"status"|"targetDateBasis">): string {
-  return part.status === "OVERDUE" ? part.targetDateBasis === "observed" ? "Target tercatat" : part.targetDateBasis === "interpolated" ? "Estimasi target tercapai" : "Tanggal target tercapai" : "Perkiraan ganti";
+  return part.status === "OVERDUE" ? part.targetDateBasis === "observed" ? "Tanggal batas HM" : part.targetDateBasis === "interpolated" ? "Estimasi jatuh tempo" : "Jatuh tempo" : "Perkiraan ganti";
 }

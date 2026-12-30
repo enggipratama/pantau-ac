@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildReport } from "@/lib/engine";
 import { partDetailRows } from "@/lib/chart-detail";
 import { rankGroups } from "@/lib/insights";
-import { missingPartData, partDataAction, partPlanRateText, absolutePartTarget, partTargetDateLabel } from "@/lib/part-data-label";
+import { missingPartData, partDataAction, partPlanRateText, compactPlanRate, absolutePartTarget, partTargetDateLabel } from "@/lib/part-data-label";
 import { partitionPartNeed } from "@/lib/part-need";
 import { hmRows } from "@/lib/hm-summary";
 import { operationalNotices } from "@/lib/ui-notifications";
@@ -209,6 +209,8 @@ describe("Acuan HM/hari untuk estimasi kebutuhan part",()=>{
     const legacy={...category,avg:0,tglPlan:null};
     assert.equal(partPlanRateText(manual),"7,5 HM/hari · Khusus unit");
     assert.equal(partPlanRateText(category),"12 HM/hari · Kategori DUMP TRUCK");
+    assert.equal(compactPlanRate(category),"12 HM/hari");
+    assert.equal(compactPlanRate(legacy),"Belum diisi");
     assert.match(partPlanRateText(legacy),/0 HM\/hari.*Acuan belum valid/);
     assert.equal(partPlanRateText({...p,avg:null,avgSumber:"kosong"}),"Belum ada acuan yang valid");
     assert.match(partDataAction(legacy),/Master Kategori DUMP TRUCK/);
@@ -243,7 +245,7 @@ describe("Confirmed part need vs forecast",()=>{
     assert.equal(absolutePartTarget({hmGanti:10000,spoHm:1000}),11000);
     assert.equal(absolutePartTarget({hmGanti:null,spoHm:1000}),null);
     assert.equal(absolutePartTarget({hmGanti:10000,spoHm:0}),null);
-    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"observed"}),"Target tercatat");
-    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"interpolated"}),"Estimasi target tercapai");
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"observed"}),"Tanggal batas HM");
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"interpolated"}),"Estimasi jatuh tempo");
   });
 });

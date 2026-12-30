@@ -40,7 +40,7 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
         {label:"Tanggal HM",value:p.hmTerakhir==null?"Belum dicatat":formatDate(p.tglHm)},
         {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
         {label:"Umur | Aktual",value:hmText(p.aktif?p.aktual:null)},
-        {label:"HM target ganti",value:hmText(absolutePartTarget(p))},
+        {label:"Target HM ganti",value:hmText(absolutePartTarget(p))},
         {label:"Sisa HM | Aktual",value:p.spoHm==null||p.aktual==null?"Belum tersedia":p.spoHm-p.aktual<0?"Lewat "+hmText(p.aktual-p.spoHm):hmText(p.spoHm-p.aktual)},
         {label:"HM/hari | Acuan",value:partPlanRateText(p)},
         {label:partTargetDateLabel(p),value:p.tglPlan&&isRealIsoDate(p.tglPlan)?formatDate(p.tglPlan):"Belum tersedia"},

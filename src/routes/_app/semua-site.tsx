@@ -39,9 +39,9 @@ const needsAction = (row: CompareRow) => row.urgent + row.overdue;
 function worstStatus(row: CompareRow) {
   if (row.aman + row.prepare + row.urgent + row.cekHm + row.overdue === 0) return { label: row.partAktif===0?"Belum ada part":"Data belum lengkap", title: row.partAktif===0?"Site ini belum memiliki catatan part terpasang":DATA_INCOMPLETE_HELP, className: "bg-soft text-muted", Icon: CircleDashed };
   if (row.overdue > 0) return { label: `${n(row.overdue)} part perlu ganti`, title: `${n(row.overdue)} part perlu diganti`, className: "bg-danger-bg text-danger", Icon: OctagonX };
-  if (row.urgent > 0) return { label: `${n(row.urgent)} part segera`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
-  if (row.prepare > 0) return { label: `${n(row.prepare)} part disiapkan`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
-  if (row.cekHm > 0) return { label: `${n(row.cekHm)} part cek HM`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
+  if (row.urgent > 0) return { label: `Segera siapkan | ${n(row.urgent)} part`, title: `${n(row.urgent)} part segera disiapkan (sesuai batas site)`, className: "bg-s-urgent text-white", Icon: TriangleAlert };
+  if (row.prepare > 0) return { label: `Siapkan | ${n(row.prepare)} part`, title: `${n(row.prepare)} part perlu disiapkan (sesuai batas site)`, className: "bg-s-prepare-bg text-s-prepare-ink", Icon: Clock };
+  if (row.cekHm > 0) return { label: `Update HM | ${n(row.cekHm)} part`, title: `${n(row.cekHm)} part perlu perbarui HM (HM lama)`, className: "bg-s-cekhm text-white", Icon: Gauge };
   return { label: STATUS_LABEL.AMAN, title: `${n(row.aman)} part · ${STATUS_LABEL.AMAN}`, className: "bg-ok-bg text-ok", Icon: CircleCheck };
 }
 

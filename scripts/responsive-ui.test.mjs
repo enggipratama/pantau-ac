@@ -235,7 +235,7 @@ test("filter tidak diulang sebagai chip di halaman; semua deep-link filter ada d
   assert.match(dashboard,/actions=\{<div aria-label="Filter Section hari ini"/);
   assert.doesNotMatch(dashboard,/Filter bagian hari ini/i);
   const monitor=file("src/routes/_app/monitoring.tsx");
-  for(const label of ["Bulan rencana ganti","Bulan pemasangan","Cakupan grafik"])assert.ok(monitor.includes(label));
+  for(const label of ["Bulan jatuh tempo","Bulan pemasangan","Cakupan grafik"])assert.ok(monitor.includes(label));
   assert.match(monitor,/month:draft.month\|\|undefined, pasang:draft.pasang\|\|undefined, scope:draft.scope\|\|undefined/);
   assert.match(monitor,/filterTriggerLabel\(advancedLabels\)/);
 });
@@ -457,10 +457,10 @@ test("preview collections, comparable KPIs and popup facts use stable tracks wit
   assert.match(css,/\.settings-collection\s*\{[^}]*auto-fill/);
   assert.doesNotMatch(css,/\.settings-collection:has\(>:only-child\)|\.site-comparison-grid\.site-single/);
   assert.match(kpi,/equal-card-grid grid min-w-0 grid-cols-2 items-stretch/);
-  assert.match(css,/\.detail-value\s*\{[^}]*max-block-size:2lh;overflow-y:auto;overscroll-behavior-y:auto/);
+  assert.match(css,/\.detail-value\s*\{[^}]*max-block-size:none;overflow:visible/);
   assert.match(part,/className="detail-value" title=\{value\} tabIndex=/);
   assert.match(charts,/detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2/);
-  assert.match(css,/\.mobile-record-list\s*\{[^}]*grid-auto-rows:1fr/);
+  assert.match(css,/\.mobile-record-list\s*\{[^}]*grid-auto-rows:auto/);
 });
 
 
@@ -495,7 +495,7 @@ test("badge heading and employee permit never sit inside a clipped text preview"
   assert.match(validation,/Validasi data<\/span>\} titleBadge=\{<Badge/);
   assert.match(ui,/data-slot="list-row-meta-detail"[^\n]*\{metaDetail\}/);
   assert.match(employee,/metaDetail=\{admin&&biodataReady\?<PermitLine/);
-  assert.match(styles,/\[data-slot="list-row-meta-detail"\] \{min-block-size:20px;overflow:visible/);
+  assert.match(styles,/\[data-slot="list-row-meta-detail"\] \{min-block-size:0;overflow:visible/);
   assert.match(styles,/:has\(\[data-slot="badge"\]\) \{\s*display:block;\s*-webkit-line-clamp:unset;\s*overflow:visible/);
 });
 

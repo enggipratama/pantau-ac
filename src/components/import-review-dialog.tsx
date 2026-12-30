@@ -98,7 +98,7 @@ export function ImportReviewDialog({
       <p className="mt-1 text-xs text-muted">{parserInvalidCount ? `${parserInvalidCount.toLocaleString("id-ID")} baris tidak terbaca, tidak termasuk tabel di bawah. ` : ""}Semua angka tabel dalam satuan baris Excel.</p>
       <div className="mt-1 min-w-0 overflow-hidden rounded-2xl border border-line bg-card">
         {groups.length ? <div className="min-w-0 overflow-x-auto" role="region" aria-label="Tabel tinjau impor" tabIndex={0}>
-        <table className="w-full min-w-[24rem] table-fixed text-left text-[13px]">
+        <table className="readable-data-table w-full min-w-[24rem] table-auto text-left text-[13px]">
           <colgroup><col /><col className="w-20" /><col className="w-20" />{showUpdated ? <col className="w-20" /> : null}<col className="w-20" />{showRejected?<col className="w-20"/>:null}</colgroup>
           <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
             <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-left font-semibold">Jenis</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total baris">Total</th>
