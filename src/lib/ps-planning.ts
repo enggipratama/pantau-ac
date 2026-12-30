@@ -137,7 +137,7 @@ export function psScheduleIssue(hasPlan:boolean,plannedDate:string|null,employee
 export type PsAvgSource="unit"|"category"|"unavailable";
 export const PS_AVG_SOURCE_LABEL:Record<PsAvgSource,string>={unit:"Unit (manual)",category:"Kategori",unavailable:"Belum ada acuan"};
 export type PsStatus = "baseline"|"hm"|"overdue"|"due"|"upcoming"|"pending";
-export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan belum diisi",hm:"Cek HM",overdue:"Lewat HM",due:"Jatuh tempo",upcoming:"Belum jatuh tempo",pending:"Perlu verifikasi"};
+export const PS_STATUS_LABEL:Record<PsStatus,string>={baseline:"Acuan PS kosong",hm:"Cek HM",overdue:"Lewat HM",due:"Jatuh tempo",upcoming:"Belum jatuh tempo",pending:"Perlu verifikasi"};
 export type PsRow = {
   unit:UnitRec; history:PsRecord[]; last:PsRecord|null; next:number|null; interval:PsInterval|null;
   plan:PsRecord|null; hm:number|null; hmDate:string|null; remaining:number|null; avg:number|null; avgSource:PsAvgSource;

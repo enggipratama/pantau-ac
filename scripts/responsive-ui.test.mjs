@@ -370,8 +370,8 @@ test("daftar pendek mengikuti ruang tersedia dan tidak melebar satu baris penuh"
   assert.doesNotMatch(file("src/components/compact-record-grid.tsx"),/ResizeObserver|gridRowEnd/);
   assert.doesNotMatch(file("src/styles.css"),/\.packed-record-grid/);
   const css=file("src/styles.css");
-  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-template-columns: repeat\(auto-fill[^;]*;[^}]*grid-auto-rows: 1fr;[^}]*align-items: stretch;/);
-  assert.match(css,/\.compact-record-grid > \*\s*\{[^}]*max-width: min\(100%, var\(--record-max\)\);[^}]*height: 100%;/);
+  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-template-columns: repeat\(auto-fill[^;]*;[^}]*grid-auto-rows: auto;[^}]*align-items: stretch;/);
+  assert.match(css,/\.compact-record-grid > \*\s*\{[^}]*max-width: 100%;[^}]*height: 100%;/);
   assert.doesNotMatch(input,/entry-history-list[^"]*lg:grid-cols-1/);
   assert.match(settings,/<SessionSecurity data=\{data\}\/>\s*<DeviceLimits\/>/);
   assert.match(trends,/aria-label="Mekanik dan laporan"/);
@@ -383,7 +383,7 @@ test("Planning PS groups schedule rows and baseline cards without masonry stagge
   assert.match(ps,/aria-label="Unit dengan acuan PS"/);
   assert.match(ps,/aria-label="Unit tanpa acuan PS"/);
   assert.match(ps,/data-slot="ps-record"/);
-  assert.match(ps,/data-slot="ps-identity" className="flex min-w-0 flex-col items-start/);
+  assert.match(ps,/data-slot="ps-identity" className="min-w-0 space-y-0.5"/);
   assert.match(ps,/<BadgeGroup><Badge tone=\{statusTone/);
   assert.doesNotMatch(ps,/flex-col items-end gap-0\.5/);
   assert.match(file("src/styles.css"),/@container ps-schedule \(min-width: 68rem\)/);
@@ -453,7 +453,7 @@ test("grafik dashboard dan rincian memakai periode dan Section yang sama",()=>{
 
 test("preview collections, comparable KPIs and popup facts use stable tracks without clipping long details",()=>{
   const css=file("src/styles.css"),kpi=file("src/components/operational-kpi-panel.tsx"),part=file("src/components/part-card.tsx"),charts=file("src/components/chart-detail-popup.tsx");
-  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-auto-rows: 1fr;/);
+  assert.match(css,/\.compact-record-grid\s*\{[^}]*grid-auto-rows: auto;/);
   assert.match(css,/\.settings-collection\s*\{[^}]*auto-fill/);
   assert.doesNotMatch(css,/\.settings-collection:has\(>:only-child\)|\.site-comparison-grid\.site-single/);
   assert.match(kpi,/equal-card-grid grid min-w-0 grid-cols-2 items-stretch/);

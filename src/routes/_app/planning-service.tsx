@@ -100,7 +100,7 @@ function PlanningWorkspace(){
           </div>
         </section>}
         {withoutBaseline.length>0&&<section aria-label="Unit tanpa acuan PS" className="min-w-0 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 px-0.5"><h3 className="text-xs font-semibold text-ink">Acuan belum diisi</h3><span className="text-xs text-muted">{number(withoutBaseline.length)} unit</span></div>
+          <div className="flex items-center justify-between gap-2 px-0.5"><h3 className="text-xs font-semibold text-ink">Acuan PS kosong</h3><span className="text-xs text-muted">{number(withoutBaseline.length)} unit</span></div>
           <div className="compact-record-grid compact-record-grid--wide ps-baseline-grid gap-2">
             {withoutBaseline.map(r=><PsCard key={r.unit.cn} row={r} admin={admin} catat={Boolean(search.catat)} onAction={mode=>choose(r.unit.cn,mode)}/>)}
           </div>
@@ -149,26 +149,30 @@ export function BulkBaselineDialog({rows,site,onClose,onDone,save=savePsBaseline
     </div>
   </Modal>;
 }
-function Metric({name,value,wide=false,full=false}:{name:string;value:React.ReactNode;wide?:boolean;full?:boolean}){return <div className={wide?"min-w-0 col-span-2":"min-w-0"}><dt className="text-[11px] text-muted break-words">{name}</dt><dd className={`min-w-0 break-words text-[13px] font-semibold tabular-nums text-ink ${full?"":"line-clamp-2"}`} title={typeof value==="string"?value:undefined}>{value}</dd></div>;}
+function Metric({name,value,wide=false,full=false}:{name:string;value:React.ReactNode;wide?:boolean;full?:boolean}){return <div className={wide?"min-w-0 col-span-2":"min-w-0"}><dt className="text-[11px] leading-tight text-muted break-words">{name}</dt><dd className={`min-w-0 break-words text-[13px] font-semibold leading-tight tabular-nums text-ink ${full?"":"line-clamp-2"}`} title={typeof value==="string"?value:undefined}>{value}</dd></div>;}
 function PsCard({row:r,admin,catat,onAction}:{row:PsRow;admin:boolean;catat:boolean;onAction:(mode:Mode)=>void}){
   const baseline=!r.last, pending=r.plan?.state==="pending";
   const remaining=r.remaining==null?"—":r.remaining<0?`Lewat ${hmText(-r.remaining)}`:hmText(r.remaining);
-  return <article aria-label={"Planning "+r.unit.cn} data-slot="ps-record" data-baseline={baseline?"true":"false"} data-pending={pending?"true":"false"} className="min-w-0 rounded-xl border border-line bg-card p-2.5">
-    <div data-slot="ps-identity" className="flex min-w-0 flex-col items-start gap-1">
-      <div className="min-w-0 max-w-full"><Link to="/unit/$cn" params={{cn:r.unit.cn}} className="block truncate font-mono text-sm font-bold text-steel hover:underline" title={r.unit.cn}>{r.unit.cn}</Link><p title={sectionOf(r.unit)+" · "+r.unit.model} className="truncate text-[11px] text-muted">{sectionOf(r.unit)} · {r.unit.model||r.unit.kategori}</p>{r.last?<p className="mt-0.5 text-[11px] leading-snug tabular-nums text-muted" title="PS terakhir terverifikasi atau acuan">PS terakhir | {psText(psActualMilestone(r.last))} · {dateText(r.last.actualDate)}</p>:null}</div>
-      <BadgeGroup><Badge tone={statusTone[r.status]}>{PS_STATUS_LABEL[r.status]}</Badge>{pending&&r.remaining!=null&&r.remaining<0?<Badge tone="overdue">Lewat HM</Badge>:null}</BadgeGroup>
+  return <article aria-label={"Planning "+r.unit.cn} data-slot="ps-record" data-baseline={baseline?"true":"false"} data-pending={pending?"true":"false"} className="min-w-0 rounded-xl border border-line bg-card p-2">
+    <div data-slot="ps-identity" className="min-w-0 space-y-0.5">
+      <div data-slot="ps-heading" className="flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
+        <Link to="/unit/$cn" params={{cn:r.unit.cn}} className="min-w-0 break-words font-mono text-sm font-bold text-steel hover:underline" title={r.unit.cn}>{r.unit.cn}</Link>
+        <BadgeGroup><Badge tone={statusTone[r.status]}>{PS_STATUS_LABEL[r.status]}</Badge>{pending&&r.remaining!=null&&r.remaining<0?<Badge tone="overdue">Lewat HM</Badge>:null}</BadgeGroup>
+      </div>
+      <p title={sectionOf(r.unit)+" · "+r.unit.model} className="min-w-0 line-clamp-2 text-[11px] leading-snug text-muted">{sectionOf(r.unit)} · {r.unit.model||r.unit.kategori}</p>
+      {r.last?<p className="text-[11px] leading-snug tabular-nums text-muted" title="PS terakhir terverifikasi atau acuan">PS terakhir | {psText(psActualMilestone(r.last))} · {dateText(r.last.actualDate)}</p>:null}
     </div>
-    <dl data-slot="ps-facts" className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1.5">
+    <dl data-slot="ps-facts" className="grid w-full min-w-0 grid-cols-2 gap-x-2 gap-y-1">
       <Metric name="HM aktual" value={<>{r.hm==null?"Belum ada HM":hmText(r.hm)}<span className="block text-[11px] font-normal text-muted">{r.hmDate?dateText(r.hmDate):"Tanggal HM belum ada"}</span></>}/>
-      {baseline?<><Metric name="Usulan PS terakhir" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/><Metric name="HM/hari | Acuan" value={avgText(r)} wide/></>:<>
-      <Metric name="Target PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
+      {baseline?<><Metric name="Usulan PS terakhir" value={r.baselineProposal?psText(r.baselineProposal.milestone)+" · "+hmText(r.baselineProposal.milestone):r.baselineHistoryState!=="proposal"?PS_BASELINE_HISTORY_LABEL[r.baselineHistoryState]:"—"}/><div data-slot="ps-rate" className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5"><dt className="text-[11px] text-muted">Acuan |</dt><dd className="min-w-0 break-words text-[12px] font-semibold tabular-nums text-ink">{avgText(r)}</dd></div></>:<>
+      <Metric name="PS berikutnya" value={r.next!=null?`${psText(r.next)} · ${hmText(r.next)}`:"—"}/>
       <Metric name="Sisa HM" value={<span className={r.remaining!=null&&r.remaining<0?"text-danger":undefined}>{remaining}</span>}/>
-      <Metric name="Estimasi service" full value={<>{r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}<span className="block text-[11px] font-normal text-muted">{avgText(r)}</span></>}/>
-      <Metric name="Jadwal PS" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik | Rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
+      <Metric name="Estimasi PS" full value={<>{r.estimate?dateText(r.estimate):r.remaining!=null&&r.remaining<=0?"Sudah jatuh tempo":r.avg==null?"HM/hari belum ada":"—"}<span className="block text-[11px] font-normal text-muted">{avgText(r)}</span></>}/>
+      <Metric name="Jadwal PS" value={r.plan?.plannedDate?dateText(r.plan.plannedDate):"Belum dijadwalkan"}/><Metric name="Mekanik rencana" value={r.plan?.assignedName||"Belum ditentukan"}/></>}
       {pending?<>{r.plan!.actualTargetHm!=null?<Metric name="PS aktual diajukan" value={psText(r.plan!.actualTargetHm)+" · "+hmText(r.plan!.actualTargetHm)}/>:null}<Metric name="HM realisasi" full value={<>{hmText(r.plan!.actualHm)}<span title="Tanggal realisasi" className="block text-[11px] font-normal text-muted">{dateText(r.plan!.actualDate)}</span></>}/><Metric name="Mekanik | Aktual" value={r.plan!.actualMechanicName||"Belum dicatat"}/></>:null}
     </dl>
     {r.plan?.returnReason?<p data-slot="ps-return" className="truncate text-xs text-danger" title={r.plan.returnReason}>Dikembalikan: {r.plan.returnReason}</p>:null}
-    <div data-slot="ps-actions" className={`${recordActionClass} pt-1.5`}>
+    <div data-slot="ps-actions" className={`${recordActionClass} w-full pt-1`}>
       <Button variant="secondary" size="sm" onClick={()=>onAction("history")}><History className="size-3.5" aria-hidden="true"/> Riwayat</Button>
       {admin?(baseline?<Button size="sm" variant="primary" onClick={()=>onAction("baseline")}>{r.baselineProposal?"Konfirmasi acuan":"Isi acuan"}</Button>:pending?<Button size="sm" variant="primary" onClick={()=>onAction("review")}>Verifikasi</Button>:r.next!=null?<>
         {catat?<><Button size="sm" variant="secondary" onClick={()=>onAction("schedule")}>Atur jadwal</Button><Button size="sm" variant="primary" onClick={()=>onAction("actual")}>Catat PS</Button></>:<><Button size="sm" variant="secondary" onClick={()=>onAction("actual")}>Catat PS</Button><Button size="sm" variant="primary" onClick={()=>onAction("schedule")}>Atur jadwal</Button></>}
