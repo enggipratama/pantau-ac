@@ -591,3 +591,16 @@ test("monitoring and chat use shared tabs, segment and switch controls",()=>{
  assert.match(chat, /<Switch aria-label="Bagikan kota saya \(IP\)"/);
  assert.match(file("src/routes/_app/pengaturan.tsx"), /<Switch aria-label="Keluar otomatis setelah tidak aktif"/);
 });
+
+test("website settings compress preview, assets and sessions by card width",()=>{
+  const css=file("src/styles.css"),settings=file("src/routes/_app/pengaturan.tsx"),limits=file("src/components/device-sessions.tsx");
+  assert.match(css,/\.settings-website-column\{container-type:inline-size;min-width:0;/);
+  assert.match(css,/\.website-loading-grid\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(css,/\.website-loading-preview\{[^}]*height:6\.9rem/);
+  assert.match(css,/\.website-device-fields\[data-slot="form-grid"\]\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(settings,/website-loading-grid/);
+  assert.match(settings,/website-asset-row/);
+  assert.match(settings,/website-header-preview/);
+  assert.match(limits,/<SectionCard title="Batas sesi login"/);
+  assert.match(limits,/<FormActions><Button type="submit"/);
+});

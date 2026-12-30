@@ -7,8 +7,8 @@ import { AppVersion } from "@/components/app-version";
 /** Shared wordmark and bar: settings preview is static, screen keeps animation. */
 export function LoadingMark({title,subtitle,welcome=false,duration=3000,preview=false}:{title:string;subtitle:string;welcome?:boolean;duration?:number;preview?:boolean}){
   const letters=Array.from(title);
-  return <div className={"flex min-w-0 max-w-full flex-col items-center gap-3 text-center "+(welcome&&!preview?"mektek-welcome":"")} style={welcome&&!preview?{animationDuration:duration+"ms"}:undefined}>
-    <span className="max-w-full break-words text-[clamp(1.5rem,4vw,1.75rem)] font-bold leading-tight tracking-[0.14em]">
+  return <div className={"loading-wordmark flex min-w-0 max-w-full flex-col items-center gap-3 text-center "+(welcome&&!preview?"mektek-welcome":"")} style={welcome&&!preview?{animationDuration:duration+"ms"}:undefined}>
+    <span className="loading-wordmark-title max-w-full break-words text-[clamp(1.5rem,4vw,1.75rem)] font-bold leading-tight tracking-[0.14em]">
       {preview?title:letters.map((letter,index)=><span key={index} className="mektek-wordmark-letter" style={{animationDelay:`${loadingLetterDelay(index,letters.length,duration)}ms`}}>{letter===" "?"\u00a0":letter}</span>)}
     </span>
     {subtitle?<span className="max-w-full break-words text-xs font-medium tracking-wide text-muted">{subtitle}</span>:null}

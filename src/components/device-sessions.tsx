@@ -2,6 +2,7 @@ import { useEffect,useState } from "react";
 import { Smartphone, Monitor, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/button";
 import { Badge } from "@/components/ui/badge";
+import { Field, FormActions, FormGrid, SectionCard } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { listOwnDevices,revokeOwnDevice,getDeviceLimits,saveDeviceLimits } from "@/lib/device-sessions-api";
@@ -24,5 +25,13 @@ export function DeviceLimits(){
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  useEffect(()=>{getDeviceLimits().then(setLimits).catch(()=>setError("Batas sesi tidak dapat dimuat."));},[]);
  async function save(){if(!limits)return;setBusy(true);try{await saveDeviceLimits({data:limits});showToast("Batas sesi disimpan.");}catch{showErrorToast("Batas sesi gagal disimpan.");}finally{setBusy(false);}}
- return <section className="min-w-0 space-y-2 rounded-2xl border border-line bg-card p-2.5 sm:p-3"><h2 className="text-[15px] font-semibold text-ink">Batas sesi login</h2><p className="text-xs leading-relaxed text-muted">Batas tercapai: login baru ditolak.</p>{error&&<p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}{limits&&<form onSubmit={e=>{e.preventDefault();void save();}} className="space-y-2"><div className="grid grid-cols-2 gap-2">{(["superadmin","admin","viewer_all","viewer"] as const).map((k,i)=><label key={k} className="block space-y-1.5 text-[13px] font-medium text-ink">{["Super admin","Admin site","Lihat semua site","Lihat saja"][i]}<Input type="number" min={1} max={20} required value={limits[k]} onChange={e=>setLimits({...limits,[k]:Number(e.target.value)})}/></label>)}</div><Button type="submit" variant="primary" loading={busy} className="w-full justify-center sm:w-auto">Simpan batas</Button></form>}</section>;
+ return <SectionCard title="Batas sesi login" description="Batas tercapai: login baru ditolak.">
+  {error&&<p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
+  {limits?<form onSubmit={e=>{e.preventDefault();void save();}} className="space-y-2">
+    <FormGrid className="website-device-fields">
+      {(["superadmin","admin","viewer_all","viewer"] as const).map((k,i)=><Field key={k} label={["Super admin","Admin site","Lihat semua site","Lihat saja"][i]}><Input type="number" min={1} max={20} required value={limits[k]} onChange={e=>setLimits({...limits,[k]:Number(e.target.value)})}/></Field>)}
+    </FormGrid>
+    <FormActions><Button type="submit" variant="primary" loading={busy}>Simpan batas</Button></FormActions>
+  </form>:!error?<p role="status" className="text-xs text-muted">Memuat batas sesi…</p>:null}
+ </SectionCard>;
 }
