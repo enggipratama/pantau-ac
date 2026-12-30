@@ -6,7 +6,7 @@ export type WorkClassification = "breakdown" | "scheduled" | "unknown" | "ignore
 
 // Classification follows the assigned Master category, never the unit type.
 export function classifyWork(event: Pick<EventRec, "jenis" | "problem" | "workCategory">): WorkClassification {
-  if(event.jenis!=="GANTI KOMPONEN")return "ignored";
+  if(event.jenis!=="GANTI KOMPONEN"&&!event.problem?.trim())return "ignored";
   return (event.workCategory!==undefined?event.workCategory?.behavior:legacyWorkBehavior(event.problem))??"unknown";
 }
 

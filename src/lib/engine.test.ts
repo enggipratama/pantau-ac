@@ -245,7 +245,7 @@ describe("UI indicator semantics and section navigation", () => {
 describe("Verified mechanic activity scope",()=>{
   it("same name, different identity and Section stay separate",()=>{
     const base:EventRec={id:1,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-12-01",hm:100,komponen:"Filter",problem:"P",mechanicName:"Nama Sama"};
-    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const}];
+    const rows=[base,{...base,id:2,cn:"B"},{...base,id:3,cn:"C"},{...base,id:4,cn:"A",jenis:"UPDATE HM" as const,komponen:null,problem:null}];
     const eventMap=new Map(rows.map(row=>[row.id,row]));
     const sectionMap=new Map([["A","HAJU"],["B","PDL"],["C","HAJU"]]);
     assert.deepEqual(scopedMechanicEvents([1,2,1,4],eventMap,sectionMap,["HAJU"]).map(e=>e.id),[1]);

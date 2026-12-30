@@ -223,7 +223,7 @@ describe("planImport", () => {
     const wrongProblem = planImport([{...file[0],problem:"LAIN"}], {...current,problems:[...current.problems,{id:2,nama:"LAIN"}]},TODAY,true);
     assert.match(wrongProblem.errors.join(" "),/jenis pekerjaan berbeda/);
     const duplicateNames = planImport([file[0],{...file[0],mechanicName:"Orang lain"}],current,TODAY,true);
-    assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik berbeda/);
+    assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik.*berbeda/);
   });
 
   it("tracks duplicate counts by type for the server review", () => {
@@ -481,6 +481,50 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
     it("an import into site B refuses a CN that only exists in SIS Maco", async () => {
       const res = await runImportWith(withTx, B, [upd("DT030-0074", "2026-11-01", 100)], TODAY);
       assert.equal(res.ok, false);
+    });
+
+    it("PI in Catat HM persists work and note without part; older HM and other sites stay unchanged",async()=>{
+      const original=await pg.query("select id,tanggal,hm,problem,note from events where site_id=1 and jenis='UPDATE HM' order by id");
+      const old=await pg.query("select id,tanggal,hm,problem,note from events where site_id=$1 and jenis='UPDATE HM' order by id",[B]);
+      await pg.query("insert into problems (site_id,nama,work_category_code) values ($1,'QA PI','pi')",[B]);
+      const book=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN","PROBLEM","NAMA_MEKANIK","NOTE"],["UPDATE HM","DT030-0191","2026-11-16",230,"","QA PI","QA Mekanik","Kondisi AC normal"]]),"INPUT");
+      const parsed=parseBook(XLSX,book);
+      assert.equal(parsed.error,undefined);
+      assert.equal(parsed.rows[0].note,"Kondisi AC normal");
+      assert.equal(parsed.rows[0].komponen,null);
+      const imported=await runImportWith(withTx,B,parsed.rows,TODAY);
+      assert.equal(imported.ok,true,imported.message);
+      const snapshot=await withTx(tx=>readMasters(tx,B));
+      const pi=snapshot.events.find(e=>e.tanggal==="2026-11-16")!;
+      assert.deepEqual([pi.jenis,pi.komponen,pi.problem,pi.note,pi.mechanicName,pi.workCategory?.code],["UPDATE HM",null,"QA PI","Kondisi AC normal","QA Mekanik","pi"]);
+      assert.equal((await runImportWith(withTx,B,parsed.rows,TODAY)).skipped,1);
+      const legacy=await runImportWith(withTx,B,[upd("DT030-0191","2026-11-16",230)],TODAY);
+      assert.equal(legacy.ok,true);assert.equal(legacy.skipped,1);
+      assert.equal((await runImportWith(withTx,B,[{...parsed.rows[0],note:"Berbeda"}],TODAY)).ok,false);
+      assert.deepEqual((await pg.query("select id,tanggal,hm,problem,note from events where site_id=1 and jenis='UPDATE HM' order by id")).rows,original.rows);
+      assert.deepEqual((await pg.query("select id,tanggal,hm,problem,note from events where site_id=$1 and jenis='UPDATE HM' and tanggal<'2026-11-16' order by id",[B])).rows,old.rows);
+      const report=buildReport({...snapshot,today:TODAY});
+      assert.ok(!report.parts.some(p=>p.id===pi.id));
+      const {rankWorkCategoryActivities}=await import("./analytics.ts");
+      assert.equal(rankWorkCategoryActivities(snapshot.events).byName.get("Periodic Inspection")?.length,1);
+      const {classifyWork}=await import("./repeat-breakdown.ts");
+      assert.equal(classifyWork(pi),"scheduled");assert.equal(classifyWork({...pi,problem:null,workCategory:null}),"ignored");
+      const {psFromEvent}=await import("./ps-planning.ts");assert.equal(psFromEvent(pi),null);
+      assert.equal(psFromEvent({...pi,problem:"PS 250",workCategory:undefined}),250);
+      await assert.rejects(pg.query("update events set komponen='V-BELT' where site_id=$1 and id=$2",[B,pi.id]),/check constraint/i);
+      const {hmWorkEmployees,replaceHmWorkMechanics}=await import("./hm-work-store.ts");
+      await pg.query("insert into \"user\" (id,name,email,\"emailVerified\") values ('qa-pi','QA PI','qa-pi@example.invalid',true)").catch(async()=>{throw new Error("QA user fixture failed")});
+      const emp=(await pg.query<{id:number}>("insert into employees(nrp,full_name) values ('QA-PI','QA Mekanik') returning id")).rows[0].id;
+      await pg.query("insert into employee_sites(employee_id,site_id,active) values ($1,$2,true)",[emp,B]);
+      await withTx(async tx=>{
+        await assert.rejects(hmWorkEmployees(tx,MACO,"QA PI","QA Mekanik"),/Master/);
+        await assert.rejects(hmWorkEmployees(tx,B,"QA PI","Wrong employee"),/site ini/);
+        const team=await hmWorkEmployees(tx,B,"QA PI","QA Mekanik, QA Mekanik");assert.equal(team.length,1);
+        await replaceHmWorkMechanics(tx,B,pi.id,"qa-pi",team);
+      });
+      assert.equal((await pg.query("select event_id from event_mechanics where site_id=$1 and employee_id=$2",[B,emp])).rows.length,1);
+
     });
 
     it("the database refuses an event of site B pointing at a SIS Maco-only unit", async () => {

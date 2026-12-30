@@ -1,3 +1,4 @@
+import { DialogFooter } from "@/components/ui/dialog";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { PanelListControls } from "@/components/panel-list-controls";
 import { useState } from "react";
@@ -16,7 +17,7 @@ import type { ValidationRow } from "@/lib/data-validation";
 
 const filters = { all:"Semua temuan",hm:"HM",duplicate:"Duplikasi",master:"Master",work:"Jenis pekerjaan",date:"Tanggal" } as const;
 type Filter = keyof typeof filters;
-const subject = (e:EventRec|undefined) => e ? e.jenis==="UPDATE HM"?"Update HM":e.komponen||"Ganti part" : "Master unit";
+const subject = (e:EventRec|undefined) => e ? e.jenis==="UPDATE HM"?(e.problem||"Catat HM"):e.komponen||"Ganti part" : "Master unit";
 export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:ValidationRow[];events:EventRec[];units:UnitRec[];unitDetail?:boolean}){
   const admin=useIsAdmin();
   const [filter,setFilter]=useState<Filter>("all"),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null);
@@ -60,11 +61,11 @@ export function DataValidationPanel({rows,events,units,unitDetail=false}:{rows:V
           {i.relatedIds?.length?<ul className="mt-1 space-y-1">{i.relatedIds.map(id=>{const e=byId.get(id);return e?<li key={id} className="flex min-w-0 items-center justify-between gap-2 text-xs"><span className="min-w-0 break-words text-muted">#{id} · {formatDate(e.tanggal)} · {e.hm==null?"HM kosong":formatHm(e.hm)+" HM"}</span>{admin&&<Link to="/input" search={{edit:id}} className={buttonClass("secondary",{size:"sm"})+" shrink-0"}>Ubah</Link>}</li>:null;})}</ul>:null}
           {i.master&&<Link to="/master" search={{tab:i.master.tab,q:i.master.q}} className="mt-1 inline-flex text-xs font-semibold text-steel underline underline-offset-2">Lihat Master</Link>}
         </div>)}
-        <div className="flex min-w-0 flex-wrap justify-end gap-1.5">
-          {admin&&selectedRow.event&&<Link to="/input" search={{edit:selectedRow.event.id}} className={buttonClass("primary",{size:"sm"})}>Ubah catatan</Link>}
-          {!unitDetail&&byUnit.has(selectedRow.cn)&&<Link to="/unit/$cn" params={{cn:selectedRow.cn}} className={buttonClass("secondary",{size:"sm"})}>Detail unit</Link>}
+        <DialogFooter>
           <button type="button" className={buttonClass("secondary",{size:"sm"})} onClick={()=>setSelected(null)}>Tutup</button>
-        </div>
+          {!unitDetail&&byUnit.has(selectedRow.cn)&&<Link to="/unit/$cn" params={{cn:selectedRow.cn}} className={buttonClass("secondary",{size:"sm"})}>Detail unit</Link>}
+          {admin&&selectedRow.event&&<Link to="/input" search={{edit:selectedRow.event.id}} className={buttonClass("primary",{size:"sm"})}>Ubah catatan</Link>}
+        </DialogFooter>
       </div>
     </Modal>}
   </div>;

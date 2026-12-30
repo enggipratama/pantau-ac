@@ -41,6 +41,7 @@ export type EventRec = {
   workCategory?:WorkCategory|null;
   mechanicName?: string | null;
   mechanicNameDisplay?: string | null;
+  note?: string | null;
 };
 
 export type PartRow = {

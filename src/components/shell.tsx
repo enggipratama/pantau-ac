@@ -305,7 +305,7 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
           }}
           placeholder="Cari unit, part, atau mekanik…"
           autoComplete="off"
-          className="h-9 w-full rounded-lg border border-field bg-card py-1 pl-9 pr-10 text-[13px] font-medium md:h-8 text-ink outline-none placeholder:text-muted focus:border-steel focus:ring-2 focus:ring-steel/15"
+          className="pl-9 pr-10"
         />
         {query ? (
           <button type="button" aria-label="Hapus pencarian" onClick={() => { setQuery(""); setFocused(true); }}

@@ -8,7 +8,7 @@ test("only explicit breakdown work qualifies; all PS tiers and scheduled work ex
   for(const p of ["AC PANAS"," AC  TIDAK DINGIN ","BUS","BREAKDOWN UNSCHEDULED","AC BOCOR"])assert.equal(classifyWork(event(1,today,p)),"breakdown");
   for(const p of ["PS 250","PS 500","PS 1000","PS 2000","PS 2000 - BACKLOG","PS 2000- SCH CLEAN EVAP","SCHEDULE","SCH OVH","GOH","Periodic Inspection","Breakdown Schedule"])assert.equal(classifyWork(event(1,today,p)),"scheduled",p);
   for(const p of ["MID LIFE","TEMUAN PI","PS memo","AC PANAS?",""])assert.equal(classifyWork({...event(1,today,p),jenis:"GANTI KOMPONEN"}),"unknown",p);
-  assert.equal(classifyWork({...event(1,today),jenis:"UPDATE HM"}),"ignored");
+  assert.equal(classifyWork({...event(1,today),jenis:"UPDATE HM",problem:null}),"ignored");
 });
 test("multiple part records and duplicate IDs on one date are one breakdown day",()=>{
   const e=[event(1,"2026-12-10"),event(2,"2026-12-10","AC PANAS","DRIER"),event(3,"2026-12-10","AC PANAS","COMPRESSOR")];

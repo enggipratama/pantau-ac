@@ -6,7 +6,7 @@ import { ChevronRight, ClipboardPenLine } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { DialogFooter } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeGroup } from "@/components/ui/badge";
 import { Alert } from "@/components/alert";
 import { buttonClass } from "@/lib/button-style";
 import { useIsAdmin, useSnapshot } from "@/lib/role";
@@ -127,11 +127,11 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
       </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur sampai diganti: <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
       {(avgCheck?.suspect || (part.aktif&&part.status!=null&&!part.tglPlan) || (part.hmGanti!=null&&part.cek!=="OK")) ? (
-        <div className="part-preview-alerts mx-2.5 mt-1.5 sm:mx-3">
+        <BadgeGroup className="part-preview-alerts mx-2.5 mt-1.5 sm:mx-3">
           {avgCheck?.suspect?<Badge tone="warning" title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}>Cek rata-rata HM/hari</Badge>:null}
           {part.aktif&&part.status!=null&&!part.tglPlan?<Badge tone="warning" title={partDataAction(part)}>Data jadwal belum lengkap</Badge>:null}
           {part.hmGanti!=null&&part.cek!=="OK"?<Badge tone="danger" title={part.cek}>Catatan perlu dicek</Badge>:null}
-        </div>
+        </BadgeGroup>
       ) : null}
 
       

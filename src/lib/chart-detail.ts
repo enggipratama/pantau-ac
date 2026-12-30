@@ -62,8 +62,8 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
 export function eventDetailRows(rows: EventRec[], groupByUnit = false): ChartDetailRow[] {
   return rows.map(e => {
     const title=e.jenis === "UPDATE HM" ? "Catatan HM" : e.komponen || "Part tidak dicatat";
-    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,e.mechanicNameDisplay ?? e.mechanicName].filter(Boolean).join(" · "),
-      facts:[{label:e.jenis==="UPDATE HM"?"Tanggal HM":"Tanggal ganti",value:formatDate(e.tanggal)},{label:e.jenis==="UPDATE HM"?"HM tercatat":"HM ganti",value:hmText(e.hm)},...(e.jenis==="GANTI KOMPONEN"?[{label:"Jenis pekerjaan",value:e.problem||"Belum diisi"},{label:"Mekanik",value:(e.mechanicNameDisplay??e.mechanicName)||"Belum dicatat"}]:[])]};
+    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,e.mechanicNameDisplay ?? e.mechanicName,e.note].filter(Boolean).join(" · "),
+      facts:[{label:e.jenis==="UPDATE HM"?"Tanggal HM":"Tanggal ganti",value:formatDate(e.tanggal)},{label:e.jenis==="UPDATE HM"?"HM tercatat":"HM ganti",value:hmText(e.hm)},...(e.jenis==="GANTI KOMPONEN"||e.problem?[{label:"Jenis pekerjaan",value:e.problem||"Belum diisi"},{label:"Mekanik",value:(e.mechanicNameDisplay??e.mechanicName)||"Belum dicatat"}]:[]),...(e.note?[{label:"Catatan",value:e.note}]:[])]};
   });
 }
 

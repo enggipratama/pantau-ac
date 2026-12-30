@@ -195,7 +195,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
         <ul className="compact-record-grid compact-record-grid--five gap-1.5">
           {rows.map((row) => {
             const cek = checks.get(row.id) ?? "OK";
-            const subject = row.jenis === "UPDATE HM" ? "Catatan HM" : row.komponen;
+            const subject = row.jenis === "UPDATE HM" ? row.problem||"Catatan HM" : row.komponen;
             const mechanic = row.mechanicName || "Belum dicatat";
             return (
               <li key={row.id} className="min-w-0">
@@ -212,7 +212,7 @@ export function RecentInputs({ events, checks }: { events: EventRec[]; checks: M
                     <span className="whitespace-nowrap text-right font-semibold tabular-nums text-muted">{row.hm == null ? "HM kosong" : `${formatHm(row.hm)} HM`}</span>
                   </span>
                   <span title={subject ?? undefined} className="mt-0.5 block min-w-0 truncate text-xs font-medium text-ink">{subject}</span>
-                  {row.jenis === "GANTI KOMPONEN" ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
+                  {(row.jenis === "GANTI KOMPONEN"||row.problem) ? <span title={`Mekanik: ${mechanic}`} className="mt-0.5 block truncate text-[11px] text-muted">Mekanik: {mechanic}</span> : null}
                 </Link>
               </li>
             );

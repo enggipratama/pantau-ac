@@ -1,3 +1,5 @@
+import { DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { PanelListControls } from "@/components/panel-list-controls";
@@ -70,7 +72,7 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       </div>
       {changed&&<div className="rounded-lg border border-line bg-soft p-2 text-xs">
         <p className="font-semibold text-s-urgent">Riwayat atau target HM berubah</p>
-        {fresh&&editable?<label className="mt-1 flex items-center gap-2 text-ink"><input className="size-4 shrink-0 accent-steel" type="checkbox" checked={draft.refreshEvidence} onChange={e=>set("refreshEvidence",e.target.checked)}/>Gunakan bukti terbaru</label>:<p className="mt-1 text-muted">{fresh?"Buka kembali untuk memperbarui bukti.":"Bukti tersimpan tidak lagi cocok dengan data saat ini."}</p>}
+        {fresh&&editable?<label className="mt-1 flex items-center gap-2 text-ink"><Checkbox checked={draft.refreshEvidence} onChange={e=>set("refreshEvidence",e.target.checked)}/>Gunakan bukti terbaru</label>:<p className="mt-1 text-muted">{fresh?"Buka kembali untuk memperbarui bukti.":"Bukti tersimpan tidak lagi cocok dengan data saat ini."}</p>}
         {row.interval?.status==="target"&&<p className="mt-1 text-muted">Umur terbaru {formatHm(row.interval.lifetimeHm)} HM · target {formatHm(row.interval.targetHm)} HM</p>}
       </div>}
       {evidence?<EvidenceDetails evidence={evidence} stored={Boolean(record&&!draft.refreshEvidence)}/>:row.interval&&<div className="rounded-lg border border-line p-2 text-xs">
@@ -93,14 +95,14 @@ function ReviewEditor({row,available,close,dashboard}:{row:EvaluationRow;availab
       {decision==="done"&&<p className="text-xs font-medium text-ink">Konfirmasi hasil evaluasi dan verifikasi.</p>}
       {discard&&<p className="text-xs font-medium text-ink">Buang perubahan yang belum disimpan?</p>}
       {error&&<p role="alert" className="break-words text-xs font-medium text-danger">{error}</p>}
-      <div className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line pt-2">
+      <DialogFooter>
         {discard?<><button type="button" className={buttonClass("secondary",{size:"sm"})} onClick={()=>setDiscard(false)}>Lanjutkan edit</button><button type="button" className={buttonClass("primary",{size:"sm"})} onClick={close}>Buang perubahan</button></>:decision?<><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision(null)}>Kembali</button><button type="button" className={buttonClass("primary",{size:"sm"})} disabled={busy} onClick={()=>void save(decision)}>Konfirmasi</button></>
         :<>{dashboard&&!dirty&&!busy&&<Link to="/unit/$cn" params={{cn:row.cn}} hash="pasca-service" onClick={close} className={buttonClass("secondary",{size:"sm"})}>Detail unit</Link>}
           <button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>dirty?setDiscard(true):close()}>Tutup</button>
           {editable&&record&&<><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision("cancelled")}>Batalkan evaluasi</button><button type="button" className={buttonClass("secondary",{size:"sm"})} disabled={busy} onClick={()=>setDecision("done")}>Tandai selesai</button></>}
           {editable&&<button type="button" className={buttonClass("primary",{size:"sm"})} disabled={busy} onClick={()=>void save("open")}>{busy?"Menyimpan…":record?"Simpan":"Buat evaluasi"}</button>}
           {admin&&available&&record&&record.state!=="open"&&<button type="button" className={buttonClass("primary",{size:"sm"})} onClick={()=>setDecision("open")}>Buka kembali</button>}</>}
-      </div>
+      </DialogFooter>
     </div>
   </Modal>;
 }

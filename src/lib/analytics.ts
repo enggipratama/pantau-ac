@@ -31,7 +31,13 @@ export function rankAllPartRows(parts: PartRow[], keyOf: (row: PartRow)=>string,
 /** One replacement record per component, including historical records. The
  * current site taxonomy controls grouping; explicitly unassigned is not inferred. */
 export function rankWorkCategoryReplacements(events: readonly EventRec[]) {
-  const replacements = events.filter(e => e.jenis === "GANTI KOMPONEN" && e.komponen);
+  return rankWorkCategories(events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen));
+}
+/** Actual work records, not unit counts. Plain HM records are not work. */
+export function rankWorkCategoryActivities(events:readonly EventRec[]){
+  return rankWorkCategories(events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen||e.jenis==="UPDATE HM"&&e.problem?.trim()));
+}
+function rankWorkCategories(replacements:readonly EventRec[]){
   const classified = replacements.map(event => ({
     event,
     category: event.workCategory !== undefined ? event.workCategory : inferBuiltinWorkCategory(event.problem),

@@ -1,3 +1,4 @@
+import { Switch } from "@/components/ui/switch";
 import { EmptyState } from "@/components/empty-state";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, ChevronDown, ChevronRight, Copy, CornerUpLeft, Edit3, Ellipsis, MessageCircle, Search, Send, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useAppContext } from "@/lib/role";
-import { Button } from "@/components/button";
+import { Button, SegmentedControl } from "@/components/button";
 import { buttonClass } from "@/lib/button-style";
 import { Modal, RoleBadge, Toolbar } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
@@ -650,10 +651,7 @@ function SiteChatPage() {
               </div>
               {totalUnread > 0 ? <UnreadBadge count={totalUnread} /> : null}
             </div>
-            <div className="mt-2 grid w-full grid-cols-2 gap-1 rounded-xl bg-soft p-1 lg:hidden" role="group" aria-label="Pilih daftar chat">
-              <button type="button" aria-pressed={activeList === "chats"} onClick={() => setActiveList("chats")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "chats" ? "bg-card text-steel" : "text-muted"}`}>Percakapan</button>
-              <button type="button" aria-pressed={activeList === "people"} onClick={() => setActiveList("people")} className={`min-h-9 min-w-0 truncate rounded-lg px-2 text-[13px] font-semibold ${activeList === "people" ? "bg-card text-steel" : "text-muted"}`}>Kontak</button>
-            </div>
+            <SegmentedControl label="Pilih daftar chat" value={activeList} onChange={setActiveList} className="mt-2 lg:hidden" options={[{value:"chats",label:"Percakapan"},{value:"people",label:"Kontak"}]}/>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-lg:overflow-visible">
             <section className={`border-b border-line px-2.5 py-1.5 sm:px-3 ${activeList === "people" ? "hidden lg:block" : ""}`} aria-label="Ruang chat">
@@ -785,10 +783,10 @@ function SiteChatPage() {
         <div className="space-y-2">
           {overview?.mayChooseOnlineSite ? <SelectField label="Site" value={onlineSite} onChange={setOnlineSite} options={[{ value: "__all__", label: "Semua site" }, ...app.sites.map((site) => ({ value: site.kode, label: site.nama }))]} /> : null}
           <Toolbar search={(
-            <div className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><input className="h-9 w-full min-w-0 rounded-lg border border-field bg-card pl-9 pr-16 text-sm md:h-8" aria-label="Cari pengguna" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} />{onlineFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setOnlineFilter("")}>{onlineFiltered.length}<X className="size-4"/></button>:null}</div>
+            <div className="relative block min-w-0"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"/><Input className="pl-9 pr-16" aria-label="Cari pengguna" placeholder="Cari pengguna" value={onlineFilter} onChange={(e) => setOnlineFilter(e.target.value)} />{onlineFilter.trim()?<button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-8 items-center gap-1 text-xs text-muted" aria-label="Hapus kata cari" onClick={()=>setOnlineFilter("")}>{onlineFiltered.length}<X className="size-4"/></button>:null}</div>
           )} />
 
-          <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><input type="checkbox" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onChange={async e => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share:e.target.checked}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/><span className="min-w-0">Bagikan kota saya (IP).</span></label>
+          <label className="flex min-h-10 items-center justify-between gap-2 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs text-muted"><span className="min-w-0">Bagikan kota saya (IP).</span><Switch aria-label="Bagikan kota saya (IP)" checked={overview?.shareLocation ?? false} disabled={locationBusy || !overview} onCheckedChange={async share => { setLocationBusy(true); try { await setActivityLocationSharing({data:{share}}); await refreshOverview(); } catch { setProblem("Pengaturan lokasi gagal disimpan."); } finally { setLocationBusy(false); } }}/></label>
           <ul className="max-h-[42dvh] space-y-1 overflow-y-auto">
             {onlineFiltered.map((person) => <li key={person.id} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 hover:bg-soft">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-steel"><UserAvatar name={person.name} image={person.image} size="sm"/>{person.online ? <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-ok"/> : null}</span>

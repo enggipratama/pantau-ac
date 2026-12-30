@@ -14,7 +14,7 @@ import { Database as PageIcon, Plus, ListFilter, Search, RotateCcw, Download, Fi
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Field, Modal, Toolbar, FormGrid, ListRow } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeGroup } from "@/components/ui/badge";
 import { workCategoryBadgeTone } from "@/lib/badge-semantics";
 import { Input } from "@/components/ui/input";
 import { SectionMultiPicker, matchesSections, sectionOf, sectionOptions } from "@/components/section-filter";
@@ -615,7 +615,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               title={<span className="font-mono">{item.cn}</span>}
               meta={[item.model,item.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}
               metaDetail={<div className="space-y-0.5 text-[11px]"><p className="break-words">Section | {item.section?.trim()||"Belum diisi"}</p><p>HM/hari | Unit: {item.avgOverride==null||item.avgOverride<=0||item.avgOverride>24?"Ikuti kategori":formatAvg(item.avgOverride)+" HM/hari"}</p></div>}
-              badge={<span className="flex min-w-0 flex-wrap items-center justify-end gap-1">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}<Badge tone={item.status==="Aktif"?"ok":"history"} className="shrink-0 whitespace-nowrap">{item.status}</Badge><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
+              badge={<span className="record-status-with-icon"><BadgeGroup align="end">{catatan(item) === "Belum dicatat" ? <Badge tone="warning" className="shrink-0 whitespace-nowrap">Belum dicatat</Badge> : null}<Badge tone={item.status==="Aktif"?"ok":"history"} className="shrink-0 whitespace-nowrap">{item.status}</Badge></BadgeGroup><ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /></span>}
               onOpen={() => setSelected(item)} openLabel={`Lihat detail unit ${item.cn}`}
             />
           ))}
