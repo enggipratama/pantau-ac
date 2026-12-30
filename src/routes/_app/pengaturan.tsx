@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/components/app-loading";
 import { Textarea } from "@/components/ui/textarea";
 import { appBuild } from "@/lib/app-version";
 import { refreshSiteNavigation } from "@/lib/site-navigation";
@@ -53,6 +54,8 @@ import {
   revokeUserSessions,
   saveAsset,
   saveBranding,
+  saveLoadingBranding,
+  saveIconName,
   saveSessionSecurity,
   saveMaintenance,
   saveSite,
@@ -339,7 +342,6 @@ function WebsiteTab({ data }: { data: Data }) {
   const router = useRouter();
   const b = data.branding;
   const [name, setName] = useState(b.name);
-  const [shortName, setShortName] = useState(b.shortName);
   const [subtitle, setSubtitle] = useState(b.subtitle);
   const [accent, setAccent] = useState(b.accent ?? "");
   const [footer, setFooter] = useState(b.footer);
@@ -350,7 +352,7 @@ function WebsiteTab({ data }: { data: Data }) {
   async function save() {
     setBusy(true);
     setMessage(null);
-    const result = await saveBranding({ data: { name, shortName, subtitle, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
+    const result = await saveBranding({ data: { name, subtitle, accent, footer } }).catch((err: unknown) => ({ ok: false as const, message: failText(err) }));
     setBusy(false);
     if (!result.ok) {
       setMessage(result.message);
@@ -369,14 +371,9 @@ function WebsiteTab({ data }: { data: Data }) {
           <Field label="Nama web">
             <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Nama aplikasi di layar HP">
-            <Input value={shortName} maxLength={12} onChange={(e) => setShortName(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Maks. 12 karakter.</p>
-          </Field>
-          <div className="min-w-0 sm:col-span-2"><Field label="Subjudul">
+          <Field label="Subjudul web">
             <Input value={subtitle} maxLength={100} placeholder="Monitoring part AC" onChange={(e) => setSubtitle(e.target.value)} />
-            <p className="mt-1 text-xs text-muted">Maks. 100 karakter.</p>
-          </Field></div>
+          </Field>
           <div className="min-w-0 sm:col-span-2">
             <span className="mb-1 block text-[13px] font-medium text-ink">Warna aksen</span>
             <div className="flex min-w-0 items-center gap-2">
@@ -410,21 +407,73 @@ function WebsiteTab({ data }: { data: Data }) {
           </FormGrid>
           {message ? <Alert tone="danger" title="Belum tersimpan">{message}</Alert> : null}
           <FormActions>
-            <Button variant="primary" className="px-3" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !shortName.trim() || !subtitle.trim()} onClick={() => void save()}>
+            <Button variant="primary" className="px-3" aria-label="Simpan tampilan web" loading={busy} disabled={Boolean(issue) || !name.trim() || !subtitle.trim()} onClick={() => void save()}>
               Simpan tampilan
             </Button>
           </FormActions>
         </div>
       </Section>
-        <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /></div></Section>
+        <Section title="Logo dan ikon website"><div className="divide-y divide-line"><AssetEditor kind="logo" current={b.logo} /><AssetEditor kind="favicon" current={b.favicon} /><IconNameEditor name={b.shortName}/></div></Section>
       </div>
       <div className="flex min-w-0 flex-col gap-2">
+        <LoadingBrandEditor title={b.loadingTitle} subtitle={b.loadingSubtitle}/>
         <EmailPreview />
         <SessionSecurity data={data}/>
         <DeviceLimits/>
       </div>
     </BentoGrid>
   );
+}
+
+function LoadingBrandEditor({title,subtitle}:{title:string;subtitle:string}){
+  const router=useRouter();
+  const [draftTitle,setTitle]=useState(title),[draftSubtitle,setSubtitle]=useState(subtitle);
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null);
+  async function save(){
+    if(busy||!draftTitle.trim())return;
+    setBusy(true);setMessage(null);
+    try{
+      await saveLoadingBranding({data:{title:draftTitle,subtitle:draftSubtitle}});
+      await router.invalidate({sync:true});
+      showToast("Loading screen tersimpan.");
+    }catch(err){setMessage(failText(err));}finally{setBusy(false);}
+  }
+  return <Section title="Loading Screen" note="Terpisah dari nama dan subjudul website.">
+    <div className="space-y-2">
+      <FormGrid>
+        <Field label="Judul loading"><Input value={draftTitle} maxLength={40} onChange={e=>setTitle(e.target.value)}/></Field>
+        <Field label="Subjudul loading"><Input value={draftSubtitle} maxLength={100} placeholder="Opsional" onChange={e=>setSubtitle(e.target.value)}/></Field>
+      </FormGrid>
+      <div className="min-w-0 rounded-xl border border-line bg-bg px-3 py-3 text-steel">
+        <p className="mb-2 text-[11px] text-muted">Pratinjau</p>
+        <LoadingMark title={draftTitle.trim()||"Judul loading"} subtitle={draftSubtitle.trim()} preview/>
+      </div>
+      {message?<Alert tone="danger" title="Belum tersimpan">{message}</Alert>:null}
+      <FormActions><Button variant="primary" loading={busy} disabled={!draftTitle.trim()||(draftTitle.trim()===title&&draftSubtitle.trim()===subtitle)} onClick={()=>void save()}>Simpan loading screen</Button></FormActions>
+    </div>
+  </Section>;
+}
+
+function IconNameEditor({name}:{name:string}){
+  const router=useRouter();
+  const [draft,setDraft]=useState(name),[busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null);
+  async function save(){
+    if(busy||!draft.trim())return;
+    setBusy(true);setMessage(null);
+    try{
+      await saveIconName({data:{shortName:draft}});
+      await router.invalidate({sync:true});
+      showToast("Nama ikon HP tersimpan.");
+    }catch(err){setMessage(failText(err));}finally{setBusy(false);}
+  }
+  return <div className="space-y-1.5 pt-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+      <Field label="Nama ikon HP"><Input maxLength={12} value={draft} onChange={e=>setDraft(e.target.value)}/></Field>
+      <Button variant="secondary" loading={busy} disabled={!draft.trim()||draft.trim()===name} onClick={()=>void save()}>Simpan</Button>
+    </div>
+    <p className="text-xs text-muted">Nama saat dipasang di layar utama HP (maks. 12 karakter).</p>
+    {message?<Alert tone="danger" title="Belum tersimpan">{message}</Alert>:null}
+  </div>;
 }
 
 function AssetEditor({ kind, current }: { kind: "logo" | "favicon"; current: string | null }) {

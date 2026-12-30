@@ -123,6 +123,41 @@ describe("branding checks", () => {
   });
 });
 
+describe("independent loading branding",()=>{
+  it("uses legacy web branding until dedicated fields exist and honours an intentionally blank subtitle",async()=>{
+    const {resolveLoadingBrand,loadingLetterDelay}=await import("./loading-brand.ts");
+    assert.deepEqual(resolveLoadingBrand(new Map(),"Monitoring Part","PT MEKTEK"),{loadingTitle:"Monitoring Part",loadingSubtitle:"PT MEKTEK"});
+    const custom=new Map([["brand.loading_title","MEKTEK"],["brand.loading_subtitle",""]]);
+    assert.deepEqual(resolveLoadingBrand(custom,"Website changed","Other subtitle"),{loadingTitle:"MEKTEK",loadingSubtitle:""});
+    assert.ok(loadingLetterDelay(39,40,1500)+550<=1500*.8);
+  });
+  it("freezes legacy loading text once, then preserves it across web and icon settings changes",async()=>{
+    const {PGlite}=await import("@electric-sql/pglite");
+    const {freezeLoadingBranding}=await import("./loading-brand-store.ts");
+    const db=new PGlite();
+    const sql=async<T>(strings:TemplateStringsArray,...params:unknown[])=>((await db.query<T>(strings.reduce((s,p,i)=>s+(i?"$"+i:"")+p,""),params)).rows);
+    const tx=sql as unknown as import("./db").Sql;
+    try{
+      await db.exec("create table app_settings(key text primary key,value text not null);insert into app_settings values('brand.name','Monitoring Part'),('brand.short_name','Monitor AC'),('brand.subtitle','PT MEKTEK')");
+      const rows=async()=>new Map((await db.query<{key:string;value:string}>("select key,value from app_settings")).rows.map(r=>[r.key,r.value]));
+      await freezeLoadingBranding(tx,await rows());
+      let map=await rows();
+      assert.equal(map.get("brand.loading_title"),"Monitoring Part");
+      assert.equal(map.get("brand.loading_subtitle"),"PT MEKTEK");
+      await db.exec("update app_settings set value='New Website' where key='brand.name';update app_settings set value='New Icon' where key='brand.short_name'");
+      await freezeLoadingBranding(tx,await rows());
+      map=await rows();
+      assert.equal(map.get("brand.loading_title"),"Monitoring Part");
+      assert.equal(map.get("brand.loading_subtitle"),"PT MEKTEK");
+      assert.equal(map.get("brand.short_name"),"New Icon");
+      await db.exec("update app_settings set value='MEKTEK' where key='brand.loading_title';update app_settings set value='' where key='brand.loading_subtitle'");
+      await freezeLoadingBranding(tx,await rows());
+      map=await rows();
+      assert.equal(map.get("brand.loading_title"),"MEKTEK");assert.equal(map.get("brand.loading_subtitle"),"");
+    }finally{await db.close();}
+  });
+});
+
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
 const serverFns = (src: string) =>
   [...src.matchAll(/export const (\w+) = createServerFn\(\{ method: "(GET|POST)" \}\)([\s\S]*?)(?=\nexport |\n\/\*|$)/g)].map((m) => ({ name: m[1], method: m[2], body: m[3] }));

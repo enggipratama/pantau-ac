@@ -1114,7 +1114,7 @@
           "rows": [
             {
               "label": "Website",
-              "text": "Ubah nama, warna, logo dan favicon; simpan setelah cek pratinjau. Pratinjau email reset bukan email yang dikirim."
+              "text": "Ubah nama web, warna, logo, favicon dan Nama ikon HP (untuk instalasi layar utama). Loading Screen memiliki judul/subjudul dan pratinjau tersendiri. Simpan tiap form. Pratinjau email reset tidak mengirim email."
             },
             {
               "label": "Pengguna",
