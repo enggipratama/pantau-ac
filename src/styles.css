@@ -186,15 +186,39 @@ input::-webkit-datetime-edit-fields-wrapper {
   }
 }
 
-/* Use the same light brown canvas throughout the splash, including safe areas. */
+/* Safari samples the opaque, viewport-attached edge surfaces, not just theme-color.
+   Keep the splash and both edges the same color even during an app-shell transition. */
 html:has(.app-loading-screen), body:has(.app-loading-screen) {
   background: var(--color-bg);
   color-scheme: light;
 }
 .app-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--color-bg);
+  min-height: 100dvh;
   padding-top: max(.66rem, env(safe-area-inset-top));
   padding-bottom: .66rem;
+  padding-inline: max(.66rem, env(safe-area-inset-left)) max(.66rem, env(safe-area-inset-right));
   color-scheme: light;
+  overflow-y: auto;
+  isolation: isolate;
+}
+.loading-edge {
+  position: fixed;
+  inset-inline: 0;
+  background-color: var(--color-bg);
+  pointer-events: none;
+  z-index: -1;
+}
+.loading-edge-top {
+  top: 0;
+  height: max(12px, env(safe-area-inset-top));
+}
+.loading-edge-bottom {
+  bottom: 0;
+  height: max(12px, env(safe-area-inset-bottom));
 }
 
 /* Landscape notches (viewport-fit=cover). */
@@ -349,8 +373,8 @@ body {
 
 /* Safe-area and navigation polish: don't blur or shadow content behind the mobile nav. */
 @media (max-width: 767.98px) {
-  html:has(.app-layout),
-  html:has(.app-layout) body {
+  html:has(.app-layout):not(:has(.app-loading-screen)),
+  html:has(.app-layout):not(:has(.app-loading-screen)) body {
     background-color: var(--color-steel);
   }
   .app-layout .app-topbar {

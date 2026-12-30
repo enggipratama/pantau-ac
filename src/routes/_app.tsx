@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { MaintenancePage } from "@/components/error-pages";
-import { LoadingScreen, RouteSkeleton } from "@/components/app-loading";
+import { LoadingScreen } from "@/components/app-loading";
 import { createFileRoute, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { NoAccess } from "@/components/no-access";
@@ -57,6 +57,7 @@ export const Route = createFileRoute("/_app")({
     // Pengaturan and the cross-site view do not need an active site.
     const siteFree = pathname.startsWith("/pengaturan") || pathname.startsWith("/semua-site");
     if((mode||app.maintenance)&&!app.isSuperAdmin) return <MaintenancePage note={app.maintenanceNote} checking={false} onRetry={()=>window.location.replace("/maintenance")}/>;
-    return <Shell app={{...(snapshotMatches?app:contextApp),maintenance:mode}} snapshot={snapshotMatches?snapshot:null}>{scopeMismatch?(scopeFailed?<div role="alert" className="rounded-xl border border-line bg-card p-3 text-sm">Data site belum bisa dimuat. <button type="button" className="font-semibold text-steel underline" onClick={()=>window.location.reload()}>Muat ulang</button></div>:<RouteSkeleton/>):snapshot || siteFree ? <Outlet key={app.active?.kode ?? "no-site"}/> : <NoAccess />}</Shell>;
+    if(scopeMismatch&&!scopeFailed) return <LoadingScreen label="Memuat site" />;
+    return <Shell app={{...(snapshotMatches?app:contextApp),maintenance:mode}} snapshot={snapshotMatches?snapshot:null}>{scopeMismatch?<div role="alert" className="rounded-xl border border-line bg-card p-3 text-sm">Data site belum bisa dimuat. <button type="button" className="font-semibold text-steel underline" onClick={()=>window.location.reload()}>Muat ulang</button></div>:snapshot || siteFree ? <Outlet key={app.active?.kode ?? "no-site"}/> : <NoAccess />}</Shell>;
   },
 });
