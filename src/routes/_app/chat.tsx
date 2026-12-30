@@ -1,3 +1,4 @@
+import { deviceTimestamp } from "@/lib/device-time";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState } from "@/components/empty-state";
 import { Card } from "@/components/ui/card";
@@ -878,9 +879,8 @@ function findMentionTrigger(value: string, caret: number): MentionTrigger | null
 }
 
 function formatTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const result = deviceTimestamp(value);
+  return result === "—" ? "" : result;
 }
 
-function activityTime(value?:string|null) { return value ? new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value))+" WITA" : "—"; }
+function activityTime(value?:string|null) { return deviceTimestamp(value,{date:true,zone:true}); }

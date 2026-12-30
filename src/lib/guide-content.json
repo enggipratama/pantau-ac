@@ -50,7 +50,7 @@
             },
             {
               "label": "Desktop & HP",
-              "text": "Pilih menu di sidebar desktop. Di HP: Hari ini, Catat, Daftar, HM dan Lainnya. Cari unit lewat pencarian global atau buka CN dari daftar. Menu tertentu hanya tampil jika berhak."
+              "text": "Pilih menu di sidebar desktop. Di HP: Hari ini, Catat, Daftar, HM dan Lainnya. Cari unit lewat pencarian global atau buka CN dari daftar. Menu tertentu hanya tampil jika berhak. Jam mengikuti zona perangkat; tanggal operasional dan laporan tetap WITA."
             },
             {
               "label": "Filter & popup",
