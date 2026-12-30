@@ -1,3 +1,4 @@
+import { deviceClock } from "@/lib/device-time";
 import { appBuild } from "@/lib/app-version";
 import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
@@ -336,18 +337,18 @@ function GlobalSearch({ snapshot, mobile = false, onSelect }: { snapshot: Snapsh
   );
 }
 
-/** Jam operasional site (WITA), selalu berlabel supaya tidak dikira jam HP pengguna. */
-function SiteClock() {
+/** Jam perangkat. Data operasional tetap memakai kalender WITA. */
+function DeviceClock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  const time = now ? new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(":", ".") : "—";
+  const clock = now ? deviceClock(now) : null;
   return (
-    <span className="shrink-0 whitespace-nowrap tabular-nums" title="Tanggal dan jam operasional mengikuti waktu site (WITA), bukan jam HP Anda">
-      Waktu site <span className="font-semibold text-ink">{time} WITA</span>
+    <span className="shrink-0 whitespace-nowrap tabular-nums" title="Jam mengikuti perangkat Anda. Tanggal data operasional tetap WITA.">
+      Jam perangkat <span className="font-semibold text-ink">{clock ? `${clock.time} ${clock.zone}` : "—"}</span>
     </span>
   );
 }
@@ -496,7 +497,7 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>
             <span className={`min-w-0 ${chatWorkspace ? "truncate text-[11px]" : "break-words text-pretty"} ${inputWorkspace ? "md:truncate md:text-[11px]" : ""}`} title={brand.footer || `${brand.name} · Monitoring komponen AC`}>{brand.footer || `${brand.name} · Monitoring komponen AC`}</span>
-            <span className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 md:justify-end"><SiteClock /><span aria-hidden="true">·</span><AppVersion className="text-muted" /></span>
+            <span className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 md:justify-end"><DeviceClock /><span aria-hidden="true">·</span><AppVersion className="text-muted" /></span>
           </div>
         </footer>
       </div>

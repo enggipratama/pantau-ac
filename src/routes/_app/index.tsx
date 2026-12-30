@@ -1,3 +1,4 @@
+import { deviceClock } from "@/lib/device-time";
 import { SiteSetupChecklist } from "@/components/site-setup-checklist";
 import { getSiteSetupEmployeeCount } from "@/lib/site-onboarding-api";
 import { siteSetupProgress } from "@/lib/site-onboarding";
@@ -697,10 +698,9 @@ function WelcomeClock(){
    const timer=window.setInterval(tick,1000);
    return ()=>window.clearInterval(timer);
  },[]);
- const date=now?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(now):null;
- const time=now?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now):null;
- return <div className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/60 pl-2.5 text-right text-[11px] text-muted" role={now?undefined:"status"} aria-label={now?undefined:"Memuat jam"} aria-busy={!now}>
-   <span className="inline-flex min-h-5 items-center gap-1.5"><Timer className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{time?<><span className="text-sm font-bold tabular-nums text-ink">{time}</span><span>WITA</span></>:<span className="h-4 w-[5.5rem] animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
-   <span className="inline-flex min-h-4 min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{date?<span className="whitespace-nowrap" title={date}>{date}</span>:<span className="h-3 w-24 animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
+ const clock=now?deviceClock(now,{seconds:true}):null;
+ return <div className="flex shrink-0 flex-col items-end gap-0.5 border-l border-line/60 pl-2.5 text-right text-[11px] text-muted" role={now?undefined:"status"} aria-label={now?undefined:"Memuat jam"} aria-busy={!now} title="Jam dan tanggal perangkat; data operasional mengikuti WITA.">
+   <span className="inline-flex min-h-5 items-center gap-1.5"><Timer className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{clock?<><span className="text-sm font-bold tabular-nums text-ink">{clock.time}</span><span>{clock.zone}</span></>:<span className="h-4 w-[5.5rem] animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
+   <span className="inline-flex min-h-4 min-w-0 items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-steel" aria-hidden="true"/>{clock?<span className="whitespace-nowrap">{clock.date}</span>:<span className="h-3 w-24 animate-pulse rounded bg-line/70 motion-reduce:animate-none" aria-hidden="true"/>}</span>
  </div>;
 }
