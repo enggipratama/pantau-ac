@@ -2,7 +2,7 @@ import { deviceClock } from "@/lib/device-time";
 import { appBuild } from "@/lib/app-version";
 import { InsideShell } from "@/lib/inside-shell";
 import { IdleSession } from "@/components/idle-session";
-import { NavigationProgress, RouteSkeleton } from "@/components/app-loading";
+import { LoadingScreen, NavigationProgress, RouteSkeleton } from "@/components/app-loading";
 import { useEffect, useMemo, useState, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Popover, PopoverTrigger, PopoverContent, actionMenuRowClass } from "@/components/ui/popover";
@@ -445,6 +445,9 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
     update();vv.addEventListener("resize",update);vv.addEventListener("scroll",update);
     return()=>{vv.removeEventListener("resize",update);vv.removeEventListener("scroll",update);document.documentElement.style.removeProperty("--chat-visible-height");document.documentElement.classList.remove("chat-keyboard");};
   },[chatWorkspace]);
+  // Remove the sticky header and fixed mobile navigation while changing sites.
+  // Safari otherwise keeps sampling their accent even when a loader is visible.
+  if(siteSwitching) return <LoadingScreen label="Memuat site" />;
   return (
     <div className={`app-layout flex min-h-dvh flex-col md:flex-row bg-bg ${chatWorkspace ? "h-dvh overflow-hidden" : ""}`}>
       {app ? (
@@ -492,7 +495,6 @@ export function Shell({ children, app = null, snapshot = null }: { children: Rea
           {app ? <div className="flex min-w-0 flex-nowrap items-center gap-2 px-3 pb-2 sm:px-4 md:hidden"><div className="min-w-0 flex-1 overflow-hidden [&>*]:max-w-full [&_button]:max-w-full"><SitePicker app={app} compact busy={siteSwitching} onSwitch={next=>void switchSite(next)} /></div><div className="shrink-0">{modeBadge}</div></div> : null}
           {appBuild.environment!=="production"&&<div role="status" className="flex items-center justify-center gap-1 bg-amber-bg px-2 py-0.5 text-center text-[11px] font-semibold text-amber"><span>{appBuild.environment==="development"?"DEV":appBuild.environment==="preview"?"PREVIEW":"LOKAL"} · Lingkungan uji, bukan produksi</span></div>}
         </header>
-        {siteSwitching?<div role="status" className="border-b border-line bg-card px-3 py-1 text-center text-xs font-semibold text-muted">Memuat site…</div>:null}
         <main aria-busy={siteSwitching||changingPage} inert={siteSwitching} className={`app-workspace relative z-10 mx-auto w-full min-w-0 max-w-[1680px] flex-1 bg-bg px-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 sm:px-3 md:px-4 md:pb-4 md:pt-3 xl:px-6 ${chatWorkspace ? "!min-h-0 !overflow-hidden !pb-0 !pt-2 md:!pb-0 md:!pt-3" : ""}`}><InsideShell.Provider value={true}>{changingPage?<RouteSkeleton/>:children}</InsideShell.Provider></main>
         <footer className={`app-footer mx-auto w-full min-w-0 max-w-[1680px] shrink-0 bg-bg px-3 text-xs text-muted sm:px-4 md:px-4 xl:px-6 ${chatWorkspace ? "pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))] pt-0 md:pb-1" : "pb-[calc(4rem+env(safe-area-inset-bottom))] pt-2 md:pb-3"} ${inputWorkspace ? "md:pt-0 md:pb-1" : ""}`}>
           <div className={`mx-auto flex min-w-0 items-center gap-x-2 ${chatWorkspace ? "min-h-5 justify-between" : "flex-col gap-y-1 border-t border-line pt-3 text-center md:flex-row md:justify-between md:text-left"} ${inputWorkspace ? "md:min-h-5 md:max-w-none md:border-0 md:pt-0" : ""}`}>

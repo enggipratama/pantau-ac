@@ -91,3 +91,18 @@ test("authenticated API responses cannot use a shared cache; related rows must s
  assert.match(file("src/routes/_app/karyawan.tsx"),/\[e.siteCode,r.siteCode,p.siteCode\].some\(code=>code!==site\)/);
  assert.match(file("src/lib/api.ts"),/linkedExistingIdentity=true/);
 });
+
+test("site switching uses a full-screen loader without the old shell or sticky bars",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const shell=file("src/components/shell.tsx");
+ const app=file("src/routes/_app.tsx");
+ const loader=file("src/components/app-loading.tsx");
+ const css=file("src/styles.css");
+ assert.match(shell,/if\(siteSwitching\) return <LoadingScreen label="Memuat site" \/>;/);
+ assert.match(app,/if\(scopeMismatch&&!scopeFailed\) return <LoadingScreen label="Memuat site" \/>;/);
+ assert.match(loader,/aria-hidden="true" className="loading-edge loading-edge-top"/);
+ assert.match(loader,/aria-hidden="true" className="loading-edge loading-edge-bottom"/);
+ assert.match(css,/\.app-loading-screen\s*\{\s*position: fixed;\s*inset: 0;/);
+ assert.match(css,/\.loading-edge\s*\{\s*position: fixed;[\s\S]*?background-color: var\(--color-bg\)/);
+ assert.match(css,/html:has\(\.app-layout\):not\(:has\(\.app-loading-screen\)\) body\s*\{\s*background-color: var\(--color-steel\)/);
+});
