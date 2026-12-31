@@ -24,7 +24,7 @@ test("popup record width follows the dialog, and full-width facts cannot stretch
 });
 test("historical part age details omit the inapplicable current-age tile",()=>{
   const src=file("src/lib/chart-detail.ts");
-  assert.match(src,/\.\.\.\(p\.aktif\?\[\{label:"Umur \| Aktual",value:hmText\(p\.aktual\)\}\]:\[\]\)/);
+  assert.match(src,/\.\.\.\(p\.aktif\?\[\{label:"Umur \| Aktual",value:hmText\(p\.aktual\)\}\]:\[\{label:"Tanggal ganti berikutnya"/);
 });
 
 test("employee form footer sticks within the whole form rather than a short wrapper",()=>{

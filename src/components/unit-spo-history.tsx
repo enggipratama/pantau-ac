@@ -4,36 +4,13 @@ import { EmptyState } from "@/components/empty-state";
 import { ListRow } from "@/components/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatHm } from "@/lib/format";
+import { replacementHistoryRows } from "@/lib/post-service";
 import { useSnapshot } from "@/lib/role";
 
-/**
- * Riwayat umur pakai saat diganti satu unit, urut terbaru.
- * Hitungan sama persis dengan Riwayat pergantian (monitoring.tsx):
- * lifetime = HM ganti ini - HM ganti sebelumnya untuk unit+part yang sama
- * (null bila tanggal sama / HM kosong / HM mundur), SPO = SPO master saat
- * ini, pencapaian = lifetime / SPO x 100%.
- */
+/** Shared canonical replacement intervals, not local end-point subtraction. */
 export function UnitSpoHistory({ cn }: { cn: string }) {
-  const { events, components } = useSnapshot();
-  const rows = useMemo(() => {
-    const standards = new Map(components.map((c) => [c.nama, c.spoHm]));
-    const previous = new Map<string, { sequence: number; hm: number | null; tanggal: string }>();
-    return events
-      .filter((e) => e.jenis === "GANTI KOMPONEN")
-      .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id - b.id)
-      .map((e) => {
-        const key = JSON.stringify([e.cn, e.komponen]);
-        const prev = previous.get(key);
-        const sequence = (prev?.sequence ?? 0) + 1;
-        const incompleteHm = e.hm==null || (previous.has(key)&&prev?.hm==null);
-        const lifetime = prev && prev.tanggal !== e.tanggal && prev.hm != null && e.hm != null && e.hm >= prev.hm ? e.hm - prev.hm : null;
-        previous.set(key, { sequence, hm: e.hm, tanggal: e.tanggal });
-        const spo = standards.get(e.komponen ?? "") ?? null;
-        return { ...e, sequence, lifetime, incompleteHm, spo, achievement: lifetime != null && spo != null && spo > 0 ? (lifetime / spo) * 100 : null };
-      })
-      .filter((e) => e.cn === cn)
-      .reverse();
-  }, [events, components, cn]);
+  const { events, components, today } = useSnapshot();
+  const rows = useMemo(()=>replacementHistoryRows(events,components,today).filter(e=>e.cn===cn),[events,components,today,cn]);
 
   const achievementClass = (value: number | null) =>
     value == null ? "text-muted" : value < 50 ? "text-danger" : value < 100 ? "text-amber" : "text-ok";
@@ -53,7 +30,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
             {rows.map((row) => (
               <ListRow key={row.id}
                 title={<span className="block break-words" title={row.komponen || undefined}>{row.komponen || "-"}</span>}
-                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "belum diisi" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? row.incompleteHm?"HM belum lengkap":"—" : `${formatHm(row.lifetime)} HM`}<span className="block break-words" title={mechanic(row)}>Batas HM {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
+                meta={<><span className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</span> · HM ganti {row.hm == null ? "belum diisi" : `${formatHm(row.hm)} HM`} · Umur {row.lifetime == null ? row.interval?.issue||"Belum ada riwayat sebelumnya" : `${formatHm(row.lifetime)} HM`}<span className="block break-words" title={mechanic(row)}>Target Master {row.spo == null ? "—" : `${formatHm(row.spo)} HM`} · {mechanic(row)}</span></>}
                 value={<span className={achievementClass(row.achievement)}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</span>}
                 valueLabel="Dari target"
                 badge={<Badge tone="history" className="shrink-0 whitespace-nowrap">Ke-{row.sequence}</Badge>}
@@ -69,7 +46,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                   <TableHead scope="col" className="whitespace-nowrap" title="Tanggal ganti">Tanggal ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="HM saat ganti">HM ganti</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti">Umur</TableHead>
-                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Target umur</TableHead>
+                  <TableHead scope="col" className="whitespace-nowrap text-right" title="Batas HM di Master saat ini">Target Master</TableHead>
                   <TableHead scope="col" className="whitespace-nowrap text-right" title="Umur saat diganti dibagi batas HM saat ini">Umur vs target</TableHead>
                   <TableHead scope="col" className="hidden whitespace-nowrap lg:table-cell">Mekanik</TableHead>
                 </TableRow>
@@ -80,7 +57,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
                     <TableCell className="min-w-0"><span className="flex min-w-0 items-baseline gap-1.5"><span className="min-w-0 truncate font-semibold text-ink" title={row.komponen || undefined}>{row.komponen || "-"}</span><span className="shrink-0 whitespace-nowrap text-[11px] text-muted">Ke-{row.sequence}</span></span><span className="block truncate text-[11px] text-muted lg:hidden" title={mechanic(row)}>{mechanic(row)}</span></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatDate(row.tanggal)}</TableCell>
                     <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{row.hm == null ? <span className="font-normal text-muted">Belum diisi</span> : <>{formatHm(row.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? row.incompleteHm?<span className="block whitespace-normal text-muted" title="HM ganti belum lengkap">HM belum lengkap</span>:"—" : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right tabular-nums">{row.lifetime == null ? <span className="block whitespace-normal text-muted" title={row.interval?.issue||undefined}>{row.interval?.issue||"Belum ada riwayat sebelumnya"}</span> : <>{formatHm(row.lifetime)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">{row.spo == null ? "—" : <>{formatHm(row.spo)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                     <TableCell className={`whitespace-nowrap text-right font-bold tabular-nums ${achievementClass(row.achievement)}`}>{row.achievement == null ? "—" : `${row.achievement.toFixed(1)}%`}</TableCell>
                     <TableCell className="hidden min-w-0 truncate lg:table-cell" title={mechanic(row)}>{mechanic(row)}</TableCell>
@@ -91,7 +68,7 @@ export function UnitSpoHistory({ cn }: { cn: string }) {
           </div>
         </div>
       )}
-      <p className="text-[11px] leading-snug text-muted">Umur = HM ganti ini − HM ganti sebelumnya (part sama) · HM kosong tidak dihitung · SPO master kini.</p>
+      <p className="text-[11px] leading-snug text-muted">Umur = selisih HM ganti berurutan dengan riwayat HM valid · Target HM Master saat ini.</p>
     </section>
   );
 }

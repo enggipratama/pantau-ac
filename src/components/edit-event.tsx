@@ -19,6 +19,7 @@ import { psIntervalAt } from "@/lib/ps-planning";
 import { formatDate,formatHm } from "@/lib/format";
 import { missingHmIssue, parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 import type { EventRec } from "@/lib/engine";
+import { eventMechanics } from "@/lib/mechanic-identity";
 
 type Failure = { title: string; text: string };
 function failureOf(err: unknown): Failure {
@@ -47,7 +48,11 @@ export function EditEvent({
   const [tanggal, setTanggal] = useState(event.tanggal);
   const [hm, setHm] = useState(event.hm == null ? "" : String(event.hm));
   const [komponen, setKomponen] = useState(event.komponen ?? "");
-  const [mechanicName, setMechanicName] = useState(event.mechanicNameDisplay ?? event.mechanicName ?? "");
+  const previousMechanics = event.mechanics ?? [];
+  const [mechanicIds, setMechanicIds] = useState<number[]>(()=>previousMechanics.map(e=>e.id));
+  const [mechanicsEdited, setMechanicsEdited] = useState(false);
+  const legacyMechanics = eventMechanics(event).filter(e=>!e.verified);
+  function changeMechanics(ids:number[]){setMechanicIds(ids);setMechanicsEdited(true);setConfirmed(false);}
   const [problem, setProblem] = useState(event.problem ?? "");
   const [note,setNote]=useState(event.note??"");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -92,7 +97,7 @@ export function EditEvent({
         ackMissingHm: parsedHm.kind==="empty"&&ackMissingHm,
         komponen:event.jenis==="GANTI KOMPONEN"?komponen:null,
         problem:problem||null,
-        mechanicName:problem?mechanicName:null,
+        ...(mechanicsEdited?{mechanicIds:problem?mechanicIds:[]}:{}),
         note,
       }});
       if(!result.ok){setFailure({title:"Belum bisa disimpan",text:result.message});return;}
@@ -108,14 +113,14 @@ export function EditEvent({
     try{
       const result=await correctLinkedPsEvidence({data:{site,eventId:event.id,psId:Number(p.id),expectedDate:linked.source.tanggal,expectedHm:linked.source.hm,
         expectedActualDate:p.actual_date,expectedActualHm:Number(p.actual_hm),reason,confirmed:true,mode,
-        ...(mode==="edit"?{date:tanggal,hm:parsedHm.value!,problem:problem||null,mechanicName:problem?mechanicName:"",note}:{replacementId:Number(replacement),deleteOld})}});
+        ...(mode==="edit"?{date:tanggal,hm:parsedHm.value!,problem:problem||null,...(mechanicsEdited?{mechanicIds:problem?mechanicIds:[]}:{}),note}:{replacementId:Number(replacement),deleteOld})}});
       if(!result.ok){setFailure({title:"Koreksi belum tersimpan",text:result.message});return;}
       if(await onSaved()!==false)showToast(deleteOld&&mode==="replace"?"Bukti PS diganti dan catatan HM lama dihapus.":"Koreksi bukti PS tersimpan.");
     }catch(err){setFailure(failureOf(err));}finally{setSaving(false);}
   }
   const psLabel=linked?`PS ${psIntervalAt(Number(linked.plan.actual_target_hm??linked.plan.milestone_hm))??"awal"} · ${formatHm(Number(linked.plan.actual_target_hm??linked.plan.milestone_hm))} HM`:"";
   return (
-    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} dirty={reason.trim().length>0||tanggal!==event.tanggal||hm!==(event.hm==null?"":String(event.hm))||komponen!==(event.komponen??"")||mechanicName!==(event.mechanicNameDisplay??event.mechanicName??"")||problem!==(event.problem??"")||note!==(event.note??"")} onClose={onClose} dismissible={!saving&&!deleting}>
+    <Modal open title={`Ubah ${event.cn}`} description={event.jenis === "UPDATE HM" ? "Catatan angka HM" : (event.komponen ?? undefined)} dirty={reason.trim().length>0||tanggal!==event.tanggal||hm!==(event.hm==null?"":String(event.hm))||komponen!==(event.komponen??"")||mechanicsEdited||problem!==(event.problem??"")||note!==(event.note??"")} onClose={onClose} dismissible={!saving&&!deleting}>
       <form
         className="space-y-2"
         onSubmit={(submitEvent)=>{submitEvent.preventDefault();if(!linked&&!linkLoading)void save();}}
@@ -155,14 +160,16 @@ export function EditEvent({
           </p>
         </Field>
         {event.jenis==="UPDATE HM"&&(!linked||correcting&&mode==="edit")?<>
-          <Picker label="Jenis pekerjaan (opsional)" value={problem} options={[{value:"",label:"Catat HM saja"},...problems.map(name=>({value:name,label:name}))]} onChange={v=>{setProblem(v);setConfirmed(false);if(!v)setMechanicName("");}}/>
-          {problem?<MechanicPicker label="Mekanik (opsional)" value={mechanicName} onChange={v=>{setMechanicName(v);setConfirmed(false);}}/>:null}
+          <Picker label="Jenis pekerjaan (opsional)" value={problem} options={[{value:"",label:"Catat HM saja"},...problems.map(name=>({value:name,label:name}))]} onChange={v=>{setProblem(v);setConfirmed(false);if(!v)changeMechanics([]);}}/>
+          {problem?<MechanicPicker label="Mekanik (opsional)" value={mechanicIds} previous={previousMechanics} onChange={changeMechanics}/>:null}
+          {problem&&legacyMechanics.length?<p className="text-xs text-muted">Nama lama: {legacyMechanics.map(e=>e.name).join(", ")}. {mechanicsEdited?"Pilihan baru mengganti nama lama.":"Tetap tersimpan jika pilihan tidak diubah."}</p>:null}
           <Field label="Catatan (opsional)"><Textarea value={note} maxLength={1000} onChange={e=>{setNote(e.target.value);setConfirmed(false);}} placeholder="Catatan pekerjaan atau HM"/></Field>
         </>:null}
         {event.jenis === "GANTI KOMPONEN" && (
           <>
             <div className="min-w-0" role="group" aria-label="Nama mekanik">
-                <MechanicPicker label="Nama mekanik" value={mechanicName} onChange={setMechanicName} />
+                <MechanicPicker label="Nama mekanik" value={mechanicIds} previous={previousMechanics} onChange={changeMechanics} />
+                {legacyMechanics.length?<p className="text-xs text-muted">Nama lama: {legacyMechanics.map(e=>e.name).join(", ")}. {mechanicsEdited?"Pilihan baru mengganti nama lama.":"Tetap tersimpan jika pilihan tidak diubah."}</p>:null}
               </div>
             <Picker
               label="Komponen"

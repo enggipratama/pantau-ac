@@ -57,11 +57,11 @@ export function buildOperationalKpis({units,events,components,today,month,source
   const bdRows=[...breakdown].map(([cn,days])=>({key:"bd:"+cn,cn,title:cn,meta:kpiNumber(days.length)+" hari breakdown",detail:days.map(d=>date(d.date)).join(" · "),note:kpiNumber(days.reduce((n,d)=>n+d.evidence.length,0))+" catatan pekerjaan"})).sort((a,b)=>a.cn.localeCompare(b.cn));
   const repeat=currentRepeats(scoped,period.end);
   const repeatRows=repeat.map(r=>({key:"repeat:"+r.cn,cn:r.cn,title:r.cn,meta:kpiNumber(r.days.length)+" hari breakdown",detail:r.days.map(d=>date(d.date)).join(" · "),note:r.repeatedComponents.join(", ")||"Tidak ada part berulang"}));
-  const intervals=buildLifetimeIntervals(scoped,components,period.end).filter(i=>within(i.replaced.date));
+  const intervals=buildLifetimeIntervals(events.filter(e=>allowed.has(e.cn)),components,period.end).filter(i=>within(i.replaced.date));
   const valid=intervals.filter(i=>i.status!=="invalid"&&i.percent!=null&&Number.isFinite(i.percent));
   const avg=valid.length?valid.reduce((sum,i)=>sum+i.percent!,0)/valid.length:null;
   const early=valid.filter(i=>i.status==="early").length;
-  const lifeRows=intervals.map(i=>({key:"life:"+i.replaced.id,cn:i.cn,title:i.component,meta:date(i.installed.date)+" → "+date(i.replaced.date),detail:i.status==="invalid"?i.issue:num(i.lifetimeHm,"HM")+" / "+num(i.targetHm,"HM"),note:i.status==="invalid"?"Tidak dihitung":num(i.percent,"%")+" dari target"}));
+  const lifeRows=intervals.map(i=>({key:"life:"+i.replaced.id,cn:i.cn,title:i.component,meta:date(i.installed.date)+" → "+date(i.replaced.date),detail:i.lifetimeHm===null?i.issue:num(i.lifetimeHm,"HM")+" / "+num(i.targetHm,"HM"),note:i.status==="invalid"?(i.lifetimeHm!==null?"Umur valid · Target HM belum diisi; rasio tidak dihitung":"Tidak dihitung"):num(i.percent,"%")+" dari target Master saat ini"}));
   // Verified identity only: one event per employee. A job shared by two
   // mechanics is two involvements, but only one unique replacement record.
   const mechanics=new Map<number,{name:string;nrp?:string;ids:Set<number>;units:Set<string>}>();

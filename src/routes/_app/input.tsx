@@ -106,7 +106,8 @@ function InputForm({draftKey}:{draftKey:string}) {
   // saved as today's. The last HM is shown as a hint below the field instead.
   // A restored draft may fill HM because that is the user's own typing.
   const [hm, setHm] = useState("");
-  const [mechanicName, setMechanicName] = useState("");
+  const [mechanicIds, setMechanicIds] = useState<number[]>([]);
+  const [legacyDraftMechanic, setLegacyDraftMechanic] = useState("");
   const [hmWork,setHmWork]=useState("");
   const [note,setNote]=useState("");
   const [lines, setLines] = useState<Line[]>([{ komponen: "", problem: "" }]);
@@ -130,8 +131,8 @@ function InputForm({draftKey}:{draftKey:string}) {
       const raw=sessionStorage.getItem(draftKey);
       if(raw){
         const d=JSON.parse(raw);
-        if(Date.now()-d.savedAt<86400000 && (d.jenis==="GANTI KOMPONEN"||d.jenis==="UPDATE HM") && typeof d.cn==="string" && typeof d.tanggal==="string" && typeof d.hm==="string" && typeof d.mechanicName==="string" && Array.isArray(d.lines) && d.lines.length>0 && d.lines.every((l:Line)=>typeof l.komponen==="string"&&typeof l.problem==="string")){
-          setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setMechanicName(d.mechanicName);setHmWork(typeof d.hmWork==="string"?d.hmWork:"");setNote(typeof d.note==="string"?d.note:"");setLines(d.lines);setRestored(true);
+        if(Date.now()-d.savedAt<86400000 && (d.jenis==="GANTI KOMPONEN"||d.jenis==="UPDATE HM") && typeof d.cn==="string" && typeof d.tanggal==="string" && typeof d.hm==="string" && (Array.isArray(d.mechanicIds)||typeof d.mechanicName==="string") && Array.isArray(d.lines) && d.lines.length>0 && d.lines.every((l:Line)=>typeof l.komponen==="string"&&typeof l.problem==="string")){
+          setJenis(d.jenis);setCn(d.cn);setTanggal(d.tanggal);setHm(d.hm);setMechanicIds(Array.isArray(d.mechanicIds)?d.mechanicIds.filter((id:unknown)=>typeof id==="number"&&Number.isSafeInteger(id)&&id>0):[]);setLegacyDraftMechanic(typeof d.legacyDraftMechanic==="string"?d.legacyDraftMechanic:!Array.isArray(d.mechanicIds)&&typeof d.mechanicName==="string"?d.mechanicName:"");setHmWork(typeof d.hmWork==="string"?d.hmWork:"");setNote(typeof d.note==="string"?d.note:"");setLines(d.lines);setRestored(true);
         }else sessionStorage.removeItem(draftKey);
       }
     }catch{/* Unavailable or invalid session storage must not block the input form. */}
@@ -140,13 +141,13 @@ function InputForm({draftKey}:{draftKey:string}) {
   useEffect(()=>{
     if(!draftReady)return;
     try{
-      if(cn||mechanicName||hmWork||note||lines.some(l=>l.komponen||l.problem)||hm)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicName,hmWork,note,lines,savedAt:Date.now()}));
+      if(cn||mechanicIds.length||legacyDraftMechanic||hmWork||note||lines.some(l=>l.komponen||l.problem)||hm)sessionStorage.setItem(draftKey,JSON.stringify({jenis,cn,tanggal,hm,mechanicIds,legacyDraftMechanic,hmWork,note,lines,savedAt:Date.now()}));
       else sessionStorage.removeItem(draftKey);
     }catch{/* Draft persistence is optional; keep the current form state. */}
-  },[draftReady,draftKey,jenis,cn,tanggal,hm,mechanicName,hmWork,note,lines]);
+  },[draftReady,draftKey,jenis,cn,tanggal,hm,mechanicIds,legacyDraftMechanic,hmWork,note,lines]);
   function discardDraft(){
     try{sessionStorage.removeItem(draftKey);}catch{/* Clear the visible form even if session storage is unavailable. */}
-    setRestored(false);setCn("");setTanggal(data.today);setHm("");setErrors({});setMechanicName("");setHmWork("");setNote("");setLines([{komponen:"",problem:""}]);
+    setRestored(false);setCn("");setTanggal(data.today);setHm("");setErrors({});setMechanicIds([]);setLegacyDraftMechanic("");setHmWork("");setNote("");setLines([{komponen:"",problem:""}]);
   }
 
   useEffect(() => {
@@ -162,7 +163,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   const hmDrop = cn && parsedHm.kind==="valid" && lastHm && parsedHm.value < lastHm.hm ? lastHm : null;
   const incompleteHm = jenis==="GANTI KOMPONEN" && parsedHm.kind==="empty";
   const units = data.units.filter((unit) => unit.status === "Aktif");
-  const hasDraft = Boolean(cn || mechanicName || hmWork || note || hm || lines.some(l=>l.komponen||l.problem) || lines.length>1 || tanggal!==data.today);
+  const hasDraft = Boolean(cn || mechanicIds.length || legacyDraftMechanic || hmWork || note || hm || lines.some(l=>l.komponen||l.problem) || lines.length>1 || tanggal!==data.today);
   const filledLines = lines.filter((line) => line.komponen && line.problem).length;
   const components = data.components.filter((item) => item.status === "Aktif");
   const backlogUnit=cn||recentReplacement?.cn||"";
@@ -185,7 +186,7 @@ function InputForm({draftKey}:{draftKey:string}) {
   if (!cn) missing.push("pilih unit (CN)");
   if (jenis === "UPDATE HM" && parsedHm.kind==="empty") missing.push("isi HM");
   if (jenis === "GANTI KOMPONEN") {
-    if (!mechanicName.trim()) missing.push("pilih mekanik");
+    if (!mechanicIds.length) missing.push("pilih mekanik");
     if (lines.some((line) => !line.komponen)) missing.push("pilih part");
     if (lines.some((line) => !line.problem)) missing.push("pilih jenis pekerjaan");
   }
@@ -200,8 +201,9 @@ function InputForm({draftKey}:{draftKey:string}) {
     else if (!units.some((unit) => unit.cn === cn)) { next.cn = "Unit ini tidak ada di daftar unit status aktif. Pilih unit lain."; mark("input-cn"); }
     if (hmProblem) { next.hm=hmProblem; mark("input-hm"); }
     else if (jenis === "UPDATE HM" && parsedHm.kind==="empty") { next.hm = "Isi angka HM dari meter sekarang."; mark("input-hm"); }
+    if(jenis==="UPDATE HM"&&hmWork&&legacyDraftMechanic){next.mechanic="Pilih ulang mekanik berdasarkan NRP atau abaikan nama draf lama.";mark("input-hm-mechanic");}
     if (jenis === "GANTI KOMPONEN") {
-      if (!mechanicName.trim()) { next.mechanic = "Pilih minimal satu nama mekanik."; mark("input-mechanic"); }
+      if (!mechanicIds.length) { next.mechanic = "Pilih minimal satu nama mekanik."; mark("input-mechanic"); }
       const seen = new Map<string, number>();
       next.lines = lines.map((line, index) => {
         const lineErrors: LineErrors = {};
@@ -240,7 +242,7 @@ function InputForm({draftKey}:{draftKey:string}) {
         hm: parsedHm.value,
         ackMissingHm: incompleteHm&&ackMissingHm,
         lines: jenis === "GANTI KOMPONEN" ? lines : [],
-        mechanicName: jenis === "GANTI KOMPONEN"||hmWork ? mechanicName : "",
+        mechanicIds: jenis === "GANTI KOMPONEN"||hmWork ? mechanicIds : [],
         note,
         ...(jenis==="UPDATE HM"?{problem:hmWork||null}:{}),
       },
@@ -259,7 +261,7 @@ function InputForm({draftKey}:{draftKey:string}) {
     }else setSavedEventIds([]);
     discardDraft();
     setLines([{ komponen: "", problem: "" }]);
-    if (jenis === "GANTI KOMPONEN") setMechanicName("");
+    setMechanicIds([]);setLegacyDraftMechanic("");
     try{await syncAfterMutation(router,"Catatan tersimpan.");}
     finally{setBusy(false);}
   }
@@ -287,7 +289,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             { value: "GANTI KOMPONEN", label: "Ganti part" },
             { value: "UPDATE HM", label: "Catat HM" },
           ]}
-          onChange={(value) => { setJenis(value); setMechanicName("");setErrors({}); setPage(1); }}
+          onChange={(value) => { setJenis(value); setMechanicIds([]);setLegacyDraftMechanic("");setErrors({}); setPage(1); }}
         />
         <div className="grid min-w-0 items-start gap-2 md:grid-cols-2 md:[&>*:only-child]:col-span-2 lg:grid-cols-1 lg:[&>*:only-child]:col-span-1">
         <SectionCard title="Unit dan HM" className="h-auto">
@@ -357,16 +359,18 @@ function InputForm({draftKey}:{draftKey:string}) {
         {existingHm?<div className="rounded-lg border border-line bg-soft p-2 text-xs space-y-1"><p>HM tanggal ini sudah ada. Lengkapi pekerjaan melalui catatan tersebut.</p><Button variant="secondary" size="sm" onClick={()=>setEditing(existingHm)}>Ubah catatan HM</Button></div>:null}
         </SectionCard>
         {jenis==="UPDATE HM"?<SectionCard title="Pekerjaan dan catatan" className="h-auto">
-          <Picker label="Jenis pekerjaan (opsional)" value={hmWork} options={[{value:"",label:"Catat HM saja"},...data.problems.map(item=>({value:item.nama,label:item.nama,hint:item.workCategory?.label??"Belum berkategori"}))]} onChange={v=>{setHmWork(v);if(!v)setMechanicName("");}}/>
+          <Picker label="Jenis pekerjaan (opsional)" value={hmWork} options={[{value:"",label:"Catat HM saja"},...data.problems.map(item=>({value:item.nama,label:item.nama,hint:item.workCategory?.label??"Belum berkategori"}))]} onChange={v=>{setHmWork(v);if(!v){setMechanicIds([]);setLegacyDraftMechanic("");}}}/>
           {!data.problems.some(item=>item.workCategory?.code==="pi")?<Link to="/master" search={{tab:"problem"}} className="text-xs font-medium text-steel hover:underline">PI belum ada? Tambah pekerjaan di Master</Link>:null}
-          {hmWork?<MechanicPicker label="Mekanik (opsional)" value={mechanicName} onChange={setMechanicName}/>:null}
+          {legacyDraftMechanic?<p className="text-xs text-muted">Draf lama: {legacyDraftMechanic}. Pilih ulang berdasarkan NRP. <Button variant="secondary" size="sm" onClick={()=>{setLegacyDraftMechanic("");setErrors(old=>({...old,mechanic:undefined}));}}>Abaikan nama draf</Button></p>:null}
+          {hmWork?<div id="input-hm-mechanic"><MechanicPicker label="Mekanik (opsional)" value={mechanicIds} onChange={ids=>{setMechanicIds(ids);setLegacyDraftMechanic("");setErrors(old=>({...old,mechanic:undefined}));}}/><FieldError id="input-hm-mechanic-error" message={errors.mechanic}/></div>:null}
           <Field label="Catatan (opsional)"><Textarea maxLength={1000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Contoh: PI, kondisi AC normal"/></Field>
         </SectionCard>:null}
           {jenis === "GANTI KOMPONEN" && (
             <SectionCard title="Mekanik dan part" description="Nama mekanik ini berlaku untuk semua baris part." className="h-auto">
             <div className="flex min-h-0 flex-1 flex-col space-y-2">
               <div id="input-mechanic" className="min-w-0" role="group" aria-label="Nama mekanik *">
-                <MechanicPicker label="Nama mekanik *" value={mechanicName} onChange={(value) => { setMechanicName(value); setErrors((old) => ({ ...old, mechanic: undefined })); }} />
+                <MechanicPicker label="Nama mekanik *" value={mechanicIds} onChange={(value) => { setMechanicIds(value);setLegacyDraftMechanic(""); setErrors((old) => ({ ...old, mechanic: undefined })); }} />
+                {legacyDraftMechanic?<p className="text-xs text-muted">Draf lama: {legacyDraftMechanic}. Pilih ulang berdasarkan NRP.</p>:null}
                 <FieldError id="input-mechanic-error" message={errors.mechanic} />
               </div>
               {lines.map((line, index) => (

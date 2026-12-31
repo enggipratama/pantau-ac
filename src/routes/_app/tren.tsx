@@ -2,6 +2,10 @@ import { UsersRound, Truck, Search, Download, Printer, ChevronRight } from "luci
 import { Button } from "@/components/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { eventMechanics, matchesMechanic } from "@/lib/mechanic-identity";
+import { buildLifetimeIntervals } from "@/lib/post-service";
+import { renderReportHtml, type MonthlyReportTable } from "@/lib/monthly-report";
+import { isFuturePartForecast } from "@/lib/operational-parts";
 import { listBacklogs } from "@/lib/backlog-api";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { EmptyState } from "@/components/empty-state";
@@ -428,65 +432,84 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
   const [error,setError]=useState("");
   const months=availableMonths;
   const replacements=events.filter(e=>e.jenis==="GANTI KOMPONEN"&&e.tanggal.slice(0,7)===month&&(!komponen||e.komponen===komponen));
-  const splitNames=(raw:string|null|undefined)=>[...new Map((raw??"").split(",").map(n=>n.trim().replace(/\s+/g," ")).filter(Boolean).map(n=>[n.toLocaleLowerCase("id"),n])).values()];
-  const groups=new Map<string,{name:string;count:number;units:Set<string>;parts:Set<string>;missing:boolean}>();
+  const groups=new Map<string,{key:string;name:string;verified:boolean;count:number;units:Set<string>;parts:Set<string>;missing:boolean}>();
   for(const e of replacements){
-    const names=splitNames(e.mechanicNameDisplay ?? e.mechanicName);
-    for(const name of names.length?names:["Belum tercatat"]){
-      const key=names.length?"name:"+name.toLocaleLowerCase("id"):"missing";
-      const g=groups.get(key)??{name,count:0,units:new Set<string>(),parts:new Set<string>(),missing:!names.length};
+    const team=eventMechanics(e);
+    for(const mechanic of team.length?team:[{key:"missing",label:"Belum tercatat",verified:false}]){
+      const key=mechanic.key;
+      const g=groups.get(key)??{key,name:mechanic.label,verified:mechanic.verified,count:0,units:new Set<string>(),parts:new Set<string>(),missing:key==="missing"};
       g.count++;g.units.add(e.cn);if(e.komponen)g.parts.add(e.komponen);groups.set(key,g);
     }
   }
   const mechanics=[...groups.values()].sort((a,b)=>Number(a.missing)-Number(b.missing)||b.count-a.count||a.name.localeCompare(b.name));
   const knownMechanics=mechanics.filter(g=>!g.missing);
+  const verifiedMechanics=knownMechanics.filter(g=>g.verified);
   const involvement=knownMechanics.reduce((n,g)=>n+g.count,0);
-  const standards=new Map(components.map(c=>[c.nama,c.spoHm]));
-  const previous=new Map<string,typeof events[number]>();
-  const seen=new Set<string>();
-  const lifetimes:{part:string;cn:string;hm:number;spo:number;pct:number;installer:string;names:string[];date:string}[]=[];
-  for(const e of [...events].filter(e=>e.jenis==="GANTI KOMPONEN"&&e.komponen&&(!komponen||e.komponen===komponen)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.id-b.id)){
-    const key=JSON.stringify([e.cn,e.komponen]), signature=JSON.stringify([key,e.tanggal,e.hm]);
-    if(seen.has(signature))continue;seen.add(signature);
-    const p=previous.get(key);previous.set(key,e);
-    const spo=standards.get(e.komponen!)??0;
-    if(e.tanggal.slice(0,7)!==month||!p||p.tanggal===e.tanggal||p.hm==null||e.hm==null||!Number.isFinite(p.hm)||!Number.isFinite(e.hm)||p.hm<0||e.hm<p.hm||spo<=0)continue;
-    lifetimes.push({part:e.komponen!,cn:e.cn,hm:e.hm-p.hm,spo,pct:(e.hm-p.hm)/spo*100,installer:splitNames(p.mechanicNameDisplay ?? p.mechanicName).join(", ")||"Belum tercatat",names:splitNames(p.mechanicNameDisplay ?? p.mechanicName),date:e.tanggal});
+  const eventById=new Map(events.map(e=>[e.id,e]));
+  const reportIntervals=buildLifetimeIntervals(events,components,today).filter(i=>i.replaced.date.slice(0,7)===month&&(!komponen||i.component===komponen));
+  const lifetimes=reportIntervals.flatMap(i=>{
+    if(i.lifetimeHm==null)return [];
+    const installerEvent=eventById.get(i.installed.id);
+    const team=installerEvent?eventMechanics(installerEvent):[];
+    return [{part:i.component,cn:i.cn,hm:i.lifetimeHm,spo:i.targetHm,pct:i.percent,installer:team.map(m=>m.label).join(", ")||"Belum tercatat",team,date:i.replaced.date,interval:i}];
+  });
+  const lifetimeGroups=new Map<string,{name:string;count:number;hm:number;pct:number;targetCount:number;hit:number}>();
+  for(const r of lifetimes)for(const mechanic of r.team){
+    const key=mechanic.key,g=lifetimeGroups.get(key)??{name:mechanic.label,count:0,hm:0,pct:0,targetCount:0,hit:0};
+    g.count++;g.hm+=r.hm;
+    if(r.pct!=null){g.pct+=r.pct;g.targetCount++;if(r.pct>=100)g.hit++;}
+    lifetimeGroups.set(key,g);
   }
-  const identity=(name:string)=>name.toLocaleLowerCase("id");
-  const lifetimeGroups=new Map<string,{name:string;count:number;hm:number;pct:number;hit:number}>();
-  for(const r of lifetimes)for(const name of r.names){
-    const key=identity(name), g=lifetimeGroups.get(key)??{name,count:0,hm:0,pct:0,hit:0};
-    g.count++;g.hm+=r.hm;g.pct+=r.pct;if(r.pct>=100)g.hit++;lifetimeGroups.set(key,g);
-  }
-  const individualNames=new Map(knownMechanics.map(g=>[identity(g.name),g.name]));
+  const individualNames=new Map(knownMechanics.map(g=>[g.key,g.name]));
   for(const [key,g] of lifetimeGroups)if(!individualNames.has(key))individualNames.set(key,g.name);
-  const individualRows=[...individualNames].map(([key,name])=>({key,name,activity:knownMechanics.find(g=>identity(g.name)===key),lifetime:lifetimeGroups.get(key)})).sort((a,b)=>(b.activity?.count??0)-(a.activity?.count??0)||a.name.localeCompare(b.name));
-  const selectedJobs=replacements.filter(e=>splitNames(e.mechanicNameDisplay ?? e.mechanicName).some(n=>identity(n)===selectedMechanic));
-  const selectedLifetime=lifetimes.filter(r=>r.names.some(n=>identity(n)===selectedMechanic));
-  const avg=lifetimes.length?lifetimes.reduce((n,r)=>n+r.pct,0)/lifetimes.length:null;
+  const individualRows=[...individualNames].map(([key,name])=>({key,name,activity:knownMechanics.find(g=>g.key===key),lifetime:lifetimeGroups.get(key)})).sort((a,b)=>(b.activity?.count??0)-(a.activity?.count??0)||a.name.localeCompare(b.name));
+  const selectedJobs=selectedMechanic?replacements.filter(e=>matchesMechanic(e,selectedMechanic)):[];
+  const selectedLifetime=lifetimes.filter(r=>r.team.some(m=>m.key===selectedMechanic));
+  const validRatios=lifetimes.filter(r=>r.pct!=null);
+  const avg=validRatios.length?validRatios.reduce((n,r)=>n+r.pct!,0)/validRatios.length:null;
   const next=addMonthsISO(month+"-01",1).slice(0,7);
-  const plans=parts.filter(p=>p.aktif&&p.tglPlan?.slice(0,7)===next&&(!komponen||p.komponen===komponen));
+  const activeUnits=new Set(units.filter(u=>u.status==="Aktif").map(u=>u.cn));
+  const plans=parts.filter(p=>activeUnits.has(p.cn)&&isFuturePartForecast(p,today)&&p.tglPlan?.slice(0,7)===next&&(!komponen||p.komponen===komponen));
   const backlogMonth=(iso:string)=>new Date(iso).toLocaleDateString("sv-SE",{timeZone:"Asia/Makassar"}).slice(0,7);
+  const mechanicText=(e:typeof events[number]|undefined)=>e?eventMechanics(e).map(m=>m.label).join(", ")||"Belum tercatat":"Belum tercatat";
+  async function reportTables():Promise<MonthlyReportTable[]>{
+    const backlog=await listBacklogs({data:{site}});
+    if(backlog.siteCode!==site)throw new Error("Site backlog tidak sesuai.");
+    const scopedBacklog=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen));
+    const created=scopedBacklog.filter(b=>backlogMonth(b.createdAt)===month);
+    const active=scopedBacklog.filter(b=>b.workStatus==="open"||b.workStatus==="scheduled");
+    // Part filter cannot attribute an HM-only activity to a part. Preserve the
+    // HM rows in an unfiltered monthly report, rather than invent the relation.
+    const hmJobs=komponen?[]:events.filter(e=>e.jenis==="UPDATE HM"&&e.problem?.trim()&&e.tanggal.slice(0,7)===month);
+    const backlogRows=(items:typeof backlog.items):MonthlyReportTable["rows"]=>items.map(b=>[b.cn,b.component,b.section,backlogMonth(b.createdAt),b.workStatus,b.procurementStatus,b.qtyNeeded,b.qtyReceived,b.unitName,b.targetDate,b.pic]);
+    const backlogHeaders=["UNIT","PART","SECTION","BULAN DIBUAT (WITA)","STATUS PEKERJAAN TERKINI","STATUS PART TERKINI","KEBUTUHAN","DITERIMA","SATUAN","TARGET","PIC"];
+    return [
+      {name:"RINGKASAN",headers:["INDIKATOR","NILAI"],rows:[
+        ["Site",site.toLocaleUpperCase("id-ID")],["Periode",month],["Part",komponen||"Semua part"],["Section",selectedSections.join(", ")||"Semua Section"],["Unit Master terkini (unit)",units.length],
+        ["Ganti part (catatan)",replacements.length],["Unit ganti part (unit)",new Set(replacements.map(e=>e.cn)).size],["Catat HM berpekerjaan (catatan)",komponen?"Tidak teratribusi pada part":hmJobs.length],
+        ["Mekanik ganti terverifikasi (orang)",verifiedMechanics.length],["Nama ganti belum terverifikasi (label)",knownMechanics.length-verifiedMechanics.length],["Keterlibatan ganti (catatan/orang atau label)",involvement],
+        ["Interval umur valid",lifetimes.length],["Interval dengan target",validRatios.length],["Interval umur tidak valid",reportIntervals.length-lifetimes.length],["Rata-rata umur / target Master saat ini (%)",avg],["Backlog dibuat bulan laporan (item)",created.length],["Backlog aktif terkini (item)",active.length],["Plan bulan berikutnya (estimasi terkini)",plans.length]]},
+      {name:"PERGANTIAN",headers:["ID CATATAN","UNIT","SECTION","TANGGAL","HM","PART","JENIS PEKERJAAN","KATEGORI PEKERJAAN","MEKANIK","CATATAN"],rows:replacements.map(e=>[e.id,e.cn,unitSection.get(e.cn)??"",e.tanggal,e.hm,e.komponen,e.problem,e.workCategory?.label??"",mechanicText(e),e.note??""])},
+      {name:"CATAT HM",headers:["ID CATATAN","UNIT","SECTION","TANGGAL","HM","JENIS PEKERJAAN","KATEGORI PEKERJAAN","MEKANIK","CATATAN"],rows:hmJobs.map(e=>[e.id,e.cn,unitSection.get(e.cn)??"",e.tanggal,e.hm,e.problem,e.workCategory?.label??"",mechanicText(e),e.note??""])},
+      {name:"MEKANIK",headers:["MEKANIK (NRP / STATUS VERIFIKASI)","KETERLIBATAN (kali)","UNIT (unit)","JENIS PART (jenis)"],rows:mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])},
+      {name:"LIFETIME MEKANIK",headers:["MEKANIK (NRP / STATUS VERIFIKASI)","INTERVAL UMUR VALID","INTERVAL DENGAN TARGET","RATA-RATA LIFETIME (HM)","RATA-RATA UMUR / TARGET MASTER SAAT INI (%)","UMUR ≥ TARGET (interval)"],rows:individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?.targetCount??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?.targetCount?r.lifetime.pct/r.lifetime.targetCount:null,r.lifetime?.hit??0])},
+      {name:"LIFETIME",headers:["PART","UNIT","SECTION","TANGGAL PASANG","HM PASANG","ID PASANG","TANGGAL GANTI","HM GANTI","ID GANTI","JENIS PEKERJAAN GANTI","LIFETIME (HM)","TARGET HM MASTER SAAT INI","UMUR / TARGET (%)","MEKANIK PASANG","VALIDASI"],rows:reportIntervals.map(i=>[i.component,i.cn,unitSection.get(i.cn)??"",i.installed.date,i.installed.hm,i.installed.id,i.replaced.date,i.replaced.hm,i.replaced.id,i.replaced.work,i.lifetimeHm,i.targetHm,i.percent,mechanicText(eventById.get(i.installed.id)),i.issue||"Valid"])},
+      {name:"PLAN BULAN DEPAN",headers:["UNIT","SECTION","PART","TANGGAL ESTIMASI SAAT INI","STATUS"],rows:plans.map(p=>[p.cn,sectionOf(p),p.komponen,p.tglPlan,p.status])},
+      {name:"BACKLOG BULAN LAPORAN",headers:backlogHeaders,rows:backlogRows(created)},
+      {name:"BACKLOG AKTIF TERKINI",headers:backlogHeaders,rows:backlogRows(active)},
+      {name:"PEDOMAN",headers:["KETERANGAN"],rows:[["Catatan ganti bukan jumlah pekerjaan; satu ganti dapat melibatkan beberapa mekanik."],["Nama historis belum terverifikasi tidak digabung dengan ID karyawan."],["Umur didasarkan pada HM pemasangan hingga pergantian berikutnya, seluruh jalur HM harus valid. Target HM Master saat ini; angka target historis tidak direkonstruksi."],["Rasio membutuhkan target valid; umur valid tanpa target tetap tercatat."],["Backlog dan plan menggunakan kondisi saat ini, bukan snapshot historis. Catat HM tanpa part hanya disertakan jika filter semua part."]]},
+    ];
+  }
   async function download(){
-
     setBusy(true);setError("");
     try{
-      const backlog=await listBacklogs({data:{site}});
-      if(backlog.siteCode!==site)throw new Error("Site backlog tidak sesuai.");
-      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
-      const X=await import("xlsx");const book=X.utils.book_new();
-      function sheet(name:string,rows:(string|number|null)[][]){const sh=X.utils.aoa_to_sheet(rows);sh["!cols"]=rows[0].map(h=>({wch:Math.max(18,String(h).length+3)}));X.utils.book_append_sheet(book,sh,name);}
-      sheet("RINGKASAN",[["SITE","PERIODE","FILTER PART","FILTER SECTION","UNIT MASTER (unit)","PERGANTIAN (catatan)","UNIT DITANGANI (unit)","LIFETIME VALID (interval)","RATA-RATA UMUR / BATAS HM (%)","MEKANIK UNIK (orang)","KETERLIBATAN MEKANIK (kali)"],[site.toLocaleUpperCase("id-ID"),month,komponen||"Semua part",selectedSections.join(", ")||"Semua Section",units.length,replacements.length,new Set(replacements.map(e=>e.cn)).size,lifetimes.length,avg,knownMechanics.length,involvement]]);
-      sheet("PERGANTIAN",[["UNIT (unit)","TANGGAL","HM (HM)","PART","JENIS PEKERJAAN","MEKANIK"],...replacements.map(e=>[e.cn,e.tanggal,e.hm,e.komponen,e.problem,e.mechanicNameDisplay ?? e.mechanicName??""])]);
-      sheet("MEKANIK",[["MEKANIK","KETERLIBATAN (kali)","UNIT (unit)","JENIS PART (jenis)"],...mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size])]);
-      sheet("LIFETIME MEKANIK",[["MEKANIK","INTERVAL VALID (interval)","RATA-RATA LIFETIME (HM)","RATA-RATA UMUR / BATAS HM (%)","UMUR ≥ BATAS HM (interval)"],...individualRows.map(r=>[r.name,r.lifetime?.count??0,r.lifetime?r.lifetime.hm/r.lifetime.count:null,r.lifetime?r.lifetime.pct/r.lifetime.count:null,r.lifetime?.hit??0])]);
-      sheet("LIFETIME",[["PART","UNIT (unit)","TANGGAL GANTI","LIFETIME (HM)","SPO MASTER (HM)","UMUR / BATAS HM (%)","MEKANIK PEMASANG SEBELUMNYA"],...lifetimes.map(r=>[r.part,r.cn,r.date,r.hm,r.spo,r.pct,r.installer])]);
-      sheet("PLAN BULAN DEPAN",[["UNIT (unit)","PART","TANGGAL PLAN SAAT INI","STATUS"],...plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status])]);
-      const backlogRows=(items:typeof backlog.items)=>[["UNIT (unit)","PART","SECTION","DIBUAT (WITA)","STATUS PEKERJAAN SAAT INI","STATUS PART SAAT INI","KEBUTUHAN (jumlah)","DITERIMA (jumlah)","SATUAN","TARGET","PIC"],...items.map(b=>[b.cn,b.component,b.section,new Date(b.createdAt).toLocaleDateString("sv-SE",{timeZone:"Asia/Makassar"}),b.workStatus,b.procurementStatus,b.qtyNeeded,b.qtyReceived,b.unitName,b.targetDate,b.pic])];
-      sheet("BACKLOG BULAN LAPORAN",backlogRows(created));
-      sheet("BACKLOG AKTIF TERKINI",backlogRows(active));
+      const tables=await reportTables(), X=await import("xlsx"),book=X.utils.book_new();
+      for(const table of tables){
+        const sh=X.utils.aoa_to_sheet([table.headers,...table.rows]);
+        sh["!cols"]=table.headers.map(h=>({wch:Math.max(18,h.length+3)}));
+        if(sh["!ref"])sh["!autofilter"]={ref:sh["!ref"]};
+        X.utils.book_append_sheet(book,sh,table.name);
+      }
       X.writeFile(book,"laporan-"+site.toLocaleUpperCase("id-ID")+"-"+month+".xlsx");
     }catch{setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
@@ -495,14 +518,8 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
     if(!popup){setError("Izinkan popup browser untuk mencetak laporan.");return;}
     setBusy(true);setError("");
     try{
-      const backlog=await listBacklogs({data:{site}});
-      if(backlog.siteCode!==site)throw new Error("Site backlog tidak sesuai.");
-      const created=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&backlogMonth(b.createdAt)===month);
-      const active=backlog.items.filter(b=>matchesSections(sectionOf(b),selectedSections)&&(!komponen||b.component===komponen)&&(b.workStatus==="open"||b.workStatus==="scheduled"));
-      const esc=(v:unknown)=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
-      const table=(headers:string[],rows:unknown[][])=>"<table><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-      const body="<h1>MEKTEK | Laporan Bulanan</h1><p>Site: "+esc(site)+" · Periode: "+esc(monthLabel(month))+" · Part: "+esc(komponen||"Semua part")+" · Section: "+esc(selectedSections.join(", ")||"Semua Section")+"</p><h2>Ringkasan</h2>"+table(["Indikator","Nilai"],[["Unit master terkini (unit)",units.length],["Catatan ganti (catatan)",replacements.length],["Mekanik unik (orang)",knownMechanics.length],["Keterlibatan mekanik (kali)",involvement],["Interval valid (interval)",lifetimes.length],["Umur vs target (%)",avg==null?"—":avg.toFixed(1)+"%"],["Backlog dibuat bulan ini (item)",created.length],["Backlog aktif terkini (item)",active.length]])+"<h2>Aktivitas mekanik</h2>"+table(["Nama","Keterlibatan (kali)","Unit ditangani (unit)","Jenis part (jenis)"],mechanics.map(g=>[g.name,g.count,g.units.size,g.parts.size]))+"<h2>Riwayat pergantian</h2>"+table(["Tanggal","Unit (unit)","Part","HM (HM)","Mekanik"],replacements.map(e=>[e.tanggal,e.cn,e.komponen,e.hm,e.mechanicNameDisplay ?? e.mechanicName]))+"<h2>Backlog dibuat pada periode laporan</h2>"+table(["Unit (unit)","Part","Status pekerjaan terkini","Kebutuhan (jumlah)","Diterima (jumlah)"],created.map(b=>[b.cn,b.component,b.workStatus,b.qtyNeeded,b.qtyReceived]))+"<h2>Plan bulan depan (estimasi terkini)</h2>"+table(["Unit (unit)","Part","Tanggal plan","Status"],plans.map(p=>[p.cn,p.komponen,p.tglPlan,p.status]))+"<p>Backlog dan plan menggunakan status terkini, bukan snapshot historis. SPO memakai standar master saat ini.</p>";
-      popup.document.open();popup.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MEKTEK</title><style>@page{size:A4;margin:14mm}body{font:11px Arial;color:CanvasText}h1{font-size:20px}h2{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid silver;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:whitesmoke}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>'+body+'</body></html>');popup.document.close();popup.focus();popup.print();
+      const tables=await reportTables();
+      popup.document.open();popup.document.write(renderReportHtml(tables));popup.document.close();popup.focus();popup.print();
     }catch{popup.close();setError("Laporan gagal dibuat. Coba lagi.");}finally{setBusy(false);}
   }
   const activityRows=mechanics.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -524,10 +541,10 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
       {busy?<p role="status" className="mt-2 text-xs text-muted">Menyiapkan laporan…</p>:null}
       {error?<div role="alert" className="mt-1.5 rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</div>:null}
     <div className="equal-card-grid grid min-w-0 grid-cols-2 items-stretch gap-1.5 md:grid-cols-4 [&>*]:h-full">
-      <KpiCard label="Nama mekanik tercatat" value={knownMechanics.length} unit="orang" hint={monthLabel(month)} icon={UsersRound}/>
+      <KpiCard label="Mekanik terverifikasi" value={verifiedMechanics.length} unit="orang" hint={monthLabel(month)} icon={UsersRound}/>
       <KpiCard label="Catatan ganti part" value={replacements.length} unit="catatan" hint={monthLabel(month)} icon={Activity}/>
       <KpiCard label="Unit ganti part" value={new Set(replacements.map(e=>e.cn)).size} unit="unit" hint="Bulan laporan" icon={Truck}/>
-      <KpiCard label="Umur vs target" value={avg==null?"Belum ada":formatAvg(avg)} unit={avg==null?undefined:"%"} hint={lifetimes.length+" catatan umur valid"} icon={BarChart3} compact/>
+      <KpiCard label="Umur vs target" value={avg==null?"Belum ada":formatAvg(avg)} unit={avg==null?undefined:"%"} hint={validRatios.length+" interval dengan target"} icon={BarChart3} compact/>
     </div>
     </section>
     {replacements.length||lifetimes.length ? <>
@@ -537,10 +554,10 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
     <div className={`grid min-w-0 gap-2 lg:grid-cols-2 items-start`}>
       <Panel compact naturalHeight title="Ganti part per mekanik" note={involvement+" keterlibatan · "+activityRows.filter(g=>!g.missing).length+" nama"} icon={UsersRound}>
         <div className="compact-record-grid max-h-60 gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
-          {activityRows.map(g=><ListRow key={g.name} title={g.name}
+          {activityRows.map(g=><ListRow key={g.key} title={g.name}
             meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Unit</span><strong className="tabular-nums text-ink">{g.units.size} unit</strong></span><span className="min-w-0"><span className="block break-words text-muted">Jenis part</span><strong className="tabular-nums text-ink">{g.parts.size} jenis</strong></span></span>}
             value={g.count.toLocaleString("id-ID")+" catatan"} valueLabel="Pergantian"
-            onOpen={!g.missing ? ()=>setSelectedMechanic(identity(g.name)) : undefined} openLabel={"Lihat detail "+g.name}
+            onOpen={!g.missing ? ()=>setSelectedMechanic(g.key) : undefined} openLabel={"Lihat detail "+g.name}
           />)}
           {!activityRows.length?<EmptyState compact className="col-span-full" message="0 aktivitas sesuai filter." action={query.trim()?{label:"Atur ulang",onClick:()=>setQuery("")}:undefined}/>:null}
         </div>
@@ -549,7 +566,7 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
         <div className="compact-record-grid max-h-60 gap-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
           {lifetimeRows.map(r=><ListRow key={r.key} title={r.name}
             meta={<span className="grid min-w-0 grid-cols-2 gap-1.5 pt-1 text-xs"><span className="min-w-0"><span className="block break-words text-muted">Interval valid</span><strong className="tabular-nums text-ink">{r.lifetime?.count??0} interval</strong></span><span className="min-w-0"><span className="block break-words text-muted">Rata-rata</span><strong className="break-words tabular-nums text-ink">{r.lifetime?formatHm(r.lifetime.hm/r.lifetime.count)+" HM":"—"}</strong></span></span>}
-            value={r.lifetime ? <span className={r.lifetime.pct/r.lifetime.count<50?"text-danger":r.lifetime.pct/r.lifetime.count<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.count)}%</span> : "—"} valueLabel="Umur vs target"
+            value={r.lifetime?.targetCount ? <span className={r.lifetime.pct/r.lifetime.targetCount<50?"text-danger":r.lifetime.pct/r.lifetime.targetCount<100?"text-amber":"text-ok"}>{formatAvg(r.lifetime.pct/r.lifetime.targetCount)}%</span> : "—"} valueLabel="Umur vs target Master"
             onOpen={()=>setSelectedMechanic(r.key)} openLabel={"Lihat detail "+r.name}
           />)}
           {!lifetimeRows.length?<EmptyState compact className="col-span-full" message="0 data umur part." action={query.trim()?{label:"Atur ulang",onClick:()=>setQuery("")}:undefined}/>:null}
@@ -559,10 +576,10 @@ function OperationalReport({ selectedSections, komponen, periodMonth, periodYear
     </> : <EmptyState compact message="Belum ada catatan ganti pada bulan laporan."/>}
     <Modal open={selectedMechanic!==null} size="lg" title={individualNames.get(selectedMechanic??"")??"Detail mekanik"} description={"Periode "+monthLabel(month)} onClose={()=>setSelectedMechanic(null)}>
       <div className="grid popup-record-list min-w-0 gap-1.5">
-        <Panel compact title="Aktivitas" note={selectedJobs.length+" catatan ganti"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-1.5 text-xs"><strong className="block break-words text-sm" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p className="break-words" title={e.mechanicNameDisplay ?? e.mechanicName ?? undefined}>{e.mechanicNameDisplay ?? e.mechanicName}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
-        <Panel compact title="Umur pakai part" note={selectedLifetime.length+" umur ganti valid"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-1.5 text-xs"><strong className="block break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.date} · {r.hm} HM</p><Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${formatAvg(r.pct)}% SPO`}><span className="truncate">{formatAvg(r.pct)}% SPO</span></Badge><p className="break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada umur ganti valid."/>:null}</div></Panel>
+        <Panel compact title="Aktivitas" note={selectedJobs.length+" catatan ganti"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedJobs.map(e=><div key={e.id} className="min-w-0 space-y-1 py-1.5 text-xs"><strong className="block break-words text-sm" title={`${e.cn} · ${e.komponen}`}>{e.cn} · {e.komponen}</strong><p className="break-words tabular-nums text-muted">{e.tanggal} · {e.hm??"—"} HM</p><p>{e.problem||"Jenis pekerjaan belum diisi"}</p><p className="break-words">{mechanicText(e)}</p></div>)}{!selectedJobs.length?<EmptyState compact message="Belum ada aktivitas."/>:null}</div></Panel>
+        <Panel compact title="Umur pakai part" note={selectedLifetime.length+" umur ganti valid"}><div className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto overflow-x-hidden">{selectedLifetime.map((r,i)=><div key={i} className="min-w-0 space-y-1 py-1.5 text-xs"><strong className="block break-words text-sm" title={`${r.cn} · ${r.part}`}>{r.cn} · {r.part}</strong><p className="break-words tabular-nums text-muted">{r.interval.installed.date} → {r.date} · {r.hm} HM</p>{r.pct!=null?<Badge tone={r.pct>=100?"ok":r.pct<50?"danger":"warning"} title={`${formatAvg(r.pct)}% target Master saat ini`}><span className="truncate">{formatAvg(r.pct)}% target</span></Badge>:<p className="text-muted">Target HM belum diisi</p>}<p className="break-words" title={`Tim: ${r.installer}`}>Tim: {r.installer}</p></div>)}{!selectedLifetime.length?<EmptyState compact message="Belum ada umur ganti valid."/>:null}</div></Panel>
       </div>
     </Modal>
-    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO memakai master kini.">{lifetimes.length} catatan umur valid · Batas HM Master saat ini.</p>
+    <p className="text-xs leading-relaxed text-muted" title="Satu ganti bisa melibatkan beberapa mekanik; total aktual tidak digandakan. SPO memakai master kini.">{lifetimes.length} umur valid · {validRatios.length} rasio valid · Target HM Master saat ini.</p>
   </section>;
 }

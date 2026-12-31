@@ -1,5 +1,7 @@
 import type { WorkCategory } from "./work-category.ts";
 import { inferUnitCategory } from "./category-integrity.ts";
+import { scanHmQuality, hmIssueInInterval, validHmReading, validHmDate, type HmQualityIssue } from "./hm-quality.ts";
+import { buildLifetimeIntervals } from "./post-service.ts";
 export type StatusName = "AMAN" | "PREPARE PART" | "URGENT PREPARE" | "CEK HM" | "OVERDUE";
 
 export type UnitRec = {
@@ -41,6 +43,7 @@ export type EventRec = {
   workCategory?:WorkCategory|null;
   mechanicName?: string | null;
   mechanicNameDisplay?: string | null;
+  mechanics?: {id:number;name:string;nrp:string;rawName?:string;rawNames?:string[]}[];
   note?: string | null;
 };
 
@@ -52,6 +55,7 @@ export type PartRow = {
   kategori: string;
   site: string;
   section: string;
+  unitStatus?: string;
   komponen: string;
   problem: string;
   mechanicName?: string | null;
@@ -73,9 +77,14 @@ export type PartRow = {
   hmPlanNext: number | null;
   status: StatusName | null;
   cek: string;
-  ket: "Aktif" | "Riwayat (sudah diganti lagi)";
+  ket: "Aktif" | "Riwayat (sudah diganti lagi)" | "Tanggal perlu dicek";
   aktif: boolean;
   lifetimeRiwayat: number | null;
+  lifetimeReplacementDate?: string | null;
+  lifetimeReplacementHm?: number | null;
+  lifetimeIssue?: string | null;
+  /** Suspect HM, kept visible as raw history but excluded from derived calculations. */
+  hmQualityIssue?: string | null;
 };
 
 export type Kpis = {
@@ -164,18 +173,15 @@ function statusOf(planMs: number, today: string, thresholds: PlanThresholds, hmA
 export function measuredAvg(events: EventRec[], cn: string): number | null {
   const points = new Map<string, number>();
   for (const e of events) {
-    if (e.cn !== cn || e.hm == null) continue;
+    if (e.cn !== cn || !validHmReading(e.hm) || !isRealIsoDate(e.tanggal)) continue;
     const prev = points.get(e.tanggal);
     if (prev === undefined || e.hm > prev) points.set(e.tanggal, e.hm);
   }
   const dates = [...points.keys()].sort();
   if (dates.length < 2) return null;
-  const first = dates[0];
-  const last = dates[dates.length - 1];
-  const span = daysBetween(first, last);
-  if (span < 7) return null;
-  const delta = points.get(last)! - points.get(first)!;
-  if (delta <= 0) return null;
+  const first = dates[0], last = dates[dates.length - 1];
+  const span = daysBetween(first, last), delta = points.get(last)! - points.get(first)!;
+  if (span < 7 || delta <= 0 || hmIssueInInterval(scanHmQuality(events).get(cn),first,last)) return null;
   return delta / span;
 }
 
@@ -212,11 +218,13 @@ export function buildReport(input: {
   const spoMap = new Map(components.map((c) => [c.nama, c.spoHm]));
   const catMap = new Map(categories.map((c) => [c.nama, c.avgHmHari]));
 
-  const latest = latestHmByUnit(events);
+  const latest = latestHmByUnit(events,today);
+  const meterQuality = scanHmQuality(events,today);
+  const lifetimeByInstallation = new Map(buildLifetimeIntervals(events,components,today).map(i=>[i.installed.id,i]));
   // One chronological HM series per unit; use highest valid reading per day.
   const pointMaps=new Map<string,Map<string,number>>();
   for(const e of events){
-    if(e.hm==null||!Number.isFinite(e.hm)||e.hm<0||!isRealIsoDate(e.tanggal)||e.tanggal>today)continue;
+    if(!validHmReading(e.hm)||!isRealIsoDate(e.tanggal)||e.tanggal>today)continue;
     const dates=pointMaps.get(e.cn)??new Map<string,number>();
     dates.set(e.tanggal,Math.max(e.hm,dates.get(e.tanggal)??e.hm));
     pointMaps.set(e.cn,dates);
@@ -235,10 +243,11 @@ export function buildReport(input: {
   const parts: PartRow[] = ganti.map((e) => {
     const unit = unitMap.get(e.cn);
     const siblings = groups.get(`${e.cn}||${e.komponen}`) ?? [];
-    const aktif = !siblings.some((o) => o.tanggal > e.tanggal);
-    const next = siblings
-      .filter((o) => o.tanggal > e.tanggal)
-      .sort((a, b) => (a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a.id - b.id))[0];
+    const dateValid = isRealIsoDate(e.tanggal) && e.tanggal <= today;
+    // Future/invalid records stay in the audit history but cannot displace a
+    // real current installation or be interpreted as physically installed.
+    const aktif = dateValid && !siblings.some((o) => isRealIsoDate(o.tanggal) && o.tanggal <= today && o.tanggal > e.tanggal);
+    const lifetime = lifetimeByInstallation.get(e.id);
     const last = latest.get(e.cn);
     const tglHm = last?.tanggal ?? e.tanggal;
     const hmTerakhir = last?.hm ?? null;
@@ -247,7 +256,14 @@ export function buildReport(input: {
     const dasarHm = useLast ? hmTerakhir : e.hm;
     const tglDasar = useLast ? tglHm : e.tanggal;
     const invalidReading = !missingHm && dasarHm != null && dasarHm < e.hm!;
-    const aktual = missingHm || invalidReading || dasarHm == null ? null : dasarHm - e.hm!;
+    const quality = aktif ? hmIssueInInterval(meterQuality.get(e.cn), e.tanggal, today) : null;
+    const hmQualityIssue = !dateValid ? "Tanggal HM tidak valid atau belum tiba."
+      : !missingHm && !validHmReading(e.hm) ? "HM saat ganti tidak valid."
+      : aktif && invalidReading ? "HM terbaru lebih kecil dari HM saat ganti."
+      : quality ? quality.label + ": " + quality.detail : null;
+    // Historical parts have a closed lifetime only. Continuing to calculate
+    // 'actual' wear or forecast to today's meter would exaggerate their age.
+    const aktual = !aktif || missingHm || hmQualityIssue || dasarHm == null ? null : dasarHm - e.hm!;
     const spoRaw = spoMap.get(e.komponen ?? "");
     // SPO 0 (data lama) = belum ada target, bukan target 0 HM.
     const spoHm = spoRaw != null && spoRaw > 0 ? spoRaw : null;
@@ -289,8 +305,10 @@ export function buildReport(input: {
       tglPlan=crossing?.date??null;
       targetDateBasis=crossing?.basis;
     }
-    if (invalidReading && aktif) status = "CEK HM";
-    const hmPlanNext = spoHm == null || e.hm == null ? null : e.hm + spoHm;
+    if (hmQualityIssue && aktif) status = "CEK HM";
+    // Keep the numerical installation/actual readings for review; do not
+    // publish a guessed absolute target or service date from a suspect meter.
+    const hmPlanNext = !aktif || spoHm == null || e.hm == null || hmQualityIssue ? null : e.hm + spoHm;
     return {
       id: e.id,
       cn: e.cn,
@@ -299,6 +317,7 @@ export function buildReport(input: {
       kategori: unit?.kategori ?? "",
       site: unit?.site ?? "",
       section: unit?.section ?? "",
+      unitStatus: unit?.status,
       komponen: e.komponen ?? "",
       problem: e.problem ?? "",
       mechanicName: e.mechanicNameDisplay ?? e.mechanicName ?? null,
@@ -318,11 +337,15 @@ export function buildReport(input: {
       targetDateBasis,
       hmPlanNext,
       status,
-      cek: invalidReading && aktif ? "HM terbaru lebih kecil dari HM saat ganti." : cekBaris(e, unit, spoRaw != null, today, events),
-      ket: aktif ? "Aktif" : "Riwayat (sudah diganti lagi)",
+      cek: hmQualityIssue ? hmQualityIssue : cekBaris(e, unit, spoRaw != null, today, events),
+      ket: aktif ? "Aktif" : dateValid ? "Riwayat (sudah diganti lagi)" : "Tanggal perlu dicek",
       aktif,
-      // HM mundur / tanggal tidak maju: umur riwayat tidak valid, jangan dirata-rata.
-      lifetimeRiwayat: next && next.tanggal > e.tanggal && next.hm != null && e.hm != null && next.hm >= e.hm ? next.hm - e.hm : null,
+      hmQualityIssue,
+      // One interval source for Dashboard, history, reports, PICA evaluation and KPI.
+      lifetimeRiwayat: lifetime?.lifetimeHm ?? null,
+      lifetimeReplacementDate: lifetime?.replaced.date ?? null,
+      lifetimeReplacementHm: lifetime?.replaced.hm ?? null,
+      lifetimeIssue: lifetime?.issue || null,
     };
   });
 
@@ -333,6 +356,7 @@ export function buildReport(input: {
 
   const trendMap = new Map<string, number>();
   for (const e of ganti) {
+    if(!isRealIsoDate(e.tanggal)||e.tanggal>today)continue;
     const key = monthKey(e.tanggal);
     trendMap.set(key, (trendMap.get(key) ?? 0) + 1);
   }
@@ -365,10 +389,10 @@ export function buildReport(input: {
  * has an HM, and on that date the HIGHEST HM (UPDATE HM and GANTI KOMPONEN rows
  * alike). Rows without an HM are skipped.
  */
-export function latestHmByUnit(events: EventRec[]): Map<string, EventRec> {
+export function latestHmByUnit(events: readonly EventRec[], today?: string): Map<string, EventRec> {
   const latest = new Map<string, EventRec>();
   for (const e of events) {
-    if (e.hm == null) continue;
+    if (e.hm==null || !Number.isFinite(e.hm) || !isRealIsoDate(e.tanggal) || (today && e.tanggal > today)) continue;
     const cur = latest.get(e.cn);
     if (!cur || e.tanggal > cur.tanggal || (e.tanggal === cur.tanggal && e.hm > (cur.hm ?? -1))) {
       latest.set(e.cn, e);
@@ -387,16 +411,18 @@ export type HmLogSummary = {
   avg: number | null;
   /** Excel PAKAI_AVG_LOG: >= 2 readings, >= 7 days apart, HM went up. */
   qualifies: boolean;
+  qualityIssue: string | null;
 };
 
 /** Excel v6 HM_TERAKHIR!G:M for one unit — UPDATE HM rows (HM_LOG) only. */
-export function hmLogSummary(events: EventRec[], cn: string): HmLogSummary {
+export function hmLogSummary(events: EventRec[], cn: string, today?: string, precomputed?: readonly HmQualityIssue[]): HmLogSummary {
   const byDate = new Map<string, number>();
   let readings = 0;
-  for (const e of events) {
-    if (e.cn !== cn || e.jenis !== "UPDATE HM") continue;
+  const unitEvents = events.filter(e=>e.cn===cn);
+  for (const e of unitEvents) {
+    if (e.jenis !== "UPDATE HM" || (today && e.tanggal > today)) continue;
     readings += 1;
-    if (e.hm == null) continue;
+    if (!validHmReading(e.hm) || !isRealIsoDate(e.tanggal)) continue;
     const prev = byDate.get(e.tanggal);
     if (prev === undefined || e.hm > prev) byDate.set(e.tanggal, e.hm);
   }
@@ -406,9 +432,14 @@ export function hmLogSummary(events: EventRec[], cn: string): HmLogSummary {
   const firstHm = firstDate ? byDate.get(firstDate)! : null;
   const lastHm = lastDate ? byDate.get(lastDate)! : null;
   const span = firstDate && lastDate ? daysBetween(firstDate, lastDate) : 0;
-  const qualifies = readings >= 2 && span >= 7 && lastHm != null && firstHm != null && lastHm > firstHm;
-  const avg = qualifies ? Math.round(((lastHm! - firstHm!) / span) * 10) / 10 : null;
-  return { readings, firstDate, firstHm, lastDate, lastHm, avg, qualifies };
+  const issues = precomputed ?? scanHmQuality(unitEvents,today).get(cn) ?? [];
+  const quality = hmIssueInInterval(issues,"1900-01-01",today??"2999-12-31");
+  const delta = firstHm!=null&&lastHm!=null ? lastHm-firstHm : 0;
+  // All intermediate readings must be coherent, including other part events.
+  const qualityIssue = quality ? quality.label+": "+quality.detail : span>=7&&delta/span>24 ? "Kenaikan HM tidak wajar" : null;
+  const qualifies = !qualityIssue && dates.length >= 2 && span >= 7 && delta > 0;
+  const avg = qualifies ? Math.round((delta / span) * 10) / 10 : null;
+  return { readings, firstDate, firstHm, lastDate, lastHm, avg, qualifies, qualityIssue };
 }
 
 /** Site master is the authority: exact/unique aliases before the longest
@@ -419,14 +450,7 @@ export function kategoriFromEqType(eqType: string, categories: { nama: string; s
 }
 
 /** Real calendar date in YYYY-MM-DD (rejects 2025-02-31, month 13, …). */
-export function isRealIsoDate(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  if (y < 1900 || y > 2999) return false;
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-}
+export const isRealIsoDate = validHmDate;
 
 export function todayInWita(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {

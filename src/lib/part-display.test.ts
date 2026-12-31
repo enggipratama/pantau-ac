@@ -62,7 +62,7 @@ describe("Primary HM figure (display only)", () => {
     assert.equal(STATUS_USES_WORST_CASE, false);
     const same = applyWorstCase(report, new Map(), today);
     assert.equal(same, report);
-    assert.deepEqual([report.kpis.aman, report.kpis.prepare, report.kpis.urgent, report.kpis.cekHm, report.kpis.overdue], [214, 49, 47, 5, 3]);
+    assert.deepEqual([report.kpis.aman, report.kpis.prepare, report.kpis.urgent, report.kpis.cekHm, report.kpis.overdue], [208, 45, 40, 25, 0]);
   });
   it("stale reading (> 7 days) shows the estimate; recent reading shows the actual", () => {
     const stale = { ...part("DT030-0159", "AIR FILTER") };
@@ -146,9 +146,10 @@ describe("Keterangan data mengikuti prasyarat asli", () => {
     const upd={...event,jenis:"UPDATE HM" as const,komponen:null,hm:100};
     const next={...upd,id:2,tanggal:"2026-12-20",hm:1500};
     const row=hmRows([unit],[upd,next],[category])[0];
-    assert.ok((row.avgLog??0)>24);
+    assert.equal(row.avgLog,null);
     assert.equal(row.qualifies,false);
-    assert.equal(row.reason,"HM/hari tidak wajar");
+    assert.equal(row.hmTerakhir,1500);
+    assert.match(row.reason??"",/Kenaikan HM tidak wajar/);
     assert.equal(row.avgUsed,category.avgHmHari);
   });
   it("status HM catatan berbeda dari status aktif unit", () => {
@@ -176,7 +177,7 @@ describe("Operational status wording", () => {
     assert.match(STATUS_EXPLANATION.AMAN,/bukan jaminan kondisi fisik/);
     assert.match(STATUS_EXPLANATION.OVERDUE,/mencapai atau melewati batas HM/);
     assert.match(STATUS_EXPLANATION["CEK HM"],/lebih dari 7 hari/);
-    assert.deepEqual(STATUS_LABEL, {AMAN:"Pantau HM", "PREPARE PART":"Siapkan part", "URGENT PREPARE":"Segera siapkan", "CEK HM":"Update HM", OVERDUE:"Ganti part"});
+    assert.deepEqual(STATUS_LABEL, {AMAN:"Pantau HM", "PREPARE PART":"Siapkan part", "URGENT PREPARE":"Segera siapkan", "CEK HM":"Cek HM", OVERDUE:"Ganti part"});
     assert.deepEqual(STATUS_SHORT_LABEL, STATUS_LABEL);
     assert.ok(Object.values(STATUS_LABEL).every(label=>label.length<=14));
   });
@@ -245,7 +246,7 @@ describe("Confirmed part need vs forecast",()=>{
     assert.equal(absolutePartTarget({hmGanti:10000,spoHm:1000}),11000);
     assert.equal(absolutePartTarget({hmGanti:null,spoHm:1000}),null);
     assert.equal(absolutePartTarget({hmGanti:10000,spoHm:0}),null);
-    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"observed"}),"Tanggal batas HM");
-    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"interpolated"}),"Estimasi jatuh tempo");
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"observed"}),"Target tercatat");
+    assert.equal(partTargetDateLabel({status:"OVERDUE",targetDateBasis:"interpolated"}),"Estimasi target tercapai");
   });
 });

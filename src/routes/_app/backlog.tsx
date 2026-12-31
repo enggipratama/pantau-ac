@@ -1,7 +1,8 @@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { BacklogHistoricalConfirmation } from "@/components/backlog-historical-confirmation";
 import { syncAfterMutation } from "@/lib/mutation-sync";
-import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields, backlogQuantity, backlogCreateIssue, backlogProgressIssue, backlogTargetIssue, backlogWitaDay } from "@/lib/backlog-rules";
+import { backlogDate as day, backlogDeleteConfirmed, requiredDateFields, backlogQuantity, backlogCreateIssue, backlogProgressIssue, backlogTargetIssue, backlogWitaDay, backlogEvidenceChronologyIssue, isBacklogHistoricalEvidence } from "@/lib/backlog-rules";
 import { useCardPagination } from "@/lib/use-card-pagination";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { useMemo, useState } from "react";
@@ -288,6 +289,8 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const [delta,setDelta]=useState("0");
   const [receiptNote,setReceiptNote]=useState("");
   const [completionReason,setCompletionReason]=useState("");
+  const [historicalConfirmed,setHistoricalConfirmed]=useState(false);
+  const [historicalReason,setHistoricalReason]=useState("");
   const [eventId,setEventId]=useState(item.eventId?.toString()||"");
   const [reopening,setReopening]=useState(false);
   const [reason,setReason]=useState("");
@@ -311,14 +314,16 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
   const explanationRequired=workStatus==="done"&&totalReceived<item.qtyNeeded;
   const progressIssue=backlogProgressIssue({pic,receivedDelta:delta,qtyNeeded:item.qtyNeeded,qtyReceived:item.qtyReceived,
     procurementStatus:effectiveProcurementStatus,poNumber,workStatus,completionReason,targetDate,creationDay,previousTarget:item.targetDate});
-  const saveIssue=progressIssue??(workStatus==="done"&&!eventId?"Pilih catatan ganti untuk menyelesaikan backlog.":null);
+  const historicalEvidence=Boolean(selectedReplacement&&isBacklogHistoricalEvidence(selectedReplacement.tanggal,creationDay));
+  const evidenceChronologyIssue=selectedReplacement?backlogEvidenceChronologyIssue(selectedReplacement.tanggal,creationDay,{confirmed:historicalConfirmed,reason:historicalReason}):null;
+  const saveIssue=progressIssue??(workStatus==="done"?(!selectedReplacement?"Pilih catatan ganti untuk menyelesaikan backlog.":evidenceChronologyIssue):null);
   async function save() {
     if (busy) return;
     if(saveIssue||receivedDelta===null){setError(saveIssue??"Jumlah diterima tidak valid.");return;}
     setBusy(true);setError("");
     try {
       const result=await updateBacklog({data:{site,id:item.id,procurementStatus:effectiveProcurementStatus,workStatus,priority,targetDate:targetDate||null,etaDate:etaDate||null,
-        requestNumber,poNumber,pic,note,receivedDelta,receiptNote,eventId:eventId?Number(eventId):null,completionReason:explanationRequired?completionReason:""}});
+        requestNumber,poNumber,pic,note,receivedDelta,receiptNote,eventId:eventId?Number(eventId):null,completionReason:explanationRequired?completionReason:"",historicalConfirmed:workStatus==="done"&&historicalEvidence&&historicalConfirmed,historicalReason:workStatus==="done"&&historicalEvidence?historicalReason:""}});
       if (!result.ok){setError(result.message);return;}
       onClose();await syncAfterMutation(router,"Progres backlog diperbarui.");
     } catch(e){setError(adminErrorMessage(e));showErrorToast("Gagal memperbarui backlog.");}
@@ -385,10 +390,10 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       {workStatus==="done" ? <div className="space-y-1.5 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 sm:col-span-2">
         <div>
           <h4 className="text-[13px] font-semibold text-ink">Bukti ganti part (wajib)</h4>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">Pilih catatan Ganti Part penyelesainya.</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">Pilih catatan Ganti Part yang menyelesaikan kebutuhan ini.</p>
         </div>
-        {matches.length ? <DropField label="Riwayat ganti *" value={eventId} onChange={setEventId}
-          options={[{value:"",label:"Pilih catatan ganti"},...matches.map(e=>({value:String(e.id),label:`${formatDate(e.tanggal)} · HM ${formatHm(e.hm)} · ${(e.mechanicNameDisplay ?? e.mechanicName)||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
+        {matches.length ? <DropField label="Riwayat ganti *" value={eventId} onChange={v=>{setEventId(v);setHistoricalConfirmed(false);setHistoricalReason("");}}
+          options={[{value:"",label:"Pilih catatan ganti"},...matches.map(e=>({value:String(e.id),label:`${formatDate(e.tanggal)}${isBacklogHistoricalEvidence(e.tanggal,creationDay)?" · Historis":""} · HM ${formatHm(e.hm)} · ${(e.mechanicNameDisplay ?? e.mechanicName)||"Mekanik belum dicatat"} · #${e.id}`}))]}/>
          : <p role="status" className="rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs text-muted">
           0 Ganti Part untuk {item.component} di {item.cn} — catat di Catat dulu.
         </p>}
@@ -403,6 +408,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         {admin ? <Link to="/input" search={{edit:undefined}} className="inline-flex min-h-9 items-center text-xs font-semibold text-steel hover:underline" onClick={onClose}>
           Catat ganti baru
         </Link> : null}
+        {selectedReplacement&&historicalEvidence?<BacklogHistoricalConfirmation eventDate={selectedReplacement.tanggal} createdAt={item.createdAt} confirmed={historicalConfirmed} reason={historicalReason} onConfirmed={setHistoricalConfirmed} onReason={setHistoricalReason}/>:null}
         <p className="text-xs text-muted">Cek tanggal, HM, mekanik dulu.</p>
         {explanationRequired?<div className="space-y-1 rounded-lg border border-line bg-card p-2">
           <p className="text-xs text-prepare">Diterima {totalReceived}/{item.qtyNeeded} {item.unitName}. Penyelesaian tidak mengubah jumlah penerimaan.</p>
@@ -418,6 +424,7 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
         {selectedReplacement ? <>
           <p className="mt-1 text-muted">{formatDate(selectedReplacement.tanggal)} · HM {formatHm(selectedReplacement.hm)} · {selectedReplacement.komponen}</p>
           <p className="mt-1 text-muted">Mekanik: {(selectedReplacement.mechanicNameDisplay ?? selectedReplacement.mechanicName)||"Belum dicatat"}</p>
+          {historicalEvidence?<p className="mt-1 text-prepare">Bukti sebelum backlog dibuat. Lihat alasan historis pada riwayat, jika tersedia.</p>:null}
           <Link to="/input" search={{edit:selectedReplacement.id}} className="mt-1 inline-flex min-h-9 items-center font-semibold text-steel hover:underline" onClick={onClose}>Lihat di Catat</Link>
         </> : <p className="mt-0.5 text-muted">Catatan ganti terkait tidak ditemukan.</p>}
       </div> : null}

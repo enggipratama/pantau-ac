@@ -1,5 +1,6 @@
 import { formatDate } from "./format";
 import { parseStrictInteger } from "./strict-numbers";
+import { isRealIsoDate } from "./engine";
 
 export function backlogDeleteConfirmed(value: string) {
   return value.trim().toUpperCase() === "HAPUS";
@@ -35,6 +36,23 @@ export function backlogWitaDay(value: string | Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
   const get = (type: string) => parts.find(part=>part.type===type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** The WITA day the need was recorded is the normal evidence boundary.
+ * requiredDate/targetDate are deadlines, not a claim about when the need began:
+ * replacing before a future deadline is perfectly valid.
+ */
+export type BacklogHistoricalConsent = { confirmed?: boolean; reason?: string };
+export function isBacklogHistoricalEvidence(eventDate: string, creationDay: string): boolean {
+  return isRealIsoDate(eventDate) && isRealIsoDate(creationDay) && eventDate < creationDay;
+}
+
+export function backlogEvidenceChronologyIssue(eventDate: string, creationDay: string, consent?: BacklogHistoricalConsent): string | null {
+  if (!isRealIsoDate(eventDate) || !isRealIsoDate(creationDay)) return "Tanggal bukti atau backlog tidak valid.";
+  if (!isBacklogHistoricalEvidence(eventDate,creationDay)) return null;
+  if (consent?.confirmed !== true || (consent.reason??"").trim().length < 3)
+    return "Catatan ganti sebelum backlog dibuat. Konfirmasi pencatatan backlog terlambat dan isi alasan historis (minimal 3 karakter).";
+  return null;
 }
 
 /** Do not silently rewrite old dates. Only newly assigned dates must pass the creation-day bound. */

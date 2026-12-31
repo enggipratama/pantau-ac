@@ -7,6 +7,7 @@ import { requireSite, audit } from "@/lib/access.server";
 import { getSql, withTransaction, type Sql } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
 import { dateIssue, hmIssues } from "@/lib/import-plan";
+import { hmIssueInInterval, scanHmQuality } from "@/lib/hm-quality";
 import { lockEvents, mapEvent, type EventRow } from "@/lib/import-run";
 import { isRealIsoDate, todayInWita } from "@/lib/engine";
 import { attachWorkCategories, readWorkTaxonomy, type WorkTaxonomy } from "@/lib/work-category-store";
@@ -67,6 +68,12 @@ async function checkActual(tx:Sql,siteId:number,cn:string,date:string,actualHm:n
   const issue=dateIssue(date,todayInWita());if(issue)throw new Reject(issue);
   const events=await unitEvents(tx,siteId,cn,taxonomy);
   const hmIssue=hmIssues(events,date,actualHm);if(hmIssue)throw new Reject(hmIssue);
+  const [prior]=await tx<{actual_date:string|null}>`select actual_date from ps_service_plans where site_id=${siteId} and cn_unit=${cn}
+    and state='verified' and actual_date<=${date} and milestone_hm<${target}
+    and (${recordId}::bigint is null or id<>${recordId}::bigint) order by milestone_hm desc limit 1`;
+  const anomaly=hmIssueInInterval(scanHmQuality(events,todayInWita()).get(cn),prior?.actual_date??"1900-01-01",date);
+  if(anomaly)throw new Reject(anomaly.label+": "+anomaly.detail+". Periksa riwayat HM sebelum verifikasi PS.");
+
   const ps=psIntervalAt(target);
   // A linked record is evidence, not an automatic claim that a full PS was completed.
   const match=events.filter(e=>e.tanggal===date&&e.hm===actualHm);

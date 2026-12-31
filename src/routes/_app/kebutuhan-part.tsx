@@ -6,6 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PackageSearch, Download, CalendarRange, Layers3, AlertTriangle, Wrench, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { useSnapshot, useSiteKode } from "@/lib/role";
+import { activeUnitInstalledParts } from "@/lib/operational-parts";
 import { partitionPartNeed } from "@/lib/part-need";
 import { monthKey, monthLabel, isRealIsoDate, type PartRow } from "@/lib/engine";
 import { formatDate } from "@/lib/format";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_app/kebutuhan-part")({ component: Foreca
 const num = (n:number) => n.toLocaleString("id-ID");
 const valid = (p:PartRow) => !!p.tglPlan && isRealIsoDate(p.tglPlan);
 function ForecastPage() {
-  const { parts, today } = useSnapshot();
+  const { parts, units, today } = useSnapshot();
   const site = useSiteKode().toLocaleUpperCase("id-ID");
   const [period,setPeriod] = useState("monthly");
   const [month,setMonth] = useState(today.slice(0,7));
@@ -50,7 +51,8 @@ function ForecastPage() {
   const resetFilters = ()=>{setPeriod("monthly");setMonth(today.slice(0,7));setLastMonth(today.slice(0,7));setCustomStart(today);setCustom(today);setSections([]);setModel("");setPart("");setPage(1);};
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const active = parts.filter(p=>p.aktif);
+  const active = activeUnitInstalledParts(parts,units);
+  const outsideActive=parts.filter(p=>p.aktif).length-active.length;
   const options = (values:string[]) => [{value:"",label:"Semua"},...Array.from(new Set(values.filter(Boolean))).sort((a,b)=>a.localeCompare(b,"id")).map(v=>({value:v,label:v}))];
   const scoped = active.filter(p=>matchesSections(sectionOf(p),sections)&&(!model||p.model===model)&&(!part||p.komponen===part));
   const monthEnd = (m:string) => {
@@ -85,7 +87,7 @@ function ForecastPage() {
     : detail==="__overdue" ? "HM aktual mencapai target, tanpa batas periode."
     : detail==="__future" || selectedMonth ? "Mendatang dalam periode "+(selectedMonth?monthLabel(selectedMonth):periodLabel)+"."
     : detail==="__total" ? "Estimasi "+periodLabel+" + semua HM mencapai target."
-    : "Estimasi "+periodLabel+" + semua HM mencapai target.")+" · Satu penggantian berikutnya per part terpasang.";
+    : "Estimasi "+periodLabel+" + semua HM mencapai target.")+" · Unit aktif · satu penggantian berikutnya per part.";
   const pageCount = Math.max(1,Math.ceil(groups.length/perPage));
   const current = Math.min(page,pageCount);
   async function download(){
@@ -94,7 +96,7 @@ function ForecastPage() {
       const X = await import("xlsx");
       const book = X.utils.book_new();
       const append = (name:string, rows:(string|number)[][]) => {const sheet=X.utils.aoa_to_sheet(rows);sheet["!cols"]=rows[0].map(()=>({wch:22}));X.utils.book_append_sheet(book,sheet,name);};
-      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan",today],["Part","Estimasi periode (part)","Perlu ganti (part)","Total kebutuhan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total],["Perlu update HM",waiting.length],["Jadwal belum lengkap",unknown.length]]);
+      append("Ringkasan",[["Site",site],["Periode",begin,end],["Tanggal acuan",today],["Cakupan","Unit aktif saja"],["Part di luar unit aktif",outsideActive],["Part","Estimasi periode (part)","Perlu ganti (part)","Total kebutuhan (part)"],...groups.map(g=>[g.name,g.future.length,g.overdue.length,g.future.length+g.overdue.length]),["TOTAL",future.length,overdue.length,total],["Perlu update HM",waiting.length],["Jadwal belum lengkap",unknown.length]]);
       const header=["Kode unit (unit)","Model","Section","Part","Tanggal ganti","HM saat ganti (HM)","HM terakhir (HM)","Tanggal HM terakhir","Target umur (HM)","HM target ganti (HM)","HM/hari | Acuan","Sisa HM aktual (HM)","Tanggal target","Dasar tanggal target","Status part","Klasifikasi kebutuhan","Data yang kurang"];
       const row=(p:PartRow)=>[p.cn,p.model,p.section,p.komponen,p.tglGanti,p.hmGanti??"",p.hmTerakhir??"",p.hmTerakhir==null?"":p.tglHm,p.spoHm??"",absolutePartTarget(p)??"",partPlanRateText(p),displaySisaHm(p,today)??"",p.tglPlan??"",partTargetDateLabel(p),p.status?STATUS_SHORT_LABEL[p.status]:"Data belum lengkap",needLabel(p),!valid(p)?missingPartDataText(p):""];
       append("Estimasi periode",[header,...future.map(row)]);
@@ -105,7 +107,7 @@ function ForecastPage() {
     } catch {setError("Excel tidak bisa dibuat. Coba lagi.");} finally {setBusy(false);}
   }
   return <div className="min-w-0 space-y-2">
-    <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Kebutuhan berdasarkan HM aktual dan estimasi; bukan stok atau PO." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
+    <PageHeader icon={PackageSearch} title="Kebutuhan Part" description="Unit aktif · berdasarkan HM aktual dan estimasi, bukan stok atau PO." actions={<button type="button" className={btnPrimary+" !min-h-9 w-full sm:w-auto justify-center whitespace-nowrap px-3 text-[13px] md:!min-h-8"} aria-label="Unduh Excel" title="Unduh Excel" disabled={busy||!rangeOK} onClick={()=>void download()}><Download className="size-4 shrink-0" aria-hidden="true"/>{busy?"Menyiapkan…":"Unduh Excel"}</button>}/>
     <section aria-label="Filter kebutuhan part" className="min-w-0 max-w-full lg:w-fit">
       <div className="grid min-w-0 grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap lg:items-end lg:[&>div]:w-44 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div className="min-w-0"><Picker label="Periode" value={period} options={[{value:"monthly",label:"Bulanan"},{value:"range",label:"Multi-bulan"},{value:"custom",label:"Rentang tanggal"}]} onChange={v=>{setPeriod(v);setPage(1);}}/></div>
@@ -115,7 +117,7 @@ function ForecastPage() {
         <button type="button" className={btnSecondary+" w-full lg:w-auto min-w-0 justify-center"} aria-label="Filter" title={filterLabels.join(" · ")||"Filter kebutuhan"} onClick={()=>{setDraft({sections,model,part});setFiltersOpen(true);}}><SlidersHorizontal className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">{filterTriggerLabel(filterLabels,"Filter lainnya")}</span></button>
         <button type="button" className={btnSecondary+" w-full lg:w-auto min-w-0 justify-center"} onClick={resetFilters} aria-label="Atur ulang filter" title="Atur ulang filter"><RotateCcw className="size-4 shrink-0" aria-hidden="true"/><span className="truncate">Atur ulang</span></button>
       </div>
-      <p className="mt-2 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span> · Perlu ganti: semua periode.</p>
+      <p className="mt-2 text-xs text-muted">Periode <span className="font-semibold text-ink">{rangeOK?formatDate(begin)+" – "+formatDate(end):"rentang belum benar"}</span> · Perlu ganti: semua periode.{outsideActive>0?` ${num(outsideActive)} part di luar unit aktif tidak dihitung.`:""}</p>
 
     </section>
     <Modal open={filtersOpen} title="Filter kebutuhan part" onClose={()=>setFiltersOpen(false)}>

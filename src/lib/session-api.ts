@@ -1,3 +1,6 @@
+import { activeUnitInstalledParts,isFuturePartForecast } from "@/lib/operational-parts";
+import { countStatus } from "@/lib/insights";
+import { addMonthsISO,monthKey } from "@/lib/engine";
 /**
  * The signed-in caller's context: account, sites they may open, active site,
  * branding, own password change, and the cross-site comparison.
@@ -170,7 +173,9 @@ export type CompareRow = {
   kode: string;
   nama: string;
   units: number;
+  unitAktif: number;
   partAktif: number;
+  partDiLuarAktif: number;
   aman: number;
   prepare: number;
   urgent: number;
@@ -191,17 +196,22 @@ export const getCompare = createServerFn({ method: "GET" })
     const rows: CompareRow[] = [];
     for (const site of sites) {
       const snap = await buildSnapshot(sql, site.id);
+      const installed=activeUnitInstalledParts(snap.parts,snap.units);
+      const status=countStatus(installed);
+      const next=monthKey(addMonthsISO(snap.kpis.today,1));
       rows.push({
         kode: site.kode,
         nama: site.nama,
         units: snap.kpis.unitTerdaftar,
-        partAktif: snap.kpis.partAktif,
-        aman: snap.kpis.aman,
-        prepare: snap.kpis.prepare,
-        urgent: snap.kpis.urgent,
-        overdue: snap.kpis.overdue,
-        cekHm: snap.kpis.cekHm,
-        bulanDepan: snap.kpis.bulanDepan,
+        unitAktif:snap.units.filter(u=>u.status==="Aktif").length,
+        partAktif:installed.length,
+        partDiLuarAktif:snap.parts.filter(p=>p.aktif).length-installed.length,
+        aman:status.AMAN,
+        prepare:status["PREPARE PART"],
+        urgent:status["URGENT PREPARE"],
+        overdue:status.OVERDUE,
+        cekHm:status["CEK HM"],
+        bulanDepan:installed.filter(p=>isFuturePartForecast(p,snap.kpis.today)&&p.tglPlan?.startsWith(next)).length,
       });
     }
     return { rows };

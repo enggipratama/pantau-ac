@@ -40,7 +40,7 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
       </div>:<EmptyState compact message="Belum ada unit pada Section yang dipilih."/>}
       <Modal open={Boolean(group)} title={group?`Unit · ${group.name}`:"Daftar unit"} description={group?`${n(group.total)} unit terdaftar · ${n(group.active)} unit aktif · ${n(group.total-group.active)} unit nonaktif`:undefined} onClose={()=>setSelected(null)} size="lg">
         {group?<div className="min-w-0 space-y-2">
-          <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted">{n(group.recorded)} unit pernah dicatat · {n(group.unrecorded)} unit belum pernah dicatat · {n(group.installed)} part terpasang · {n(group.followUp)} part perlu tindak lanjut{group.unknown?` · ${n(group.unknown)} part datanya belum lengkap`:""}</p>
+          <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted">{n(group.recorded)} unit pernah dicatat · {n(group.unrecorded)} unit belum pernah dicatat · {n(group.installed)} part terakhir tercatat · {n(group.followUp)} part pada unit aktif perlu tindak lanjut{group.unknown?` · ${n(group.unknown)} part pada unit aktif datanya belum lengkap`:""}</p>
           <div className="panel-list-inline">
             <PanelListControls filter={<label className="relative block min-w-0"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true"/><Input className="pl-9" type="search" aria-label="Cari unit di Section ini" placeholder="Cari kode unit, model, kategori…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>} pagination={filtered.length>10?<PageControls compact page={current} pageCount={pageCount} perPage={perPage} sizes={[10,20,50]} noun="Baris" onPage={setPage} onPerPage={v=>{setPerPage(v);setPage(1);}}/>:null}/>
             <p className="mt-1 text-xs text-muted" aria-live="polite">{n(filtered.length)} unit sesuai pencarian</p>
@@ -50,7 +50,7 @@ export function SectionUnitPanel({ units, events, parts }: {units: UnitRec[];eve
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[13px] font-bold text-steel">{row.unit.cn}</span><Badge tone={row.unit.status==="Aktif"?"ok":"history"}>{row.unit.status}</Badge></div>
                 <p className="break-words text-xs text-muted">{[row.unit.model,row.unit.kategori].filter(Boolean).join(" · ")||"Model/kategori belum diisi"}</p>
-                <p className="break-words text-xs text-muted">{n(row.replacements)} catatan ganti · {n(row.hmUpdates)} catatan HM · {n(row.installed)} part terpasang</p>
+                <p className="break-words text-xs text-muted">{n(row.replacements)} catatan ganti · {n(row.hmUpdates)} catatan HM · {n(row.installed)} part terakhir tercatat</p>
                 <p className="break-words text-xs text-ink">{row.latest?`Terakhir: ${row.latest.jenis==="UPDATE HM"?(row.latest.problem||"Catat HM"):`Ganti ${row.latest.komponen||"part"}`} · ${formatDate(row.latest.tanggal)} · ${row.latest.hm==null?"HM kosong":formatHm(row.latest.hm)+" HM"}`:"Belum pernah dicatat"}</p>
               </div>
               <div className="max-w-[5.5rem] shrink-0 text-right"><span className="block break-words text-[11px] font-semibold text-muted">{row.followUp? `${n(row.followUp)} part perlu tindak lanjut`:""}</span><ChevronRight className="ml-auto size-4 text-muted" aria-hidden="true"/></div>
