@@ -1,12 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { MaintenancePage } from "@/components/error-pages";
-import { LoadingScreen } from "@/components/app-loading";
+import { LoadingScreen, RouteSkeleton } from "@/components/app-loading";
 import { createFileRoute, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { NoAccess } from "@/components/no-access";
 import { getSnapshot } from "@/lib/api";
 import { getAppContext, getMaintenanceStatus } from "@/lib/session-api";
-import {siteScopedRouteMatches,refreshSiteNavigation} from "@/lib/site-navigation";
+import {siteScopedRouteState,refreshSiteNavigation} from "@/lib/site-navigation";
 
 /**
  * Every app page needs a signed-in, active account with access to at least one
@@ -40,10 +40,10 @@ export const Route = createFileRoute("/_app")({
     useEffect(()=>{let live=true;let pending=false;const check=async()=>{if(pending)return;pending=true;try{const v=await getMaintenanceStatus();if(!live||!v.signedIn)return;setMode(Boolean(v.maintenance));if(v.maintenance&&!app.isSuperAdmin)window.location.replace("/maintenance");}catch{/* Keep the last known maintenance status; the next poll retries. */}finally{pending=false;}};void check();const timer=window.setInterval(()=>void check(),60000);return()=>{live=false;window.clearInterval(timer);};},[app.isSuperAdmin,app.maintenance]);
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     const activeCode=app.active?.kode??null;
-    const scopedChildMatches=useRouterState({select:state=>siteScopedRouteMatches(state.matches,activeCode)});
+    const childScope=useRouterState({select:state=>siteScopedRouteState(state.matches,activeCode)});
     const contextCode=contextApp.active?.kode??null;
     const snapshotMatches=(snapshot?.site.kode??null)===activeCode&&activeCode===contextCode&&app.user.email===contextApp.user.email;
-    const scopeMismatch=!snapshotMatches||!scopedChildMatches;
+    const scopeMismatch=!snapshotMatches||childScope==="mismatch";
     const mismatchKey=JSON.stringify([contextCode,activeCode,pathname,contextApp.user.email]);
     useEffect(()=>{
       if(!scopeMismatch){retriedScope.current=null;setScopeFailed(false);return;}
@@ -51,13 +51,13 @@ export const Route = createFileRoute("/_app")({
       // Another tab may have changed the site cookie; never keep rendering the
       // former site while the route's fresh authenticated context says otherwise.
       retriedScope.current=mismatchKey;
-      if(contextCode)void refreshSiteNavigation(router,{activeCode:contextCode}).then(ok=>{if(!ok)setScopeFailed(true);});
-      else {router.clearCache();void router.invalidate({sync:true,forcePending:true}).catch(()=>setScopeFailed(true));}
+      if(contextCode)void refreshSiteNavigation(router,{activeCode:contextCode}).then(ok=>{if(!ok&&retriedScope.current===mismatchKey)setScopeFailed(true);});
+      else {router.clearCache();void router.invalidate({sync:true,forcePending:true}).catch(()=>{if(retriedScope.current===mismatchKey)setScopeFailed(true);});}
     },[scopeMismatch,mismatchKey,contextCode,router]);
     // Pengaturan and the cross-site view do not need an active site.
     const siteFree = pathname.startsWith("/pengaturan") || pathname.startsWith("/semua-site");
     if((mode||app.maintenance)&&!app.isSuperAdmin) return <MaintenancePage note={app.maintenanceNote} checking={false} onRetry={()=>window.location.replace("/maintenance")}/>;
     if(scopeMismatch&&!scopeFailed) return <LoadingScreen label="Memuat site" />;
-    return <Shell app={{...(snapshotMatches?app:contextApp),maintenance:mode}} snapshot={snapshotMatches?snapshot:null}>{scopeMismatch?<div role="alert" className="rounded-xl border border-line bg-card p-3 text-sm">Data site belum bisa dimuat. <button type="button" className="font-semibold text-steel underline" onClick={()=>window.location.reload()}>Muat ulang</button></div>:snapshot || siteFree ? <Outlet key={app.active?.kode ?? "no-site"}/> : <NoAccess />}</Shell>;
+    return <Shell app={{...(snapshotMatches?app:contextApp),maintenance:mode}} snapshot={snapshotMatches?snapshot:null}>{scopeMismatch?<div role="alert" className="rounded-xl border border-line bg-card p-3 text-sm">Data site belum bisa dimuat. <button type="button" className="font-semibold text-steel underline" onClick={()=>window.location.reload()}>Muat ulang</button></div>:childScope==="pending" ? <RouteSkeleton/> : snapshot || siteFree ? <Outlet key={app.active?.kode ?? "no-site"}/> : <NoAccess />}</Shell>;
   },
 });
