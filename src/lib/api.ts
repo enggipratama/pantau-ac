@@ -18,7 +18,7 @@ import { clean, dateIssue, dbMessage, hmIssues } from "@/lib/import-plan";
 import { chooseUnitCategory } from "@/lib/category-integrity";
 import { masterRenameCollision } from "@/lib/master-spelling";
 import { newWorkCategoryIssue } from "@/lib/master-audit";
-import { lockEvents, mapEvent, readMasters, runImportWith, type EventRow } from "@/lib/import-run";
+import { lockEvents, mapEvent, readMasters, readImportMasters, importPlanSignature, runImportWith, type EventRow } from "@/lib/import-run";
 import { readWorkTaxonomy } from "@/lib/work-category-store";
 import { resolveWorkCategory } from "@/lib/work-category";
 import { applyWorstCase } from "@/lib/part-display";
@@ -530,8 +530,8 @@ export const previewImportEvents = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
     const { planImport } = await import("@/lib/import-plan");
-    const masters = await readMasters(await getSql(), a.site.id);
-    const plan = planImport(data.rows, masters, todayInWita(), data.updateMechanics === true);
+    const masters = await readImportMasters(await getSql(), a.site.id);
+    const plan = planImport(data.rows, masters, todayInWita(), data.updateMechanics === true, data.fillHmWork === true);
     const wrongSite=Boolean(data.sourceSite&&data.sourceSite!==data.site);
     if(wrongSite)plan.errors.unshift(`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`);
     const hmTotal = data.rows.filter((x) => x.jenis === "UPDATE HM").length;
@@ -540,42 +540,47 @@ export const previewImportEvents = createServerFn({ method: "POST" })
     const partNew = plan.pending.length - hmNew;
     return {
       groups: [
-        { label: "Catat HM", total: hmTotal, added: hmNew, updated: 0, duplicate: plan.skippedByKind.hm },
+        { label: "Catat HM", total: hmTotal, added: hmNew, updated: plan.hmWorkUpdates.length, duplicate: plan.skippedByKind.hm },
         { label: "Ganti Part", total: partTotal, added: partNew, updated: plan.updates.length, duplicate: plan.skippedByKind.part },
       ],
       updates: plan.updates.slice(0, 20).map((c) => ({ id: c.id, cn: c.cn, tanggal: c.tanggal, hm: c.hm,
         komponen: c.komponen, before: c.before, after: c.after })),
+      hmWorkUpdates: plan.hmWorkUpdates.slice(0,20),
+      reviewedSignature: importPlanSignature(a.site.id,plan),
       errors: plan.errors,
       invalidRows: plan.invalidRows,
       missingHmNew: plan.pending.filter(row=>row.jenis==="GANTI KOMPONEN"&&row.hm==null).length,
       validIndices: plan.validIndices,
       blocked: wrongSite || plan.blocked,
-      canImport: !wrongSite && plan.errors.length === 0 && (plan.pending.length + plan.updates.length) > 0,
-      canImportValid: !wrongSite && !plan.blocked && (plan.pending.length + plan.updates.length) > 0,
+      canImport: !wrongSite && plan.errors.length === 0 && (plan.pending.length + plan.updates.length + plan.hmWorkUpdates.length) > 0,
+      canImportValid: !wrongSite && !plan.blocked && (plan.pending.length + plan.updates.length + plan.hmWorkUpdates.length) > 0,
     };
   });
 
 /**
  * Import into the active site in one transaction: add new events and (only when
- * expressly requested) update names for exact matching replacement history.
- * An invalid row cancels both inserts and updates. Update HM remains immutable.
+ * expressly requested) update replacement mechanic names or fill empty HM jobs.
+ * HM/date/unit and existing nonempty jobs remain immutable.
  */
 export const importEvents = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(importSchema)
   .handler(async ({ data, context }) => {
     const a = await access(context.userId, data.site, "write");
-    if(data.sourceSite&&data.sourceSite!==data.site)return {ok:false,message:`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`,added:0,updated:0,skipped:0,rejected:data.rows.length,errors:[],site:a.site.nama};
+    if(data.sourceSite&&data.sourceSite!==data.site)return {ok:false,message:`File berasal dari site ${data.sourceSite}, bukan ${data.site}.`,added:0,updated:0,updatedHmWork:0,updatedMechanics:0,skipped:0,rejected:data.rows.length,errors:[],site:a.site.nama};
+    if(data.fillHmWork&&!data.reviewedSignature)return {ok:false,message:"Tinjau ulang file sebelum melengkapi pekerjaan HM.",added:0,updated:0,updatedHmWork:0,updatedMechanics:0,skipped:0,rejected:data.rows.length,errors:[],site:a.site.nama};
     const result = await runImportWith(withTransaction, a.site.id, data.rows, todayInWita(),
-      (tx, added, updated, changes) =>
+      (tx, added, updated, changes, hmWorkChanges) =>
         writeAudit(tx, a, "impor", "event", null,
-          `Impor ${added} aktivitas baru dan perbarui ${updated} nama mekanik di ${a.site.nama}`,
+          `Impor ${added} aktivitas baru dan perbarui ${updated} catatan di ${a.site.nama}`,
           undefined,
           { rows: data.rows.length, selectedRows: data.selectedRows?.length ?? data.rows.length, ackMissingHm:data.ackMissingHm===true, added, updated, changes: changes.map(({ id, cn, tanggal, komponen, before, after }) =>
-            ({ id, cn, tanggal, komponen, before, after })) }),
+            ({ id, cn, tanggal, komponen, before, after })), hmWorkChanges }),
       data.updateMechanics === true,
       data.selectedRows,
       data.ackMissingHm===true,
+      data.fillHmWork===true,
+      data.reviewedSignature,
     );
     return { ...result, site: a.site.nama };
   });

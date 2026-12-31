@@ -469,7 +469,7 @@
             },
             {
               "label": "Impor / unduh Excel",
-              "text": "Unduh Excel: Replace Part berisi penggantian komponen, Catat HM berisi HM dan pekerjaan, Riwayat PS berisi target, aktual dan status Planning Service. Impor membaca dua sheet aktivitas atau template lama; Riwayat PS hanya laporan. Pekerjaan, mekanik dan note opsional untuk HM rutin. File beda site atau konflik ditolak."
+              "text": "Unduh Excel: Replace Part berisi penggantian komponen, Catat HM berisi HM dan pekerjaan, Riwayat PS berisi target, aktual dan status Planning Service. Impor membaca dua sheet aktivitas atau template lama; Riwayat PS hanya laporan. Pekerjaan, mekanik dan note opsional untuk HM rutin. Aktifkan Lengkapi pekerjaan Catat HM untuk mengisi pekerjaan kosong pada CN, tanggal dan HM yang sama. Preview sebelum simpan; HM, note, mekanik dan PS terverifikasi tetap. File beda site atau konflik ditolak."
             },
             {
               "label": "Catat PS",

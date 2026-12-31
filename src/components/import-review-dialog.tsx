@@ -11,7 +11,7 @@ type ReviewGroup = { label: string; total: number; added: number; updated?: numb
 type ChangePreview = { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string };
 export function ImportReviewDialog({
   open, title, fileName, siteName, groups, samples, updates = [], errors, busy,
-  reviewing = false, updateMechanics = false, onToggleMechanics, masterMode, onMasterMode, masterChanges = [], sourceSite,
+  reviewing = false, updateMechanics = false, onToggleMechanics, fillHmWork=false, onToggleHmWork, hmWorkUpdates=[], masterMode, onMasterMode, masterChanges = [], sourceSite,
   totalRows, invalidCount=0, validCount=0, parserInvalidCount=0, allowPartial=false, partialSelected=false, onTogglePartial, reviewNotes=[], missingHmCount=0, ackMissingHm=false, onAckMissingHm, onClose, onConfirm,
 }: {
   open: boolean;
@@ -26,6 +26,9 @@ export function ImportReviewDialog({
   reviewing?: boolean;
   updateMechanics?: boolean;
   onToggleMechanics?: (enabled: boolean) => void;
+  fillHmWork?: boolean;
+  onToggleHmWork?: (enabled:boolean)=>void;
+  hmWorkUpdates?: Omit<ChangePreview,"komponen">[];
   masterMode?: MasterImportMode;
   onMasterMode?: (mode: MasterImportMode) => void;
   masterChanges?: MasterChangePreview[];
@@ -47,7 +50,9 @@ export function ImportReviewDialog({
   const [changePage, setChangePage] = useState(0);
   const [errorPage,setErrorPage] = useState(0);
   const master = Boolean(onMasterMode);
-  const showUpdated = Boolean(onToggleMechanics || master);
+  const showUpdated = Boolean(onToggleMechanics || onToggleHmWork || master);
+  const hmUpdated=groups.find(g=>g.label==="Catat HM")?.updated??0;
+  const mechanicUpdated=groups.find(g=>g.label==="Ganti Part")?.updated??0;
   const showRejected = !master && invalidCount>parserInvalidCount;
   const pages = Math.max(1,Math.ceil(masterChanges.length/20));
   const page = Math.min(changePage,pages-1);
@@ -79,16 +84,23 @@ export function ImportReviewDialog({
           <Checkbox className="mt-0.5" checked={updateMechanics}
             disabled={busy || reviewing} onChange={(e) => onToggleMechanics(e.target.checked)} />
           <span><strong className="block leading-snug text-ink">Perbarui nama mekanik</strong>
-            <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan jenis pekerjaannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama. Catatan HM tidak diubah.</span>
+            <span className="mt-1 block text-xs leading-relaxed text-muted">Hanya Ganti Part yang cocok unit, tanggal, HM, part, dan jenis pekerjaannya. Nama mekanik kosong di Excel tidak akan menghapus nama lama.</span>
           </span>
         </label>
       </div> : null}
+      {onToggleHmWork ? <div className="mt-2 rounded-xl border border-line bg-soft/50 p-2.5">
+        <label className="flex min-h-9 cursor-pointer items-start gap-2 text-[13px]">
+          <Checkbox className="mt-0.5" checked={fillHmWork} disabled={busy||reviewing} onChange={e=>onToggleHmWork(e.target.checked)} />
+          <span><strong className="block leading-snug text-ink">Lengkapi pekerjaan Catat HM</strong>
+          <span className="mt-0.5 block text-xs text-muted">Hanya pekerjaan yang kosong pada CN, tanggal, dan HM yang sama. HM, mekanik, note, dan verifikasi PS tidak diubah.</span></span>
+        </label>
+      </div>:null}
       <div className="detail-card-grid summary-facts-grid summary-facts-grid--wide mt-2 gap-2">
         {[
           { label: "Total baris Excel", value: totalRows??total },
           { label: "Data baru", value: added },
-          ...(showUpdated ? [{ label: master ? "Data diubah" : "Nama mekanik diubah", value: updated }] : []),
-          { label: master ? "Dilewati" : "Baris duplikat", value: duplicate },
+          ...(showUpdated ? [{ label: "Data diubah", value: updated }] : []),
+          { label: "Dilewati", value: duplicate },
           ...(!master && invalidCount>0 ? [{label:"Baris bermasalah",value:invalidCount},{label:"Baris valid",value:validCount}] : []),
         ].map((item) => <div key={item.label} className="min-w-0 rounded-xl border border-line bg-soft/50 p-2.5">
           <p className="text-xs text-muted">{item.label}</p>
@@ -102,7 +114,7 @@ export function ImportReviewDialog({
           <colgroup><col /><col className="w-20" /><col className="w-20" />{showUpdated ? <col className="w-20" /> : null}<col className="w-20" />{showRejected?<col className="w-20"/>:null}</colgroup>
           <thead className="sticky top-0 z-30 bg-soft text-[11px] text-muted"><tr>
             <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-left font-semibold">Jenis</th><th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Total baris">Total</th>
-            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris baru">Baru</th>{showUpdated ? <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris diubah">Diubah</th> : null}<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title={master?"Baris dilewati":"Baris duplikat"}>{master?"Dilewati":"Duplikat"}</th>{showRejected?<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold">Ditolak</th>:null}
+            <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris baru">Baru</th>{showUpdated ? <th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris diubah">Diubah</th> : null}<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold" title="Baris dilewati">Dilewati</th>{showRejected?<th scope="col" className="h-10 whitespace-nowrap px-3 py-2 text-right font-semibold">Ditolak</th>:null}
           </tr></thead>
           <tbody>{groups.map((g) => <tr key={g.label} className="border-t border-line/70 even:bg-soft/50 hover:bg-soft">
             <td className="truncate px-3 py-2 font-medium" title={g.label}>{g.label}</td><td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{g.total.toLocaleString("id-ID")}</td>
@@ -115,7 +127,7 @@ export function ImportReviewDialog({
         </table>
         </div> : <EmptyState compact message="0 data terbaca." />}
       </div>
-      {reviewing ? <p className="mt-2 text-xs font-medium text-muted" role="status">{master?"Memeriksa data master dengan data server…":"Memeriksa seluruh baris dan perubahan nama mekanik dengan data server…"}</p> : null}
+      {reviewing ? <p className="mt-2 text-xs font-medium text-muted" role="status">{master?"Memeriksa data master dengan data server…":"Memeriksa seluruh baris dengan data server…"}</p> : null}
       {masterChanges.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <p className="text-[13px] font-semibold">Rincian perubahan ({updated.toLocaleString("id-ID")} data)</p>
@@ -129,7 +141,7 @@ export function ImportReviewDialog({
         </ul>
       </div>:null}
       {updates.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
-        <p className="line-clamp-2 text-[13px] font-semibold">Contoh pembaruan mekanik ({updated.toLocaleString("id-ID")} data)</p>
+        <p className="line-clamp-2 text-[13px] font-semibold">Contoh pembaruan mekanik ({mechanicUpdated.toLocaleString("id-ID")} data)</p>
         <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto text-xs">
           {updates.map((u) => <li key={u.id} className="break-words border-b border-line/60 pb-2 last:border-0 last:pb-0">
             <span className="block font-medium">{u.cn} · {u.tanggal} · HM {u.hm ?? "-"} · {u.komponen}</span>
@@ -137,6 +149,15 @@ export function ImportReviewDialog({
           </li>)}
         </ul>
       </div> : null}
+      {hmWorkUpdates.length ? <div className="mt-2 rounded-xl border border-line p-2.5">
+        <p className="text-[13px] font-semibold">Contoh pekerjaan HM dilengkapi ({hmUpdated.toLocaleString("id-ID")} data)</p>
+        <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto text-xs">
+          {hmWorkUpdates.map(u=><li key={u.id} className="break-words border-b border-line/60 pb-2 last:border-0 last:pb-0">
+            <span className="block font-medium">{u.cn} · {u.tanggal} · {u.hm?.toLocaleString("id-ID")} HM</span>
+            <span className="mt-0.5 block text-muted">{u.before||"Belum diisi"} → <strong className="text-ink">{u.after}</strong></span>
+          </li>)}
+        </ul>
+      </div>:null}
       {samples.length > 0 && (!master || added > 0 || !masterChanges.length) ? <div className="mt-2 rounded-xl border border-line p-2.5">
         <p className="text-[13px] font-semibold">Contoh data terbaca</p>
         <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-xs text-muted">
@@ -160,8 +181,8 @@ export function ImportReviewDialog({
         <Checkbox checked={ackMissingHm} disabled={busy||reviewing} onChange={e=>onAckMissingHm(e.target.checked)} className="mt-0.5"/>
         <span><strong className="block leading-snug">Simpan {missingHmCount.toLocaleString("id-ID")} catatan ganti tanpa HM</strong><span className="mt-0.5 block text-xs text-muted">Riwayat belum lengkap; umur dan jadwal part terkait belum bisa dihitung.</span></span>
       </label>:null}
-      {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} {master?"baris dilewati; tidak ada data yang diubah pada baris tersebut.":"data tanpa perubahan dilewati; tidak dibuat duplikat."}</p> : null}
-      {!errors.length && !added && !updated && !reviewing ? <p className="mt-2 text-xs text-muted">{master?"Tidak ada data baru atau perubahan.":"0 data baru/perubahan mekanik."}</p> : null}
+      {!errors.length && duplicate > 0 ? <p className="mt-2 text-xs text-muted">{duplicate.toLocaleString("id-ID")} {master?"baris dilewati; tidak ada data yang diubah pada baris tersebut.":"data dilewati; tidak dibuat duplikat."}</p> : null}
+      {!errors.length && !added && !updated && !reviewing ? <p className="mt-2 text-xs text-muted">{master?"Tidak ada data baru atau perubahan.":"Tidak ada data baru atau perubahan."}</p> : null}
       </AlertDialogBody>
       <DialogFooter className="mt-0">
         <AlertDialogCancel disabled={busy} className={`${buttonClass("secondary")} w-full min-w-0`}>Batal</AlertDialogCancel>

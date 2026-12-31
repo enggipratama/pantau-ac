@@ -2,9 +2,10 @@
  * Database reads and the all-or-nothing import, shared by the server functions
  * (src/lib/api.ts) and the tests. No TanStack imports so node can test it.
  */
+import { createHash } from "node:crypto";
 import type { Sql } from "@/lib/db";
 import type { CategoryRec, ComponentRec, EventRec, UnitRec } from "@/lib/engine";
-import { dbMessage, planImport, type MechanicUpdate } from "@/lib/import-plan";
+import { dbMessage, planImport, type MechanicUpdate, type HmWorkUpdate, type ImportPsEvidence, type ImportPlan } from "@/lib/import-plan";
 import type { ImportRow } from "@/lib/schemas";
 import { readWorkTaxonomy, attachWorkCategories } from "@/lib/work-category-store";
 
@@ -124,6 +125,17 @@ export async function readMasters(sql: Sql, siteId: number) {
   };
 }
 
+/** Preview and commit use the same site-scoped actual PS evidence. */
+export async function readImportMasters(sql:Sql,siteId:number){
+  const masters=await readMasters(sql,siteId);
+  const exists=await sql<{name:string|null}>`select to_regclass('public.ps_service_plans')::text as name`;
+  const psEvidence:ImportPsEvidence[]=exists[0]?.name ? (await sql<{source_event_id:number|null;cn_unit:string;actual_date:string;actual_hm:number;target_hm:number}>`
+    select source_event_id,cn_unit,actual_date,actual_hm,coalesce((to_jsonb(p)->>'actual_target_hm')::int,milestone_hm) as target_hm
+    from ps_service_plans p where site_id=${siteId} and actual_date is not null and actual_hm is not null
+  `).map(p=>({sourceEventId:p.source_event_id==null?null:Number(p.source_event_id),cn:p.cn_unit,tanggal:String(p.actual_date).slice(0,10),hm:Number(p.actual_hm),targetHm:Number(p.target_hm)})) : [];
+  return {...masters,psEvidence};
+}
+
 /** Serialize writers to ONE site's events so two saves can't both pass the HM checks. Other sites are not blocked. */
 export async function lockEvents(tx: Sql, siteId: number): Promise<void> {
   await tx`select pg_advisory_xact_lock(4207311, ${siteId}::int)`;
@@ -134,6 +146,8 @@ export type ImportResult = {
   message: string;
   added: number;
   updated: number;
+  updatedHmWork?: number;
+  updatedMechanics?: number;
   skipped: number;
   rejected: number;
   /** Deliberately omitted rows in a successful, explicitly selected import. */
@@ -142,22 +156,32 @@ export type ImportResult = {
   errors?: string[];
 };
 
+/** Digest only the reviewed actions; a concurrent change must be reviewed again. */
+export function importPlanSignature(siteId:number,plan:ImportPlan):string{
+  return createHash("sha256").update(JSON.stringify([siteId,plan.pending,plan.updates,plan.hmWorkUpdates,plan.validIndices,plan.invalidRows,plan.skipped])).digest("hex");
+}
+
 /**
  * Import rows in ONE transaction. Any rejected row, or any database error part
  * way through, leaves the events table exactly as it was.
  */
 export async function runImportWith(
   withTx: WithTx, siteId: number, rows: ImportRow[], today: string,
-  after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[]) => Promise<void>,
+  after?: (tx: Sql, added: number, updated: number, changes: MechanicUpdate[], hmWorkChanges: HmWorkUpdate[]) => Promise<void>,
   updateMechanics = false,
   selectedRows?: readonly number[],
   ackMissingHm=false,
+  fillHmWork=false,
+  reviewedSignature?:string,
 ): Promise<ImportResult> {
   try {
     return await withTx(async (tx) => {
       await lockEvents(tx, siteId);
-      const masters = await readMasters(tx, siteId);
-      let plan = planImport(rows, masters, today, updateMechanics);
+      const masters = await readImportMasters(tx, siteId);
+      let plan = planImport(rows, masters, today, updateMechanics, fillHmWork);
+      if(reviewedSignature!==undefined&&reviewedSignature!==importPlanSignature(siteId,plan)){
+        return {ok:false,message:"Data berubah sejak pratinjau. Pilih ulang file dan tinjau perubahan sebelum impor.",added:0,updated:0,skipped:0,rejected:rows.length};
+      }
       // Revalidate the original workbook first, even on a partial import. This
       // prevents accepting conflicting first rows while silently dropping the rest.
       if (selectedRows !== undefined && !plan.blocked) {
@@ -166,7 +190,7 @@ export async function runImportWith(
         if (!selectedRows.length || chosen.size !== selectedRows.length || selectedRows.some(index => !valid.has(index))) {
           return {ok:false,message:"Pilihan baris berubah atau tidak valid. Tinjau ulang file sebelum impor.",added:0,updated:0,skipped:0,rejected:rows.length};
         }
-        plan = planImport(rows.filter((_,index)=>chosen.has(index)), masters, today, updateMechanics);
+        plan = planImport(rows.filter((_,index)=>chosen.has(index)), masters, today, updateMechanics, fillHmWork);
       }
       if (plan.errors.length) {
         const preview = plan.errors.slice(0, 5).join(" ");
@@ -208,12 +232,32 @@ export async function runImportWith(
           returning id`;
         if (modified.length !== 1) throw new Error("Import target changed during processing");
       }
-      if (after) await after(tx, plan.pending.length, plan.updates.length, plan.updates);
+      // Batch exact updates; only an empty job may be filled. No date, HM,
+      // mechanic, notes, links, or PS verification state are edited.
+      for (let offset=0;offset<plan.hmWorkUpdates.length;offset+=80){
+        const chunk=plan.hmWorkUpdates.slice(offset,offset+80);
+        const params:unknown[]=[siteId];
+        const values=chunk.map(c=>{
+          const n=params.length;
+          params.push(c.id,c.cn,c.tanggal,c.hm,c.after);
+          return `($${n+1}::int,$${n+2}::text,$${n+3}::date,$${n+4}::int,$${n+5}::text)`;
+        });
+        const changed=await tx.query<{id:number}>(`update events e set problem=v.problem
+          from (values ${values.join(",")}) as v(id,cn,tanggal,hm,problem)
+          where e.site_id=$1 and e.id=v.id and e.jenis='UPDATE HM' and e.cn_unit=v.cn
+          and e.tanggal=v.tanggal and e.hm=v.hm and coalesce(btrim(e.problem),'')=''
+          returning e.id`,params);
+        if(changed.length!==chunk.length)throw new Error("Import target changed during processing");
+      }
+      const updated=plan.updates.length+plan.hmWorkUpdates.length;
+      if (after) await after(tx, plan.pending.length, updated, plan.updates,plan.hmWorkUpdates);
       return {
         ok: true,
-        message: `${plan.pending.length} data baru, ${plan.updates.length} nama mekanik diperbarui, ${plan.skipped} dilewati.`,
+        message: `${plan.pending.length} data baru, ${plan.updates.length} nama mekanik diperbarui, ${plan.hmWorkUpdates.length} jenis pekerjaan HM dilengkapi, ${plan.skipped} dilewati.`,
         added: plan.pending.length,
-        updated: plan.updates.length,
+        updated,
+        updatedHmWork:plan.hmWorkUpdates.length,
+        updatedMechanics:plan.updates.length,
         skipped: plan.skipped,
         rejected: 0,
         excluded: selectedRows ? rows.length-selectedRows.length : 0,
