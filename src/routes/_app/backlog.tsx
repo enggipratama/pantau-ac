@@ -350,14 +350,14 @@ function BacklogDetail({item,admin,site,events,history,router,onClose}:{
       <Badge className="shrink-0" tone={procurementTone(item.procurementStatus)} title={procurementFull[item.procurementStatus]}><span className="truncate">{procurementLabels[item.procurementStatus]}</span></Badge>
       <Badge className="shrink-0" tone={priorityTone(item.priority)} title={`Prioritas ${priorityLabels[item.priority]}`}><span className="truncate">{priorityLabels[item.priority]}</span></Badge>
     </BadgeGroup>
-    <dl className="grid min-w-0 grid-cols-2 gap-1.5">
+    <dl className="summary-facts-grid gap-1.5">
       <div className="fact-tile"><dt>Jumlah dibutuhkan</dt><dd className="truncate tabular-nums" title={`${item.qtyNeeded.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyNeeded.toLocaleString("id-ID")} {item.unitName}</dd></div>
       <div className="fact-tile"><dt>Sudah diterima</dt><dd className={`truncate tabular-nums ${item.qtyNeeded>0&&item.qtyReceived>=item.qtyNeeded?"text-ok":item.qtyReceived>0?"text-prepare":""}`} title={`${item.qtyReceived.toLocaleString("id-ID")} ${item.unitName}`}>{item.qtyReceived.toLocaleString("id-ID")} {item.unitName}</dd></div>
-      <div className="fact-tile"><dt>Jenis pekerjaan</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
+      <div className="fact-tile" data-popup-wide><dt>Jenis pekerjaan</dt><dd className="line-clamp-2 break-words" title={item.problem||"-"}>{item.problem||"-"}</dd></div>
       <div className="fact-tile"><dt>Section</dt><dd className="truncate" title={item.section||"-"}>{item.section||"-"}</dd></div>
       <div className="fact-tile"><dt>Tanggal part dibutuhkan</dt><dd className="truncate tabular-nums">{day(item.requiredDate)}</dd></div>
       <div className="fact-tile"><dt>Dibuat</dt><dd className="truncate tabular-nums">{day(item.createdAt)}</dd></div>
-      {!editable?<><div className="fact-tile"><dt>Tanggal target ganti</dt><dd>{day(item.targetDate)}</dd></div><div className="fact-tile"><dt>Perkiraan part tiba</dt><dd>{day(item.etaDate)}</dd></div><div className="fact-tile"><dt>PIC</dt><dd className="detail-value">{item.pic||"Belum diisi"}</dd></div><div className="fact-tile"><dt>PO / permintaan</dt><dd className="detail-value">{item.poNumber||item.requestNumber||"Belum diisi"}</dd></div></>:null}
+      {!editable?<><div className="fact-tile"><dt>Tanggal target ganti</dt><dd>{day(item.targetDate)}</dd></div><div className="fact-tile"><dt>Perkiraan part tiba</dt><dd>{day(item.etaDate)}</dd></div><div className="fact-tile" data-popup-wide><dt>PIC</dt><dd className="detail-value">{item.pic||"Belum diisi"}</dd></div><div className="fact-tile" data-popup-wide><dt>PO / permintaan</dt><dd className="detail-value">{item.poNumber||item.requestNumber||"Belum diisi"}</dd></div></>:null}
     </dl>
     {error?<p role="alert" className="w-full rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-1.5 text-xs text-danger">{error}</p>:null}
     {editable?<div className="border-t border-line pt-2"><FormGrid>

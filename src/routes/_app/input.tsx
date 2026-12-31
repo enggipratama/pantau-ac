@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { CatatBacklogFollowup, CatatBacklogRequest } from "@/components/catat-backlog";
 import { useCardPagination } from "@/lib/use-card-pagination";
@@ -503,7 +504,7 @@ function InputForm({draftKey}:{draftKey:string}) {
                 ["Mekanik", (detail.mechanicNameDisplay ?? detail.mechanicName) || "—"],
                 ["Site", data.site.nama],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="fact-tile">
+                <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="fact-tile">
                   <dt className="truncate">{label}</dt>
                   <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>

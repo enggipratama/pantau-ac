@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Modal, StatusBadge } from "@/components/ui";
 import { DialogFooter } from "@/components/ui/dialog";
 import { btnPrimary, btnSecondary } from "@/lib/button-style";
+import { popupFactWide } from "@/lib/popup-facts";
 import type { ChartDetail } from "@/lib/chart-detail";
 import type { StatusName } from "@/lib/engine";
 
@@ -193,40 +194,42 @@ function DetailBody({ detail, onClose }: { detail: ChartDetail; onClose: () => v
               ))}
             </ul>
           ) : (
-            <ul className="detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <ul className="detail-card-grid popup-record-list gap-1.5">
               {shownRows.map((r) => (
-                <li key={r.id} className="min-w-0 break-words rounded-2xl border border-line bg-card p-2.5 text-[13px] sm:p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <li key={r.id} className="min-w-0 break-words rounded-xl border border-line bg-card p-2 text-[13px] sm:p-2.5">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <Link
                       to="/unit/$cn"
                       params={{ cn: r.cn }}
                       title={r.cn}
-                      className="-ml-1 inline-flex min-h-8 min-w-0 items-center break-all rounded-lg px-1 font-mono font-semibold text-steel hover:bg-soft hover:underline"
+                      className="-ml-1 inline-flex min-h-8 min-w-0 items-center break-words rounded-lg px-1 font-mono font-semibold text-steel hover:bg-soft hover:underline"
                     >
                       {r.cn}
                     </Link>
+                    {r.facts ? <span className="min-w-0 break-words font-semibold text-ink">{r.title}</span> : null}
+                    </div>
                     {r.status !== undefined && <StatusBadge status={r.status} reason={r.missingData} />}
                   </div>
-                  {r.facts?<div className="mt-1.5 space-y-1.5">
-                    <p className="min-w-0 break-words font-semibold text-ink">{r.title}</p>
+                  {r.facts?<div className="space-y-1.5">
                     <dl className="detail-card-grid summary-facts-grid chart-row-facts gap-1.5">
-                      {r.facts.map(f=><div className="fact-tile" key={f.label}><dt>{f.label}</dt><dd className="detail-value" title={f.value} tabIndex={f.value.length>60?0:undefined}>{f.value}</dd></div>)}
+                      {r.facts.map(f=><div className="fact-tile" data-popup-wide={popupFactWide(f.label, f.value) || undefined} key={f.label}><dt>{f.label}</dt><dd className="detail-value" title={f.value} tabIndex={f.value.length>60?0:undefined}>{f.value}</dd></div>)}
                     </dl>
-                    {r.missingData?<div className="fact-tile"><dt>Data yang kurang</dt><dd className="detail-value text-amber">{r.missingData}</dd>{r.fixData?<p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p>:null}</div>:null}
-                  </div>:<dl className="detail-card-grid chart-row-facts mt-1.5 grid-cols-2 gap-1.5">
+                    {r.missingData?<dl className="fact-tile"><dt>Data yang kurang</dt><dd className="detail-value text-amber">{r.missingData}{r.fixData?<span className="mt-0.5 block text-[11px] font-normal text-muted">{r.fixData}</span>:null}</dd></dl>:null}
+                  </div>:<dl className="detail-card-grid summary-facts-grid chart-row-facts mt-1.5 gap-1.5">
                     <div className="fact-tile"><dt>{r.title==="Catatan HM"?"Jenis catatan":"Part"}</dt><dd className="detail-value" tabIndex={r.title.length>60?0:undefined}>{r.title}</dd>
                     </div>
-                    <div className="fact-tile"><dt>Keterangan</dt><dd className="detail-value" tabIndex={(r.description?.length??0)>60?0:undefined}>{r.description || "-"}</dd>
+                    <div className="fact-tile" data-popup-wide><dt>Keterangan</dt><dd className="detail-value" tabIndex={(r.description?.length??0)>60?0:undefined}>{r.description || "-"}</dd>
                     </div>
                     {!grouped && r.group && r.group !== r.title ? (
                       <div className="fact-tile"><dt>{groupLabel}</dt><dd className="detail-value" tabIndex={r.group.length>60?0:undefined}>{r.group}</dd>
                       </div>
                     ) : null}
                     {r.missingData ? (
-                      <div className="fact-tile col-span-2"><dt>Data yang kurang</dt><dd className="detail-value text-amber" tabIndex={r.missingData.length>60?0:undefined}>{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
+                      <div className="fact-tile" data-popup-wide><dt>Data yang kurang</dt><dd className="detail-value text-amber" tabIndex={r.missingData.length>60?0:undefined}>{r.missingData}</dd>{r.fixData ? <p className="mt-0.5 text-[11px] text-muted">{r.fixData}</p> : null}</div>
                     ) : null}
                     {r.note ? (
-                      <div className="fact-tile col-span-2"><dt>Catatan</dt><dd className="detail-value detail-value--note" tabIndex={r.note.length>60?0:undefined}>{r.note}</dd>
+                      <div className="fact-tile" data-popup-wide><dt>Catatan</dt><dd className="detail-value detail-value--note" tabIndex={r.note.length>60?0:undefined}>{r.note}</dd>
                       </div>
                     ) : null}
                   </dl>}

@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { LoadingMark } from "@/components/app-loading";
 import { Textarea } from "@/components/ui/textarea";
 import { appBuild } from "@/lib/app-version";
@@ -729,7 +730,7 @@ function UsersTab({ data }: { data: Data }) {
                 ["Label chat", `${detail.badgeIds.length} label`],
                 ["Kata sandi", detail.mustChangePassword ? "Wajib ganti sebelum akses data" : detail.hasPassword?"Sudah diatur":"Belum diatur"],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="fact-tile">
+                <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="fact-tile">
                   <dt className="truncate">{label}</dt>
                   <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
@@ -1284,7 +1285,7 @@ function SitesTab({ data }: { data: Data }) {
                 ["Ganti part", `${detail.replacements.toLocaleString("id-ID")} catatan`],
                 ["Update HM", `${detail.hmUpdates.toLocaleString("id-ID")} catatan`],
               ] as [string, string][]).map(([label, value]) => (
-                <div key={label} className="fact-tile">
+                <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="fact-tile">
                   <dt className="truncate">{label}</dt>
                   <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>

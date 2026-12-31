@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { syncAfterMutation } from "@/lib/mutation-sync";
@@ -154,7 +155,7 @@ function PicaEditor({cn,selection,close,available,active}:{cn:string;selection:D
             <DatePicker label="Target selesai" value={draft.targetDate} onChange={v=>set("targetDate",v)} clearable/>
           </FormGrid>
           <label className="block text-[13px] font-medium text-ink">Hasil verifikasi<Textarea value={draft.verification} onChange={e=>set("verification",e.target.value)} maxLength={1500} placeholder="Isi sebelum PICA selesai"/></label></>
-          :<dl className="grid min-w-0 gap-2 text-xs sm:grid-cols-2">{[["Akar masalah",record?.rootCause],["Tindakan perbaikan",record?.action],["PIC",record?.pic],["Target selesai",record?.targetDate?formatDate(record.targetDate):""],["Hasil verifikasi",record?.verification]].map(([name,value])=><div key={name} className="min-w-0"><dt className="text-muted">{name}</dt><dd className="mt-0.5 whitespace-pre-wrap break-words font-medium text-ink">{value||"Belum diisi"}</dd></div>)}</dl>}
+          :<dl className="summary-facts-grid gap-1.5 text-xs">{[["Akar masalah",record?.rootCause],["Tindakan perbaikan",record?.action],["PIC",record?.pic],["Target selesai",record?.targetDate?formatDate(record.targetDate):""],["Hasil verifikasi",record?.verification]].map(([name,value])=><div key={name} className="fact-tile" data-popup-wide={popupFactWide(name ?? "") || undefined}><dt className="text-muted">{name}</dt><dd className="mt-0.5 whitespace-pre-wrap break-words font-medium text-ink">{value||"Belum diisi"}</dd></div>)}</dl>}
       </div>}
       {decision&&decision!=="done"&&<label className="block text-[13px] font-medium text-ink">{decision==="open"?"Alasan buka kembali":"Alasan pembatalan"}<Textarea value={draft.reason} onChange={e=>set("reason",e.target.value)} maxLength={500}/></label>}
       {decision==="done"&&<p className="text-xs font-medium text-ink">Konfirmasi hasil verifikasi dan tutup PICA ini.</p>}
