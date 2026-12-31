@@ -1,4 +1,5 @@
 import { hmLogSummary, latestHmByUnit, type CategoryRec, type EventRec, type UnitRec } from "@/lib/engine";
+import { scanHmQuality, hmIssueInInterval } from "@/lib/hm-quality";
 
 export type HmRow = {
   cn: string;
@@ -16,6 +17,7 @@ export type HmRow = {
   qualifies: boolean;
   /** Why the HM_LOG average is not usable yet (Indonesian), or null. */
   reason: string | null;
+  qualityIssue: string | null;
   avgCategory: number | null;
   /** The figure the plan actually uses (override, else category). */
   avgUsed: number | null;
@@ -23,17 +25,21 @@ export type HmRow = {
 };
 
 /** Excel v6 HM_TERAKHIR, one row per unit in MASTER_UNIT. */
-export function hmRows(units: UnitRec[], events: EventRec[], categories: CategoryRec[]): HmRow[] {
-  const latest = latestHmByUnit(events);
+export function hmRows(units: UnitRec[], events: EventRec[], categories: CategoryRec[], today?: string): HmRow[] {
+  const latest = latestHmByUnit(events,today);
+  const quality = scanHmQuality(events,today);
   const catMap = new Map(categories.map((c) => [c.nama, c.avgHmHari]));
   return units.map((unit) => {
     const last = latest.get(unit.cn);
-    const log = hmLogSummary(events, unit.cn);
+    const issues=quality.get(unit.cn)??[];
+    const log = hmLogSummary(events, unit.cn,today,issues);
+    const latestIssue=last?hmIssueInInterval(issues,"1900-01-01",today??last.tanggal):null;
+    const qualityIssue=log.qualityIssue??(latestIssue?latestIssue.label+": "+latestIssue.detail:null);
     const categoryRaw = catMap.get(unit.kategori) ?? null;
     const avgCategory = categoryRaw != null && categoryRaw >= 0 && categoryRaw <= 24 ? categoryRaw : null;
     const override = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24 ? unit.avgOverride : null;
     let reason: string | null = null;
-    if (log.avg != null && log.avg > 24) reason = "HM/hari tidak wajar";
+    if (qualityIssue) reason = qualityIssue;
     else if (!log.qualifies) {
       if (log.readings === 0) reason = "Belum ada catatan Update HM";
       else if (log.firstDate == null) reason = "Angka HM pada catatan Update HM belum diisi";
@@ -54,9 +60,10 @@ export function hmRows(units: UnitRec[], events: EventRec[], categories: Categor
       firstHm: log.firstHm,
       lastDate: log.lastDate,
       lastHm: log.lastHm,
-      avgLog: log.avg,
-      qualifies: log.qualifies && (log.avg ?? 0) <= 24,
+      avgLog: qualityIssue?null:log.avg,
+      qualifies: !qualityIssue && log.qualifies,
       reason,
+      qualityIssue,
       avgCategory,
       avgUsed: override ?? avgCategory,
       avgUsedSource: override != null ? "unit" : avgCategory != null ? "kategori" : "kosong",

@@ -59,6 +59,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const isAdmin = useIsAdmin();
   const snapshot = useSnapshot();
   const router = useRouter();
+  const unitActive = snapshot.units.some(unit=>unit.cn===part.cn&&unit.status==="Aktif");
   const editRecord = snapshot.events.find((event) => event.id === part.id);
   const days = part.tglPlan ? daysFrom(today, part.tglPlan) : null;
   const nums = cardNumbers(part, today);
@@ -67,12 +68,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
   const percent = fig ? fig.actualPercent : nums.percent;
   const overTarget = percent != null && percent > 100;
   const estPercent = fig?.estimatedPercent ?? null;
-  const hmMundur = part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti;
+  const hmMundur = Boolean(part.hmQualityIssue) || (part.hmTerakhir != null && part.hmGanti != null && part.tglHm >= part.tglGanti && part.hmTerakhir < part.hmGanti);
   const late = nums.sisaHari != null && nums.sisaHari < 0;
   const width = percent == null ? 0 : Math.min(100, Math.max(0, percent));
 
   return (
-    <article data-preview="true" data-card-kind={part.aktif?"active-part":"history-part"} className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
+    <article data-preview="true" data-card-kind={part.aktif?"active-part":"history-part"} className={`group relative flex h-auto min-w-0 max-w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-l-4 border-line bg-card pb-2.5 transition-colors sm:pb-3 hover:border-steel/50 focus-within:border-steel ${part.aktif && unitActive && part.status ? STATUS_RAIL[part.status] : "border-l-line"}`}>
       <button type="button" aria-haspopup="dialog" aria-label={`Lihat semua indikator ${part.cn} ${displayPartName(part.komponen)}`} onClick={() => setOpen(true)} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel" />
       <ChevronRight className="pointer-events-none absolute right-2 top-2 z-[1] size-4 text-muted" aria-hidden="true" />
       <div className="pointer-events-none relative z-[1] part-preview-summary min-w-0 p-2.5 pb-0 pr-7 sm:p-3 sm:pb-0 sm:pr-7">
@@ -82,7 +83,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
             <h3 className="w-full min-w-0 truncate text-[15px] font-semibold leading-snug text-ink" title={part.komponen}>{displayPartName(part.komponen)}</h3>
           </div>
           <div className="flex min-w-0 max-w-full justify-start">
-            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="history" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
+            {part.aktif && !unitActive ? <Badge tone="history" title="Part terakhir tercatat pada unit nonaktif">Unit nonaktif</Badge> : part.aktif ? <StatusBadge status={part.status} reason={part.hmQualityIssue || (part.status==null?missingPartDataText(part):undefined)} /> : <Badge tone={part.ket==="Tanggal perlu dicek"?"warning":"history"} title={part.ket}><span className="line-clamp-2 break-words">{part.ket==="Tanggal perlu dicek"?part.ket:"Sudah diganti"}</span></Badge>}
           </div>
         </div>
         <p className="mt-0.5 truncate text-xs leading-snug text-muted [overflow-wrap:anywhere] [word-break:normal]" title={[part.section?.trim() || "Section belum diisi", part.problem, !compact ? `Mekanik: ${part.mechanicName || "Belum dicatat"}` : ""].filter(Boolean).join(" · ") || "Section belum diisi"}>
@@ -91,7 +92,7 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
         <PartChangeStamp part={part} className="mt-1"/>
       </div>
 
-      {part.aktif ? <div className="pointer-events-none relative z-[1] min-w-0 space-y-1 px-2.5 pt-1.5 sm:px-3">
+      {part.aktif && unitActive ? <div className="pointer-events-none relative z-[1] min-w-0 space-y-1 px-2.5 pt-1.5 sm:px-3">
         <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted">
           <span className="min-w-0 break-words">
             Umur | Aktual <span className="font-bold tabular-nums text-ink">{fig && !hmMundur ? `${formatHm(fig.actualUsed)} HM` : "—"}</span>
@@ -124,12 +125,12 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
           </div>
         ) : null}
         {part.aktif ? <p className="text-xs text-muted">{partTargetDateLabel(part)}: <strong className={`tabular-nums ${late?"text-danger":"text-ink"}`}>{days == null ? "Belum tersedia" : `${formatDate(part.tglPlan)} · ${relativeDay(days)}`}</strong></p> : null}
-      </div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur pakai | <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
+      </div> : part.aktif ? <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Part terakhir tercatat · tidak termasuk kebutuhan aktif</div> : <div className="pointer-events-none relative z-[1] px-2.5 pt-1.5 text-xs text-muted sm:px-3">Umur pakai | <strong className="text-ink">{part.lifetimeRiwayat == null ? "HM penggantian belum lengkap atau tidak valid" : `${formatHm(part.lifetimeRiwayat)} HM`}</strong></div>}
 
-      {(avgCheck?.suspect || (part.aktif&&part.status!=null&&!part.tglPlan) || (part.hmGanti!=null&&part.cek!=="OK")) ? (
+      {(unitActive && part.aktif && (avgCheck?.suspect || (part.status!=null&&!part.tglPlan)) || (part.hmGanti!=null&&part.cek!=="OK")) ? (
         <BadgeGroup className="part-preview-alerts mx-2.5 mt-1.5 sm:mx-3">
-          {avgCheck?.suspect?<Badge tone="warning" title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}>Cek rata-rata HM/hari</Badge>:null}
-          {part.aktif&&part.status!=null&&!part.tglPlan?<Badge tone="warning" title={partDataAction(part)}>Jadwal belum lengkap</Badge>:null}
+          {unitActive&&part.aktif&&avgCheck?.suspect?<Badge tone="warning" title={`Perkiraan naik ${formatHm(avgCheck.predicted)} HM, hour meter naik ${formatHm(avgCheck.actual)} HM (${formatDate(avgCheck.fromDate)} sampai ${formatDate(avgCheck.toDate)}).`}>Cek rata-rata HM/hari</Badge>:null}
+          {unitActive&&part.aktif&&part.status!=null&&!part.tglPlan?<Badge tone="warning" title={partDataAction(part)}>{part.hmQualityIssue?"HM perlu dicek":"Jadwal belum lengkap"}</Badge>:null}
           {part.hmGanti!=null&&part.cek!=="OK"?<Badge tone="danger" title={part.cek}>Catatan perlu dicek</Badge>:null}
         </BadgeGroup>
       ) : null}
@@ -164,13 +165,14 @@ export function PartCard({ part, today, showUnit = true, avgCheck = null, compac
 
 export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = true, onEdit }: { part: PartRow; today: string; avgCheck?:AvgCheck|null; isAdmin: boolean; canEdit?: boolean; onEdit: () => void }) {
   const figure = hmFigure(part, today);
+  const unitActive = useSnapshot().units.some(unit=>unit.cn===part.cn&&unit.status==="Aktif");
   return (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {part.aktif ? <StatusBadge status={part.status} reason={part.status==null?missingPartDataText(part):undefined} /> : <Badge tone="history" title="Sudah diganti"><span className="line-clamp-2 break-words">Sudah diganti</span></Badge>}
+            {part.aktif && !unitActive ? <Badge tone="history" title="Part terakhir tercatat pada unit nonaktif">Unit nonaktif</Badge> : part.aktif ? <StatusBadge status={part.status} reason={part.hmQualityIssue || (part.status==null?missingPartDataText(part):undefined)} /> : <Badge tone={part.ket==="Tanggal perlu dicek"?"warning":"history"} title={part.ket}><span className="line-clamp-2 break-words">{part.ket==="Tanggal perlu dicek"?part.ket:"Sudah diganti"}</span></Badge>}
           </div>
-          {part.aktif && (part.status == null || !part.tglPlan) ? <Alert tone="warning" compact title="Jadwal belum lengkap">{missingPartDataText(part)}. {partDataAction(part)}.</Alert> : null}
-          {avgCheck?.suspect?<Alert tone="warning" compact title="Cek rata-rata HM/hari">Perkiraan naik {formatHm(avgCheck.predicted)} HM, hour meter naik {formatHm(avgCheck.actual)} HM ({formatDate(avgCheck.fromDate)} sampai {formatDate(avgCheck.toDate)}).</Alert>:null}
+          {part.aktif && unitActive && (part.status == null || !part.tglPlan) ? <Alert tone="warning" compact title={part.hmQualityIssue?"HM perlu dicek":"Jadwal belum lengkap"}>{missingPartDataText(part)}. {partDataAction(part)}.</Alert> : null}
+          {unitActive&&part.aktif&&avgCheck?.suspect?<Alert tone="warning" compact title="Cek rata-rata HM/hari">Perkiraan naik {formatHm(avgCheck.predicted)} HM, hour meter naik {formatHm(avgCheck.actual)} HM ({formatDate(avgCheck.fromDate)} sampai {formatDate(avgCheck.toDate)}).</Alert>:null}
           {part.hmGanti!=null&&part.cek!=="OK"?<Alert tone="danger" compact title="Data catatan bermasalah">{part.cek}</Alert>:null}
           <FactGroup
             title="Unit"
@@ -179,11 +181,12 @@ export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = tr
               ["Tipe alat", part.eqType || "-"],
               ["Lokasi", part.site || "-"],
               ["Section", part.section || "-"],
+              ["Status unit",unitActive?"Aktif":"Nonaktif / tidak tersedia"],
               ["Mekanik penggantian", part.mechanicName || "Belum dicatat"],
               ["Kategori", part.kategori || "-"],
             ]}
           />
-          {part.aktif ? <>
+          {part.aktif && unitActive ? <>
           <FactGroup
             title="Angka HM"
             rows={[
@@ -192,7 +195,7 @@ export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = tr
               ["Umur aktual (% target)", part.aktual == null || !part.spoHm ? "-" : `${fmtNum(Math.round((part.aktual / part.spoHm) * 100))}%`],
               ["Tanggal pasang", formatDate(part.tglGanti)],
               ["HM saat pasang", part.hmGanti == null ? "Belum diisi" : `${formatHm(part.hmGanti)} HM`],
-              ["HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : `${formatHm(part.hmTerakhir)} HM`],
+              [part.hmQualityIssue?"HM terakhir | Perlu cek":"HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : `${formatHm(part.hmTerakhir)} HM`],
               ["Tanggal HM terakhir", part.hmTerakhir == null ? "Belum dicatat" : formatDate(part.tglHm)],
               ["Usia catatan HM", hmFigure(part, today) == null ? "-" : hmFigure(part, today)!.days > 7 ? `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu, perlu diperbarui` : `HM ${fmtNum(hmFigure(part, today)!.days)} hari lalu`],
               ["Sisa HM | Aktual", sisaText(displaySisaHm(part, today))],
@@ -205,16 +208,16 @@ export function PartDetailContent({ part, today, avgCheck, isAdmin, canEdit = tr
           <FactGroup
             title="Jadwal"
             rows={[
-              ["Tanggal dasar perhitungan", part.hmGanti == null ? "HM ganti belum diisi" : formatDate(part.tglDasar)],
+              ["Tanggal dasar perhitungan", part.hmQualityIssue ? "HM perlu dicek" : part.hmGanti == null ? "HM ganti belum diisi" : formatDate(part.tglDasar)],
               [partTargetDateLabel(part), part.tglPlan ? formatDate(part.tglPlan) : part.aktif ? "Jadwal belum lengkap" : "Sudah diganti"],
               ["Masih terpasang", part.aktif ? "Ya" : "Sudah diganti"],
               ["Pemeriksaan data", part.cek === "OK" ? "Tidak ada temuan" : part.cek],
             ]}
           />
-          </> : <FactGroup title="Riwayat part" rows={[["Tanggal pasang",formatDate(part.tglGanti)],["HM saat pasang",part.hmGanti==null?"Belum diisi":`${formatHm(part.hmGanti)} HM`],["Umur sampai diganti",part.lifetimeRiwayat==null?"HM penggantian belum lengkap atau tidak valid":`${formatHm(part.lifetimeRiwayat)} HM`],["Pemeriksaan data",part.cek==="OK"?"Tidak ada temuan":part.cek]]}/>}
+          </> : part.aktif ? <FactGroup title="Part terakhir tercatat" rows={[["Tanggal pasang",formatDate(part.tglGanti)],["HM saat pasang",part.hmGanti==null?"Belum diisi":formatHm(part.hmGanti)+" HM"],["HM terakhir tercatat",part.hmTerakhir==null?"Belum dicatat":formatHm(part.hmTerakhir)+" HM"],["Tanggal HM",part.hmTerakhir==null?"Belum dicatat":formatDate(part.tglHm)],["Keterangan","Tidak termasuk kebutuhan aktif"]]}/> : <FactGroup title="Riwayat part" rows={[["Tanggal pasang",formatDate(part.tglGanti)],["HM saat pasang",part.hmGanti==null?"Belum diisi":`${formatHm(part.hmGanti)} HM`],["Tanggal diganti lagi",part.lifetimeReplacementDate?formatDate(part.lifetimeReplacementDate):"Belum tersedia"],["HM diganti lagi",part.lifetimeReplacementHm==null?"Belum tersedia":formatHm(part.lifetimeReplacementHm)+" HM"],["Umur sampai diganti",part.lifetimeRiwayat==null?(part.lifetimeIssue||(part.ket==="Tanggal perlu dicek"?part.ket:"HM penggantian belum lengkap atau tidak valid")):`${formatHm(part.lifetimeRiwayat)} HM`],["Pemeriksaan data",part.lifetimeIssue|| (part.cek==="OK"?"Tidak ada temuan":part.cek)]]}/>}
           {isAdmin ? (
             <DialogFooter>
-              {part.aktif ? (
+              {part.aktif && unitActive ? (
                 <Link
                   to="/backlog"
                   search={{unit:part.cn,part:part.komponen,create:1,section:undefined}}

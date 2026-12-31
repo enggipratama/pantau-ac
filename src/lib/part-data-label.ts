@@ -1,12 +1,13 @@
 import { formatAvg } from "@/lib/format";
 import type { PartRow } from "@/lib/engine";
 
-type PlanInputs = Pick<PartRow, "hmGanti" | "aktual" | "spoHm" | "avg"> & Partial<Pick<PartRow,"hmTerakhir" | "avgSumber" | "kategori">>;
+type PlanInputs = Pick<PartRow, "hmGanti" | "aktual" | "spoHm" | "avg"> & Partial<Pick<PartRow,"hmTerakhir" | "avgSumber" | "kategori" | "hmQualityIssue">>;
 
 /** The actual prerequisites used by buildReport, not a guess from a blank cell. */
 export function missingPartData(part: PlanInputs): string[] {
   const reasons: string[] = [];
   if (part.hmGanti == null) reasons.push("HM saat ganti belum diisi");
+  else if (part.hmQualityIssue) reasons.push(part.hmQualityIssue);
   else if (part.aktual == null) reasons.push("HM terbaru perlu dicek");
   if (part.spoHm == null || part.spoHm <= 0) reasons.push("Target umur part belum diisi");
   if (part.avg == null) reasons.push("Rata-rata HM/hari belum diisi");
@@ -42,6 +43,7 @@ export function compactPlanRate(part: Pick<PartRow, "avg" | "avgSumber" | "kateg
 export function partDataAction(part: PlanInputs): string {
   const actions: string[] = [];
   if (part.hmGanti == null) actions.push("Isi HM ganti di Catat");
+  else if (part.hmQualityIssue) actions.push("Periksa riwayat HM di Validasi Data");
   else if (part.aktual == null) actions.push("Periksa HM terbaru di Catat");
   if (part.spoHm == null || part.spoHm <= 0) actions.push("Isi target HM di Master Part");
   if (part.avg == null || !Number.isFinite(part.avg) || part.avg <= 0 || part.avg > 24) {
@@ -56,10 +58,10 @@ export const DATA_INCOMPLETE_LABEL = "Data belum lengkap";
 export const DATA_INCOMPLETE_HELP = "Status belum bisa ditentukan: periksa HM saat ganti, target umur part, dan rata-rata HM/hari.";
 
 /** Absolute meter target; unlike target age this includes installation HM. */
-export function absolutePartTarget(part: Pick<PartRow,"hmGanti"|"spoHm">): number | null {
-  return part.hmGanti != null && Number.isFinite(part.hmGanti) && part.hmGanti >= 0 && part.spoHm != null && Number.isFinite(part.spoHm) && part.spoHm > 0 ? part.hmGanti + part.spoHm : null;
+export function absolutePartTarget(part: Pick<PartRow,"hmGanti"|"spoHm"|"hmQualityIssue">): number | null {
+  return !part.hmQualityIssue && part.hmGanti != null && Number.isFinite(part.hmGanti) && part.hmGanti >= 0 && part.spoHm != null && Number.isFinite(part.spoHm) && part.spoHm > 0 ? part.hmGanti + part.spoHm : null;
 }
 
 export function partTargetDateLabel(part: Pick<PartRow,"status"|"targetDateBasis">): string {
-  return part.status === "OVERDUE" ? part.targetDateBasis === "observed" ? "Tanggal batas HM" : part.targetDateBasis === "interpolated" ? "Estimasi jatuh tempo" : "Jatuh tempo" : "Perkiraan ganti";
+  return part.status === "OVERDUE" ? part.targetDateBasis === "observed" ? "Target tercatat" : part.targetDateBasis === "interpolated" ? "Estimasi target tercapai" : "Tanggal target" : "Perkiraan ganti";
 }

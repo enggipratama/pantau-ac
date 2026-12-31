@@ -8,6 +8,7 @@ import type { CategoryRec, ComponentRec, EventRec, UnitRec } from "@/lib/engine"
 import { dbMessage, planImport, type MechanicUpdate, type HmWorkUpdate, type ImportPsEvidence, type ImportPlan } from "@/lib/import-plan";
 import type { ImportRow } from "@/lib/schemas";
 import { readWorkTaxonomy, attachWorkCategories } from "@/lib/work-category-store";
+import { normalizeMechanicName, splitMechanicNames, verifiedMechanicRawKeys, type MechanicRef } from "@/lib/mechanic-identity";
 
 export type WithTx = <T>(fn: (tx: Sql) => Promise<T>) => Promise<T>;
 
@@ -48,6 +49,7 @@ export type EventRow = {
   problem: string | null;
   mechanic_name?: string | null;
   mechanic_name_display?: string | null;
+  mechanic_refs?: MechanicRef[] | null;
   note?: string | null;
 };
 
@@ -75,6 +77,15 @@ export function mapComponent(r: ComponentRow): ComponentRec {
 }
 
 export function mapEvent(r: EventRow): EventRec {
+  const mechanics=(r.mechanic_refs??[]).map(e=>({...e,id:Number(e.id)}));
+  const rawNames=splitMechanicNames(r.mechanic_name);
+  const matchedNames=verifiedMechanicRawKeys(mechanics);
+  const unresolved=rawNames.filter(name=>!matchedNames.has(normalizeMechanicName(name)));
+  const partial=unresolved.length>0&&unresolved.length<rawNames.length;
+  const counts=new Map<string,number>();
+  for(const e of mechanics){const key=normalizeMechanicName(e.name);counts.set(key,(counts.get(key)??0)+1);}
+  const knownDisplay=mechanics.length?mechanics.map(e=>(counts.get(normalizeMechanicName(e.name))??0)>1?e.name+" · "+e.nrp:e.name).join(", "):r.mechanic_name_display??r.mechanic_name??null;
+  const display=partial?[knownDisplay,...unresolved].filter(Boolean).join(", "):knownDisplay;
   return {
     id: Number(r.id),
     jenis: r.jenis,
@@ -84,7 +95,8 @@ export function mapEvent(r: EventRow): EventRec {
     komponen: r.komponen,
     problem: r.problem,
     mechanicName: r.mechanic_name ?? null,
-    mechanicNameDisplay: r.mechanic_name_display ?? r.mechanic_name ?? null,
+    mechanicNameDisplay: display,
+    ...(r.mechanic_refs!==undefined?{mechanics}:{}),
     ...(r.note ? {note:r.note} : {}),
   };
 }
@@ -98,9 +110,10 @@ export async function readMasters(sql: Sql, siteId: number) {
     readWorkTaxonomy(sql,siteId),
     sql<CategoryRow>`select id, nama, avg_hm_hari, sort_order from categories where site_id = ${siteId} order by sort_order, nama`,
     sql<EventRow>`select ev.id, ev.jenis, ev.cn_unit, ev.tanggal, ev.hm, ev.komponen, ev.problem, ev.mechanic_name, to_jsonb(ev)->>'note' as note,
-      coalesce(m.names, ev.mechanic_name) as mechanic_name_display
+      coalesce(m.names, ev.mechanic_name) as mechanic_name_display, m.refs as mechanic_refs
       from events ev
-      left join (select em.event_id, em.site_id, string_agg(emp.full_name, ', ' order by emp.full_name) as names
+      left join (select em.event_id, em.site_id, string_agg(emp.full_name, ', ' order by emp.full_name,emp.id) as names,
+          json_agg(json_build_object('id',emp.id,'name',emp.full_name,'nrp',emp.nrp,'rawName',em.raw_name_snapshot,'rawNames',coalesce((select json_agg(r.raw_name) from event_mechanic_reviews r where r.site_id=em.site_id and r.event_id=em.event_id and r.verified_employee_id=emp.id and r.status='verified'),'[]'::json)) order by emp.full_name,emp.id) as refs
         from event_mechanics em join employees emp on emp.id=em.employee_id
         join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id where em.site_id=${siteId}
         group by em.event_id,em.site_id) m on m.event_id=ev.id and m.site_id=ev.site_id
@@ -123,6 +136,22 @@ export async function readMasters(sql: Sql, siteId: number) {
     ),
     events: attachWorkCategories(events.map(mapEvent),taxonomy),
   };
+}
+
+/** Text alone is never linked to an employee; queue precise raw-name
+ * occurrences for human review. Existing verified links remain authoritative. */
+export async function queueLegacyMechanics(tx:Sql,siteId:number,eventIds?:readonly number[]){
+  if(eventIds?.length===0)return;
+  const ids=eventIds?[...eventIds]:null;
+  await tx`insert into event_mechanic_reviews(event_id,site_id,raw_name,status)
+    select distinct e.id,e.site_id,trim(n.raw_name),'pending'
+    from events e cross join lateral regexp_split_to_table(coalesce(e.mechanic_name,''),',') as n(raw_name)
+    where e.site_id=${siteId} and (${ids}::int[] is null or e.id=any(${ids}::int[]))
+      and (e.jenis='GANTI KOMPONEN' or e.problem is not null) and trim(n.raw_name)<>''
+      and not exists(select 1 from event_mechanics em join employee_sites es on es.employee_id=em.employee_id and es.site_id=em.site_id
+        cross join lateral regexp_split_to_table(em.raw_name_snapshot,',') as snapshot(raw_name)
+        where em.site_id=e.site_id and em.event_id=e.id and lower(trim(snapshot.raw_name))=lower(trim(n.raw_name)))
+    on conflict(event_id,raw_name) do nothing`;
 }
 
 /** Preview and commit use the same site-scoped actual PS evidence. */
@@ -219,7 +248,8 @@ export async function runImportWith(
           values.push(siteId, row.jenis, row.cn, row.tanggal, row.hm, row.komponen, row.problem, row.mechanicName ?? null,...(hasNote?[row.note??""]:[]));
           return "(" + Array.from({ length: width }, (_, column) => "$" + (base + column + 1)).join(",") + ")";
         });
-        await tx.query(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name${hasNote?", note":""}) values ${tuples.join(",")}`, values);
+        const inserted=await tx.query<{id:number}>(`insert into events (site_id, jenis, cn_unit, tanggal, hm, komponen, problem, mechanic_name${hasNote?", note":""}) values ${tuples.join(",")} returning id`, values);
+        await queueLegacyMechanics(tx,siteId,inserted.map(e=>Number(e.id)));
       }
       for (const change of plan.updates) {
         // All validations happened before writes; lockEvents serializes writers per site.
@@ -231,6 +261,11 @@ export async function runImportWith(
           and komponen = ${change.komponen}
           returning id`;
         if (modified.length !== 1) throw new Error("Import target changed during processing");
+        // A name-only import is never identity verification. Existing verified
+        // relations are blocked in preview and under the same site lock.
+        const links=await tx`select 1 from event_mechanics where site_id=${siteId} and event_id=${change.id}`;
+        if(links.length)throw new Error("Mekanik sudah terverifikasi. Ubah melalui detail catatan agar identitas tidak tertukar.");
+        await queueLegacyMechanics(tx,siteId,[change.id]);
       }
       // Batch exact updates; only an empty job may be filled. No date, HM,
       // mechanic, notes, links, or PS verification state are edited.

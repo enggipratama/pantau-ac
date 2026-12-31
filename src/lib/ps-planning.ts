@@ -1,5 +1,6 @@
 import { isRealIsoDate, type CategoryRec, type EventRec, type UnitRec } from "@/lib/engine";
 import { dateIssue, hmIssues } from "@/lib/import-plan";
+import { scanHmQuality, hmIssueInInterval } from "@/lib/hm-quality";
 
 /** PS4 covers PS3, PS2 and PS1 at the 2,000 HM milestone. */
 export const PS_INTERVALS = [250, 500, 1000, 2000] as const;
@@ -70,7 +71,8 @@ export function proposePsBaseline(cn:string,events:readonly EventRec[],today:str
   const ps=psFromEvent(latest)!;
   const sameDay=psEvents.filter(e=>e.tanggal===latest.tanggal);
   if(sameDay.some(e=>!validHm(e.hm)||e.hm!==latest.hm||psFromEvent(e)!==ps))return null;
-  if(hmIssues(unitEvents,latest.tanggal,latest.hm))return null;
+  if(hmIssues(unitEvents,latest.tanggal,latest.hm)||
+    hmIssueInInterval(scanHmQuality(unitEvents,today).get(cn),"1900-01-01",latest.tanggal))return null;
   const milestone=suggestMilestone(latest.hm,ps);
   if(milestone==null||Math.abs(milestone-latest.hm)>=125)return null;
   return {cn,sourceEventId:latest.id,actualDate:latest.tanggal,actualHm:latest.hm,milestone};
@@ -170,7 +172,11 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const avg=acuan!=null&&Number.isFinite(acuan)&&acuan>0&&acuan<=24?acuan:null;
     const avgSource:PsAvgSource=avg==null?"unavailable":usesOverride?"unit":"category";
     let hmIssue:string|null=null;
-    if(latest&&readings.some(e=>e.tanggal<latest.tanggal&&e.hm!>latest.hm!)) hmIssue="HM turun dari riwayat";
+    // An existing verified PS remains history. Its subsequent meter trajectory
+    // must be credible before calculating remaining HM, overdue or a date.
+    const anomaly=hmIssueInInterval(scanHmQuality(unitEvents,today).get(unit.cn),last?.actualDate??"1900-01-01",today);
+    if(anomaly)hmIssue=anomaly.code==="drop"?"HM turun dari riwayat":anomaly.code==="conflict"?"HM tanggal sama berbeda":anomaly.label+": "+anomaly.detail;
+    else if(latest&&readings.some(e=>e.tanggal<latest.tanggal&&e.hm!>latest.hm!)) hmIssue="HM turun dari riwayat";
     else if(latest&&readings.some(e=>e.tanggal===latest.tanggal&&e.hm!==latest.hm)) hmIssue="HM tanggal sama berbeda";
     else if(last&&(!latest||latest.tanggal<last.actualDate!||latest.hm!<last.actualHm!)) hmIssue="HM belum sesuai PS terakhir";
     const remaining=next!=null&&hm!=null&&!hmIssue?next-hm:null;
@@ -180,6 +186,6 @@ export function buildPsRows(units:UnitRec[],categories:CategoryRec[],events:Even
     const status:PsStatus=plan?.state==="pending"?"pending":!last?"baseline":hmIssue||remaining==null?"hm":remaining<0?"overdue":remaining===0?"due":!hmDate||days(hmDate,today)>7||estimatedPast?"hm":"upcoming";
     const baselineProposal=history.length===0&&!hmIssue?proposePsBaseline(unit.cn,unitEvents,today):null;
     const baselineHistoryState=psBaselineHistoryState(unitEvents,today,baselineProposal);
-    return {unit,history,last,next,baselineProposal,baselineHistoryState,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,avgSource,estimate,status,estimatedPast,candidate,hmIssue};
+    return {unit,history,last,next,baselineProposal,baselineHistoryState,interval:next!=null?psIntervalAt(next):null,plan,hm,hmDate,remaining,avg,avgSource,estimate,status,estimatedPast,candidate:hmIssue?null:candidate,hmIssue};
   });
 }

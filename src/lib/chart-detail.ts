@@ -1,3 +1,4 @@
+import { eventMechanics } from "@/lib/mechanic-identity";
 import { missingPartDataText, partDataAction, partPlanRateText, absolutePartTarget, partTargetDateLabel } from "@/lib/part-data-label";
 import { formatDate, formatHm } from "@/lib/format";
 import { isRealIsoDate, type EventRec, type PartRow, type StatusName } from "@/lib/engine";
@@ -35,7 +36,7 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
       {label:"HM ganti",value:hmText(p.hmGanti)},
       {label:"Section",value:p.section||"Belum diisi"},
       {label:"Model",value:p.model||"Belum diisi"},
-      ...(mode==="plan"||mode==="install"?[
+      ...(p.aktif&&p.unitStatus!=="Nonaktif"&&(mode==="plan"||mode==="install")?[
         {label:"HM terakhir",value:hmText(p.hmTerakhir)},
         {label:"Tanggal HM",value:p.hmTerakhir==null?"Belum dicatat":formatDate(p.tglHm)},
         {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
@@ -44,26 +45,27 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
         {label:"Sisa HM | Aktual",value:p.spoHm==null||p.aktual==null?"Belum tersedia":p.spoHm-p.aktual<0?"Lewat "+hmText(p.aktual-p.spoHm):hmText(p.spoHm-p.aktual)},
         {label:"HM/hari | Acuan",value:partPlanRateText(p)},
         {label:partTargetDateLabel(p),value:p.tglPlan&&isRealIsoDate(p.tglPlan)?formatDate(p.tglPlan):"Belum tersedia"},
-      ]:mode==="lifetime"?[
-        {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
-        {label:"Umur | Riwayat",value:p.lifetimeRiwayat==null?"Belum tersedia":hmText(p.lifetimeRiwayat)},
-        ...(p.aktif?[{label:"Umur | Aktual",value:hmText(p.aktual)}]:[]),
+      ]:mode==="lifetime"||!p.aktif||p.unitStatus==="Nonaktif"?[
+        {label:"Target HM Master saat ini",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
+        ...(p.aktif?[{label:"Umur | Aktual",value:hmText(p.aktual)}]:[{label:"Tanggal ganti berikutnya",value:p.lifetimeReplacementDate?formatDate(p.lifetimeReplacementDate):"Belum tersedia"},{label:"HM ganti berikutnya",value:hmText(p.lifetimeReplacementHm)},{label:"Umur sampai diganti",value:p.lifetimeRiwayat==null?(p.lifetimeIssue||"Belum tersedia"):hmText(p.lifetimeRiwayat)}]),
       ]:[{label:"Riwayat part",value:p.ket}]),
       {label:"Jenis pekerjaan",value:p.problem||"Belum diisi"},
       {label:"Mekanik",value:p.mechanicName||"Belum dicatat"},
     ],
-    note: mode === "plan" ? "Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "Belum tersedia" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · "+partTargetDateLabel(p)+": "+(p.tglPlan ? formatDate(p.tglPlan) : "Belum tersedia")
-      : mode === "lifetime" ? "SPO: "+(p.spoHm == null ? "—" : formatHm(p.spoHm)+" HM")+" · Umur riwayat: "+(p.lifetimeRiwayat == null ? "—" : formatHm(p.lifetimeRiwayat)+" HM")+" · Umur aktual: "+(p.aktual == null ? "—" : formatHm(p.aktual)+" HM")
-      : (mode === "history" ? "Tanggal ganti: " : "Pemasangan: ")+formatDate(p.tglGanti)+" · HM: "+(p.hmGanti == null ? "—" : formatHm(p.hmGanti)+" HM")+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
-    ...(p.aktif && mode !== "history" ? {status:p.status} : {}),
-    ...(p.aktif && mode !== "history" && (p.status == null || (mode === "plan" && (!p.tglPlan || !isRealIsoDate(p.tglPlan)))) ? {missingData:missingPartDataText(p),fixData:partDataAction(p)} : {}),
+    note: !p.aktif ? (p.ket==="Tanggal perlu dicek"?"Tanggal perlu dicek":"Sudah diganti")+" · "+(p.lifetimeRiwayat==null ? p.lifetimeIssue||"Umur belum tersedia" : "Umur sampai diganti: "+hmText(p.lifetimeRiwayat))
+      : p.unitStatus==="Nonaktif" ? "Unit nonaktif · Tidak dijadwalkan" : mode === "plan" ? (p.hmQualityIssue?"HM perlu diperiksa: "+p.hmQualityIssue:"Sisa HM aktual: "+(p.spoHm==null||p.aktual==null ? "Belum tersedia" : p.spoHm-p.aktual<0 ? "Lewat "+formatHm(p.aktual-p.spoHm)+" HM" : formatHm(p.spoHm-p.aktual)+" HM")+" · "+partTargetDateLabel(p)+": "+(p.tglPlan ? formatDate(p.tglPlan) : "Belum tersedia"))
+      : mode === "lifetime" ? "Target HM Master saat ini: "+hmText(p.spoHm)+" · Umur aktual: "+hmText(p.aktual)
+      : (mode === "history" ? "Tanggal ganti: " : "Pemasangan: ")+formatDate(p.tglGanti)+" · HM: "+hmText(p.hmGanti)+" · "+p.ket+(p.problem ? " · "+p.problem : ""),
+    ...(p.aktif && p.unitStatus!=="Nonaktif" && mode !== "history" ? {status:p.status} : {}),
+    ...(p.aktif && p.unitStatus!=="Nonaktif" && mode !== "history" && (p.status == null || (mode === "plan" && (!p.tglPlan || !isRealIsoDate(p.tglPlan)))) ? {missingData:missingPartDataText(p),fixData:partDataAction(p)} : {}),
   }));
 }
 export function eventDetailRows(rows: EventRec[], groupByUnit = false): ChartDetailRow[] {
   return rows.map(e => {
+    const team=eventMechanics(e).map(m=>m.label).join(", ");
     const title=e.jenis === "UPDATE HM" ? "Catatan HM" : e.komponen || "Part tidak dicatat";
-    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,e.mechanicNameDisplay ?? e.mechanicName,e.note].filter(Boolean).join(" · "),
-      facts:[{label:e.jenis==="UPDATE HM"?"Tanggal HM":"Tanggal ganti",value:formatDate(e.tanggal)},{label:e.jenis==="UPDATE HM"?"HM tercatat":"HM ganti",value:hmText(e.hm)},...(e.jenis==="GANTI KOMPONEN"||e.problem?[{label:"Jenis pekerjaan",value:e.problem||"Belum diisi"},{label:"Mekanik",value:(e.mechanicNameDisplay??e.mechanicName)||"Belum dicatat"}]:[]),...(e.note?[{label:"Catatan",value:e.note}]:[])]};
+    return {id:e.id,cn:e.cn,group:groupByUnit ? e.cn : title,title,description:formatDate(e.tanggal)+" · "+(e.hm==null?"HM —":formatHm(e.hm)+" HM"),note:[e.problem,team,e.note].filter(Boolean).join(" · "),
+      facts:[{label:e.jenis==="UPDATE HM"?"Tanggal HM":"Tanggal ganti",value:formatDate(e.tanggal)},{label:e.jenis==="UPDATE HM"?"HM tercatat":"HM ganti",value:hmText(e.hm)},...(e.jenis==="GANTI KOMPONEN"||e.problem?[{label:"Jenis pekerjaan",value:e.problem||"Belum diisi"},...(team||e.jenis==="GANTI KOMPONEN"?[{label:"Mekanik",value:team||"Belum dicatat"}]:[])]:[]),...(e.note?[{label:"Catatan",value:e.note}]:[])]};
   });
 }
 

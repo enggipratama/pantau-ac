@@ -10,7 +10,8 @@ import { Alert } from "@/components/alert";
 import { buttonClass } from "@/lib/button-style";
 import { closeBacklogFromCatat,getReplacementBacklogCandidates } from "@/lib/backlog-api";
 import type { BacklogCandidate } from "@/lib/backlog-completion";
-import { backlogDate,backlogCompletionIssue } from "@/lib/backlog-rules";
+import { backlogDate,backlogCompletionIssue,backlogEvidenceChronologyIssue,backlogWitaDay } from "@/lib/backlog-rules";
+import { BacklogHistoricalConfirmation } from "@/components/backlog-historical-confirmation";
 import { formatHm } from "@/lib/format";
 import { adminErrorMessage } from "@/lib/role";
 
@@ -23,6 +24,8 @@ export function CatatBacklogFollowup({site,eventIds}:{site:string;eventIds:numbe
   const [chosen,setChosen]=useState<BacklogCandidate|null>(null);
   const [closing,setClosing]=useState(false);
   const [completionReason,setCompletionReason]=useState("");
+  const [historicalConfirmed,setHistoricalConfirmed]=useState(false);
+  const [historicalReason,setHistoricalReason]=useState("");
   const [error,setError]=useState("");
   // IDs are returned by the committed Catat transaction, not matched by guessing at the last history row.
   useEffect(()=>{
@@ -36,14 +39,17 @@ export function CatatBacklogFollowup({site,eventIds}:{site:string;eventIds:numbe
       .finally(()=>{if(current)setChecking(false);});
     return ()=>{current=false;};
   },[site,eventIds,attempt]);
-  const requiresReason=Boolean(chosen&&chosen.qtyReceived<chosen.qtyNeeded);
-  const completionIssue=chosen?backlogCompletionIssue(chosen.qtyNeeded,chosen.qtyReceived,completionReason):null;
+  const requiresQuantityReason=Boolean(chosen&&chosen.qtyReceived<chosen.qtyNeeded);
+  const requiresHistoricalReason=Boolean(chosen?.historicalEvidence);
+  const requiresReason=requiresQuantityReason||requiresHistoricalReason;
+  const completionIssue=chosen?(backlogCompletionIssue(chosen.qtyNeeded,chosen.qtyReceived,completionReason)??
+    backlogEvidenceChronologyIssue(chosen.eventDate,backlogWitaDay(chosen.createdAt),{confirmed:historicalConfirmed,reason:historicalReason})):null;
   async function close() {
     if(!chosen||closing||completionIssue)return;
     const target=chosen;
     setClosing(true);setError("");
     try{
-      const result=await closeBacklogFromCatat({data:{site,id:target.backlogId,eventId:target.eventId,completionReason:requiresReason?completionReason:""}});
+      const result=await closeBacklogFromCatat({data:{site,id:target.backlogId,eventId:target.eventId,completionReason:requiresQuantityReason?completionReason:"",historicalConfirmed:requiresHistoricalReason&&historicalConfirmed,historicalReason:requiresHistoricalReason?historicalReason:""}});
       if(!result.ok){setError(result.message);setChosen(null);return;}
       setChosen(null);
       // One replacement event can close only one backlog, even when several are suggested.
@@ -62,10 +68,11 @@ export function CatatBacklogFollowup({site,eventIds}:{site:string;eventIds:numbe
       <div className="min-w-0 flex-1 basis-40"><p className="break-words text-[13px] font-semibold">#{row.backlogId} · {row.component}</p>
         <p className="break-words text-xs text-muted">{row.cn} · {row.kind==="corrective"?"Korektif":"Preventif"} · Target {backlogDate(row.targetDate)}</p>
         <p className="break-words text-xs text-muted">Ganti {backlogDate(row.eventDate)} · {row.eventHm==null?"HM kosong":formatHm(row.eventHm)+" HM"} · Bukti #{row.eventId}</p>
+        {row.historicalEvidence?<p className="text-xs font-semibold text-prepare">Bukti sebelum backlog dibuat ({backlogDate(row.createdAt)})</p>:null}
         <p className="break-words text-xs text-muted">Diterima {row.qtyReceived}/{row.qtyNeeded} {row.unitName}</p>
         {row.problem||row.pic?<p className="break-words text-xs text-muted">{[row.problem,row.pic].filter(Boolean).join(" · ")}</p>:null}
       </div>
-      <Button variant="secondary" size="sm" disabled={closing} aria-label={`Tutup backlog #${row.backlogId}`} onClick={()=>{setChosen(row);setCompletionReason("");}}>Tutup backlog</Button>
+      <Button variant="secondary" size="sm" disabled={closing} aria-label={`Tutup backlog #${row.backlogId}`} onClick={()=>{setChosen(row);setCompletionReason("");setHistoricalConfirmed(false);setHistoricalReason("");}}>Tutup backlog</Button>
     </div>)}
     <ConfirmDialog open={chosen!==null&&!requiresReason} title={`Tutup backlog #${chosen?.backlogId??""}?`} description={chosen?`${chosen.cn} · ${chosen.component}. Bukti #${chosen.eventId}, ganti ${backlogDate(chosen.eventDate)}. Status pengadaan dan penerimaan tidak diubah.`:undefined}
       tone="primary" confirmLabel="Tutup backlog" loadingText="Menutup…" busy={closing}
@@ -73,7 +80,8 @@ export function CatatBacklogFollowup({site,eventIds}:{site:string;eventIds:numbe
     <Modal open={chosen!==null&&requiresReason} title={`Tutup backlog #${chosen?.backlogId??""}?`} description={chosen?`${chosen.cn} · ${chosen.component} · Bukti #${chosen.eventId}`:undefined} dismissible={!closing} onClose={()=>{if(!closing)setChosen(null);}}>
       <div className="min-w-0 space-y-2">
         <p className="rounded-xl border border-line bg-soft/50 p-2 text-xs text-muted">Diterima {chosen?.qtyReceived}/{chosen?.qtyNeeded} {chosen?.unitName}. Status pengadaan dan jumlah penerimaan tidak diubah.</p>
-        <label className="block space-y-1"><span className="block text-[13px] font-medium">Alasan penyelesaian *</span><Textarea required maxLength={500} value={completionReason} onChange={e=>setCompletionReason(e.target.value)} aria-invalid={Boolean(completionIssue)||undefined} placeholder="Contoh: part diambil dari stok lain"/></label>
+        {requiresQuantityReason?<label className="block space-y-1"><span className="block text-[13px] font-medium">Alasan penyelesaian *</span><Textarea required maxLength={500} value={completionReason} onChange={e=>setCompletionReason(e.target.value)} aria-invalid={completionReason.trim().length<3||undefined} placeholder="Contoh: part diambil dari stok lain"/></label>:null}
+        {chosen&&requiresHistoricalReason?<BacklogHistoricalConfirmation eventDate={chosen.eventDate} createdAt={chosen.createdAt} confirmed={historicalConfirmed} reason={historicalReason} onConfirmed={setHistoricalConfirmed} onReason={setHistoricalReason}/>:null}
         <DialogFooter><Button variant="secondary" disabled={closing} onClick={()=>setChosen(null)}>Batal</Button><Button variant="primary" disabled={closing||Boolean(completionIssue)} onClick={()=>void close()} loading={closing}>Tutup backlog</Button></DialogFooter>
       </div>
     </Modal>

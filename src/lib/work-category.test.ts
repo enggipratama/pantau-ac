@@ -15,7 +15,7 @@ const today="2026-12-27";
 const unit:UnitRec={cn:"QA-1",model:"QA",eqType:"QA",kategori:"QA",site:"A",section:"HAJU",status:"Aktif",avgOverride:15};
 const components:ComponentRec[]=[{id:1,nama:"COMPRESSOR",spoHm:6000,brand:"",status:"Aktif"}];
 const history:EventRec[]=[
-  {id:1,cn:unit.cn,jenis:"GANTI KOMPONEN",tanggal:"2026-11-28",hm:10000,komponen:"COMPRESSOR",problem:"Kerja QA"},
+  {id:1,cn:unit.cn,jenis:"GANTI KOMPONEN",tanggal:"2026-11-28",hm:10250,komponen:"COMPRESSOR",problem:"Kerja QA"},
   {id:2,cn:unit.cn,jenis:"GANTI KOMPONEN",tanggal:"2026-12-10",hm:10500,komponen:"COMPRESSOR",problem:"Kerja QA"},
 ];
 const kpi=(events:EventRec[])=>buildOperationalKpis({units:[unit],events,components,today,month:"2026-12",sources:{ps:[],backlogs:[],mechanics:[]}}).monthly;

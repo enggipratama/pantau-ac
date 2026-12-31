@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import "./ts-alias.mjs";
-const {backlogDate,backlogDeleteConfirmed,requiredDateFields,backlogQuantity,backlogWitaDay,backlogTargetIssue,backlogCreateIssue,backlogProgressIssue,backlogCompletionIssue}=await import("../src/lib/backlog-rules.ts");
-const {replacementBacklogCandidates,completeBacklogFromEvent,backlogEvidenceIssue}=await import("../src/lib/backlog-completion.ts");
+const {backlogDate,backlogDeleteConfirmed,requiredDateFields,backlogQuantity,backlogWitaDay,backlogTargetIssue,backlogCreateIssue,backlogProgressIssue,backlogCompletionIssue,backlogEvidenceChronologyIssue,isBacklogHistoricalEvidence}=await import("../src/lib/backlog-rules.ts");
+const {replacementBacklogCandidates,completeBacklogFromEvent,backlogEvidenceIssue,reviewBacklogEvidence,linkedBacklogDateIssue}=await import("../src/lib/backlog-completion.ts");
 
 test("Backlog required date automatically fills target but keeps a distinct manual target",()=>{
   assert.deepEqual(requiredDateFields("","","2026-12-28"),{requiredDate:"2026-12-28",targetDate:"2026-12-28"});
@@ -37,6 +37,20 @@ test("Target date respects WITA creation day and permits untouched legacy date o
   assert.match(backlogTargetIssue("2026-12-26",creationDay,"2026-12-27"),/sebelum/);
   assert.equal(backlogTargetIssue("2026-12-28",creationDay),null);
   assert.equal(backlogTargetIssue(null,creationDay),null);
+});
+test("Historical closure has a WITA creation boundary, not a deadline; reason and confirmation are independent",()=>{
+  const creation=backlogWitaDay("2026-12-27T18:30:10.000Z");
+  assert.equal(creation,"2026-12-28");
+  assert.equal(isBacklogHistoricalEvidence("2026-12-27",creation),true);
+  assert.equal(isBacklogHistoricalEvidence("2026-12-28",creation),false);
+  assert.match(backlogEvidenceChronologyIssue("2026-12-27",creation),/sebelum/);
+  assert.match(backlogEvidenceChronologyIssue("2026-12-27",creation,{reason:"Telat catat"}),/Konfirmasi/);
+  assert.match(backlogEvidenceChronologyIssue("2026-12-27",creation,{confirmed:true}),/alasan historis/);
+  assert.match(backlogEvidenceChronologyIssue("2026-12-27",creation,{confirmed:true,reason:"  x  "}),/alasan historis/);
+  assert.equal(backlogEvidenceChronologyIssue("2026-12-27",creation,{confirmed:true,reason:"Telat catat"}),null);
+  assert.equal(backlogEvidenceChronologyIssue("2026-12-28",creation),null);
+  assert.equal(backlogEvidenceChronologyIssue("2026-12-29",creation),null);
+  assert.match(backlogEvidenceChronologyIssue("2026-02-30",creation),/tidak valid/);
 });
 test("Create/edit share required fields, PO guard, partial receipts and closure reason",()=>{
   const created={cn:"U",component:"P",qtyNeeded:"2",unitName:"pcs",pic:"Andi",targetDate:"2026-12-28"};
@@ -80,10 +94,11 @@ test("Catat backlog candidates and atomic closure are exact site/unit/part/event
       (4,2,'U','P','corrective',1,0,'new','open'),
       (5,1,'V','P','corrective',1,0,'new','open'),
       (6,1,'U','P','corrective',1,0,'new','cancelled');
+      update part_backlogs set created_at='2026-12-27T18:30:10Z';
     `);
     const wrap=db=>{const sql=async(strings,...values)=>{let text=strings[0];for(let i=0;i<values.length;i++)text+=`$${i+1}${strings[i+1]}`;return (await db.query(text,values)).rows;};sql.query=async(text,params)=> (await db.query(text,params)).rows;return sql;};
     const get=ids=>replacementBacklogCandidates(wrap(pg),1,ids);
-    const close=(id,eventId,site=1,reason="")=>pg.transaction(tx=>completeBacklogFromEvent(wrap(tx),site,id,eventId,"u",reason));
+    const close=(id,eventId,site=1,reason="",consent)=>pg.transaction(tx=>completeBacklogFromEvent(wrap(tx),site,id,eventId,"u",reason,consent));
     assert.deepEqual((await get([1])).map(r=>r.backlogId),[1,2]);
     assert.deepEqual((await get([3,5])).map(r=>r.backlogId),[]);
     assert.equal((await close(4,1)).ok,false);
@@ -111,8 +126,34 @@ test("Catat backlog candidates and atomic closure are exact site/unit/part/event
     assert.match(history[0].detail,/Alasan penyelesaian: Stok lain/);
     assert.equal(history[0].after_data.completionReason,"Stok lain");
     assert.equal(history[1].after_data.completionReason,"Stok lama");
+    // Historical exception must be independently confirmed and reasoned, even
+    // where all quantities have arrived. Both API paths share this validation.
+    await pg.exec(`insert into events values(7,1,'U','P','GANTI KOMPONEN','2026-12-27',250);
+      insert into part_backlogs(id,site_id,cn_unit,component_name,kind,qty_needed,qty_received,procurement_status,work_status,created_at,required_date)
+      values(7,1,'U','P','corrective',1,1,'available','open','2026-12-30T18:30:10Z','2027-01-10');`);
+    assert.deepEqual((await get([7])).map(r=>[r.backlogId,r.historicalEvidence]),[[7,true]]);
+    assert.match(await backlogEvidenceIssue(wrap(pg),1,7,"U","P",7),/sebelum/);
+    assert.equal((await close(7,7)).ok,false);
+    assert.equal((await close(7,7,1,"Stok lain")).ok,false,"quantity reason is not historical consent");
+    assert.equal((await close(7,7,1,"",{confirmed:true})).ok,false);
+    assert.equal((await close(7,7,1,"",{reason:"Backlog terlambat dicatat"})).ok,false);
+    assert.equal((await pg.query("select work_status from part_backlogs where id=7")).rows[0].work_status,"open");
+    const consent={confirmed:true,reason:" Backlog terlambat dicatat "};
+    const review=await reviewBacklogEvidence(wrap(pg),1,7,"U","P",7,consent);
+    assert.deepEqual(review,{ok:true,historicalException:{reason:"Backlog terlambat dicatat",eventDate:"2026-12-27",creationDay:"2026-12-31"}});
+    assert.equal((await close(7,7,1,"",consent)).ok,true);
+    const last=(await pg.query("select detail,after_data from backlog_updates where backlog_id=7")).rows[0];
+    assert.match(last.detail,/Pengecualian historis: ganti 2026-12-27, backlog dibuat 2026-12-31/);
+    assert.deepEqual(last.after_data.historicalException,review.historicalException);
+    assert.equal((await pg.query("select qty_received from part_backlogs where id=7")).rows[0].qty_received,1);
+    // Existing historical evidence is preserved but cannot be silently moved to a new earlier date.
+    assert.equal(await linkedBacklogDateIssue(wrap(pg),1,7,"2026-12-27","2026-12-27"),null);
+    assert.match(await linkedBacklogDateIssue(wrap(pg),1,7,"2026-12-27","2026-12-26"),/#7/);
+    assert.equal(await linkedBacklogDateIssue(wrap(pg),1,7,"2026-12-27","2026-12-31"),null);
+    assert.match(await linkedBacklogDateIssue(wrap(pg),1,1,"2026-12-28","2026-12-27"),/#1/);
+    assert.equal(await linkedBacklogDateIssue(wrap(pg),2,1,"2026-12-28","2026-12-27"),null);
     // Failed follow-up cannot alter the saved Catat records.
-    assert.equal((await pg.query("select count(*)::int as count from events")).rows[0].count,6);
+    assert.equal((await pg.query("select count(*)::int as count from events")).rows[0].count,7);
   }finally{await pg.close();}
 });
 test("Catat uses only committed event IDs and explicit closure; manual closure serializes event mutations",()=>{
@@ -121,7 +162,10 @@ test("Catat uses only committed event IDs and explicit closure; manual closure s
   assert.match(src("../src/routes/_app/input.tsx"),/setSavedEventIds\(result.savedEvents\)/);
   assert.match(src("../src/components/catat-backlog.tsx"),/<ConfirmDialog open=\{chosen!==null&&!requiresReason\}/);
   assert.match(src("../src/components/catat-backlog.tsx"),/source:"catat"/);
-  assert.match(src("../src/lib/backlog-api.ts"),/await lockEvents\(tx,a.site.id\);[\s\S]+backlogEvidenceIssue\(tx,a.site.id/);
+  assert.match(src("../src/components/catat-backlog.tsx"),/BacklogHistoricalConfirmation/);
+  assert.match(src("../src/routes/_app/backlog.tsx"),/BacklogHistoricalConfirmation/);
+  assert.match(src("../src/lib/backlog-api.ts"),/if\(historicalException\)details.push\(historicalExceptionDetail/);
+  assert.match(src("../src/lib/backlog-api.ts"),/await lockEvents\(tx,a.site.id\);[\s\S]+reviewBacklogEvidence\(tx,a.site.id/);
 });
 test("Backlog form preserves raw quantity text and shares write validation with the server",()=>{
   const ui=readFileSync(new URL("../src/routes/_app/backlog.tsx",import.meta.url),"utf8");

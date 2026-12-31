@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { renderReportHtml } from "@/lib/monthly-report";
 import type { EventRec } from "@/lib/engine";
-import { buildLifetimeIntervals, lifetimeEvidence, lifetimeSignature, evaluationRows, needsEvaluation, isScheduledEarly, type PostServiceReview } from "@/lib/post-service";
+import { buildLifetimeIntervals, replacementHistoryRows, lifetimeEvidence, lifetimeSignature, evaluationRows, needsEvaluation, isScheduledEarly, type PostServiceReview } from "@/lib/post-service";
 const today="2026-12-25";
 const component={nama:"COMPRESSOR",spoHm:6000};
 const event=(id:number,date:string,hm:number|null,part:string|null="COMPRESSOR",cn="U1",work:string|null="AC PANAS"):EventRec=>({id,cn,tanggal:date,hm,komponen:part,problem:work,jenis:part?"GANTI KOMPONEN":"UPDATE HM"});
-const initial=event(1,"2026-11-15",10000),replacement=event(2,"2026-12-15",10500);
+const initial=event(1,"2025-12-15",10000),replacement=event(2,"2026-12-15",10500);
 const intervals=(events:EventRec[],target=6000)=>buildLifetimeIntervals(events,[{...component,spoHm:target}],today);
 test("actual lifetime is consecutive same-unit same-part meter difference, not estimate",()=>{
   const rows=intervals([replacement,initial,event(3,"2026-12-25",10600,null)]);
@@ -83,4 +84,34 @@ test("pre-existing scheduled investigations are preserved for audit, not silentl
  assert.ok(needsEvaluation(saved));assert.ok(isScheduledEarly(saved.interval));
  const [done]=evaluationRows([planned],[{...existing,state:"done",verification:"Selesai",closedDate:today}]);
  assert.equal(done.status,"done");assert.ok(!needsEvaluation(done));
+});
+
+
+test("unreasonable HM trajectory invalidates a completed lifetime in every history view",()=>{
+  const a=event(10,"2026-11-01",1000), b=event(11,"2026-11-10",9000,null), c=event(12,"2026-12-01",9500);
+  const [interval]=intervals([a,b,c]);
+  assert.equal(interval.lifetimeHm,null);
+  assert.equal(interval.percent,null);
+  assert.equal(interval.issue,"Kenaikan HM tidak wajar");
+  const history=replacementHistoryRows([a,b,c],[component],today);
+  assert.equal(history[0].interval?.issue,interval.issue);
+  assert.equal(history[0].lifetime,null);
+  assert.equal(history[0].achievement,null);
+});
+test("history does not reinterpret missing target as missing actual HM",()=>{
+  const rows=replacementHistoryRows([initial,replacement],[{...component,spoHm:0}],today);
+  assert.equal(rows[0].lifetime,500);
+  assert.equal(rows[0].achievement,null);
+  assert.equal(rows[0].spo,null);
+  assert.equal(rows[0].interval?.installed.id,1);
+  assert.equal(rows[1].lifetime,null);
+});
+test("PDF renderer uses the supplied report tables exactly, escapes text and keeps zeros",()=>{
+  const tables=[{name:"LIFETIME",headers:["JENIS PEKERJAAN","HM","TARGET"],rows:[["PI <script>",0,null]]},{name:"CATAT HM",headers:["ID"],rows:[[123]]}];
+  const html=renderReportHtml(tables);
+  assert.match(html,/<h2>LIFETIME<\/h2>/);
+  assert.match(html,/<td>PI &lt;script&gt;<\/td><td>0<\/td><td>—<\/td>/);
+  assert.match(html,/<h2>CATAT HM<\/h2>/);
+  assert.match(html,/<td>123<\/td>/);
+  assert.ok(!html.includes("<script>"));
 });
