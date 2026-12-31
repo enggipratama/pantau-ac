@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { scopedMechanicEvents } from "@/lib/mechanic-scope";
 import { Popover, ActionPopoverContent, ActionPopoverItem, PopoverTrigger } from "@/components/ui/popover";
@@ -263,7 +264,7 @@ function EmployeePage(){
   <Modal open={detail!==null} title={detail?"Detail karyawan · "+detail.name:"Detail karyawan"} description={detail?detail.nrp+" · "+(jobLabel(detail.jobTitle)||"Jabatan belum diisi"):undefined} onClose={()=>setDetail(null)}>
    {detail?<div className="space-y-2">
     <dl className="summary-facts-grid gap-1.5 text-sm">
-     {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status kerja | Global",detail.status],["Keanggotaan | Site",detail.siteActive?"Aktif":"Nonaktif"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd></div>)}
+     {([["Nama",detail.name],["NRP",detail.nrp],["Jabatan",jobLabel(detail.jobTitle)||"Belum diisi"],["Status kerja | Global",detail.status],["Keanggotaan | Site",detail.siteActive?"Aktif":"Nonaktif"],["Site",app.active?.nama??site]] as [string,string][]).map(([label,value])=><div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="truncate text-[11px] text-muted">{label}</dt><dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd></div>)}
     </dl>
     {admin&&biodataReady?<div className="space-y-1.5">
       <h3 className="text-sm font-semibold">Biodata | Site ini</h3>
@@ -275,7 +276,7 @@ function EmployeePage(){
          ["Nomor permit",detail.biodata?.permitNumber||"Belum diisi"],
          ["Exp permit",detail.biodata?.permitExpiry?formatDate(detail.biodata.permitExpiry):"Belum diisi"],
          ["Plan MCU",planMcu(detail.biodata?.permitExpiry)?formatDate(planMcu(detail.biodata?.permitExpiry)):"Belum diisi"],
-       ] as [string,string][]).map(([label,value])=><div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>{label==="Exp permit"&&detail.biodata?.permitExpiry?<PermitCountdown expiry={detail.biodata.permitExpiry} today={today}/>:null}</div>)}
+       ] as [string,string][]).map(([label,value])=><div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5"><dt className="text-[11px] text-muted">{label}</dt><dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>{label==="Exp permit"&&detail.biodata?.permitExpiry?<PermitCountdown expiry={detail.biodata.permitExpiry} today={today}/>:null}</div>)}
       </dl>
       <p className="text-xs text-muted">Plan MCU = 70 hari sebelum Exp permit. Ini rencana, bukan status MCU aktual.</p>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini.</p>:null}
@@ -311,13 +312,11 @@ function EmployeePage(){
      </FormGrid>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini. Data karyawan tetap bisa disimpan.</p>:null}
     <p className="rounded-xl border border-line bg-soft/50 p-2.5 text-xs leading-relaxed text-muted">Identitas dan status kerja bersama semua site. Ganti nama tampil di riwayat terhubung; teks lama tetap tersimpan. Untuk berhenti di satu site, gunakan keanggotaan Nonaktif.</p>
-    <div className="mt-1 space-y-2">
-     <DialogFooter>
+    <DialogFooter>
       {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
       <Button type="submit" variant="primary" loading={busy} disabled={lookupBusy} className="w-full"><UserCheck className="size-4"/>Simpan karyawan</Button>
-     </DialogFooter>
-    </div>
+    </DialogFooter>
    </form>:null}
   </Modal>
   <Modal open={selectedMechanic!==null} size="lg" title={selectedMechanic?.full_name??"Ringkasan mekanik"} description={selectedMechanic?selectedMechanic.nrp+" · "+(jobLabel(selectedMechanic.job_title)||"Jabatan kosong")+" · Riwayat terverifikasi":""} onClose={()=>setSelectedMechanic(null)}>

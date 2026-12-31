@@ -459,7 +459,7 @@ test("preview collections, comparable KPIs and popup facts use stable tracks wit
   assert.match(kpi,/equal-card-grid grid min-w-0 grid-cols-2 items-stretch/);
   assert.match(css,/\.detail-value\s*\{[^}]*max-block-size:none;overflow:visible/);
   assert.match(part,/className="detail-value" title=\{value\} tabIndex=/);
-  assert.match(charts,/detail-card-grid grid-cols-1 gap-1.5 sm:grid-cols-2/);
+  assert.match(charts,/detail-card-grid popup-record-list gap-1.5/);
   assert.match(css,/\.mobile-record-list\s*\{[^}]*grid-auto-rows:auto/);
 });
 

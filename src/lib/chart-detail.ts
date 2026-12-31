@@ -47,7 +47,7 @@ export function partDetailRows(rows: PartRow[], mode: "plan" | "install" | "life
       ]:mode==="lifetime"?[
         {label:"Target umur",value:hmText(p.spoHm&&p.spoHm>0?p.spoHm:null)},
         {label:"Umur | Riwayat",value:p.lifetimeRiwayat==null?"Belum tersedia":hmText(p.lifetimeRiwayat)},
-        {label:"Umur | Aktual",value:p.aktif&&p.aktual!=null?hmText(p.aktual):"—"},
+        ...(p.aktif?[{label:"Umur | Aktual",value:hmText(p.aktual)}]:[]),
       ]:[{label:"Riwayat part",value:p.ket}]),
       {label:"Jenis pekerjaan",value:p.problem||"Belum diisi"},
       {label:"Mekanik",value:p.mechanicName||"Belum dicatat"},

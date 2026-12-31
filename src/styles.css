@@ -1242,7 +1242,7 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 /* A grid of read-only popup facts is comparable; free-form sections and inputs
    are intentionally not subject to the equal-height rule. */
 :is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid {
-  min-width:0;grid-auto-rows:1fr;align-items:stretch;
+  min-width:0;grid-auto-rows:auto;align-items:stretch;
 }
 :is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dl.grid > * {min-width:0;max-width:100%;}
 
@@ -1552,15 +1552,35 @@ nav[aria-label="Menu utama mobile"] :is(a[aria-current="page"],button[aria-expan
 }
 
 
-/* Popup facts (names, notes, status labels and dates) are not previews.
-   Keep two/three-column widths, expose full text, and allow the modal's single
-   scroll body to handle longer data. KPI/summary tiles outside detail stay aligned. */
+/* Popup facts use available content width, not the screen breakpoint.
+   Free-text facts span a row; the following short facts fill the next row. */
 :is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) {
   grid-auto-rows:auto;align-items:stretch;
 }
-:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(.summary-facts-grid,.detail-card-grid) :is(dt.truncate,dd.truncate,dd .truncate) {
-  white-space:normal;overflow:visible;text-overflow:clip;max-block-size:none;overflow-wrap:anywhere;
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .summary-facts-grid {
+  display:flex;flex-wrap:wrap;align-items:stretch;min-width:0;
 }
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .summary-facts-grid > * {
+  flex:1 1 min(100%,8rem);min-width:0;max-width:100%;height:auto;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .summary-facts-grid > :is([data-popup-wide="true"],[data-popup-wide=""],.col-span-2) {
+  flex-basis:100%;
+}
+.popup-record-list {
+  grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;align-items:start;min-width:0;
+}
+.popup-record-list > * {min-width:0;max-width:100%;height:auto;}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(dl,.summary-facts-grid,.detail-card-grid) :is(dt,dd) {
+  min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;
+  -webkit-line-clamp:unset;max-block-size:none;overflow-wrap:anywhere;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(dl,.summary-facts-grid,.detail-card-grid) dd:is(.truncate,.line-clamp-1,.line-clamp-2),
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) :is(dl,.summary-facts-grid,.detail-card-grid) dd :is(.truncate,.line-clamp-1,.line-clamp-2):not([data-slot="badge"] *) {
+  display:block;white-space:normal;overflow:visible;text-overflow:clip;
+  -webkit-line-clamp:unset;max-block-size:none;overflow-wrap:anywhere;
+}
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) .detail-value--note,
+:is([data-slot="dialog-body"],[data-slot="drawer-body"],[data-slot="sheet-body"]) dd.whitespace-pre-wrap {white-space:pre-wrap;}
 
 
 /* Site comparison: the five statuses fit the card, not an arbitrary viewport.

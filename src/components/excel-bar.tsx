@@ -11,6 +11,7 @@ import { Button } from "@/components/button";
 import { ExcelDownloadMenu } from "@/components/excel-download-menu";
 import { importEvents, previewImportEvents } from "@/lib/api";
 import { downloadWorkbook, downloadActivityTemplate, parseImport } from "@/lib/excel";
+import { getPsWorkspace } from "@/lib/ps-planning-api";
 import { useBranding } from "@/lib/brand-hooks";
 import { Download, FileDown, Upload } from "lucide-react";
 import type { EventRec, PartRow } from "@/lib/engine";
@@ -81,7 +82,13 @@ export function ExcelBar({
       showErrorToast(reason);
     } finally {setDownloading(false);}
   }
-  function downloadRows(rows:PartRow[],list:EventRec[]){return download(()=>downloadWorkbook(rows,list,today,site,brand.name,mode));}
+  function downloadRows(rows:PartRow[],list:EventRec[]){return download(async()=>{
+    if(mode==="activity"){
+      const ps=await getPsWorkspace({data:{site}});
+      if(ps.siteCode!==site)throw Error("Site telah berubah.");
+      await downloadWorkbook(rows,list,today,site,brand.name,mode,{available:ps.available,records:ps.records});
+    } else await downloadWorkbook(rows,list,today,site,brand.name,mode);
+  });}
   const reviewFailure = (message: string): Review => ({
     groups: [], updates: [], errors: [message], invalidRows: [], missingHmNew:0, validIndices: [],
     blocked: true, canImport: false, canImportValid: false,

@@ -76,6 +76,7 @@ export const eventEditSchema = z.object({
 
 export const importRowSchema = z.object({
   excelRow: z.number().int().min(1).max(1_048_576).optional(),
+  excelSheet: z.enum(["Replace Part","Catat HM"]).optional(),
   jenis,
   cn: text(40),
   tanggal: text(20),
