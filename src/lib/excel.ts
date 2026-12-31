@@ -74,7 +74,7 @@ export function buildActivityWorkbook(XLSX:SheetUtils,events:readonly EventRec[]
   return book;
 }
 
-const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT","STATUS_TINDAKAN"] as const;
+const MONITORING_HEADERS = ["NO","CN_UNIT","EQ_MODEL","EQ_TYPE","SITE","KATEGORI","SECTION","HM_TERAKHIR","TGL_HM_TERAKHIR","KOMPONEN","SPO_HM","TGL_GANTI","HM_GANTI","PROBLEM","NAMA_MEKANIK","LIFETIME_AKTUAL","LIFETIME_ESTIMASI","HM_PLAN_NEXT","HM_SISA","AVG_HM_HARI","AVG_SUMBER","SISA_HARI","TGL_DASAR","TGL_PLAN_NEXT","STATUS","CEK","AKTIF","KET","LIFETIME_RIWAYAT","STATUS_TINDAKAN","STATUS_UNIT","TANGGAL_GANTI_BERIKUTNYA","HM_GANTI_BERIKUTNYA","VALIDASI_INTERVAL","ACUAN_TARGET_HM"] as const;
 
 function blank(value: number | string | null | undefined): string | number {
   if (value == null || value === "") return "";
@@ -97,7 +97,9 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     XLSX.writeFile(buildActivityWorkbook(XLSX,events,siteKode,ps),`${fileSlug(brandName)}-${siteKode ? `${siteKode}-` : ""}riwayat-aktivitas-${today}.xlsx`);
     return;
   }
-  const monitoring = parts.map((part, index) => ({
+  const monitoring = parts.map((part, index) => {
+    const operational=part.aktif&&part.unitStatus==="Aktif";
+    return ({
     NO: index + 1,
     CN_UNIT: part.cn,
     EQ_MODEL: part.model,
@@ -105,32 +107,37 @@ export async function downloadWorkbook(parts: PartRow[], events: EventRec[], tod
     SITE: part.site,
     KATEGORI: part.kategori,
     SECTION: part.section,
-    HM_TERAKHIR: part.hmTerakhir,
-    TGL_HM_TERAKHIR: part.tglHm,
+    HM_TERAKHIR: part.aktif?part.hmTerakhir:"",
+    TGL_HM_TERAKHIR: part.aktif&&part.hmTerakhir!=null?part.tglHm:"",
     KOMPONEN: part.komponen,
     SPO_HM: blank(part.spoHm),
     TGL_GANTI: part.tglGanti,
     HM_GANTI: part.hmGanti,
     PROBLEM: part.problem,
     NAMA_MEKANIK: part.mechanicName ?? "",
-    LIFETIME_AKTUAL: part.aktual,
-    LIFETIME_ESTIMASI: part.estimasi,
-    HM_PLAN_NEXT: blank(part.hmPlanNext),
+    LIFETIME_AKTUAL: part.aktif?part.aktual:"",
+    LIFETIME_ESTIMASI: operational?part.estimasi:"",
+    HM_PLAN_NEXT: operational?blank(part.hmPlanNext):"",
     // Bertanda negatif bila lewat target, sama seperti kartu (engine tetap clamp untuk status/plan).
-    HM_SISA: blank(displaySisaHm(part, today)),
-    AVG_HM_HARI: round1(part.avg),
-    AVG_SUMBER: part.avgSumber,
-    SISA_HARI: round1(part.sisaHari),
-    TGL_DASAR: part.tglDasar,
-    TGL_PLAN_NEXT: part.tglPlan ?? "",
-    STATUS: part.status ?? "",
+    HM_SISA: operational?blank(displaySisaHm(part, today)):"",
+    AVG_HM_HARI: operational?round1(part.avg):"",
+    AVG_SUMBER: operational?part.avgSumber:"",
+    SISA_HARI: operational?round1(part.sisaHari):"",
+    TGL_DASAR: operational?part.tglDasar:"",
+    TGL_PLAN_NEXT: operational?part.tglPlan??"":"",
+    STATUS: operational?part.status??"":"",
     CEK: part.cek,
     AKTIF: part.aktif ? "TRUE" : "FALSE",
     KET: part.ket,
     LIFETIME_RIWAYAT: blank(part.lifetimeRiwayat),
     // Preserve legacy STATUS codes for existing Excel formulas; clarify human-readable status separately.
-    STATUS_TINDAKAN: !part.aktif ? "Sudah diganti" : part.status ? STATUS_LABEL[part.status] : "Data belum lengkap",
-  }));
+    STATUS_TINDAKAN: !part.aktif ? (part.ket==="Tanggal perlu dicek"?part.ket:"Sudah diganti") : !operational?"Unit nonaktif":part.status ? STATUS_LABEL[part.status] : "Data belum lengkap",
+    STATUS_UNIT: part.unitStatus??"",
+    TANGGAL_GANTI_BERIKUTNYA: part.lifetimeReplacementDate??"",
+    HM_GANTI_BERIKUTNYA: part.lifetimeReplacementHm??"",
+    VALIDASI_INTERVAL: part.lifetimeIssue??part.hmQualityIssue??"",
+    ACUAN_TARGET_HM: "Master saat ini",
+  });});
   const book = XLSX.utils.book_new();
   const headers = MONITORING_HEADERS;
   const rows = monitoring;

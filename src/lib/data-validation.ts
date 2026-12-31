@@ -1,4 +1,5 @@
 import { resolveUnitCategory } from "@/lib/category-integrity";
+import { scanHmQuality, validHmReading } from "@/lib/hm-quality";
 import { isRealIsoDate, type ComponentRec, type CategoryRec, type EventRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 
 export type ValidationKind = "hm" | "duplicate" | "master" | "work" | "date";
@@ -7,8 +8,6 @@ export type ValidationIssue = { kind: ValidationKind; label: string; detail?: st
 export type ValidationRow = { key: string; cn: string; event?: EventRec; issues: ValidationIssue[] };
 export type ValidationInput = { events: readonly EventRec[]; units: readonly UnitRec[]; components: readonly ComponentRec[]; categories: readonly CategoryRec[]; problems: readonly ProblemRec[]; today: string };
 const fmt = (n:number) => n.toLocaleString("id-ID", {maximumFractionDigits:1});
-const validHm = (hm:number|null): hm is number => hm != null && Number.isSafeInteger(hm) && hm >= 0;
-const dayGap = (a:string,b:string) => (Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/86400000;
 const goodAvg = (n:number|null|undefined) => n != null && Number.isFinite(n) && n>0 && n<=24;
 
 /** Read-only findings from a single site/Section snapshot. One row per source record
@@ -26,14 +25,14 @@ export function validateData({events,units,components,categories,problems,today}
     if(!row.issues.some(i=>i.label===issue.label))row.issues.push(issue);
   };
   const groups = new Map<string,EventRec[]>();
-  const days = new Map<string,Map<string,EventRec[]>>();
+
   for(const e of events){
     const issue=(i:ValidationIssue)=>add(e.cn,e,i);
     const validDate=isRealIsoDate(e.tanggal)&&e.tanggal<=today;
     if(!isRealIsoDate(e.tanggal))issue({kind:"date",label:"Tanggal tidak valid"});
     else if(e.tanggal>today)issue({kind:"date",label:"Tanggal belum tiba"});
     if(e.hm==null)issue({kind:"hm",label:"HM belum diisi"});
-    else if(!validHm(e.hm))issue({kind:"hm",label:"HM tidak valid",detail:"HM harus bilangan bulat, minimal 0 HM."});
+    else if(!validHmReading(e.hm))issue({kind:"hm",label:"HM tidak valid",detail:"HM harus bilangan bulat, minimal 0 HM."});
     if(!unitMap.has(e.cn))issue({kind:"master",label:"Unit tidak ada di Master",master:{tab:"unit",q:e.cn}});
     if(e.jenis==="GANTI KOMPONEN"){
       const c=partMap.get(e.komponen??"");
@@ -46,48 +45,22 @@ export function validateData({events,units,components,categories,problems,today}
     // Same identity as import: different parts on one date are not duplicates.
     const key=JSON.stringify([e.cn,e.tanggal,e.jenis,e.jenis==="GANTI KOMPONEN"?e.komponen:null]);
     const group=groups.get(key)??[];group.push(e);groups.set(key,group);
-    if(!validHm(e.hm))continue;
-    let dates=days.get(e.cn);if(!dates)days.set(e.cn,dates=new Map());
-    const rows=dates.get(e.tanggal)??[];rows.push(e);dates.set(e.tanggal,rows);
   }
   for(const group of groups.values()){
     if(group.length<2)continue;
     for(const e of group)add(e.cn,e,{kind:"duplicate",label:e.jenis==="UPDATE HM"?"Catatan HM ganda":"Catatan part ganda",detail:fmt(group.length)+" catatan dengan unit, tanggal, dan jenis/part yang sama. Periksa sebelum menghapus.",relatedIds:group.filter(o=>o.id!==e.id).map(o=>o.id)});
   }
-  for(const [cn,dates] of days){
-    let previous:EventRec|undefined;
-    let run:EventRec[]=[],anchorIdx=0;
-    for(const [,rows] of [...dates.entries()].sort(([a],[b])=>a.localeCompare(b))){
-      const distinct=new Set(rows.map(e=>e.hm));
-      if(distinct.size>1){
-        for(const e of rows)add(cn,e,{kind:"hm",label:"HM berbeda di tanggal sama",detail:[...distinct].sort((a,b)=>a!-b!).map(n=>fmt(n!)+" HM").join(" / "),relatedIds:rows.filter(o=>o.hm!==e.hm).map(o=>o.id)});
-        // Do not infer a trajectory across unresolved same-day readings.
-        previous=undefined;run=[];anchorIdx=0;continue;
+  const eventById = new Map(events.map(e=>[e.id,e]));
+  for(const [cn,issues] of scanHmQuality(events,today)){
+    for(const finding of issues){
+      // Invalid date and invalid/empty readings are already reported above.
+      if(finding.code==="invalid-date"||finding.code==="invalid-hm")continue;
+      for(const id of finding.eventIds){
+        const e=eventById.get(id);
+        if(!e)continue;
+        const relatedIds=finding.code==="conflict"?finding.eventIds.filter(other=>eventById.get(other)?.hm!==e.hm):finding.relatedIds;
+        add(cn,e,{kind:"hm",label:finding.label,detail:finding.detail,relatedIds});
       }
-      const current=rows[0];
-      if(previous){
-        const span=dayGap(previous.tanggal,current.tanggal),delta=current.hm!-previous.hm!;
-        const detail=fmt(previous.hm!)+" HM → "+fmt(current.hm!)+" HM · "+fmt(span)+" hari";
-        if(delta<0){
-          for(const e of rows)add(cn,e,{kind:"hm",label:"HM turun",detail,relatedIds:[previous.id]});
-          run=[];anchorIdx=0;
-        }else if(delta>24*(span+1)||(span>=7&&delta/span>24)){
-          for(const e of rows)add(cn,e,{kind:"hm",label:"Kenaikan HM tidak wajar",detail:detail+" · "+fmt(delta/span)+" HM/hari",relatedIds:[previous.id]});
-        }
-      }
-      // With daily readings, individually plausible jumps can sum to >24 HM/day.
-      // Compare the nearest prior reading at least seven calendar days away.
-      while(anchorIdx+1<run.length&&dayGap(run[anchorIdx+1].tanggal,current.tanggal)>=7)anchorIdx++;
-      const anchor=run[anchorIdx];
-      if(anchor){
-        const span=dayGap(anchor.tanggal,current.tanggal),delta=current.hm!-anchor.hm!;
-        if(span>=7&&delta/span>24){
-          const detail=fmt(anchor.hm!)+" HM → "+fmt(current.hm!)+" HM · "+fmt(span)+" hari · "+fmt(delta/span)+" HM/hari";
-          for(const e of rows)add(cn,e,{kind:"hm",label:"Kenaikan HM tidak wajar",detail,relatedIds:[anchor.id]});
-        }
-      }
-      run.push(current);
-      previous=current;
     }
   }
   for(const u of units){

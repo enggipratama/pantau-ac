@@ -32,7 +32,7 @@ const STATUS_TONE: Record<StatusName, BadgeTone> = {
 export function StatusBadge({ status, reason }: { status: StatusName | null; reason?: string }) {
   if (!status) return <Badge tone="warning" title={reason || DATA_INCOMPLETE_HELP} aria-label={reason ? `${DATA_INCOMPLETE_LABEL}: ${reason}` : DATA_INCOMPLETE_HELP}><CircleHelp className="h-3 w-3" aria-hidden="true" /><span className="min-w-0 truncate">{DATA_INCOMPLETE_LABEL}</span></Badge>;
   return (
-    <Badge tone={STATUS_TONE[status]} title={STATUS_SHORT_LABEL[status]} aria-label={STATUS_SHORT_LABEL[status]}>
+    <Badge tone={STATUS_TONE[status]} title={reason || STATUS_SHORT_LABEL[status]} aria-label={reason ? `${STATUS_SHORT_LABEL[status]}: ${reason}` : STATUS_SHORT_LABEL[status]}>
       <StatusIcon status={status} className="h-3 w-3" />
       <span className="min-w-0 truncate">{STATUS_SHORT_LABEL[status]}</span>
     </Badge>

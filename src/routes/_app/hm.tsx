@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/hm")({
 });
 
 type SortKey = "cn" | "kategori" | "hmTerakhir" | "tglTerakhir" | "readings" | "avgLog" | "avgUsed";
-type Filter = "semua" | "ada" | "belum" | "syarat";
+type Filter = "semua" | "ada" | "belum" | "syarat" | "cek";
 
 
 function compare(a: HmRow, b: HmRow, key: SortKey): number {
@@ -44,7 +44,7 @@ function compare(a: HmRow, b: HmRow, key: SortKey): number {
 
 function HmPage() {
   const data = useSnapshot();
-  const rows = useMemo(() => hmRows(data.units, data.events, data.categories), [data.units, data.events, data.categories]);
+  const rows = useMemo(() => hmRows(data.units, data.events, data.categories,data.today), [data.units, data.events, data.categories,data.today]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("semua");
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
@@ -60,9 +60,10 @@ function HmPage() {
     ada: scoped.filter((row) => row.hmTerakhir != null).length,
     belum: scoped.filter((row) => row.hmTerakhir == null).length,
     syarat: scoped.filter((row) => row.qualifies).length,
+    cek: scoped.filter((row) => row.qualityIssue!=null).length,
   };
   const shown = scoped
-    .filter((row) => (filter === "ada" ? row.hmTerakhir != null : filter === "belum" ? row.hmTerakhir == null : filter === "syarat" ? row.qualifies : true))
+    .filter((row) => (filter === "ada" ? row.hmTerakhir != null : filter === "belum" ? row.hmTerakhir == null : filter === "syarat" ? row.qualifies : filter === "cek" ? row.qualityIssue!=null : true))
     .sort((a, b) => {
       const result = compare(a, b, sort.key);
       const nullLast = a[sort.key] == null || b[sort.key] == null;
@@ -73,7 +74,7 @@ function HmPage() {
     { id: "semua", label: "Semua unit", hint: "Sesuai Section dan pencarian", icon: Layers3, tone: "steel" },
     { id: "ada", label: "Unit ada HM", hint: "Dari ganti part atau catat HM", icon: CheckCircle2, tone: "ok" },
     { id: "belum", label: "Unit tanpa HM", hint: "Belum ada angka HM tersimpan", icon: TriangleAlert, tone: "prepare" },
-    { id: "syarat", label: "Rata-rata HM ada", hint: "Dari Update HM, jarak ≥7 hari, HM naik", icon: Activity, tone: "neutral" },
+    { id: "syarat", label: "Rata-rata HM ada", hint: "Dari catatan HM valid ≥7 hari", icon: Activity, tone: "neutral" },
   ];
   const sortOptions = [
     { value: "cn:asc", label: "Nomor unit" },
@@ -91,7 +92,7 @@ function HmPage() {
 
   return (
     <div className="min-w-0 space-y-2 sm:space-y-4">
-      <PageHeader icon={PageIcon} title="HM terakhir" description="HM = jam kerja mesin." />
+      <PageHeader icon={PageIcon} title="HM terakhir" description="HM tercatat; Cek HM tidak dipakai menghitung estimasi." />
 
 
       <section aria-label="Pencarian dan filter HM" className="min-w-0 space-y-2">
@@ -106,6 +107,7 @@ function HmPage() {
                 { value: "ada", label: "HM tercatat" },
                 { value: "belum", label: "Belum ada HM" },
                 { value: "syarat", label: "Rata-rata HM ada" },
+                { value: "cek", label: "Cek HM ("+counts.cek+" unit)" },
               ]} onChange={(value) => setFilter(value as Filter)} /></>}
             actions={<>
               {(filter!=="semua" || query.trim() || selectedSections.length>0 || sort.key!=="cn" || sort.desc) && <button type="button" className={`${btnSecondary} w-full min-w-0 justify-center`} title="Atur ulang semua filter" aria-label="Atur ulang filter HM" onClick={resetFilters}>
@@ -144,9 +146,9 @@ function HmPage() {
 
 /** Badge singkat 1 baris; arti penuh di title/aria-label. */
 function HmBadge({ row }: { row: HmRow }) {
-  const label = (row.avgLog ?? 0)>24 ? "HM/hari tidak wajar" : row.qualifies ? "Rata-rata HM ada" : row.hmTerakhir == null ? "Belum ada HM" : "Kurang catatan HM";
-  const full = (row.avgLog??0)>24 ? "HM/hari tidak wajar: lebih dari 24 HM/hari" : row.qualifies ? "Rata-rata dari Update HM tersedia: ≥2 catatan, selang ≥7 hari, HM meningkat" : row.hmTerakhir == null ? "Belum ada HM tercatat" : `${row.reason||"Catatan Update HM belum memenuhi syarat"} · syarat: ≥2 catatan HM, selang ≥7 hari, HM meningkat`;
-  return <Badge tone={(row.avgLog??0)>24?"warning":row.qualifies?"ok":"warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
+  const label = row.qualityIssue ? "Cek HM" : row.qualifies ? "Rata-rata HM ada" : row.hmTerakhir == null ? "Belum ada HM" : "Kurang catatan HM";
+  const full = row.qualityIssue ? row.qualityIssue : row.qualifies ? "Rata-rata dari Update HM tersedia: ≥2 catatan, selang ≥7 hari, HM meningkat" : row.hmTerakhir == null ? "Belum ada HM tercatat" : `${row.reason||"Catatan Update HM belum memenuhi syarat"} · syarat: ≥2 catatan HM, selang ≥7 hari, HM meningkat`;
+  return <Badge tone={row.qualifies?"ok":"warning"} className="shrink-0 whitespace-nowrap" title={full} aria-label={full}><span className="truncate">{label}</span></Badge>;
 }
 
 function HmList({ rows }: { rows: HmRow[] }) {

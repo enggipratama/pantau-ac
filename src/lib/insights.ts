@@ -48,7 +48,14 @@ export function shortMonth(isoMonth: string): string {
   return `${SHORT[month - 1]} ${String(year).slice(2)}`;
 }
 
-export type MonthStatus = StatusCounts & {
+export type PeriodStatusCounts = StatusCounts & { unclassified: number };
+
+/** Missing status is a real cohort, not a zero or absent installation record. */
+function emptyPeriodCounts(): PeriodStatusCounts {
+  return { ...emptyCounts(), unclassified:0 };
+}
+
+export type MonthStatus = PeriodStatusCounts & {
   month: string;
   label: string;
   phase: "lalu" | "ini" | "depan";
@@ -65,22 +72,23 @@ function monthWindow(today: string, from: number, to: number): MonthStatus[] {
       label: shortMonth(key),
       phase: key < current ? "lalu" : key > current ? "depan" : "ini",
       total: 0,
-      ...emptyCounts(),
+      ...emptyPeriodCounts(),
     });
   }
   return months;
 }
 
-function fillMonths(months: MonthStatus[], parts: PartRow[], dateOf: (part: PartRow) => string | null) {
+function fillMonths(months: MonthStatus[], parts: PartRow[], dateOf: (part: PartRow) => string | null, includeUnclassified = false) {
   const index = new Map(months.map((month, at) => [month.month, at]));
   for (const part of parts) {
-    if (!part.aktif || !part.status) continue;
+    if (!part.aktif || (!part.status && !includeUnclassified)) continue;
     const date = dateOf(part);
     if (!date) continue;
     const slot = index.get(monthKey(date));
     if (slot == null) continue;
     const month = months[slot];
-    month[part.status] += 1;
+    if (part.status) month[part.status] += 1;
+    else month.unclassified += 1;
     month.total += 1;
   }
 }
@@ -88,13 +96,13 @@ function fillMonths(months: MonthStatus[], parts: PartRow[], dateOf: (part: Part
 export function installedMonths(parts: PartRow[], today: string): { months: MonthStatus[]; older: number } {
   const months = monthWindow(today, -6, 0);
   const aktif = parts.filter((part) => part.aktif);
-  fillMonths(months, aktif, (part) => part.tglGanti);
+  fillMonths(months, aktif, (part) => part.tglGanti,true);
   const first = months[0]?.month ?? monthKey(today);
   const older = aktif.filter((part) => monthKey(part.tglGanti) < first).length;
   return { months, older };
 }
 
-export function yearStatus(parts: PartRow[], year: number, today: string, dateOf: (part: PartRow) => string | null): MonthStatus[] {
+export function yearStatus(parts: PartRow[], year: number, today: string, dateOf: (part: PartRow) => string | null, includeUnclassified = false): MonthStatus[] {
   const current = monthKey(today);
   const months: MonthStatus[] = MONTH_SHORT.map((label, index) => {
     const key = `${year}-${String(index + 1).padStart(2, "0")}`;
@@ -103,39 +111,41 @@ export function yearStatus(parts: PartRow[], year: number, today: string, dateOf
       label,
       phase: key < current ? "lalu" : key > current ? "depan" : "ini",
       total: 0,
-      ...emptyCounts(),
+      ...emptyPeriodCounts(),
     };
   });
-  fillMonths(months, parts, dateOf);
+  fillMonths(months, parts, dateOf,includeUnclassified);
   return months;
 }
 
-export type NameStatus = StatusCounts & { name: string; total: number };
+export type NameStatus = PeriodStatusCounts & { name: string; total: number };
 
 export function namesInMonth(
   parts: PartRow[],
   month: string,
   dateOf: (part: PartRow) => string | null,
   nameOf: (part: PartRow) => string,
+  includeUnclassified = false,
 ): NameStatus[] {
   const map = new Map<string, NameStatus>();
   for (const part of parts) {
-    if (!part.aktif || !part.status) continue;
+    if (!part.aktif || (!part.status && !includeUnclassified)) continue;
     const date = dateOf(part);
     if (!date || monthKey(date) !== month) continue;
     const name = nameOf(part).trim() || "Lainnya";
-    const row = map.get(name) ?? { name, total: 0, ...emptyCounts() };
-    row[part.status] += 1;
+    const row = map.get(name) ?? { name, total: 0, ...emptyPeriodCounts() };
+    if (part.status) row[part.status] += 1;
+    else row.unclassified += 1;
     row.total += 1;
     map.set(name, row);
   }
   return [...map.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "id"));
 }
 
-export function allYearStatus(parts: PartRow[], dateOf: (part: PartRow) => string | null): YearStatus[] {
+export function allYearStatus(parts: PartRow[], dateOf: (part: PartRow) => string | null, includeUnclassified = false): YearStatus[] {
   const years = new Set<number>();
   for (const part of parts) {
-    if (!part.aktif) continue;
+    if (!part.aktif || (!part.status && !includeUnclassified)) continue;
     const date = dateOf(part);
     if (!date) continue;
     const year = Number(date.slice(0, 4));
@@ -145,23 +155,24 @@ export function allYearStatus(parts: PartRow[], dateOf: (part: PartRow) => strin
     year,
     label: String(year),
     total: 0,
-    ...emptyCounts(),
+    ...emptyPeriodCounts(),
   }));
   const index = new Map(rows.map((row, at) => [row.year, at]));
   for (const part of parts) {
-    if (!part.aktif || !part.status) continue;
+    if (!part.aktif || (!part.status && !includeUnclassified)) continue;
     const date = dateOf(part);
     if (!date) continue;
     const slot = index.get(Number(date.slice(0, 4)));
     if (slot == null) continue;
     const row = rows[slot];
-    row[part.status] += 1;
+    if (part.status) row[part.status] += 1;
+    else row.unclassified += 1;
     row.total += 1;
   }
   return rows;
 }
 
-export type YearStatus = StatusCounts & { year: number; label: string; total: number };
+export type YearStatus = PeriodStatusCounts & { year: number; label: string; total: number };
 
 /** A period is a year or month prefix; an empty prefix means all dated records. */
 export function matchesPeriod(date: string | null | undefined, period: string): boolean {

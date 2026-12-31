@@ -1,5 +1,5 @@
-import { isRealIsoDate, type EventRec } from "@/lib/engine";
-import { legacyWorkBehavior, inferBuiltinWorkCategory, type WorkCategory } from "@/lib/work-category";
+import { isRealIsoDate, type EventRec } from "./engine.ts";
+import { legacyWorkBehavior, inferBuiltinWorkCategory, type WorkCategory } from "./work-category.ts";
 
 export const REPEAT_WINDOW_DAYS = 30;
 export type WorkClassification = "breakdown" | "scheduled" | "unknown" | "ignored";

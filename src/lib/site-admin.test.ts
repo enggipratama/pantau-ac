@@ -119,9 +119,9 @@ describe("purgeSite on PGLite", () => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
-  it("SIS Maco baseline KPIs are 214/49/47/8 and 55 jatuh tempo sebulan (urgent + overdue)", async () => {
+  it("SIS Maco baseline KPIs exclude suspect HM after audit", async () => {
     const k = await kpis();
-    assert.deepEqual([k.aman, k.prepare, k.urgent, k.cekHm, k.overdue, k.urgent + k.cekHm + k.overdue], [214, 49, 47, 5, 3, 55]);
+    assert.deepEqual([k.aman, k.prepare, k.urgent, k.cekHm, k.overdue, k.urgent + k.cekHm + k.overdue], [208, 45, 40, 25, 0, 65]);
   });
 
   it("every table with site_id is known", async () => {
@@ -214,7 +214,7 @@ describe("purgeSite on PGLite", () => {
     assert.deepEqual(await macoRows(), beforeMaco);
     assert.equal(JSON.stringify(await kpis()), beforeKpis);
     const k = await kpis();
-    assert.deepEqual([k.aman, k.prepare, k.urgent, k.cekHm, k.overdue, k.urgent + k.cekHm + k.overdue], [214, 49, 47, 5, 3, 55]);
+    assert.deepEqual([k.aman, k.prepare, k.urgent, k.cekHm, k.overdue, k.urgent + k.cekHm + k.overdue], [208, 45, 40, 25, 0, 65]);
     // The user keeps their SIS Maco access; the old audit row survives with site_id NULL.
     assert.equal((await pg.query(`select 1 from user_sites where user_id = 'u-b' and site_id = ${MACO}`)).rows.length, 1);
     const hist = (await pg.query<{ site_id: number | null }>("select site_id from audit_log where ringkasan = 'riwayat lama B'")).rows;

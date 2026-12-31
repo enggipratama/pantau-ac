@@ -25,6 +25,7 @@ import { eventDetailRows, type ChartDetail } from "@/lib/chart-detail";
 import { Badge } from "@/components/ui/badge";
 import { activityBadgeTone } from "@/lib/badge-semantics";
 import { ListRow, Modal, SectionCard } from "@/components/ui";
+import { eventMechanics } from "@/lib/mechanic-identity";
 import type { EventRec } from "@/lib/engine";
 import { Panel } from "@/components/viz";
 import { ChartDetailList } from "@/components/excel-charts";
@@ -34,6 +35,7 @@ import { Alert } from "@/components/alert";
 import { AVG_CHECK_TOLERANCE, avgCheck, STALE_HM_DAYS } from "@/lib/part-display";
 import { formatAvg, formatDate, formatHm } from "@/lib/format";
 import { daysFrom } from "@/lib/insights";
+import { scanHmQuality,hmIssueInInterval,validHmReading,validHmDate } from "@/lib/hm-quality";
 
 
 export const Route = createFileRoute("/_app/unit/$cn")({
@@ -68,7 +70,7 @@ function UnitPage() {
   const points: { date:string; label: string; hm: number; jenis: string }[] = [];
   let lastDate = "";
   for (const event of events) {
-    if (event.hm == null) continue;
+    if (!validHmReading(event.hm) || !validHmDate(event.tanggal) || event.tanggal>data.today) continue;
     const jenis = event.jenis === "UPDATE HM" ? "Catatan HM" : event.komponen || "Ganti";
     const prev = points[points.length - 1];
     if (prev && lastDate === event.tanggal) {
@@ -81,7 +83,7 @@ function UnitPage() {
   }
   // Same-date tie: the highest HM counts as the latest (Excel HM_TERAKHIR).
   const dated = events
-    .filter((event) => event.hm != null)
+    .filter((event) => validHmReading(event.hm)&&validHmDate(event.tanggal)&&event.tanggal<=data.today)
     .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || (a.hm as number) - (b.hm as number) || a.id - b.id);
   const first = dated[0];
   const last = dated[dated.length - 1];
@@ -101,18 +103,21 @@ function UnitPage() {
     );
   }
 
-  const attention = aktif.filter((part) => part.status != null && part.status !== "AMAN").length;
-  const unknown = aktif.filter(part=>part.status==null).length;
-  const overdue = aktif.filter((part) => part.status === "OVERDUE");
-  const soon = aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
+  const unitInactive=unit.status!=="Aktif";
+  const hmIssues=scanHmQuality(events,data.today).get(cn);
+  const hmQualityIssue=last?hmIssueInInterval(hmIssues,"1900-01-01",last.tanggal)??hmIssues?.find(i=>i.code==="invalid-date")??null:null;
+  const attention = unitInactive?0:aktif.filter((part) => part.status != null && part.status !== "AMAN").length;
+  const unknown = unitInactive?0:aktif.filter(part=>part.status==null).length;
+  const overdue = unitInactive?[]:aktif.filter((part) => part.status === "OVERDUE");
+  const soon = unitInactive?[]:aktif.filter((part) => part.status === "URGENT PREPARE" && part.tglPlan);
   const maxOverHm = Math.max(0,...overdue.map(part=>(part.aktual??0)-(part.spoHm??0)));
   const hasOverride = unit.avgOverride != null && unit.avgOverride > 0 && unit.avgOverride <= 24;
   const avgUsed = hasOverride ? unit.avgOverride : (category?.avgHmHari!=null&&category.avgHmHari>=0&&category.avgHmHari<=24?category.avgHmHari:null);
   const acuanText=partPlanRateText({avg:avgUsed,avgSumber:hasOverride?"unit":avgUsed!=null?"kategori":"kosong",kategori:unit.kategori});
   const hasPlanAvg = avgUsed != null && avgUsed > 0;
-  const check = avgCheck(data.events, cn, avgUsed);
+  const check = hmQualityIssue?null:avgCheck(data.events, cn, avgUsed);
   const sinceLast = last ? Math.max(0, daysFrom(last.tanggal, data.today)) : 0;
-  const stale = Boolean(last && sinceLast > STALE_HM_DAYS && hasPlanAvg);
+  const stale = Boolean(last && !unitInactive&&!hmQualityIssue&&sinceLast > STALE_HM_DAYS && hasPlanAvg);
   const hmNow = last?.hm == null ? null : stale ? Math.round(last.hm + (avgUsed as number) * sinceLast) : last.hm;
   const nearest = Math.min(...soon.map((part) => daysFrom(data.today, part.tglPlan as string)));
 
@@ -122,7 +127,7 @@ function UnitPage() {
         description={<>
           <p className="break-words" title={[unit.model, unit.eqType, unit.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || undefined}>{[unit.model, unit.eqType, unit.section?.trim() || "Section belum diisi"].filter(Boolean).join(" · ") || "Data unit belum lengkap"}</p>
           <p className="mt-1 text-xs">
-            {aktif.length === 0
+            {unitInactive? `Unit nonaktif · ${aktif.length} part terakhir tercatat. Tidak dihitung dalam prioritas dan perkiraan.` : aktif.length === 0
               ? "Belum ada part yang tercatat pada unit ini."
               : attention > 0
                 ? `${attention} dari ${aktif.length} part perlu tindak lanjut${unknown? ` · ${unknown} part datanya belum lengkap` : ""}.`
@@ -131,7 +136,7 @@ function UnitPage() {
         </>}
         actions={<>
           <Link to="/monitoring" aria-label="Kembali ke daftar part" className={buttonClass("secondary", { size: "sm" })}><ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Daftar part</Link>
-          <Link to="/planning-service" search={{unit:cn,catat:undefined}} className={buttonClass("secondary",{size:"sm"})}>Planning PS</Link>
+          {!unitInactive?<Link to="/planning-service" search={{unit:cn,catat:undefined}} className={buttonClass("secondary",{size:"sm"})}>Planning PS</Link>:null}
           <Link to="/backlog" search={{unit:cn,part:undefined,create:undefined,section:undefined}} aria-label={`Backlog unit ${cn}`} className={buttonClass("primary", { size: "sm" })}>Backlog</Link>
         </>} />
       {overdue.length > 0 ? (
@@ -149,10 +154,10 @@ function UnitPage() {
 
       {last?.hm != null ? (
         <SectionCard title={<span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-steel" aria-hidden="true" />{stale?"HM | Estimasi hari ini":"HM | Tercatat"}</span>}
-          actions={(check?.suspect || (measured??0)>24) ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">{(measured??0)>24||(check?.measuredRate??0)>24?"HM/hari tidak wajar":"Cek rata-rata"}</span></Badge> : undefined}>
+          actions={hmQualityIssue?<Badge tone="warning">Cek HM</Badge>:(check?.suspect || (measured??0)>24) ? <Badge tone="warning" title="Rata-rata HM/hari unit ini perlu dicek"><span className="truncate">{(measured??0)>24||(check?.measuredRate??0)>24?"HM/hari tidak wajar":"Cek rata-rata"}</span></Badge> : undefined}>
           <p className="text-2xl font-bold text-ink">
             <span className="tabular-nums">{formatHm(hmNow)} <span className="text-sm font-medium text-muted">HM</span></span>{" "}
-            <Badge tone={stale ? "warning" : "ok"} className="align-middle" title={stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{stale ? "Estimasi" : "Aktual"}</span></Badge>
+            <Badge tone={stale||hmQualityIssue ? "warning" : "ok"} className="align-middle" title={hmQualityIssue?"HM tercatat perlu diperiksa":stale ? "Estimasi dari rata-rata HM/hari" : "Angka aktual tercatat"}><span className="truncate">{hmQualityIssue?"Perlu dicek":stale ? "Estimasi" : "Tercatat"}</span></Badge>
           </p>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div className="min-w-0 rounded-lg bg-soft/50 px-2.5 py-2">
@@ -173,7 +178,7 @@ function UnitPage() {
             </div>
           </dl>
           <p className="mt-2 text-xs text-pretty text-muted">
-            {stale
+            {hmQualityIssue ? `HM perlu diperiksa: ${hmQualityIssue.label}. Estimasi ditahan.` : unitInactive ? "Estimasi dinonaktifkan untuk unit nonaktif." : stale
               ? `Estimasi = HM terakhir + ${formatAvg(avgUsed)} HM/hari × ${sinceLast.toLocaleString("id-ID")} hari. `
               : sinceLast > STALE_HM_DAYS ? "Estimasi HM belum tersedia karena rata-rata HM/hari belum diisi. Perbarui HM atau lengkapi rata-rata." : `HM aktual ≤${STALE_HM_DAYS} hari.`}
 
@@ -192,11 +197,11 @@ function UnitPage() {
         {last?.hm==null && <><Info icon={Gauge} tone="steel" label="HM | Terakhir" value={last ? `${formatHm(last.hm)} HM` : "-"} hint="Dari catatan terbaru" />
         <Info icon={CalendarDays} tone="ok" label="Tanggal HM" value={formatDate(last?.tanggal)} hint="Terbaru" /></>}
         <Info icon={TrendingUp} tone="prepare" label="HM/hari | Acuan" value={hasPlanAvg?`${formatAvg(avgUsed)} HM/hari`:"Belum diisi"} hint={hasOverride ? "Khusus unit" : hasPlanAvg ? "Kategori "+unit.kategori : "Acuan belum valid"} />
-        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Pembanding · ganti part + Update HM"} />
+        <Info icon={Layers3} tone="neutral" label="HM/hari | Riwayat" value={measured == null ? "-" : `${formatAvg(measured)} HM/hari`} hint={hmQualityIssue?"Riwayat perlu pemeriksaan":measured == null ? "Perlu ≥2 tanggal, selang ≥7 hari, HM naik" : measured>24?"Tidak wajar":"Pembanding · ganti part + Catat HM"} />
       </BentoGrid>
       <p className="text-xs text-pretty text-muted">
         Dasar estimasi:{" "}
-        {hasOverride
+        {unitInactive?"Unit nonaktif, estimasi ditahan":hmQualityIssue?"HM perlu diperiksa, estimasi ditahan":hasOverride
           ? "HM/hari khusus unit ini"
           : hasPlanAvg && unit.kategori
             ? `rata-rata kategori ${unit.kategori}`
@@ -210,7 +215,7 @@ function UnitPage() {
       <Panel
         title="Riwayat angka HM unit"
         note={
-          points.length < 2
+          hmQualityIssue?"Angka HM tercatat, belum terverifikasi. Periksa Validasi Data.":points.length < 2
             ? "Perlu minimal 2 catatan HM."
             : `Naik ${formatHm(rise)} HM dalam ${span.toLocaleString("id-ID")} hari (${formatDate(first?.tanggal)}–${formatDate(last?.tanggal)}).`
         }
@@ -229,11 +234,11 @@ function UnitPage() {
       <ChartDetailPopup detail={chartDetail} onClose={()=>setChartDetail(null)}/>
       <section className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> Part terpasang</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-base"><Wrench className="h-4 w-4 text-steel" aria-hidden="true" /> {unitInactive?"Part terakhir tercatat":"Part terpasang"}</h2>
           <span className="text-xs text-muted">{aktif.length.toLocaleString("id-ID")} part</span>
         </div>
         {aktif.length === 0 ? (
-          <EmptyState compact message="0 part terpasang." />
+          <EmptyState compact message="0 part tercatat." />
         ) : (
           <CompactRecordGrid className="gap-2">
             {aktif.map((part) => <PartCard key={part.id} part={part} today={data.today} showUnit={false} compact />)}
@@ -262,6 +267,7 @@ function History({ events }: { events: EventRec[] }) {
   const start = events.length ? (currentPage - 1) * perPage + 1 : 0;
   const end = Math.min(currentPage * perPage, events.length);
   const visible = events.slice(start ? start - 1 : 0, end);
+  const mechanicDisplay=(event:EventRec)=>eventMechanics(event).map(m=>m.label).join(", ");
   const what = (event: EventRec) => event.jenis === "UPDATE HM" ? event.problem||"Catat HM" : event.komponen || "Ganti Part";
 
   if (!events.length) return <EmptyState compact message="0 catatan unit ini." />;
@@ -272,7 +278,7 @@ function History({ events }: { events: EventRec[] }) {
           {visible.map((event) => (
             <ListRow key={event.id}
               title={what(event)}
-              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Pekerjaan belum diisi")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"||event.problem?<p className="truncate text-[11px]" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>Mekanik | {event.mechanicNameDisplay||event.mechanicName||"Belum dicatat"}</p>:undefined}
+              meta={<>{formatDate(event.tanggal)}<span className="block break-words" title={event.problem || undefined}>{event.problem || (event.jenis === "UPDATE HM" ? "Catat HM" : "Pekerjaan belum diisi")}</span></>} metaDetail={event.jenis==="GANTI KOMPONEN"||mechanicDisplay(event)?<p className="truncate text-[11px]" title={mechanicDisplay(event)||"Mekanik belum dicatat"}>Mekanik | {mechanicDisplay(event)||"Belum dicatat"}</p>:undefined}
               value={event.hm==null?"—":formatHm(event.hm)+" HM"}
               valueLabel="HM tercatat"
               badge={<Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge>}
@@ -295,9 +301,9 @@ function History({ events }: { events: EventRec[] }) {
                   <TableCell className="hidden tabular-nums text-muted xl:table-cell">{start + index}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDate(event.tanggal)}</TableCell>
                   <TableCell className="hidden xl:table-cell"><Badge tone={activityBadgeTone(event.jenis)} title={event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}><span className="truncate">{event.jenis === "UPDATE HM" ? "Catat HM" : "Ganti part"}</span></Badge></TableCell>
-                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span>{event.jenis==="GANTI KOMPONEN"||event.problem?<><span className="block truncate text-[11px] text-muted xl:hidden" title={event.problem||"Jenis pekerjaan belum diisi"}>{event.problem||"Jenis pekerjaan belum diisi"}</span><span className="block truncate text-[11px] text-muted 2xl:hidden" title={event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}>{event.mechanicNameDisplay||event.mechanicName||"Mekanik belum dicatat"}</span></>:null}</TableCell>
+                  <TableCell className="min-w-0"><span className="block truncate font-semibold" title={event.komponen || what(event)}>{event.komponen || what(event)}</span>{event.jenis==="GANTI KOMPONEN"||event.problem?<><span className="block truncate text-[11px] text-muted xl:hidden" title={event.problem||"Jenis pekerjaan belum diisi"}>{event.problem||"Jenis pekerjaan belum diisi"}</span>{event.jenis==="GANTI KOMPONEN"||mechanicDisplay(event)?<span className="block truncate text-[11px] text-muted 2xl:hidden" title={mechanicDisplay(event)||"Mekanik belum dicatat"}>{mechanicDisplay(event)||"Mekanik belum dicatat"}</span>:null}</>:null}</TableCell>
                   <TableCell className="hidden min-w-0 truncate text-muted xl:table-cell" title={event.problem || undefined}>{event.problem || "-"}</TableCell>
-                  <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={event.mechanicNameDisplay || event.mechanicName || undefined}>{event.mechanicNameDisplay || event.mechanicName || "—"}</TableCell>
+                  <TableCell className="hidden min-w-0 truncate 2xl:table-cell" title={mechanicDisplay(event) || undefined}>{mechanicDisplay(event) || "—"}</TableCell>
                   <TableCell className="whitespace-nowrap text-right font-bold tabular-nums">{event.hm == null ? "—" : <>{formatHm(event.hm)} <span className="font-normal text-muted">HM</span></>}</TableCell>
                   <TableCell className="px-2 text-muted">
                     <ChevronRight className="size-4" aria-hidden="true" />
@@ -322,7 +328,7 @@ function History({ events }: { events: EventRec[] }) {
               ["HM", selected.hm==null?"—":formatHm(selected.hm)+" HM"],
               ["Part", selected.komponen || "-"],
               ["Jenis pekerjaan", selected.problem || "-"],
-              ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
+              ...(selected.jenis==="GANTI KOMPONEN"||mechanicDisplay(selected)?[["Mekanik",mechanicDisplay(selected)||"Belum dicatat"]]:[]),
               ...(selected.note?[["Catatan",selected.note]]:[]),
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">

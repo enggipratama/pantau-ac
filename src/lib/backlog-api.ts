@@ -4,7 +4,7 @@ import { signedIn } from "@/lib/app-auth";
 import { getSql, withTransaction } from "@/lib/db";
 import { siteKode } from "@/lib/schemas";
 import { backlogDeleteConfirmed, backlogCreateIssue, backlogProgressIssue, backlogWitaDay } from "@/lib/backlog-rules";
-import { backlogEvidenceIssue, completeBacklogFromEvent, replacementBacklogCandidates } from "@/lib/backlog-completion";
+import { reviewBacklogEvidence, completeBacklogFromEvent, replacementBacklogCandidates, historicalExceptionDetail } from "@/lib/backlog-completion";
 import { lockEvents } from "@/lib/import-run";
 import { isRealIsoDate } from "@/lib/engine";
 
@@ -27,6 +27,7 @@ const editSchema = z.object({
   poNumber: z.string().max(100), pic: z.string().max(120), note: z.string().max(1500),
   receivedDelta: z.number().int().min(0).max(100000),
   receiptNote: z.string().max(400), eventId: id.nullable(), completionReason:z.string().max(500).optional(),
+  historicalConfirmed:z.boolean().optional(),historicalReason:z.string().max(500).optional(),
 });
 type RecordRow = {
   id: number; cn_unit: string; component_name: string; kind: string; problem: string;
@@ -151,10 +152,12 @@ export const updateBacklog = createServerFn({ method: "POST" })
         else if (procurementStatus === "available" || procurementStatus === "partial")
           return fail("Belum ada part diterima. Catat jumlah penerimaan terlebih dahulu; status Diterima sebagian / Part tersedia akan terisi otomatis.");
         const eventId = data.workStatus === "done" ? data.eventId : null;
+        let historicalException: Extract<Awaited<ReturnType<typeof reviewBacklogEvidence>>,{ok:true}>["historicalException"];
         if (data.workStatus === "done") {
           if (eventId == null) return fail("Pilih catatan penggantian aktual untuk menutup backlog.");
-          const issue=await backlogEvidenceIssue(tx,a.site.id,data.id,old.cn_unit,old.component_name,eventId);
-          if(issue) return fail(issue);
+          const review=await reviewBacklogEvidence(tx,a.site.id,data.id,old.cn_unit,old.component_name,eventId,{confirmed:data.historicalConfirmed,reason:data.historicalReason});
+          if(!review.ok) return fail(review.message);
+          historicalException=review.historicalException;
         }
         await tx`update part_backlogs set procurement_status=${procurementStatus},
           work_status=${data.workStatus},priority=${data.priority},target_date=${data.targetDate},
@@ -167,9 +170,10 @@ export const updateBacklog = createServerFn({ method: "POST" })
         const after = { procurementStatus,workStatus:data.workStatus,priority:data.priority,
           targetDate:data.targetDate,etaDate:data.etaDate,requestNumber:cleaned(data.requestNumber),
           poNumber:cleaned(data.poNumber),pic:cleaned(data.pic),note:cleaned(data.note),
-          qtyReceived,eventId, ...(data.workStatus==="done"&&completionReason?{completionReason}: {}) };
+          qtyReceived,eventId, ...(data.workStatus==="done"&&completionReason?{completionReason}: {}), ...(historicalException?{historicalException}:{}) };
         const details=[data.receivedDelta>0?`Diterima +${data.receivedDelta} ${old.unit_name}. ${cleaned(data.receiptNote)}`:"Status / informasi backlog diperbarui"];
         if(data.workStatus==="done"&&completionReason)details.push(`Alasan penyelesaian: ${completionReason}`);
+        if(historicalException)details.push(historicalExceptionDetail(historicalException));
         await tx`insert into backlog_updates (site_id,backlog_id,action,detail,before_data,after_data,actor_id)
           values (${a.site.id},${data.id},${data.workStatus==='done'?'selesai':data.workStatus==='cancelled'?'dibatalkan':'diperbarui'},
           ${details.join(" · ")},
@@ -246,12 +250,12 @@ export const getReplacementBacklogCandidates=createServerFn({method:"POST"})
   });
 
 export const closeBacklogFromCatat=createServerFn({method:"POST"})
-  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id,completionReason:z.string().max(500).optional()}))
+  .middleware([signedIn]).validator(z.object({site:siteKode,id,eventId:id,completionReason:z.string().max(500).optional(),historicalConfirmed:z.boolean().optional(),historicalReason:z.string().max(500).optional()}))
   .handler(async ({data,context})=>{
     const a=await authorize(context.userId,data.site,"write");
     try {
       return await withTransaction(async tx=>{
-        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId,data.completionReason??"");
+        const result=await completeBacklogFromEvent(tx,a.site.id,data.id,data.eventId,context.userId,data.completionReason??"",{confirmed:data.historicalConfirmed,reason:data.historicalReason});
         if(!result.ok)return fail(result.message);
         if(!result.alreadyCompleted){
           const {audit}=await import("@/lib/access.server");

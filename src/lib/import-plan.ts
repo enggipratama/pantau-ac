@@ -6,6 +6,7 @@ import type { ImportRow } from "@/lib/schemas";
 import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
 import { psIntervalAt, psFromEvent } from "@/lib/ps-planning";
 import { resolveWorkName } from "@/lib/work-name-alias";
+import { scanHmQuality, validHmReading, validHmDate } from "@/lib/hm-quality";
 
 export function clean(value: string): string {
   return value.trim().replace(/\s+/g, " ");
@@ -13,7 +14,7 @@ export function clean(value: string): string {
 
 /** HM consistency for one unit (same rules as Excel HM_LOG / MONITORING CEK). */
 export function hmIssues(existing: EventRec[], tanggal: string, hm: number, excludeIds: number[] = []): string | null {
-  const others = existing.filter((e) => !excludeIds.includes(e.id));
+  const others = existing.filter((e) => !excludeIds.includes(e.id) && validHmDate(e.tanggal) && validHmReading(e.hm));
   if (others.some((e) => e.hm != null && e.tanggal === tanggal && e.hm !== hm)) {
     return "HM beda dengan catatan lain di tanggal yang sama.";
   }
@@ -23,6 +24,24 @@ export function hmIssues(existing: EventRec[], tanggal: string, hm: number, excl
   if (others.some((e) => e.hm != null && e.tanggal > tanggal && e.hm < hm)) {
     return "Angka HM ini lebih besar dari catatan tanggal sesudahnya.";
   }
+  // A new or changed meter must not create an unrealistic trajectory in
+  // either direction. Existing historical anomalies do not block unrelated
+  // valid records; compare by date/type, not by whichever old source is first.
+  const cn = others[0]?.cn ?? existing[0]?.cn ?? "";
+  const candidateId = Math.min(0,...existing.map(e=>e.id)) - 1;
+  const draft = {id:candidateId,cn,tanggal,hm};
+  const previous = scanHmQuality(existing).get(cn) ?? [];
+  const knownRateDays = new Set(previous.filter(i=>i.code==="rate").map(i=>i.date));
+  const updatedIssues = scanHmQuality([...others,draft]).get(cn) ?? [];
+  const anomalous = updatedIssues.find(i=>{
+    if(i.code!=="rate"||(!i.eventIds.includes(candidateId)&&knownRateDays.has(i.date)))return false;
+    // A rolling window may still include an already-existing bad jump even
+    // though the newly entered adjacent step is plausible. Keep it available
+    // for investigation (calculations remain blocked), but don't prevent
+    // unrelated new readings. A new direct jump is never inherited.
+    return !previous.some(old=>old.code==="rate"&&i.fromDate!=null&&old.date>i.fromDate&&old.date<i.date&&updatedIssues.some(now=>now.code==="rate"&&now.date===old.date&&now.eventIds.some(id=>old.eventIds.includes(id))));
+  });
+  if(anomalous) return "Kenaikan HM tidak wajar ("+anomalous.detail+"). Periksa angka dan tanggal pada riwayat HM.";
   return null;
 }
 
@@ -212,6 +231,7 @@ export function planImport(
         }
         hmWorkUpdates.push({id:existing.id,cn,tanggal,hm,before:existing.problem,after:problem});
       } else if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
+        if(existing.mechanics?.length){reject("Mekanik sudah terverifikasi. Ubah melalui detail catatan agar identitas tidak tertukar.");continue;}
         updates.push({ id: existing.id, cn, tanggal, hm, komponen, before: oldName || null, after: mechanicName });
       } else {
         skipped += 1;

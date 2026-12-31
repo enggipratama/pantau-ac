@@ -479,6 +479,47 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
       }),err=>err===rollback);
     });
 
+    it("mechanic selection distinguishes homonyms by ID and preserves site-scoped inactive historical links",async()=>{
+      const rollback=new Error("End isolated identity fixture");
+      await assert.rejects(pg.transaction(async tx=>{
+        const sql=wrap(async(q,p)=>(await tx.query(q,p)).rows);
+        const names=(await tx.query<{id:number}>("insert into employees(nrp,full_name) values ('QA-DUP1','QA SAMA'),('QA-DUP2','QA SAMA'),('QA-DUP3','QA SAMA') returning id")).rows.map(e=>Number(e.id));
+        const [one,two,away]=names;
+        await tx.query("insert into employee_sites(employee_id,site_id) values($1,$3),($2,$3),($4,$5)",[one,two,B,away,MACO]);
+        const {resolveWorkMechanics,hmWorkEmployees,replaceHmWorkMechanics,mechanicSnapshot}=await import("./hm-work-store.ts");
+        await assert.rejects(resolveWorkMechanics(sql,B,"QA SAMA"),/tidak unik/);
+        assert.deepEqual((await resolveWorkMechanics(sql,B,"",[two,one])).map(e=>e.id),[two,one]);
+        await assert.rejects(resolveWorkMechanics(sql,B,"",[away]),/site ini/);
+        await assert.rejects(resolveWorkMechanics(sql,B,"",[one,one]),/dua kali/);
+        await assert.rejects(hmWorkEmployees(sql,B,null,"",true,[one]),/jenis pekerjaan/);
+        const [component]=(await tx.query<{nama:string}>("select nama from components where site_id=$1 limit 1",[B])).rows;
+        const [problem]=(await tx.query<{nama:string}>("select nama from problems where site_id=$1 limit 1",[B])).rows;
+        const event=(await tx.query<{id:number}>("insert into events(site_id,jenis,cn_unit,tanggal,hm,komponen,problem,mechanic_name) values($1,'GANTI KOMPONEN','DT030-0191','2026-10-02',100,$2,$3,'QA SAMA') returning id",[B,component.nama,problem.nama])).rows[0].id;
+        await tx.query("insert into \"user\" (id,name,email,\"emailVerified\") values ('qa-identity','QA Identity','qa-identity@example.invalid',true)");
+        const team=await resolveWorkMechanics(sql,B,"",[two,one]);
+        assert.equal(mechanicSnapshot(team),"QA SAMA, QA SAMA");
+        await replaceHmWorkMechanics(sql,B,event,"qa-identity",team);
+        await tx.query("update events set mechanic_name='QA SAMA, QA SAMA' where site_id=$1 and id=$2",[B,event]);
+        const {eventMechanics,mechanicOptions,matchesMechanic}=await import("./mechanic-identity.ts");
+        const snapshot=await readMasters(sql,B),found=snapshot.events.find(e=>e.id===Number(event))!;
+        assert.deepEqual(found.mechanics?.map(e=>e.id).sort((a,b)=>a-b),[one,two].sort((a,b)=>a-b));
+        assert.equal(eventMechanics(found).filter(e=>e.verified).length,2);
+        assert.equal(mechanicOptions([found]).length,2);
+        assert.ok(matchesMechanic(found,"employee:"+two));
+        assert.ok(!matchesMechanic(found,"employee:"+away));
+        await tx.query("update employee_sites set active=false,ended_at=now() where site_id=$1 and employee_id=$2",[B,two]);
+        await assert.rejects(resolveWorkMechanics(sql,B,"",[two]),/site ini/);
+        assert.equal((await resolveWorkMechanics(sql,B,"",[two],Number(event)))[0].id,two);
+        const {queueLegacyMechanics}=await import("./import-run.ts");
+        const legacy=(await tx.query<{id:number}>("insert into events(site_id,jenis,cn_unit,tanggal,hm,komponen,problem,mechanic_name) values($1,'GANTI KOMPONEN','DT030-0191','2026-10-03',102,$2,$3,'QA SAMA, QA LEGACY') returning id",[B,component.nama,problem.nama])).rows[0].id;
+        await queueLegacyMechanics(sql,B,[Number(legacy)]);
+        await queueLegacyMechanics(sql,B,[Number(legacy)]);
+        assert.equal((await tx.query("select raw_name from event_mechanic_reviews where site_id=$1 and event_id=$2",[B,legacy])).rows.length,2);
+        assert.equal((await tx.query("select employee_id from event_mechanics where site_id=$1 and event_id=$2",[B,legacy])).rows.length,0);
+        throw rollback;
+      }),err=>err===rollback);
+    });
+
     it("an import into site B leaves SIS Maco untouched", async () => {
       const snapshot = async () => (await pg.query("select id, site_id, jenis, cn_unit, tanggal::text, hm, komponen, problem from events where site_id = 1 order by id")).rows;
       const maco = JSON.stringify(await snapshot());
@@ -701,5 +742,38 @@ describe("split activity export and re-import",()=>{
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN"],["GANTI KOMPONEN","A","2026-11-10",1000,"V-BELT"]]),"Catat HM");
     const result=parseBook(XLSX,wb);assert.equal(result.rows.length,0);assert.match(result.error!,/Catat HM · Baris 2.*jenis aktivitas tidak sesuai/);
+  });
+});
+
+it("mechanic reports use individual verified identities and separate unverified legacy names",async()=>{
+  const {eventMechanics,matchesMechanic,mechanicOptions}=await import("./mechanic-identity.ts");
+  const event={
+    mechanics:[{id:7,name:"Nama Sama",nrp:"S01",rawName:"Nama Lama",rawNames:["Alias"]},{id:8,name:"Nama Sama",nrp:"S02",rawName:"Nama Sama"}],
+    mechanicName:"Nama Lama, Alias, Nama Sama, Unverified",
+    mechanicNameDisplay:"Nama Sama, Nama Sama",
+  };
+  const options=mechanicOptions([event,{mechanicName:"Nama Sama",mechanicNameDisplay:null}]);
+  assert.deepEqual(new Set(options.map(o=>o.value)),new Set(["employee:7","employee:8","legacy:unverified","legacy:nama sama"]));
+  assert.equal(eventMechanics(event).length,3);
+  assert.equal(matchesMechanic(event,"employee:7"),true);
+  assert.equal(matchesMechanic(event,"employee:8"),true);
+  assert.equal(matchesMechanic(event,"legacy:nama sama"),false);
+  assert.equal(matchesMechanic(event,"legacy:unverified"),true);
+  assert.equal(matchesMechanic({mechanicName:""},"__empty"),true);
+});
+
+describe("HM rate quality guard on new/changed readings",()=>{
+  const ev=(id:number,tanggal:string,hm:number):EventRec=>({id,cn:"QA-HM",jenis:"UPDATE HM",tanggal,hm,komponen:null,problem:null});
+  it("rejects impossible forward jumps and a reading that creates a next-reading spike",()=>{
+    assert.match(hmIssues([ev(1,"2026-12-01",1000)],"2026-12-20",9000)??"",/Kenaikan HM tidak wajar/);
+    const ends=[ev(1,"2026-12-01",1000),ev(2,"2026-12-30",1500)];
+    assert.match(hmIssues(ends,"2026-12-29",1010)??"",/Kenaikan HM tidak wajar/);
+    assert.equal(hmIssues(ends,"2026-12-15",1250),null);
+  });
+  it("allows unrelated plausible readings and corrections to historical anomaly without rewriting existing entries",()=>{
+    const legacy=[ev(1,"2026-12-01",1000),ev(2,"2026-12-20",9000)];
+    assert.equal(hmIssues(legacy,"2026-12-25",9100),null);
+    assert.equal(hmIssues(legacy,"2026-12-20",1300,[2]),null);
+    assert.equal(legacy[1].hm,9000);
   });
 });

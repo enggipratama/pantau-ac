@@ -58,6 +58,7 @@ export const inputSchema = z.object({
   ackMissingHm: z.boolean().optional(),
   lines: z.array(z.object({ komponen: text(), problem: text() })).max(20),
   mechanicName: text().optional(),
+  mechanicIds: z.array(id).max(30).optional(),
   problem: text().nullable().optional(),
   note: text(1000).optional(),
 });
@@ -71,6 +72,7 @@ export const eventEditSchema = z.object({
   komponen: text().nullable(),
   problem: text().nullable(),
   mechanicName: text().nullable().optional(),
+  mechanicIds: z.array(id).max(30).optional(),
   note: text(1000).nullable().optional(),
 });
 

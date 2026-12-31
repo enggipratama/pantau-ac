@@ -26,11 +26,21 @@ describe("engine parity with Excel v6 MONITORING", () => {
     });
   });
 
-  it("matches status, plan, aktual, sisa, avg, aktif and estimasi on all 324 rows", () => {
+  it("preserves Excel parity on every reliable active row, with suspect/closed trajectories excluded", () => {
     let same = 0;
     report.parts.forEach((p, i) => {
       const m = v6.mon[i];
       const at = `${p.cn} ${p.komponen} (row ${i})`;
+      assert.equal(p.aktif,m.aktif,at);
+      assert.equal(p.avg,m.avg,at);
+      if(!p.aktif || p.hmQualityIssue){
+        assert.equal(p.aktual,null,at);
+        assert.equal(p.estimasi,null,at);
+        assert.equal(p.sisaHm,null,at);
+        assert.equal(p.tglPlan,null,at);
+        assert.equal(p.status,p.aktif?"CEK HM":null,at);
+        return;
+      }
       // Status split 2026-12-22: Excel OVERDUE from plan date alone becomes
       // CEK HM/URGENT when actual wear is still below SPO.
       if (m.status === "OVERDUE" && p.aktual != null && p.spoHm != null && p.aktual < p.spoHm) {
@@ -49,7 +59,9 @@ describe("engine parity with Excel v6 MONITORING", () => {
       assert.equal(p.estimasi ?? "", m.est == null || m.est === "" ? "" : Math.round(Number(m.est)), at);
       same += 1;
     });
-    assert.equal(same, 324);
+    assert.equal(same, 299);
+    assert.equal(report.parts.filter(p=>p.aktif&&p.hmQualityIssue).length,20);
+    assert.equal(report.parts.filter(p=>!p.aktif).length,5);
   });
 
   it("matches HM terakhir except where Excel reads a blank HM as 0", () => {
@@ -59,14 +71,13 @@ describe("engine parity with Excel v6 MONITORING", () => {
     assert.deepEqual([...new Set(diffs)], ["DT090-0617"]);
   });
 
-  it("matches the dashboard KPIs", () => {
-    const k = report.kpis;
-    const e = v6.expected.kpis;
-    for (const key of Object.keys(e)) {
-      if (key === "overdue" || key === "urgent") continue; // status split moves plan-only OVERDUE to CEK HM
-      assert.equal((k as Record<string, unknown>)[key], e[key], key);
-    }
-    assert.equal(k.overdue + k.cekHm + k.urgent, e.overdue + e.urgent);
+  it("preserves Excel counts and explicitly changes only derived KPIs for unsafe HM", () => {
+    const k = report.kpis, e = v6.expected.kpis;
+    for (const key of ["totalGanti","partAktif","unitTerdaftar","unitDipantau"] as const) assert.equal(k[key], e[key], key);
+    // Same frozen workbook, not modified source data: 20 installed parts now
+    // require HM review. Counts below are the intentional audit correction.
+    assert.deepEqual([k.aman,k.prepare,k.urgent,k.cekHm,k.overdue,k.bulanDepan],[210,46,37,25,0,42]);
+    assert.equal(k.aman+k.prepare+k.urgent+k.cekHm+k.overdue+report.parts.filter(p=>p.aktif&&!p.status).length,k.partAktif);
   });
 });
 
@@ -75,11 +86,18 @@ describe("dashboard analytics parity", () => {
   it("top 10 problems", () => assert.deepEqual(pairs(topProblems(report.parts, v6.problems)), v6.expected.topProblems));
   it("installed parts per category", () =>
     assert.deepEqual(pairs(aktifPerKategori(report.parts, v6.categories)), v6.expected.aktifPerKategori));
-  it("lifetime vs SPO", () =>
-    assert.deepEqual(
-      lifetimeVsSpo(report.parts, v6.components).map((r) => [r.komponen, r.spo, r.riwayat, r.aktual]),
-      v6.expected.lifetime,
-    ));
+  it("lifetime vs SPO excludes unreliable intervals and current meter trajectories", () => {
+    const rows=lifetimeVsSpo(report.parts,v6.components).map(r=>[r.komponen,r.spo,r.riwayat,r.aktual]);
+    const changes={
+      "COMPRESSOR assy":[null,161],"V-BELT":[232,40],"MAGNET CLUTCH":[null,0],
+      "MOTOR BLOWER":[null,156],"EXPANTION VALVE":[null,54],
+      "RECEIVER DRIER":[475,86],"AIR FILTER":[null,58],
+    } as Record<string,(number|null)[]>;
+    assert.deepEqual(rows,v6.expected.lifetime.map((r:[string,number,number|null,number|null])=>changes[r[0]]?[r[0],r[1],...changes[r[0]]]:r));
+    const invalid=report.parts.filter(p=>p.lifetimeIssue);
+    assert.equal(invalid.length,1);assert.equal(invalid[0].cn,"DT020-0192");
+    assert.equal(invalid[0].komponen,"AIR FILTER");assert.equal(invalid[0].lifetimeRiwayat,null);
+  });
   it("persentase grafik memakai umur rata-rata sebelum pembulatan",()=>{
     const rows=lifetimeVsSpo(report.parts,v6.components,true);
     for(const row of rows){
@@ -87,14 +105,14 @@ describe("dashboard analytics parity", () => {
       if(values.length) assert.equal(row.riwayat,values.reduce((a,b)=>a+b,0)/values.length);
     }
   });
-  it("rata-rata lifetime riwayat = 309", () => assert.equal(avgLifetimeRiwayat(report.parts), v6.expected.avgLifetimeRiwayat));
-  it("baris perlu dicek = 1", () => {
+  it("rata-rata lifetime riwayat 318 after excluding the unreliable 273 HM interval", () => assert.equal(avgLifetimeRiwayat(report.parts),318));
+  it("legacy event status compatibility check flags affected part records", () => {
     const checks = eventChecks(v6.events, report.parts, v6.units, today);
-    assert.equal([...checks.values()].filter((v) => v !== "OK").length, v6.expected.perluDicek);
+    assert.equal([...checks.values()].filter((v) => v !== "OK").length, 21);
   });
-  it("74 units qualify for the HM-log average", () => {
+  it("61 units qualify for the HM-log average rather than 74 when ignoring anomalies", () => {
     const cns = [...new Set(v6.events.map((e: EventRec) => e.cn))] as string[];
-    assert.equal(cns.filter((cn) => hmLogSummary(v6.events, cn).qualifies).length, v6.expected.qualifyingUnits);
+    assert.equal(cns.filter((cn) => hmLogSummary(v6.events, cn,today).qualifies).length, 61);
   });
 });
 
@@ -165,7 +183,7 @@ describe("status split actual vs plan", () => {
   const upd = (tanggal: string, hm: number): EventRec => ({ id: 2, jenis: "UPDATE HM", cn: "A", tanggal, hm, komponen: null, problem: null });
 
   it("idle unit, stale HM, plan past but actual below SPO = CEK HM", () => {
-    const r = buildReport({ ...base, today: "2027-01-15", events: [ganti, upd("2026-12-11", 1300)] });
+    const r = buildReport({ ...base, today: "2027-01-15", events: [ganti, upd("2026-12-16", 1300)] });
     assert.equal(r.parts[0].aktual, 300);
     assert.equal(r.parts[0].status, "CEK HM");
     assert.equal(r.kpis.cekHm, 1);
@@ -191,9 +209,9 @@ describe("status split actual vs plan", () => {
   });
 
   it("dates actual target crossing from adjacent readings, not last HM date", () => {
-    const r=buildReport({...base,today:"2027-01-20",events:[ganti,upd("2026-12-11",1300),upd("2026-12-31",1700),upd("2027-01-10",1900)]});
+    const r=buildReport({...base,today:"2027-01-20",events:[ganti,upd("2026-12-16",1300),upd("2027-01-05",1700),upd("2027-01-15",1900)]});
     assert.equal(r.parts[0].status,"OVERDUE");
-    assert.equal(r.parts[0].tglPlan,"2026-12-26");
+    assert.equal(r.parts[0].tglPlan,"2026-12-31");
     assert.equal(r.parts[0].targetDateBasis,"interpolated");
   });
   it("actual reaching SPO today = OVERDUE same day", () => {
@@ -300,5 +318,39 @@ describe("site-specific unit category resolution",()=>{
     assert.equal(kategoriFromEqType("WASH TRUCK HINO",cats),"WASHING TRUCK");
     assert.equal(kategoriFromEqType("DUMP TRUCKS",cats),"");
     assert.equal(kategoriFromEqType("ARTICULATED DUMP TRUCK",cats),"ARTICULATED DUMP TRUCK");
+  });
+});
+
+describe("shared HM quality for current parts, HM/hari and historical records",()=>{
+  const unit={cn:"QA-HM",model:"M",eqType:"DT",kategori:"DT",site:"QA",section:"HAJU",status:"Aktif",avgOverride:20};
+  const components=[{id:1,nama:"FILTER",spoHm:500,brand:"",status:"Aktif"}];
+  const categories=[{id:1,nama:"DT",avgHmHari:15,sort:1}];
+  const ev=(id:number,tanggal:string,hm:number,part=false):EventRec=>({id,cn:unit.cn,jenis:part?"GANTI KOMPONEN":"UPDATE HM",komponen:part?"FILTER":null,problem:part?"PS 250":null,tanggal,hm});
+  const meter=(events:EventRec[])=>buildReport({today:"2026-12-31",units:[unit],components,categories,events});
+  it("1,000→9,000 HM in 19 days remains raw, never OVERDUE or forecast",()=>{
+    const records=[ev(1,"2026-12-01",1000,true),ev(2,"2026-12-20",9000)];
+    const r=meter(records),p=r.parts[0];
+    assert.equal(p.hmTerakhir,9000);assert.equal(p.hmGanti,1000);
+    assert.equal(p.status,"CEK HM");assert.match(p.hmQualityIssue??"",/Kenaikan HM tidak wajar/);
+    assert.deepEqual([p.aktual,p.estimasi,p.sisaHm,p.hmPlanNext,p.tglPlan],[null,null,null,null,null]);
+    assert.equal(r.kpis.overdue,0);assert.equal(r.kpis.cekHm,1);assert.equal(records[1].hm,9000);
+  });
+  it("internal reset cannot become 500 HM lifetime or a qualifying average despite plausible endpoints",()=>{
+    const records=[ev(1,"2026-12-01",1000,true),ev(2,"2026-12-01",1000),ev(3,"2026-12-09",1150),ev(4,"2026-12-15",1100),ev(5,"2026-12-31",1500),ev(6,"2026-12-31",1500,true)];
+    const p=meter(records).parts[0],log=hmLogSummary(records,unit.cn,"2026-12-31");
+    assert.equal(p.lifetimeRiwayat,null);assert.equal(p.lifetimeReplacementDate,"2026-12-31");assert.equal(p.lifetimeReplacementHm,1500);
+    assert.equal(p.aktual,null);assert.equal(p.status,null);
+    assert.equal(log.qualifies,false);assert.equal(log.avg,null);assert.match(log.qualityIssue??"",/HM turun/);
+  });
+  it("future replacement remains audit history without displacing today's installed part",()=>{
+    const r=meter([ev(1,"2026-12-01",1000,true),ev(2,"2026-12-25",1200),ev(3,"2027-01-05",1300,true)]);
+    assert.equal(r.kpis.partAktif,1);assert.equal(r.parts[0].aktif,true);assert.equal(r.parts[0].hmTerakhir,1200);
+    assert.equal(r.parts[1].aktif,false);assert.equal(r.parts[1].ket,"Tanggal perlu dicek");assert.equal(r.parts[1].tglPlan,null);
+    assert.ok(!r.trend.some(p=>p.month==="2027-01"));
+  });
+  it("unrelated anomaly after replacement does not erase completed interval",()=>{
+    const r=meter([ev(1,"2026-12-01",1000,true),ev(2,"2026-12-20",1300,true),ev(3,"2026-12-30",9000)]);
+    assert.equal(r.parts[0].lifetimeRiwayat,300);assert.equal(r.parts[0].lifetimeIssue,null);assert.equal(r.parts[0].aktual,null);
+    assert.equal(r.parts[1].status,"CEK HM");
   });
 });

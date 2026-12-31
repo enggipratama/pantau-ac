@@ -30,6 +30,7 @@ export function sectionUnitSummary(units: UnitRec[], events: EventRec[], parts: 
     const row = byUnit.get(part.cn);
     if (!row || !part.aktif) continue;
     row.installed++;
+    if (row.unit.status!=="Aktif") continue;
     if (!part.status) row.unknown++;
     else if (part.status !== "AMAN") row.followUp++;
   }

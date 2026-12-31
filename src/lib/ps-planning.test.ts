@@ -28,21 +28,22 @@ test("uses explicitly confirmed nominal PS and actual HM for planning",()=>{
  assert.equal(result.status,"upcoming");
 });
 test("does not jump over overdue PS after HM increases",()=>{
- const result=row([ev(9750,"2026-12-15"),ev(10555,"2026-12-25",2)]);
+ const result=row([ev(9750,"2026-11-15"),ev(10555,"2026-12-25",2)],[{...base,actualDate:"2026-11-15"}]);
  assert.equal(result.next,10000);assert.equal(result.remaining,-555);assert.equal(result.status,"overdue");assert.equal(result.estimate,null);
 });
 test("pending verification never advances the milestone",()=>{
  const pending:PsRecord={...base,id:2,kind:"service",milestone:10000,state:"pending",actualHm:10015,actualDate:"2026-12-25",sourceEventId:null,verifiedAt:null};
- const result=row([ev(9750,"2026-12-15"),ev(10015,"2026-12-25",2)],[base,pending]);
+ const earlier={...base,actualDate:"2026-12-13"};
+ const result=row([ev(9750,"2026-12-13"),ev(10015,"2026-12-25",2)],[earlier,pending]);
  assert.equal(result.next,10000);assert.equal(result.remaining,-15);assert.equal(result.status,"pending");
  const verified:PsRecord={...pending,state:"verified",sourceEventId:2,verifiedAt:"2026-12-25T01:00:00Z"};
- const closed=row([ev(9750,"2026-12-15"),ev(10015,"2026-12-25",2)],[base,verified]);
+ const closed=row([ev(9750,"2026-12-13"),ev(10015,"2026-12-25",2)],[earlier,verified]);
  assert.equal(closed.next,10250);assert.equal(closed.last?.id,2);assert.equal(closed.remaining,235);
 });
 test("stale HM and forecast dates never claim actual overdue",()=>{
  const result=row([ev(9750,"2026-12-15")]);
  assert.equal(result.status,"hm");assert.equal(result.remaining,250);
- const result2=row([ev(9750,"2026-12-15"),ev(9995,"2026-12-20",2)]);
+ const result2=row([ev(9750,"2026-12-09"),ev(9995,"2026-12-20",2)],[{...base,actualDate:"2026-12-09"}]);
  assert.equal(result2.status,"hm");assert.equal(result2.estimatedPast,true);assert.equal(result2.remaining,5);
 });
 test("inconsistent HM is flagged and not used for estimate",()=>{
@@ -60,7 +61,7 @@ test("uses unit reference then category; rejects invalid rates, ignores future r
 });
 
 test("usulan acuan mengisi target dan aktual dari PS terbaru tanpa konfirmasi otomatis",()=>{
- const events=[ev(9750,"2026-12-10",1,"PS 250"),ev(10032,"2026-12-15",2,"PS 2000"),ev(10032,"2026-12-15",3,"PS 2000"),ev(10100,"2026-12-25",4)];
+ const events=[ev(9750,"2026-12-01",1,"PS 250"),ev(10032,"2026-12-15",2,"PS 2000"),ev(10032,"2026-12-15",3,"PS 2000"),ev(10100,"2026-12-25",4)];
  const expected={cn:unit.cn,sourceEventId:3,actualDate:"2026-12-15",actualHm:10032,milestone:10000};
  assert.deepEqual(proposePsBaseline(unit.cn,events,"2026-12-25"),expected);
  const result=row(events,[]);
@@ -86,9 +87,9 @@ test("usulan massal tidak mengira nominal yang jauh, catatan bertentangan, atau 
 });
 
 test("realisasi PS 250 pada 2700 HM tidak melompati target 2500",()=>{
- const baseline:PsRecord={...base,milestone:2000,actualHm:2000};
+ const baseline:PsRecord={...base,milestone:2000,actualHm:2000,actualDate:"2026-11-20"};
  const verified:PsRecord={...baseline,id:2,kind:"service",milestone:2250,actualHm:2700,actualDate:"2026-12-25",sourceEventId:2};
- const result=row([ev(2000,"2026-12-15"),ev(2700,"2026-12-25",2,"PS 250")],[baseline,verified]);
+ const result=row([ev(2000,"2026-11-20"),ev(2700,"2026-12-25",2,"PS 250")],[baseline,verified]);
  assert.equal(result.next,2500);assert.equal(result.interval,500);assert.equal(result.remaining,-200);assert.equal(result.status,"overdue");
 });
 test("PS susulan only follows a higher nominal tier covering smaller milestones",()=>{
@@ -102,9 +103,9 @@ test("PS susulan only follows a higher nominal tier covering smaller milestones"
  assert.deepEqual(psCatchUpCovered(2250,2750),[]);
 });
 test("confirmed higher PS advances only on review; original nominal and schedule remain",()=>{
- const baseline:PsRecord={...base,milestone:2000,actualHm:2000};
+ const baseline:PsRecord={...base,milestone:2000,actualHm:2000,actualDate:"2026-11-20"};
  const pending:PsRecord={...baseline,id:2,kind:"service",milestone:2250,actualTargetHm:2500,catchUpReason:"PS500 benar-benar selesai",plannedDate:"2026-12-20",state:"pending",actualHm:2700,actualDate:"2026-12-25",sourceEventId:2,verifiedAt:null};
- const readings=[ev(2000,"2026-12-15"),ev(2700,"2026-12-25",2,"PS 500")];
+ const readings=[ev(2000,"2026-11-20"),ev(2700,"2026-12-25",2,"PS 500")];
  const pendingRow=row(readings,[baseline,pending]);assert.equal(pendingRow.next,2250);assert.equal(pendingRow.remaining,-450);assert.equal(pendingRow.status,"pending");
  const verified:PsRecord={...pending,state:"verified",verifiedAt:"2026-12-25T02:00:00Z"};
  const final=row(readings,[baseline,verified]);assert.equal(final.next,2750);assert.equal(final.interval,250);assert.equal(final.remaining,50);assert.equal(final.status,"upcoming");assert.equal(final.last?.milestone,2250);assert.equal(final.last?.plannedDate,"2026-12-20");assert.equal(psActualMilestone(final.last!),2500);
@@ -217,4 +218,13 @@ test("Planning labels the actual HM/day calculation source without changing esti
  assert.deepEqual([unavailable.avg,unavailable.avgSource,unavailable.estimate],[null,"unavailable",null]);
  assert.equal(unavailable.remaining,150);
  assert.deepEqual(PS_AVG_SOURCE_LABEL,{unit:"Unit (manual)",category:"Kategori",unavailable:"Belum ada acuan"});
+});
+
+test("legacy implausible meter cannot set overdue, and suspicious PS cannot become baseline",()=>{
+ const start={...base,milestone:1000,actualHm:1000,actualDate:"2026-12-01"};
+ const events=[ev(1000,"2026-12-01",1),ev(9000,"2026-12-20",2,"PS 1000")];
+ const result=row(events,[start]);
+ assert.equal(result.hm,9000);assert.equal(result.last?.id,start.id);assert.equal(result.next,1250);
+ assert.equal(result.status,"hm");assert.equal(result.remaining,null);assert.equal(result.estimate,null);assert.match(result.hmIssue??"",/Kenaikan HM tidak wajar/);
+ assert.equal(proposePsBaseline(unit.cn,events,"2026-12-25"),null);
 });

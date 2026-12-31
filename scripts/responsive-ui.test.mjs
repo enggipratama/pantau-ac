@@ -142,7 +142,7 @@ test("Panduan mencakup lima fitur operasional, grafik dan seluruh indikator KPI"
   const kpis = [...file("src/lib/operational-kpi.ts").matchAll(/key:"[^"]+",title:"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(kpis.length, 10);
   for (const title of kpis) assert.ok(flat.some(label => label === title || label.startsWith(title + " (")), title);
-  for (const title of ["Perkiraan ganti", "Part masih terpasang", "Penggantian part per unit", "Pekerjaan per kategori", "Rata-rata umur part vs target", "Catatan HM", "Perkiraan kebutuhan per bulan", "Riwayat angka HM unit"]) {
+  for (const title of ["Perkiraan ganti", "Part masih terpasang", "Penggantian part per unit", "Catatan pekerjaan per kategori", "Rata-rata umur part vs target", "Catatan HM", "Perkiraan kebutuhan per bulan", "Riwayat angka HM unit"]) {
     assert.ok(flat.includes(title), title);
   }
 });
@@ -271,7 +271,7 @@ test("rincian riwayat ganti bukan grafik; tindak lanjut memakai jumlah status ny
   const rows=file("src/lib/chart-detail.ts");
   assert.doesNotMatch(detail, /pct\(|width:|Persen dari total/);
   assert.match(detail, /Pilih \$\{groupLabel/);
-  assert.match(rows, /p\.aktif && mode !== "history"/);
+  assert.match(rows, /p\.aktif && p\.unitStatus!=="Nonaktif" && mode !== "history"/);
   assert.match(index, /"history",true,undefined,"catatan ganti"/);
   assert.doesNotMatch(index, /<StackMeter|Batang: part terhitung/);
   assert.match(index, /row\.counts\[status\]\.toLocaleString/);
@@ -298,7 +298,7 @@ test("data belum lengkap menjelaskan penyebab per part dan filter sesuai status 
   assert.match(labels,/HM saat ganti belum diisi/);
   assert.match(labels,/Target umur part belum diisi/);
   assert.match(labels,/Rata-rata HM\/hari belum diisi/);
-  assert.match(monitor,/if \(!part.aktif\) return false;\s*if \(search.status === "data"\) return part.status == null;/);
+  assert.match(monitor,/if \(!part.aktif\s*\|\|\s*!activeUnitCodes\.has\(part.cn\)\) return false;\s*if \(search.status === "data"\) return part.status == null;/);
   assert.match(detail,/Data yang kurang/);
   assert.match(detail,/r.fixData/);
   assert.match(file("src/routes/_app/hm.tsx"),/row.reason/);
@@ -439,9 +439,9 @@ test("grafik dashboard dan rincian memakai periode dan Section yang sama",()=>{
   assert.match(dashboard,/parts\.filter\(p=>matchesPeriod\(p\.tglGanti,period\)\)/);
   assert.match(dashboard,/rankAllPartRows\(periodParts/);
   assert.match(dashboard,/rankWorkCategoryActivities\(periodEvents\)/);
-  assert.match(dashboard,/lifetimeVsSpo\(periodParts, periodComponents/);
+  assert.match(dashboard,/lifetimeVsSpo\(lifetimeParts, periodComponents/);
   assert.match(dashboard,/periodParts\.filter\(p=>p\.cn===row\.name\)/);
-  assert.match(dashboard,/periodParts\.filter\(p=>p\.komponen===row\.komponen/);
+  assert.match(dashboard,/lifetimeParts\.filter\(p=>p\.komponen===row\.komponen/);
   assert.match(dashboard,/to="\/monitoring" search=\{\{section:selectedSections/);
   assert.match(trend,/monthDayCounts\(hmDates,year,monthNum\)/);
   assert.match(trend,/\(hm\?hmEvents:events\.filter/);
