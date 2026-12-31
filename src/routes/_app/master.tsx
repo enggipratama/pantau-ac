@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { matchesWorkName } from "@/lib/work-name-alias";
 import { useCardPagination } from "@/lib/use-card-pagination";
@@ -429,7 +430,7 @@ function MasterPage() {
                   ? [["Nama jenis pekerjaan", detail.item.nama], ["Kategori pekerjaan",detail.item.workCategory?.label??"Belum berkategori"], ["Catatan pekerjaan", `${data.events.filter((event) => event.problem === detail.item.nama).length.toLocaleString("id-ID")} catatan`]]
                   : [["Nama kategori", detail.item.nama], ["HM/hari | Acuan kategori", detail.item.avgHmHari>0?`${formatAvg(detail.item.avgHmHari)} HM/hari`:"Acuan belum diisi"], ["Unit dalam kategori", `${data.units.filter((unit) => unit.kategori === detail.item.nama).length.toLocaleString("id-ID")} unit`]]
               ).map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+                <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                   <dt className="truncate text-[11px] text-muted">{label}</dt>
                   <dd className="detail-value mt-0.5 break-words font-semibold leading-snug" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
                 </div>
@@ -668,7 +669,7 @@ function UnitTable({ units, noted, isAdmin, onEdit }: {
               ["Status", selected.status],
               ["Catatan unit", catatan(selected)],
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+              <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="text-[11px] leading-tight text-muted">{label}</dt>
                 <dd className="detail-value mt-0.5 break-words text-sm font-semibold leading-snug text-ink" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
               </div>

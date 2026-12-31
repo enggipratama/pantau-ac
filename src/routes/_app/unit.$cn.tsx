@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { CompactRecordGrid } from "@/components/compact-record-grid";
 import { DataValidationPanel } from "@/components/data-validation-panel";
 import { validateData } from "@/lib/data-validation";
@@ -324,7 +325,7 @@ function History({ events }: { events: EventRec[] }) {
               ["Mekanik", selected.mechanicNameDisplay || selected.mechanicName || "-"],
               ...(selected.note?[["Catatan",selected.note]]:[]),
             ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
+              <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="min-w-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5">
                 <dt className="break-words text-muted">{label}</dt>
                 <dd className="detail-value mt-0.5 break-words font-semibold tabular-nums text-ink" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
               </div>

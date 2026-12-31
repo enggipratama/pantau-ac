@@ -1,3 +1,4 @@
+import { popupFactWide } from "@/lib/popup-facts";
 import { syncAfterMutation } from "@/lib/mutation-sync";
 import { PartChangeStamp } from "@/components/part-change-stamp";
 import { missingPartDataText, partDataAction, absolutePartTarget, partPlanRateText, compactPlanRate, partTargetDateLabel } from "@/lib/part-data-label";
@@ -245,7 +246,7 @@ function FactGroup({ title, rows }: { title: string; rows: [string, string][] })
       <h4 className="text-[13px] font-semibold text-ink">{title}</h4>
       <dl className="detail-card-grid summary-facts-grid mt-1.5 gap-1.5">
         {rows.map(([label, value]) => (
-          <div key={label} className="fact-tile">
+          <div key={label} data-popup-wide={popupFactWide(label, value) || undefined} className="fact-tile">
             <dt title={label}>{label}</dt>
             <dd className="detail-value" title={value} tabIndex={value.length>60?0:undefined}>{value}</dd>
           </div>

@@ -741,7 +741,7 @@ function ReplacementHistory() {
       <div className="rounded-2xl border border-steel/30 bg-soft/50 p-2.5">
         <p className="break-words text-base font-bold leading-snug text-ink" title={selected.komponen || undefined}>{selected.komponen || "-"}</p>
         <p className="mt-0.5 break-words text-xs text-muted"><span className="break-all font-mono font-semibold text-steel">{selected.cn}</span> · ganti ke-{selected.sequence} · {formatDate(selected.tanggal)}</p>
-        <dl className="mt-2 grid grid-cols-3 items-stretch gap-2 text-center">
+        <dl className="mt-2 summary-facts-grid gap-1.5 text-center">
           <div className="min-w-0 rounded-xl bg-card px-2 py-1.5"><dt className="text-[11px] text-muted">HM ganti</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{formatHm(selected.hm)} HM</dd></div>
           <div className="min-w-0 rounded-xl bg-card px-2 py-1.5"><dt className="text-[11px] text-muted">Umur pakai</dt><dd className="break-words text-sm font-bold tabular-nums text-ink">{selected.lifetime == null ? "-" : `${formatHm(selected.lifetime)} HM`}</dd></div>
           <div className="min-w-0 rounded-xl bg-card px-2 py-1.5"><dt className="text-[11px] text-muted">Umur vs target</dt><dd className={"break-words text-sm font-bold tabular-nums "+(selected.achievement==null?"text-muted":selected.achievement<50?"text-danger":selected.achievement<100?"text-amber":"text-ok")}>{selected.achievement == null ? "-" : `${selected.achievement.toFixed(1)}%`}</dd></div>
@@ -749,12 +749,12 @@ function ReplacementHistory() {
       </div>
       <dl className="divide-y divide-line rounded-2xl border border-line text-[13px]">
         {[["Batas HM saat ini",selected.spo == null ? "-" : `${formatHm(selected.spo)} HM`],["Jenis pekerjaan",selected.problem || "-"],["Mekanik",(selected.mechanicNameDisplay ?? selected.mechanicName) || "Belum diisi"]].map(([label,value])=>(
-          <div key={label} className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2"><dt className="shrink-0 text-xs text-muted">{label}</dt><dd className="min-w-0 break-words text-right font-medium tabular-nums text-ink" title={value}>{value}</dd></div>
+          <div key={label} className="grid min-w-0 gap-0.5 px-2.5 py-1.5"><dt className="text-xs text-muted">{label}</dt><dd className="min-w-0 break-words font-medium tabular-nums text-ink" title={value}>{value}</dd></div>
         ))}
       </dl>
       {selected.issues.length ? <p role="alert" className="rounded-xl border border-danger/40 bg-danger-bg px-2.5 py-2 text-xs font-medium text-danger">{selected.issues.join(" · ")}</p> : <p className="text-xs text-muted">Tidak ada indikasi masalah pada pemeriksaan catatan ini.</p>}
       <h3 className="pt-0.5 text-[15px] font-semibold">Timeline unit</h3>
-      <div className="max-h-64 space-y-2 overflow-y-auto">{history.filter(e=>e.cn===selected.cn && e.komponen===selected.komponen).map(e=><div key={e.id} className="rounded-lg border border-line p-2.5 text-xs"><p className="font-semibold">Ke-{e.sequence} · {formatDate(e.tanggal)} · {formatHm(e.hm)} HM</p><p className="line-clamp-2 break-words text-muted" title={`${e.problem || "-"} · ${(e.mechanicNameDisplay ?? e.mechanicName) || "Mekanik belum diisi"}`}>{e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}</p><p>Umur pakai: {e.lifetime==null?"-":formatHm(e.lifetime)+" HM"}{e.achievement==null?"":" · "+e.achievement.toFixed(1)+"% SPO"}</p></div>)}</div>
+      <div className="space-y-1.5">{history.filter(e=>e.cn===selected.cn && e.komponen===selected.komponen).map(e=><div key={e.id} className="rounded-lg border border-line p-2.5 text-xs"><p className="font-semibold">Ke-{e.sequence} · {formatDate(e.tanggal)} · {formatHm(e.hm)} HM</p><p className="break-words text-muted" title={`${e.problem || "-"} · ${(e.mechanicNameDisplay ?? e.mechanicName) || "Mekanik belum diisi"}`}>{e.problem || "-"} · {(e.mechanicNameDisplay ?? e.mechanicName) || "Tanpa mekanik"}</p><p>Umur pakai: {e.lifetime==null?"-":formatHm(e.lifetime)+" HM"}{e.achievement==null?"":" · "+e.achievement.toFixed(1)+"% SPO"}</p></div>)}</div>
       <div className="grid grid-cols-2 items-stretch gap-2 border-t border-line pt-2 [&>*]:min-w-0">
         <Link to="/unit/$cn" params={{cn:selected.cn}} className={btnSecondary+" w-full justify-center"}>Lihat unit {selected.cn}</Link>
         <button type="button" className={btnPrimary+" w-full justify-center"} onClick={()=>setSelected(null)}>Tutup</button>
