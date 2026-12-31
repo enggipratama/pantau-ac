@@ -50,6 +50,8 @@ export function ExcelBar({
   type Review = {
     groups: { label: string; total: number; added: number; updated: number; duplicate: number }[];
     updates: { id: number; cn: string; tanggal: string; hm: number | null; komponen: string; before: string | null; after: string }[];
+    reviewedSignature?: string;
+    hmWorkUpdates: {id:number;cn:string;tanggal:string;hm:number;before:string|null;after:string}[];
     errors: string[];
     invalidRows: {index: number; sourceRow: number; message: string}[];
     missingHmNew: number;
@@ -60,6 +62,7 @@ export function ExcelBar({
   };
   const [serverReview, setServerReview] = useState<Review | null>(null);
   const [updateMechanics, setUpdateMechanics] = useState(true);
+  const [fillHmWork, setFillHmWork] = useState(true);
   const [partialSelected, setPartialSelected] = useState(false);
   const [ackMissingHm,setAckMissingHm]=useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -90,7 +93,7 @@ export function ExcelBar({
     } else await downloadWorkbook(rows,list,today,site,brand.name,mode);
   });}
   const reviewFailure = (message: string): Review => ({
-    groups: [], updates: [], errors: [message], invalidRows: [], missingHmNew:0, validIndices: [],
+    groups: [], updates: [], hmWorkUpdates: [], errors: [message], invalidRows: [], missingHmNew:0, validIndices: [],
     blocked: true, canImport: false, canImportValid: false,
   });
 
@@ -102,6 +105,7 @@ export function ExcelBar({
     setOutcome(null);
     setServerReview(null);
     setUpdateMechanics(true);
+    setFillHmWork(true);
     setPartialSelected(false);
     setAckMissingHm(false);
     const token = ++reviewToken.current;
@@ -115,7 +119,7 @@ export function ExcelBar({
       setPending({ name, rows: parsed.rows, errors, localErrors: parsed.problems??[], invalidCount:parsed.invalidCount??0, sourceSite:parsed.sourceSite,targetSite:site });
       if (!errors.length && parsed.rows.length) {
         try {
-          const review = await previewImportEvents({ data: { site, sourceSite:parsed.sourceSite, rows: parsed.rows, updateMechanics: true } });
+          const review = await previewImportEvents({ data: { site, sourceSite:parsed.sourceSite, rows: parsed.rows, updateMechanics: true, fillHmWork:true } });
           if (token === reviewToken.current) setServerReview(review);
         } catch (error) {
           if (token === reviewToken.current) setServerReview(reviewFailure(adminErrorMessage(error) || "Review server gagal. Coba kembali."));
@@ -129,15 +133,16 @@ export function ExcelBar({
     }
   }
 
-  async function reviewMechanicOption(enabled: boolean) {
+  async function reviewOptions(mechanics: boolean, hmWork:boolean) {
     if (!pending?.rows.length || pending.targetSite!==site || pending.errors.length || busy) return;
-    setUpdateMechanics(enabled);
+    setUpdateMechanics(mechanics);
+    setFillHmWork(hmWork);
     setPartialSelected(false);
     setAckMissingHm(false);
     setServerReview(null);
     const token = ++reviewToken.current;
     try {
-      const result = await previewImportEvents({ data: { site, sourceSite:pending.sourceSite, rows: pending.rows, updateMechanics: enabled } });
+      const result = await previewImportEvents({ data: { site, sourceSite:pending.sourceSite, rows: pending.rows, updateMechanics: mechanics, fillHmWork:hmWork } });
       if (token === reviewToken.current) setServerReview(result);
     } catch(error) {
       if (token === reviewToken.current) setServerReview(reviewFailure(adminErrorMessage(error) || "Review gagal, coba lagi."));
@@ -155,15 +160,15 @@ export function ExcelBar({
     const localExcluded=pending.invalidCount;
     setBusy(true);
     try {
-      const result = await importEvents({ data: { site, sourceSite:pending.sourceSite, rows, updateMechanics, selectedRows, ackMissingHm } });
+      const result = await importEvents({ data: { site, sourceSite:pending.sourceSite, rows, updateMechanics, fillHmWork, selectedRows, ackMissingHm, reviewedSignature:serverReview.reviewedSignature } });
       setPending(null);
       if (result.ok) {
         setServerReview(null);
         const excluded = (result.excluded??0) + localExcluded;
         const syncOk = result.added+result.updated>0 ? await syncAfterMutation(router) : true;
         const syncWarning=syncOk?"":" Data sudah tersimpan; penyegaran gagal. Muat ulang halaman.";
-        setOutcome({ ok: true, title: `Impor selesai di ${result.site}`, text: `${result.added.toLocaleString("id-ID")} aktivitas baru, ${result.updated.toLocaleString("id-ID")} nama mekanik diperbarui, ${result.skipped.toLocaleString("id-ID")} data identik dilewati.${excluded? ` ${excluded.toLocaleString("id-ID")} baris bermasalah tidak diimpor.`:""} File: ${name}.${syncWarning}` });
-        if(syncOk)showToast(`Impor selesai. ${result.added} baru, ${result.updated} mekanik diperbarui.`);
+        setOutcome({ ok: true, title: `Impor selesai di ${result.site}`, text: `${result.added.toLocaleString("id-ID")} aktivitas baru, ${(result.updatedMechanics??0).toLocaleString("id-ID")} nama mekanik diperbarui, ${(result.updatedHmWork??0).toLocaleString("id-ID")} pekerjaan HM dilengkapi, ${result.skipped.toLocaleString("id-ID")} data dilewati.${excluded? ` ${excluded.toLocaleString("id-ID")} baris bermasalah tidak diimpor.`:""} File: ${name}.${syncWarning}` });
+        if(syncOk)showToast(`Impor selesai. ${result.added} baru, ${result.updated} catatan diperbarui.`);
       } else {
         const rows = result.errors ?? [];
         setOutcome({ ok: false, title: `${name} tidak diimpor`, text: rows.length ? `${result.rejected.toLocaleString("id-ID")} baris ditolak, jadi tidak ada yang masuk. Perbaiki lalu impor lagi.` : result.message, rows });
@@ -203,7 +208,10 @@ export function ExcelBar({
         onAckMissingHm={setAckMissingHm}
         updates={serverReview?.updates ?? []}
         updateMechanics={updateMechanics}
-        onToggleMechanics={(enabled) => void reviewMechanicOption(enabled)}
+        onToggleMechanics={(enabled) => void reviewOptions(enabled,fillHmWork)}
+        fillHmWork={fillHmWork}
+        onToggleHmWork={(enabled)=>void reviewOptions(updateMechanics,enabled)}
+        hmWorkUpdates={serverReview?.hmWorkUpdates??[]}
         samples={pending?.rows.slice(0, 8).map((e) => `${e.jenis} · ${e.cn} · ${e.tanggal} · HM ${e.hm ?? "belum diisi"}${e.komponen ? ` · ${e.komponen}` : ""}`) ?? []}
         errors={[...(pending?.errors ?? []), ...(pending?.localErrors ?? []), ...(serverReview?.errors ?? []), ...(siteChanged?["Site aktif berubah. Pilih ulang file."]:[])]}
         busy={busy}
@@ -264,7 +272,7 @@ export function ExcelBar({
             : all
             ? "Unduh hasil filter mengikuti filter. Unduh semua data mencakup seluruh catatan site yang dipilih."
             : isAdmin
-              ? "Unduhan berisi riwayat aktivitas. Nama mekanik dapat diubah pada file unduhan lalu diimpor kembali."
+              ? "Unduhan berisi riwayat aktivitas. Nama mekanik Ganti Part dan jenis pekerjaan HM yang kosong dapat dilengkapi lewat impor."
               : "Unduhan berisi riwayat aktivitas."}
         </p>
       )}

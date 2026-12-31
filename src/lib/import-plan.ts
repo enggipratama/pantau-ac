@@ -4,6 +4,7 @@
 import { isRealIsoDate, type ComponentRec, type EventRec, type ProblemRec, type UnitRec } from "@/lib/engine";
 import type { ImportRow } from "@/lib/schemas";
 import { parseWholeHm, WHOLE_HM_MESSAGE } from "@/lib/strict-numbers";
+import { psIntervalAt, psFromEvent } from "@/lib/ps-planning";
 import { resolveWorkName } from "@/lib/work-name-alias";
 
 export function clean(value: string): string {
@@ -57,9 +58,17 @@ export type MechanicUpdate = {
   id: number; cn: string; tanggal: string; hm: number | null; komponen: string;
   before: string | null; after: string;
 };
+export type HmWorkUpdate = {
+  id: number; cn: string; tanggal: string; hm: number;
+  before: string | null; after: string;
+};
+export type ImportPsEvidence = {
+  sourceEventId: number | null; cn: string; tanggal: string; hm: number; targetHm: number;
+};
 export type ImportPlan = {
   pending: PendingRow[];
   updates: MechanicUpdate[];
+  hmWorkUpdates: HmWorkUpdate[];
   errors: string[];
   /** Zero-based indexes in the submitted row array; sourceRow is the Excel line if available. */
   invalidRows: { index: number; sourceRow: number; message: string }[];
@@ -77,9 +86,10 @@ export type ImportPlan = {
  */
 export function planImport(
   rows: ImportRow[],
-  masters: { units: UnitRec[]; components: ComponentRec[]; problems: ProblemRec[]; events: EventRec[] },
+  masters: { units: UnitRec[]; components: ComponentRec[]; problems: ProblemRec[]; events: EventRec[]; psEvidence?: ImportPsEvidence[]; workCategoryAvailable?: boolean },
   today: string,
   updateMechanics = false,
+  fillHmWork = false,
 ): ImportPlan {
   const byUnit = new Map<string, EventRec[]>();
   for (const event of masters.events) {
@@ -92,6 +102,7 @@ export function planImport(
   const problemNames = masters.problems.map((p) => p.nama);
   const pending: PendingRow[] = [];
   const updates: MechanicUpdate[] = [];
+  const hmWorkUpdates: HmWorkUpdate[] = [];
   const errors: string[] = [];
   const invalidRows: ImportPlan["invalidRows"] = [];
   const validIndices: number[] = [];
@@ -177,18 +188,30 @@ export function planImport(
     }
     seen.set(key, { hm, mechanic: mechanicName, problem,note });
     if (existing && existing.hm === hm) {
-      // Only a nonempty mechanic name on an exact matching replacement may be updated.
-      // Never modify Update HM, unit/date/HM/part/problem, or clear an existing mechanic.
+      // Allow explicit metadata-only enrichment on exact identity; never change HM/date/unit.
       if (jenis === "GANTI KOMPONEN" && existing.problem !== problem) {
         reject("jenis pekerjaan berbeda dari aktivitas tersimpan. Perbarui lewat Catat, bukan impor nama mekanik.",true);
         continue;
       }
       const oldName = clean(existing.mechanicName ?? "");
       // Legacy HM sheets have blank metadata. Never clear or silently modify an existing reading.
-      if((jenis==="UPDATE HM"&&((problem&&problem!==existing.problem)||(mechanicName&&mechanicName!==oldName)))||(note&&note!==(existing.note??""))){
+      if((jenis==="UPDATE HM"&&((problem&&existing.problem?.trim()&&problem!==existing.problem)||(mechanicName&&mechanicName!==oldName)))||(note&&note!==(existing.note??""))){
         reject("Keterangan berbeda dari catatan tersimpan. Buka Ubah catatan untuk koreksi pekerjaan, mekanik atau note.",true);continue;
       }
-      if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
+      if (jenis === "UPDATE HM" && problem && !existing.problem?.trim() && fillHmWork && hm !== null) {
+        const job = masters.problems.find(p=>p.nama===problem);
+        if (masters.workCategoryAvailable && !job?.workCategory) {
+          reject("Jenis pekerjaan belum memiliki kategori di Data Master.");
+          continue;
+        }
+        const candidate = {...existing, problem, ...(masters.workCategoryAvailable ? {workCategory:job?.workCategory??null} : {})};
+        const related = (masters.psEvidence??[]).filter(p=>p.sourceEventId===existing.id||(p.cn===cn&&p.tanggal===tanggal&&p.hm===hm));
+        if (related.some(p=>p.cn!==cn||p.tanggal!==tanggal||p.hm!==hm||psIntervalAt(p.targetHm)==null||psFromEvent(candidate)!==psIntervalAt(p.targetHm))) {
+          reject("Jenis pekerjaan berbeda dari realisasi PS terkait. Periksa Riwayat PS sebelum koreksi.");
+          continue;
+        }
+        hmWorkUpdates.push({id:existing.id,cn,tanggal,hm,before:existing.problem,after:problem});
+      } else if (updateMechanics && jenis === "GANTI KOMPONEN" && mechanicName && oldName !== mechanicName) {
         updates.push({ id: existing.id, cn, tanggal, hm, komponen, before: oldName || null, after: mechanicName });
       } else {
         skipped += 1;
@@ -222,7 +245,7 @@ export function planImport(
     pending.push({ jenis, cn, tanggal, hm, komponen: draft.komponen, problem: draft.problem, mechanicName: draft.mechanicName, ...(note?{note}:{}) });
     validIndices.push(index);
   }
-  return { pending, updates, errors, invalidRows, validIndices: validIndices.sort((a,b)=>a-b), blocked, skipped, skippedByKind };
+  return { pending, updates, hmWorkUpdates, errors, invalidRows, validIndices: validIndices.sort((a,b)=>a-b), blocked, skipped, skippedByKind };
 }
 
 /** Postgres error → short Indonesian message (never the raw driver text). */
