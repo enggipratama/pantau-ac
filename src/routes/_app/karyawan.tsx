@@ -312,13 +312,11 @@ function EmployeePage(){
      </FormGrid>
     </div>:admin?<p className="text-xs text-muted">Biodata belum tersedia pada database ini. Data karyawan tetap bisa disimpan.</p>:null}
     <p className="rounded-xl border border-line bg-soft/50 p-2.5 text-xs leading-relaxed text-muted">Identitas dan status kerja bersama semua site. Ganti nama tampil di riwayat terhubung; teks lama tetap tersimpan. Untuk berhenti di satu site, gunakan keanggotaan Nonaktif.</p>
-    <div className="mt-1 space-y-2">
-     <DialogFooter>
+    <DialogFooter>
       {superadmin&&draft.id!==null?<DeleteButton showLabel label="Hapus" title={"Hapus master karyawan "+draft.name+"?"} description="Penghapusan hanya diizinkan jika karyawan tidak memiliki riwayat mekanik dan tidak terdaftar di site lain. Data historis yang terhubung tidak akan dihapus." onConfirm={()=>void deleteEmployeeRecord(draft.id!)} disabled={busy}/>:null}
       <Button type="button" variant="secondary" disabled={busy} className="w-full" onClick={()=>setDraft(null)}>Batal</Button>
       <Button type="submit" variant="primary" loading={busy} disabled={lookupBusy} className="w-full"><UserCheck className="size-4"/>Simpan karyawan</Button>
-     </DialogFooter>
-    </div>
+    </DialogFooter>
    </form>:null}
   </Modal>
   <Modal open={selectedMechanic!==null} size="lg" title={selectedMechanic?.full_name??"Ringkasan mekanik"} description={selectedMechanic?selectedMechanic.nrp+" · "+(jobLabel(selectedMechanic.job_title)||"Jabatan kosong")+" · Riwayat terverifikasi":""} onClose={()=>setSelectedMechanic(null)}>

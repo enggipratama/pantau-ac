@@ -26,3 +26,10 @@ test("historical part age details omit the inapplicable current-age tile",()=>{
   const src=file("src/lib/chart-detail.ts");
   assert.match(src,/\.\.\.\(p\.aktif\?\[\{label:"Umur \| Aktual",value:hmText\(p\.aktual\)\}\]:\[\]\)/);
 });
+
+test("employee form footer sticks within the whole form rather than a short wrapper",()=>{
+ const src=file("src/routes/_app/karyawan.tsx");
+ const form=src.slice(src.indexOf('onSubmit={e=>void submitEmployee(e)}'),src.indexOf('</form>:null}',src.indexOf('onSubmit={e=>void submitEmployee(e)}')));
+ assert.doesNotMatch(form,/<div[^>]*>\s*<DialogFooter>/);
+ assert.match(form,/<\/DialogFooter>\s*$/);
+});
