@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {refreshSiteNavigation,siteNavigationMatches,siteScopedRouteMatches} from "../src/lib/site-navigation.ts";
+import {refreshSiteNavigation,siteNavigationMatches,siteScopedRouteMatches,siteScopedRouteState} from "../src/lib/site-navigation.ts";
 import {normalizeUnitSection,readUnitSection} from "../src/lib/unit-section.ts";
 const maco={kode:"maco",nama:"SIS Maco"},testSite={kode:"test",nama:"Test"};
 const state=(sites,active=maco,snapshot=active)=>({matches:[{routeId:"/_app",status:"success",loaderData:{app:{signedIn:true,sites,active},snapshot:snapshot?{site:snapshot}:null}}]});
@@ -60,6 +60,24 @@ test("never render an old route scope under another site",()=>{
  }
  assert.equal(siteScopedRouteMatches([{routeId:"/_app/master",status:"success"}],"test"),true);
 });
+test("a pending child is loading, not a mismatched site; mismatched loaded data is never accepted",()=>{
+ const routes=["/_app/","/_app/backlog","/_app/planning-service","/_app/unit/$cn"];
+ for(const routeId of routes){
+   const pending={routeId,status:"pending"};
+   assert.equal(siteScopedRouteState([pending],"maco"),"pending");
+   assert.equal(siteScopedRouteMatches([pending],"maco"),false);
+   assert.equal(siteScopedRouteState([{...pending,loaderData:{siteCode:"maco"}}],"maco"),"pending");
+   assert.equal(siteScopedRouteState([{...pending,loaderData:{siteCode:"test"}}],"maco"),"mismatch");
+   assert.equal(siteScopedRouteState([{routeId,status:"success"}],"maco"),"mismatch");
+   assert.equal(siteScopedRouteState([{routeId,status:"success",loaderData:{siteCode:"maco"}}],"maco"),"ready");
+   assert.equal(siteScopedRouteState([{routeId,status:"success",isFetching:"loader",loaderData:{siteCode:"maco"}}],"maco"),"pending");
+ }
+ assert.equal(siteScopedRouteState([{routeId:"/_app/master",status:"pending"}],"maco"),"ready");
+ const source=readFileSync(new URL("../src/routes/_app.tsx",import.meta.url),"utf8");
+ assert.match(source,/const scopeMismatch=!snapshotMatches\|\|childScope==="mismatch"/);
+ assert.match(source,/childScope==="pending" \? <RouteSkeleton\/>/);
+});
+
 test("a refreshed site label is insufficient while child backlog is stale",()=>{
  const router={state:state([maco,testSite],testSite),clearCache:()=>{},invalidate:async()=>{}};
  router.state.matches.push({routeId:"/_app/backlog",status:"success",loaderData:{siteCode:"maco"}});
@@ -76,7 +94,7 @@ test("site-bound APIs and route loaders return scope and resist stale cache",()=
    assert.match(file("src/routes/_app/"+p+".tsx"),/staleReloadMode:"blocking"/);
    assert.match(file("src/routes/_app/"+p+".tsx"),/siteCode:/);
  }
- assert.match(file("src/routes/_app.tsx"),/siteScopedRouteMatches\(state.matches,activeCode\)/);
+ assert.match(file("src/routes/_app.tsx"),/siteScopedRouteState\(state.matches,activeCode\)/);
  assert.match(file("src/lib/backlog-api.ts"),/join part_backlogs b on b.id=h.backlog_id and b.site_id=h.site_id/);
 });
 
