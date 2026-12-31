@@ -469,7 +469,7 @@
             },
             {
               "label": "Impor / unduh Excel",
-              "text": "Unduh template, isi kolom dan tinjau baris. Pada UPDATE HM, PROBLEM, NAMA_MEKANIK dan NOTE opsional, KOMPONEN kosong. File lama tetap sah. Alias seperti PS1, GOH, PI diterima jika cocok unik dengan Master site. Pilih impor baris valid bila ditawarkan; file beda site/konflik tetap ditolak."
+              "text": "Unduh Excel: Replace Part berisi penggantian komponen, Catat HM berisi HM dan pekerjaan, Riwayat PS berisi target, aktual dan status Planning Service. Impor membaca dua sheet aktivitas atau template lama; Riwayat PS hanya laporan. Pekerjaan, mekanik dan note opsional untuk HM rutin. File beda site atau konflik ditolak."
             },
             {
               "label": "Catat PS",

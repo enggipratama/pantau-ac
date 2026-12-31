@@ -10,7 +10,9 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import * as XLSX from "xlsx";
 import type { Sql } from "@/lib/db";
-import { excelDate, parseBook } from "@/lib/excel";
+import { buildActivityWorkbook, excelDate, parseBook } from "@/lib/excel";
+import type { PsRecord } from "@/lib/ps-planning";
+import { getBuiltinWorkCategory } from "@/lib/work-category";
 import { dbMessage, hmIssues, lastHmBefore, planImport } from "@/lib/import-plan";
 import { matchesWorkName, resolveWorkName } from "@/lib/work-name-alias";
 import { buildReport, type EventRec } from "@/lib/engine";
@@ -568,4 +570,63 @@ it("activity Excel retains blank HM only for Ganti Part and refreshes no fake re
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN","PROBLEM"],["GANTI KOMPONEN","A","2026-11-10","","V-BELT","PS 2000"],["UPDATE HM","A","2026-11-11",""]]),"INPUT");
   const parsed=parseBook(XLSX,wb);assert.equal(parsed.rows.length,1);assert.equal(parsed.rows[0].hm,null);assert.equal(parsed.invalidCount,1);
+});
+
+describe("split activity export and re-import",()=>{
+  const events:EventRec[]=[
+    {id:1,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-11-01",hm:12750,komponen:"V-BELT",problem:"PS 250",workCategory:getBuiltinWorkCategory("ps250"),mechanicName:"A ANDI",note:"Part diganti"},
+    {id:2,jenis:"UPDATE HM",cn:"A",tanggal:"2026-11-02",hm:12800,komponen:null,problem:null},
+    {id:3,jenis:"UPDATE HM",cn:"A",tanggal:"2026-11-03",hm:13100,komponen:null,problem:"PS 1000",workCategory:getBuiltinWorkCategory("ps1000"),mechanicName:"A ANDI, B BUDI",note:"Service"},
+    {id:4,jenis:"GANTI KOMPONEN",cn:"A",tanggal:"2026-11-05",hm:null,komponen:"V-BELT",problem:"PS 250",mechanicName:"A ANDI"},
+  ];
+  const psBase:PsRecord={id:1,cn:"A",milestone:12750,kind:"service",state:"verified",plannedDate:"2026-11-02",assignedEmployeeId:null,assignedName:"A ANDI",actualDate:"2026-11-03",actualHm:13100,actualMechanicName:"A ANDI, B BUDI",actualEmployeeId:null,sourceEventId:3,note:"Service",actualTargetHm:13000,catchUpReason:"PS susulan",verifiedAt:"2026-11-03T06:00:00Z",verifiedByName:"Admin Demo"};
+  const planned:PsRecord={...psBase,id:2,state:"planned",milestone:13250,actualDate:null,actualHm:null,actualTargetHm:null,actualMechanicName:"",sourceEventId:null,verifiedAt:null,verifiedByName:null,catchUpReason:""};
+  const inspect=(wb:XLSX.WorkBook,name:string)=>XLSX.utils.sheet_to_json<Record<string,unknown>>(wb.Sheets[name],{defval:"",raw:true});
+  it("writes three distinct sheets, keeps factual PS target and actual nominal, and round-trips only activity",()=>{
+    const wb=buildActivityWorkbook(XLSX,events,"maco",{available:true,records:[psBase,planned]});
+    assert.deepEqual(wb.SheetNames,["Replace Part","Catat HM","Riwayat PS","META"]);
+    const replace=inspect(wb,"Replace Part"),hm=inspect(wb,"Catat HM"),ps=inspect(wb,"Riwayat PS");
+    assert.equal(replace.length,2);assert.equal(hm.length,2);assert.equal(ps.length,2);
+    assert.equal(replace[0].KATEGORI_PEKERJAAN,"PS 250");
+    assert.equal(replace[1].HM,"");
+    assert.equal(hm[0].JENIS_PEKERJAAN,"");
+    assert.equal(hm[1].JENIS_PEKERJAAN,"PS 1000");assert.equal(hm[1].KATEGORI_PEKERJAAN,"PS 1000");
+    assert.equal(hm[1].NAMA_MEKANIK,"A ANDI, B BUDI");assert.equal(hm[1].NOTE,"Service");
+    assert.equal(ps[0].PS_TARGET,"PS 250");assert.equal(ps[0].TARGET_HM,12750);
+    assert.equal(ps[0].PS_AKTUAL,"PS 1000");assert.equal(ps[0].TARGET_HM_AKTUAL,13000);assert.equal(ps[0].HM_AKTUAL,13100);
+    assert.equal(ps[0].STATUS,"Terverifikasi");assert.equal(ps[0].ID_CATATAN_SUMBER,3);
+    assert.equal(ps[1].PS_AKTUAL,"");assert.equal(ps[1].STATUS,"Rencana");
+    const bytes=XLSX.write(wb,{type:"buffer",bookType:"xlsx"});
+    const result=parseBook(XLSX,XLSX.read(bytes,{type:"buffer"}));
+    assert.equal(result.error,undefined);assert.equal(result.sourceSite,"maco");assert.equal(result.rows.length,4);
+    assert.deepEqual(result.rows.map(r=>r.excelSheet),["Replace Part","Replace Part","Catat HM","Catat HM"]);
+    assert.deepEqual(result.rows.map(r=>r.hm),[12750,null,12800,13100]);
+    assert.equal(result.rows[3].problem,"PS 1000");
+    const plan=planImport(result.rows,{...masters,events,problems:[{id:1,nama:"PS 250"},{id:2,nama:"PS 1000"}]},TODAY);
+    assert.equal(plan.blocked,false);assert.equal(plan.pending.length,0);assert.equal(plan.updates.length,0);assert.equal(plan.skipped,4);
+  });
+  it("retains the exact sheet and row for local and server invalid rows, and rejects mixed workbook formats",()=>{
+    const wb=buildActivityWorkbook(XLSX,events,"maco",{available:true,records:[]});
+    wb.Sheets["Catat HM"]["D2"]={t:"s",v:"12,5"};
+    const out=parseBook(XLSX,wb);assert.equal(out.rows.length,3);assert.equal(out.invalidCount,1);assert.match(out.problems![0],/Catat HM · Baris 2/);
+    const bad=planImport([{...out.rows[2],cn:"MISSING"}],masters,TODAY);
+    assert.match(bad.errors[0],/Catat HM · Baris 3/);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM"]]),"INPUT");
+    assert.match(parseBook(XLSX,wb).error!,/format aktivitas lama dan baru/);
+  });
+  it("ignores report-only PS data, permits a single activity sheet, and does not invent unavailable PS",()=>{
+    const wb=buildActivityWorkbook(XLSX,events,"maco",{available:false,records:[psBase]});
+    assert.equal(inspect(wb,"Riwayat PS").length,0);
+    const only=XLSX.utils.book_new();XLSX.utils.book_append_sheet(only,wb.Sheets["Riwayat PS"],"Riwayat PS");
+    assert.match(parseBook(XLSX,only).error!,/hanya laporan/);
+    XLSX.utils.book_append_sheet(only,wb.Sheets["Catat HM"],"Catat HM");
+    assert.equal(parseBook(XLSX,only).rows.length,2);
+    const empty=buildActivityWorkbook(XLSX,[],"maco",{available:true,records:[planned]});
+    assert.equal(parseBook(XLSX,empty).rows.length,0);
+  });
+  it("rejects a replacement row placed on the HM sheet",()=>{
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["JENIS","CN_UNIT","TANGGAL","HM","KOMPONEN"],["GANTI KOMPONEN","A","2026-11-10",1000,"V-BELT"]]),"Catat HM");
+    const result=parseBook(XLSX,wb);assert.equal(result.rows.length,0);assert.match(result.error!,/Catat HM · Baris 2.*jenis aktivitas tidak sesuai/);
+  });
 });
