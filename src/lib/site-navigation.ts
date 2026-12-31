@@ -2,7 +2,7 @@
  * commit a site switch against a stale parent or a cached site-bound child. */
 type SiteIdentity={kode:string;nama:string};
 type SiteContext={app?:{signedIn?:boolean;sites?:SiteIdentity[];active?:SiteIdentity|null};snapshot?:{site?:{kode:string}}|null};
-type ScopedMatch={routeId?:string;status:string;loaderData?:unknown};
+type ScopedMatch={routeId?:string;status:string;loaderData?:unknown;isFetching?:false|"beforeLoad"|"loader"};
 type SiteRouter={
   clearCache():void;
   invalidate(options:{sync:true;forcePending:true}):Promise<unknown>;
@@ -13,12 +13,23 @@ export type SiteExpectation={activeCode:string}|{site:SiteIdentity;active:boolea
 /** Child loaders are cached by route URL, not by site cookie. If a cached
  * response is ever reused, do not display data from the previous site. */
 const SITE_SCOPED_ROUTES=new Set(["/_app/","/_app/backlog","/_app/planning-service","/_app/unit/$cn"]);
-export function siteScopedRouteMatches(matches:readonly ScopedMatch[],activeCode:string|null):boolean{
-  return matches.every(match=>{
-    if(!match.routeId||!SITE_SCOPED_ROUTES.has(match.routeId))return true;
+export type ScopedRouteState="ready"|"pending"|"mismatch";
+/** A newly entered child has no loader data yet. This is normal navigation,
+ * not a cross-site mismatch. It must render only a skeleton, never old rows.
+ * Explicit data from a different site always wins over pending status. */
+export function siteScopedRouteState(matches:readonly ScopedMatch[],activeCode:string|null):ScopedRouteState{
+  let pending=false;
+  for(const match of matches){
+    if(!match.routeId||!SITE_SCOPED_ROUTES.has(match.routeId))continue;
     const loaded=match.loaderData as {siteCode?:string|null}|undefined;
-    return !!loaded&&loaded.siteCode===activeCode;
-  });
+    if(loaded?.siteCode!==undefined&&loaded.siteCode!==activeCode)return "mismatch";
+    if(match.status==="pending"||match.isFetching==="beforeLoad"||match.isFetching==="loader"){pending=true;continue;}
+    if(match.status!=="success"||!loaded||loaded.siteCode!==activeCode)return "mismatch";
+  }
+  return pending?"pending":"ready";
+}
+export function siteScopedRouteMatches(matches:readonly ScopedMatch[],activeCode:string|null):boolean{
+  return siteScopedRouteState(matches,activeCode)==="ready";
 }
 export function siteNavigationMatches(router:SiteRouter,expected:SiteExpectation):boolean{
   if(router.state.matches.some(m=>m.status==="error"||m.status==="notFound"))return false;
