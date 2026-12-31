@@ -112,7 +112,7 @@ export function planImport(
     const mechanicName = jenis==="UPDATE HM"&&!workInput?"":clean(row.mechanicName ?? "");
     const note=(row.note??"").trim();
     const sourceRow = row.excelRow ?? index + 1;
-    const label = `Baris ${sourceRow} (${cn || "?"} · ${tanggal || "?"})`;
+    const label = `${row.excelSheet?row.excelSheet+" · ":""}Baris ${sourceRow} (${cn || "?"} · ${tanggal || "?"})`;
     const reject = (reason: string, conflict = false) => {
       const message = `${label}: ${reason}`;
       errors.push(message);
