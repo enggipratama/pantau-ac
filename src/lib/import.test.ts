@@ -19,7 +19,7 @@ import { buildReport, type EventRec } from "@/lib/engine";
 import { missingHmIssue, parseStrictInteger, parseWholeHm } from "@/lib/strict-numbers";
 import { avgLifetimeRiwayat } from "@/lib/analytics";
 import { buildLifetimeIntervals } from "@/lib/post-service";
-import { readMasters, runImportWith, type WithTx } from "@/lib/import-run";
+import { readMasters, readImportMasters, importPlanSignature, runImportWith, type WithTx } from "@/lib/import-run";
 import { eventEditSchema, importSchema, inputSchema, unitSchema } from "@/lib/schemas";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 
@@ -226,6 +226,38 @@ describe("planImport", () => {
     assert.match(wrongProblem.errors.join(" "),/jenis pekerjaan berbeda/);
     const duplicateNames = planImport([file[0],{...file[0],mechanicName:"Orang lain"}],current,TODAY,true);
     assert.match(duplicateNames.errors.join(" "),/berulang.*mekanik.*berbeda/);
+  });
+
+  it("fills only empty jobs on exact existing HM; no metadata overwrite or duplicate",()=>{
+    const file={...upd("A","2026-01-01",100),problem:"PS 2000"};
+    const current={...masters,events:masters.events.map(e=>({...e,mechanicName:"Nama lama",note:"Note lama"}))};
+    const off=planImport([file],current,TODAY,false,false);
+    assert.deepEqual([off.pending.length,off.hmWorkUpdates.length,off.skipped],[0,0,1]);
+    const on=planImport([file,file],current,TODAY,false,true);
+    assert.deepEqual([on.pending.length,on.hmWorkUpdates.length,on.skipped,on.errors.length],[0,1,1,0]);
+    assert.equal(on.hmWorkUpdates[0].after,"PS 2000");
+    assert.equal(on.hmWorkUpdates[0].hm,100);
+    for(const other of [{...file,hm:101},{...file,note:"Ubah note"},{...file,mechanicName:"Ubah mekanik"}]){
+      assert.equal(planImport([other],current,TODAY,false,true).errors.length,1);
+    }
+    const filled={...current,events:current.events.map(e=>({...e,problem:"PS 2000"}))};
+    assert.equal(planImport([file],filled,TODAY,false,true).skipped,1);
+    assert.equal(planImport([{...file,problem:""}],filled,TODAY,false,true).skipped,1);
+    assert.equal(planImport([file],{...current,events:current.events.map(e=>({...e,problem:"Lain"}))},TODAY,false,true).blocked,true);
+    const conflict=planImport([file,{...file,problem:""}],current,TODAY,false,true);
+    assert.equal(conflict.blocked,true);
+  });
+  it("checks actual linked PS nominal tier, including catch-up, before enriching HM",()=>{
+    const current={...masters,workCategoryAvailable:true,problems:[{id:1,nama:"PS 2000",workCategory:getBuiltinWorkCategory("ps2000")},{id:2,nama:"PS 250",workCategory:getBuiltinWorkCategory("ps250")}]};
+    const id=current.events[0].id;
+    const linked={...current,psEvidence:[{sourceEventId:id,cn:"A",tanggal:"2026-01-01",hm:100,targetHm:2000}]};
+    assert.equal(planImport([{...upd("A","2026-01-01",100),problem:"PS 2000"}],linked,TODAY,false,true).hmWorkUpdates.length,1);
+    const conflict=planImport([{...upd("A","2026-01-01",100),problem:"PS 250"}],linked,TODAY,false,true);
+    assert.equal(conflict.hmWorkUpdates.length,0);
+    assert.match(conflict.errors[0],/realisasi PS/);
+    assert.equal(conflict.blocked,false);
+    const absent=planImport([{...upd("A","2026-01-01",100),problem:"PS 2000"}],{...current,problems:[{id:1,nama:"PS 2000",workCategory:null}]},TODAY,false,true);
+    assert.match(absent.errors[0],/kategori/);
   });
 
   it("tracks duplicate counts by type for the server review", () => {
@@ -483,6 +515,47 @@ describe("runImportWith on PGLite (all-or-nothing)", () => {
     it("an import into site B refuses a CN that only exists in SIS Maco", async () => {
       const res = await runImportWith(withTx, B, [upd("DT030-0074", "2026-11-01", 100)], TODAY);
       assert.equal(res.ok, false);
+    });
+
+    it("enriches existing HM in place with explicit opt-in, PS guard, audit and site isolation",async()=>{
+      await pg.query("insert into units(site_id,cn_unit,kategori,status) values($1,'QA-HM-FILL','DUMP TRUCK','Aktif'),($2,'QA-HM-FILL','DUMP TRUCK','Aktif')",[B,MACO]);
+      await pg.query("insert into problems(site_id,nama,work_category_code) values($1,'QA PS 250','ps250'),($1,'QA PS 500','ps500'),($1,'QA PI FILL','pi')",[B]);
+      const insert=await pg.query<{id:number}>(`insert into events(site_id,jenis,cn_unit,tanggal,hm,mechanic_name,note)
+        values($1,'UPDATE HM','QA-HM-FILL','2026-10-01',250,'Legacy','Note asli'),
+        ($1,'UPDATE HM','QA-HM-FILL','2026-10-02',500,null,''),
+        ($2,'UPDATE HM','QA-HM-FILL','2026-10-01',250,null,'') returning id`,[B,MACO]);
+      const id=Number(insert.rows[0].id);
+      await pg.query("insert into ps_service_plans(site_id,cn_unit,milestone_hm,kind,state,actual_date,actual_hm,source_event_id,verified_at) values($1,'QA-HM-FILL',250,'baseline','verified','2026-10-01',250,$2,now())",[B,id]);
+      const before=await pg.query("select * from ps_service_plans where site_id=$1 and cn_unit='QA-HM-FILL'",[B]);
+      const file=[{...upd("QA-HM-FILL","2026-10-01",250),problem:"QA PS 250"},{...upd("QA-HM-FILL","2026-10-02",500),problem:"QA PI FILL"}];
+      const originalCount=await count();
+      const noOpt=await runImportWith(withTx,B,file,TODAY);
+      assert.deepEqual([noOpt.added,noOpt.updated,noOpt.skipped],[0,0,2]);
+      const wrong=await runImportWith(withTx,B,[{...file[0],problem:"QA PS 500"},file[1]],TODAY,undefined,false,undefined,false,true);
+      assert.equal(wrong.ok,false);
+      assert.equal((await pg.query<{problem:string|null}>("select problem from events where id=$1",[id])).rows[0].problem,null);
+      let auditChanges:unknown[]=[];
+      const preview=planImport(file,await withTx(tx=>readImportMasters(tx,B)),TODAY,false,true);
+      const signature=importPlanSignature(B,preview);
+      const stale=await runImportWith(withTx,B,file,TODAY,undefined,false,undefined,false,true,"0".repeat(64));
+      assert.equal(stale.ok,false);
+      assert.match(stale.message,/Data berubah sejak pratinjau/);
+      const good=await runImportWith(withTx,B,file,TODAY,async(_tx,_added,_updated,_mechanics,changes)=>{auditChanges=changes;},false,undefined,false,true,signature);
+      assert.equal(good.ok,true,good.message);
+      assert.deepEqual([good.added,good.updated,good.updatedHmWork,good.updatedMechanics],[0,2,2,0]);
+      assert.equal(auditChanges.length,2);
+      assert.equal(await count(),originalCount);
+      assert.deepEqual((await pg.query("select hm,problem,mechanic_name,note from events where site_id=$1 and id=$2",[B,id])).rows[0],{hm:250,problem:"QA PS 250",mechanic_name:"Legacy",note:"Note asli"});
+      assert.equal((await pg.query<{problem:string|null}>("select problem from events where site_id=$1 and cn_unit='QA-HM-FILL'",[MACO])).rows[0].problem,null);
+      assert.deepEqual((await pg.query("select * from ps_service_plans where site_id=$1 and cn_unit='QA-HM-FILL'",[B])).rows,before.rows);
+      const again=await runImportWith(withTx,B,file,TODAY,undefined,false,undefined,false,true);
+      assert.deepEqual([again.added,again.updated,again.skipped],[0,0,2]);
+      const reject=await runImportWith(withTx,B,[{...file[0],problem:"QA PS 500"}],TODAY,undefined,false,undefined,false,true);
+      assert.equal(reject.ok,false);
+      // Remove only dedicated test fixtures so subsequent shared fixture checks remain unchanged.
+      await pg.query("delete from ps_service_plans where site_id=$1 and cn_unit='QA-HM-FILL'",[B]);
+      await pg.query("delete from events where cn_unit='QA-HM-FILL' and site_id in ($1,$2)",[B,MACO]);
+      await pg.query("delete from units where cn_unit='QA-HM-FILL' and site_id in ($1,$2)",[B,MACO]);
     });
 
     it("PI in Catat HM persists work and note without part; older HM and other sites stay unchanged",async()=>{

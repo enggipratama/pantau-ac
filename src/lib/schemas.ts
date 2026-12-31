@@ -94,6 +94,8 @@ export const importSchema = z.object({
   sourceSite:siteKode.optional(),
   rows: z.array(importRowSchema).min(1).max(MAX_IMPORT_ROWS),
   updateMechanics: z.boolean().optional(),
+  fillHmWork: z.boolean().optional(),
+  reviewedSignature: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   selectedRows: z.array(z.number().int().min(0).max(MAX_IMPORT_ROWS-1)).min(1).max(MAX_IMPORT_ROWS).optional(),
   ackMissingHm: z.boolean().optional(),
 });
