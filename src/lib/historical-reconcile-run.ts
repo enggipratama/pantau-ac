@@ -4,6 +4,7 @@ import { lockEvents, queueLegacyMechanics, readMasters } from "@/lib/import-run"
 import {
   planHistorical,
   type HistoricalRow,
+  type ActivityDecision,
   type ReconcileGroup,
 } from "@/lib/historical-reconcile";
 
@@ -13,6 +14,7 @@ export type HistoricalInput = {
   rows: HistoricalRow[];
   from: string;
   to: string;
+  decisions?: ActivityDecision[];
 };
 
 export async function readReconciliation(
@@ -35,8 +37,16 @@ export async function readReconciliation(
     data.from,
     data.to,
     today,
+    data.decisions,
   );
-  return { groups, events: masters.events };
+  return {
+    groups,
+    events: masters.events,
+    partOptions: masters.components
+      .filter((c) => c.status === "Aktif")
+      .map((c) => c.nama)
+      .sort(),
+  };
 }
 
 export async function reconciliationSignature(
@@ -46,7 +56,9 @@ export async function reconciliationSignature(
 ) {
   const { createHash } = await import("node:crypto");
   return createHash("sha256")
-    .update(JSON.stringify([siteId, data.filename, data.from, data.to, groups]))
+    .update(
+      JSON.stringify([siteId, data.filename, data.from, data.to, data.decisions ?? [], groups]),
+    )
     .digest("hex");
 }
 
@@ -97,6 +109,8 @@ export async function persistReconciliation(
         source: group.source,
         reason: data.reason,
         warnings: group.warnings,
+        classification: group.activityKind,
+        decision: group.decision ?? null,
       },
     });
   }

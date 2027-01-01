@@ -25,6 +25,8 @@ export type ProposedEvent = Pick<
 >;
 export type ReconcileChange = { before: EventRec | null; after: ProposedEvent };
 export type ReconcileStatus = "update" | "insert" | "review" | "match" | "app-only";
+export type ActivityKind = "replace" | "hm" | "uncertain" | "app-only";
+export type ActivityDecision = { key: string; kind: "hm" | "replace"; parts: string[] };
 export type ReconcileGroup = {
   key: string;
   cn: string;
@@ -34,6 +36,11 @@ export type ReconcileGroup = {
   current: EventRec[];
   changes: ReconcileChange[];
   warnings: string[];
+  activityKind: ActivityKind;
+  historicalParts: string[];
+  detectedParts: string[];
+  unresolvedActivities: string[];
+  decision?: ActivityDecision;
 };
 export type ReconcileMasters = {
   units: Pick<UnitRec, "cn" | "status">[];
@@ -92,7 +99,7 @@ export function parseHistoricalBook(
       const c = cells[i];
       const cn = norm(String(c[7] ?? "")),
         problem = clean(String(c[10] ?? "")),
-        activity = clean(String(c[11] ?? ""));
+        activity = String(c[11] ?? "").trim();
       // Blank template rows prefill the generic maintenance activity.
       // Retain incomplete real entries, but skip that placeholder.
       if (
@@ -124,40 +131,72 @@ export function parseHistoricalBook(
 /** Explicit, narrow aliases. No fuzzy matching, no thermistor→thermostat,
  * and no generic hose/filter inferred as a particular part. */
 const partAliases = [
-  ["R.D", "R.D.", "RD", "RECEIVER DRIER", "RECEIVER DRYER"],
+  [
+    "R.D",
+    "R.D.",
+    "RD",
+    "R.DRYER",
+    "R. DRYER",
+    "R.DRIER",
+    "DRIER",
+    "RECEIVER DRIER",
+    "RECEIVER DRYER",
+  ],
   ["V-BELT", "V BELT", "VBELT"],
   ["EXPANTION VALVE", "EXPANSION VALVE"],
   ["CONDENSOR", "CONDENSER"],
-  ["COMPRESSOR ASSY", "COMPRESSOR ASSEMBLY"],
+  ["COMPRESSOR ASSY", "COMPRESSOR ASSEMBLY", "COMPRESOR ASSY"],
+  ["COMPRESSOR", "COMPRESOR"],
 ];
 const partKey = (s: string) => {
   const n = norm(s);
   const alias = partAliases.find((g) => g.includes(n));
   return alias?.[0] ?? n;
 };
-function replaces(source: HistoricalRow[], components: ReconcileMasters["components"]) {
+// A replacement verb opens a list; another explicit activity closes it.
+// Never turn an ambiguous component, narrative, or unknown activity into HM automatically.
+const replacementVerb = /\b(REPLACE|CHANGE|GANTI|PENGGANTIAN|REPLACEMENT)\b/;
+const replacementStart = /^(?:REPLACE|CHANGE|GANTI|PENGGANTIAN|REPLACEMENT)(?:\s*[:-]\s*|\s+)(.+)$/;
+const nonReplacement =
+  /^(?:MAINTENANCE|CHECK|CEK|INSPECT(?:ION)?|PERIODIC INSPECTION|PI|SERVICE|PS(?:\s+\d+)?|CLEAN(?:ING)?|REPAIR|FLUSH(?:ING|IING)?|VACU?UM|VACUM|RECHARGE|ADD OIL|ISI|TAMBAH|DRAIN|GROUND TEST|GROUN TEST|ADJUST)(?:\b|$)/;
+export function classifyHistoricalActivity(
+  source: HistoricalRow[],
+  components: ReconcileMasters["components"],
+) {
   const names: string[] = [],
     unknown: string[] = [];
+  const addPart = (part: string) => {
+    const exact = components.filter((c) => norm(c.nama) === norm(part));
+    const found = exact.length
+      ? exact
+      : components.filter((c) => partKey(c.nama) === partKey(part));
+    if (found.length === 1 && found[0].status === "Aktif") names.push(found[0].nama);
+    else unknown.push(part);
+  };
   for (const r of source) {
-    // Only a plainly delimited replacement list is auto-mapped. Mixed repair/
-    // replacement narrative is shown for review, not guessed from keywords.
-    const input = norm(r.activity);
-    if (!/\b(REPLACE|CHANGE|GANTI|PENGGANTIAN|REPLACEMENT)\b/.test(input)) continue;
-    const list = input.match(
-      /^(?:REPLACE|CHANGE|GANTI|PENGGANTIAN|REPLACEMENT)\s*[: -]?\s*(.+)$/,
-    )?.[1];
-    if (!list) {
-      unknown.push(r.activity);
+    const input = r.activity.trim().toUpperCase();
+    if (!input) {
+      unknown.push("Aktivitas kosong");
       continue;
     }
-    for (const raw of list.split(/[,;\n]+/)) {
-      const part = raw
-        .trim()
-        .replace(/^(?:REPLACE|CHANGE|GANTI)\s+/, "")
-        .replace(/\.$/, "");
-      const found = components.filter((c) => partKey(c.nama) === partKey(part));
-      if (found.length === 1 && found[0].status === "Aktif") names.push(found[0].nama);
-      else if (part) unknown.push(part);
+    let inReplacement = false;
+    for (const raw of input.split(/[,;\n]+/)) {
+      const part = norm(raw).replace(/\.$/, "");
+      if (!part) continue;
+      const explicit = part.match(replacementStart)?.[1];
+      if (explicit) {
+        inReplacement = true;
+        addPart(explicit);
+      } else if (replacementVerb.test(part)) {
+        unknown.push(part);
+        inReplacement = false;
+      } else if (nonReplacement.test(part)) {
+        inReplacement = false;
+      } else if (inReplacement) {
+        addPart(part);
+      } else {
+        unknown.push(part);
+      }
     }
   }
   return { names: unique(names), unknown: unique(unknown) };
@@ -179,6 +218,7 @@ export function planHistorical(
   from: string,
   to: string,
   today: string,
+  decisions: ActivityDecision[] = [],
 ): ReconcileGroup[] {
   if (dateIssue(from, today) || dateIssue(to, today) || from > to)
     throw new Error("Periode tidak valid.");
@@ -189,6 +229,9 @@ export function planHistorical(
   const protectedIds = new Set(masters.protectedIds);
   const usedDays = new Set<string>();
   const groups: ReconcileGroup[] = [];
+  const decisionMap = new Map(decisions.map((d) => [d.key, d]));
+  if (decisionMap.size !== decisions.length) throw new Error("Klasifikasi duplikat.");
+  const usedDecisions = new Set<string>();
   for (const [key, source] of sourceByDay) {
     const { tanggal } = source[0],
       cn = norm(source[0].cn);
@@ -203,6 +246,10 @@ export function planHistorical(
       current,
       changes: [],
       warnings: [],
+      activityKind: "uncertain",
+      historicalParts: [],
+      detectedParts: [],
+      unresolvedActivities: [],
     };
     groups.push(g);
     if (current.length) usedDays.add(key);
@@ -241,8 +288,37 @@ export function planHistorical(
       review("Jenis pekerjaan tidak jelas atau tidak ditemukan secara unik di master.");
       continue;
     }
-    const parts = replaces(source, masters.components);
-    if (parts.unknown.length) g.warnings.push("Part perlu konfirmasi: " + parts.unknown.join(", "));
+    const parts = classifyHistoricalActivity(source, masters.components);
+    g.historicalParts = parts.names;
+    g.detectedParts = parts.names;
+    g.unresolvedActivities = parts.unknown;
+    g.activityKind = parts.unknown.length ? "uncertain" : parts.names.length ? "replace" : "hm";
+    const decision = decisionMap.get(key);
+    if (decision) {
+      usedDecisions.add(key);
+      const selected = unique(decision.parts);
+      const valid =
+        selected.length === decision.parts.length &&
+        selected.every(
+          (name) =>
+            masters.components.filter((c) => c.nama === name && c.status === "Aktif").length === 1,
+        );
+      if (
+        !parts.unknown.length ||
+        !valid ||
+        (decision.kind === "hm" && (parts.names.length || selected.length)) ||
+        (decision.kind === "replace" && !selected.length && !parts.names.length)
+      ) {
+        review("Pilihan klasifikasi tidak valid. Periksa Master Part dan aktivitas.");
+        continue;
+      }
+      g.decision = decision;
+      g.historicalParts = unique([...parts.names, ...selected]);
+      g.activityKind = decision.kind;
+    } else if (parts.unknown.length) {
+      review("Konfirmasi aktivitas/part: " + parts.unknown.join(", "));
+      continue;
+    }
     const mechanic = splitMechanicNames(source.map((r) => r.mechanic).join(", ")).join(", ");
     const events = byUnit.get(cn) ?? [];
     if (!g.current.length) {
@@ -284,7 +360,7 @@ export function planHistorical(
       continue;
     }
     const currentParts = unique(g.current.flatMap((e) => (e.komponen ? [e.komponen] : [])));
-    const extra = currentParts.filter((p) => !parts.names.includes(p));
+    const extra = currentParts.filter((p) => !g.historicalParts.includes(p));
     if (extra.length)
       g.warnings.push(
         "Part aplikasi tidak terkonfirmasi di Historical (dipertahankan): " + extra.join(", "),
@@ -317,16 +393,12 @@ export function planHistorical(
       if (e.tanggal !== after.tanggal || e.hm !== after.hm || e.problem !== after.problem)
         g.changes.push({ before: e, after });
     }
-    const missingParts = parts.names.filter((p) => !currentParts.includes(p));
+    const missingParts = g.historicalParts.filter((p) => !currentParts.includes(p));
     const insertParts = missingParts.length
       ? missingParts
-      : !g.current.length && !parts.unknown.length
+      : !g.current.length && g.activityKind === "hm"
         ? [null]
         : [];
-    if (!g.current.length && parts.unknown.length) {
-      review("Aktivitas baru berisi part yang belum dapat dipetakan; periksa manual.");
-      continue;
-    }
     if (
       insertParts.length &&
       (mechanic.length > 120 || insertParts.some((p) => p !== null && !mechanic))
@@ -375,6 +447,8 @@ export function planHistorical(
       g.status = g.current.length ? "update" : "insert";
     } else if (g.warnings.some((w) => !w.includes("baris sumber digabung"))) g.status = "review";
   }
+  if (usedDecisions.size !== decisions.length)
+    throw new Error("Klasifikasi tidak lagi sesuai periode atau data. Cek ulang.");
   // A record can only be moved/edited by one selected action.
   const owners = bucket(
     groups.filter(actionable).flatMap((g) => g.current.map((e) => ({ g, id: e.id }))),
@@ -417,6 +491,10 @@ export function planHistorical(
       source: [],
       changes: [],
       warnings: ["Hanya ada di aplikasi; tidak akan dihapus."],
+      activityKind: "app-only",
+      historicalParts: [],
+      detectedParts: [],
+      unresolvedActivities: [],
     });
   }
   return groups.sort(
