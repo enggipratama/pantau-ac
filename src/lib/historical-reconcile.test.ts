@@ -144,12 +144,64 @@ describe("Historical MACO reconciliation", () => {
     for (const activity of [
       "REPLACE THERMISTOR",
       "REPLACE FILTER",
-      "CLEAN FILTER, REPLACE THERMOSTAT",
+      "CLEAN FILTER AND REPLACE THERMOSTAT",
     ]) {
       const [uncertain] = plan([source({ activity })], master());
       assert.equal(uncertain.status, "review");
       assert.equal(uncertain.changes.length, 0);
     }
+  });
+  it("maps explicitly delimited mixed tasks without mistaking cleaning for replacing", () => {
+    const [g] = plan(
+      [source({ activity: "DRAIN FREON, REPLACE R.DRYER, V-BELT, VACUM, ADD OIL, GROUND TEST" })],
+      master(),
+    );
+    assert.equal(g.activityKind, "replace");
+    assert.deepEqual(
+      g.changes.map((c) => c.after.komponen),
+      ["RECEIVER DRIER", "V-BELT"],
+    );
+    const [mixed] = plan([source({ activity: "CLEAN FILTER, REPLACE THERMOSTAT" })], master());
+    assert.deepEqual(
+      mixed.changes.map((c) => c.after.komponen),
+      ["THERMOSTAT"],
+    );
+    for (const activity of ["Cleaning filter", "Periodic inspection", "CHECK COMPONENT AC"]) {
+      const [hm] = plan([source({ activity })], master());
+      assert.equal(hm.activityKind, "hm");
+      assert.equal(hm.changes[0].after.jenis, "UPDATE HM");
+    }
+    for (const activity of ["FILTER", "", "REPLACE FILTER, V-BELT", "INSTALL THERMOSTAT"]) {
+      const [review] = plan([source({ activity })], master([ev({ hm: 990 })]));
+      assert.equal(review.activityKind, "uncertain");
+      assert.equal(review.status, "review");
+      assert.equal(review.changes.length, 0); // even for an existing HM
+    }
+  });
+  it("manual classification validates Master Part, keeps recognized parts and preserves existing HM", () => {
+    const rows = [source({ activity: "REPLACE FILTER, V-BELT" })];
+    const [review] = plan(rows, master([ev()]));
+    const decide = (kind: "hm" | "replace", parts: string[], m = master([ev()])) =>
+      planHistorical(rows, m, FROM, TO, TODAY, [{ key: review.key, kind, parts }])[0];
+    assert.equal(decide("hm", []).status, "review");
+    assert.equal(decide("replace", ["OTHER SITE PART"]).status, "review");
+    const resolved = decide("replace", ["AIR FILTER"]);
+    assert.equal(resolved.activityKind, "replace");
+    assert.equal(resolved.status, "update");
+    assert.deepEqual(
+      resolved.changes.map((c) => c.after.komponen),
+      ["V-BELT", "AIR FILTER"],
+    );
+    assert.ok(resolved.changes.every((c) => !c.before));
+    const saved = resolved.changes.map((c, i) => ({ ...c.after, id: i + 2 }));
+    assert.equal(decide("replace", ["AIR FILTER"], master([ev(), ...saved])).status, "match");
+    assert.equal(decide("replace", ["AIR FILTER"], master([ev()], [1])).status, "review");
+    const hmRows = [source({ activity: "OTHER ACTIVITY" })];
+    const [unknown] = plan(hmRows, master());
+    const [hm] = planHistorical(hmRows, master(), FROM, TO, TODAY, [
+      { key: unknown.key, kind: "hm", parts: [] },
+    ]);
+    assert.equal(hm.changes[0].after.jenis, "UPDATE HM");
   });
   it("does not remove unrelated parts or app-only activities", () => {
     const g = plan(
@@ -235,8 +287,15 @@ it("reconciles in a real database transaction, protects references, and rolls ba
           problem: "QA HISTORICAL",
           tanggal: "2026-08-05",
           hm: 1040,
-          activity: "REPLACE V-BELT",
+          activity: "REPLACE FILTER",
         }),
+      ],
+      decisions: [
+        {
+          key: JSON.stringify(["QA-RECON", "2026-08-05"]),
+          kind: "replace" as const,
+          parts: ["V-BELT"],
+        },
       ],
     };
     const preview = await withTx((tx) => readReconciliation(tx, 1, data, TODAY));
@@ -248,6 +307,7 @@ it("reconciles in a real database transaction, protects references, and rolls ba
       preview.events,
     );
     assert.equal(selected.length, 2);
+    assert.equal(selected[1].decision?.parts[0], "V-BELT");
     const signature = await reconciliationSignature(1, data, preview.groups);
     const getRows = () =>
       pg.query<{ site_id: number; hm: number; mechanic_name: string; note: string }>(
@@ -288,6 +348,10 @@ it("reconciles in a real database transaction, protects references, and rolls ba
       (await pg.query("select * from audit_log where aksi='rekonsiliasi'")).rows.length,
       2,
     );
+    const savedDecision = await pg.query<{ part: string }>(
+      `select after->'decision'->'parts'->>0 as part from audit_log where aksi='rekonsiliasi' and after->'decision'->>'kind'='replace'`,
+    );
+    assert.equal(savedDecision.rows[0]?.part, "V-BELT");
     const afterPreview = await withTx((tx) => readReconciliation(tx, 1, data, TODAY));
     assert.notEqual(await reconciliationSignature(1, data, afterPreview.groups), signature);
     assert.equal(
