@@ -1,0 +1,39 @@
+name: Reconciliation layout
+
+on:
+  pull_request:
+    branches: [development]
+    paths:
+      - "src/components/**"
+      - "src/lib/button-style.ts"
+      - "src/styles.css"
+      - "e2e/reconciliation-layout*"
+      - "e2e/reconciliation-layout/**"
+      - ".github/workflows/reconciliation-layout.yml"
+      - "package*.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Check reconciliation layout
+        run: node --test e2e/reconciliation-layout.e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconciliation-layout
+          path: test-results/reconciliation-layout/*.png

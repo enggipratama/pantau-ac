@@ -118,20 +118,20 @@ function ChangeSummary({ changes }: { changes: ReconcileChange[] }) {
       {[...updates.entries()].map(([key, { fields, parts }]) => (
         <div key={key} className="space-y-0.5 px-2 py-1.5 text-xs">
           <p className="wrap-break-word font-semibold">{parts.join(", ")}</p>
-          <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <dl className="grid min-w-0 gap-x-3 gap-y-1 sm:grid-cols-2">
             {fields.map((f) => (
               <div
                 key={f.label}
-                className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 gap-y-0.5"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1.5"
               >
                 <dt className="font-medium text-muted">{f.label}:</dt>
-                <dd className="grid min-w-0 max-w-full grid-cols-[minmax(0,max-content)_auto_minmax(0,max-content)] items-start gap-1.5">
-                  <span className="wrap-break-word tabular-nums text-muted">
+                <dd className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1">
+                  <span className="min-w-0 wrap-anywhere tabular-nums text-muted">
                     <span className="sr-only">Saat ini: </span>
                     {f.before || "Kosong"}
                   </span>
                   <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted" aria-hidden="true" />
-                  <span className="wrap-break-word font-semibold tabular-nums text-steel">
+                  <span className="min-w-0 wrap-anywhere font-semibold tabular-nums text-steel">
                     <span className="sr-only">Usulan: </span>
                     {f.after || "Kosong"}
                   </span>
@@ -172,13 +172,14 @@ function GroupCard({
   onChange: (checked: boolean) => void;
   busy: boolean;
 }) {
+  const Identity = canSelect(g) ? "label" : "div";
   return (
     <article
       className={`min-w-0 space-y-1 px-2 py-1.5 sm:px-2.5 ${selected ? "bg-soft/60" : "bg-card"}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <label
-          className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 ${canSelect(g) ? "min-h-9 cursor-pointer md:min-h-8" : ""}`}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
+        <Identity
+          className={`flex min-w-0 items-center gap-1.5 ${canSelect(g) ? "min-h-9 cursor-pointer md:min-h-8" : ""}`}
         >
           {canSelect(g) && (
             <Checkbox
@@ -188,22 +189,33 @@ function GroupCard({
               aria-label={`Pilih ${g.cn} ${g.tanggal}`}
             />
           )}
-          <span className="wrap-break-word text-sm font-semibold">{g.cn || "CN kosong"}</span>
-          <span className="text-xs tabular-nums text-muted">{formatDate(g.tanggal)}</span>
-        </label>
-        <Badge tone={tone[g.status]}>{statusLabel[g.status]}</Badge>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="min-w-0 wrap-anywhere text-sm font-semibold">
+              {g.cn || "CN kosong"}
+            </span>
+            <span className="min-w-0 wrap-anywhere text-xs tabular-nums text-muted">
+              {formatDate(g.tanggal)}
+            </span>
+          </span>
+        </Identity>
+        <Badge tone={tone[g.status]} className="self-center">
+          {statusLabel[g.status]}
+        </Badge>
       </div>
       {g.changes.length > 0 && <ChangeSummary changes={g.changes} />}
       {g.warnings.length > 0 && (
-        <ul className="space-y-0.5 text-xs leading-normal text-muted">
+        <ul className="min-w-0 space-y-0.5 text-xs leading-normal text-muted">
           {g.warnings.map((w) => (
-            <li key={w}>• {w}</li>
+            <li key={w} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-1">
+              <span aria-hidden="true">•</span>
+              <span className="min-w-0 wrap-anywhere">{w}</span>
+            </li>
           ))}
         </ul>
       )}
       <details className="group min-w-0">
         <summary className="flex min-h-9 list-none cursor-pointer items-center justify-between gap-2 text-xs text-steel md:min-h-8 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0 wrap-break-word">
+          <span className="min-w-0 wrap-anywhere">
             {g.source.length
               ? g.source.map((r) => `${r.sheet}:${r.row}`).join(" · ")
               : "Tanpa sumber Historical"}
@@ -315,6 +327,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
       ),
     [preview],
   );
+  const hasProposals = counts.update + counts.insert > 0;
   const filtered = useMemo(
     () =>
       (preview?.groups ?? []).filter((g) => {
@@ -493,30 +506,38 @@ export function HistoricalReconciliation({ today }: { today: string }) {
             </Alert>
           )}
           {sourceEditor && !confirm && (
-            <div className="space-y-2">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="space-y-2" data-reconcile-source>
+              <div
+                className={
+                  file
+                    ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
+                    : "grid min-w-0 gap-1.5"
+                }
+              >
+                {file && (
+                  <div className="min-w-0 wrap-anywhere text-xs leading-normal">
+                    <p className="font-semibold">{file.name}</p>
+                    <p className="text-muted">{file.rows.length.toLocaleString("id-ID")} baris</p>
+                  </div>
+                )}
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={file ? "secondary" : "primary"}
+                  full={!file}
                   loading={busy === "read"}
                   loadingText="Membaca…"
                   disabled={!!busy}
                   onClick={() => fileRef.current?.click()}
                 >
                   <Upload className="size-4" aria-hidden="true" />{" "}
-                  {file ? "Ganti Excel" : "Pilih Historical"}
+                  {file ? "Ganti file" : "Pilih file Historical"}
                 </Button>
-                <div className="min-w-0 flex-1 wrap-break-word text-xs leading-normal">
-                  <p className={file ? "font-semibold" : "text-muted"}>
-                    {file?.name ?? "Excel Historical bulanan MACO (.xlsx/.xls)"}
-                  </p>
-                  {file && (
-                    <p className="text-muted">{file.rows.length.toLocaleString("id-ID")} baris</p>
-                  )}
-                </div>
+                {!file && (
+                  <p className="text-center text-xs text-muted">Format Excel .xlsx atau .xls</p>
+                )}
               </div>
               {file && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid min-w-0 grid-cols-1 gap-1.5 min-[360px]:grid-cols-2">
                   <DatePicker
                     label="Dari tanggal"
                     value={from}
@@ -551,8 +572,11 @@ export function HistoricalReconciliation({ today }: { today: string }) {
           )}
           {listMode && file && (
             <>
-              <div className="flex min-w-0 items-center gap-2 border-b border-line pb-1.5">
-                <div className="min-w-0 flex-1 wrap-break-word text-xs leading-normal">
+              <div
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 border-b border-line pb-1.5"
+                data-reconcile-file
+              >
+                <div className="min-w-0 wrap-anywhere text-xs leading-normal">
                   <p className="font-semibold">{file.name}</p>
                   <p className="text-muted tabular-nums">
                     {formatDate(from)} – {formatDate(to)} ·{" "}
@@ -563,9 +587,11 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                   type="button"
                   size="sm"
                   variant="secondary"
+                  aria-label="Ubah file atau periode"
+                  title="Ubah file atau periode"
                   onClick={() => setShowSource(true)}
                 >
-                  Ubah file/periode
+                  Ubah
                 </Button>
               </div>
               <div
@@ -579,10 +605,10 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     disabled={!!busy}
                     aria-pressed={filter === s}
                     onClick={() => changeFilter(s)}
-                    className={`flex min-h-10 min-w-0 items-center justify-between gap-1 rounded-lg border px-1.5 py-1 text-left text-xs leading-tight focus-visible:outline-2 focus-visible:outline-steel sm:col-span-1 sm:min-h-9 ${i < 3 ? "col-span-2" : "col-span-3"} ${filter === s ? "border-steel bg-soft text-steel" : "border-line bg-card text-ink"}`}
+                    className={`grid min-h-10 min-w-0 grid-cols-1 content-center gap-0.5 rounded-lg border px-1.5 py-1 text-left text-xs leading-tight focus-visible:outline-2 focus-visible:outline-steel min-[480px]:grid-cols-[minmax(0,1fr)_auto] min-[480px]:items-center min-[480px]:gap-1 sm:col-span-1 sm:min-h-9 ${i < 3 ? "col-span-2" : "col-span-3"} ${filter === s ? "border-steel bg-soft text-steel" : "border-line bg-card text-ink"}`}
                   >
-                    <span className="min-w-0 wrap-break-word">{statusLabel[s]}</span>
-                    <span className="shrink-0 font-semibold tabular-nums">
+                    <span className="min-w-0 wrap-anywhere">{statusLabel[s]}</span>
+                    <span className="font-semibold tabular-nums">
                       {counts[s].toLocaleString("id-ID")}
                     </span>
                   </button>
@@ -596,33 +622,45 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     setSearch(e.target.value);
                     setPage(0);
                   }}
-                  placeholder="Cari CN, tanggal atau aktivitas"
+                  placeholder="Cari CN, tanggal, aktivitas"
                 />
-                <div role="group" aria-label="Cakupan hasil" className="grid grid-cols-3 gap-1">
+                <div
+                  role="group"
+                  aria-label="Cakupan hasil"
+                  className={`grid min-w-0 gap-1 ${hasProposals ? "grid-cols-3" : "grid-cols-2"}`}
+                >
                   {[
                     ["issues", "Perbedaan"],
                     ["all", "Semua data"],
                     ["selected", `Terpilih (${selection.length})`],
-                  ].map(([value, label]) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      full
-                      aria-pressed={filter === value}
-                      className={filter === value ? "border-steel bg-soft text-steel" : ""}
-                      onClick={() => changeFilter(value)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
+                  ]
+                    .filter(([value]) => hasProposals || value !== "selected")
+                    .map(([value, label]) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        full
+                        aria-pressed={filter === value}
+                        className={filter === value ? "border-steel bg-soft text-steel" : ""}
+                        onClick={() => changeFilter(value)}
+                      >
+                        <span className="min-w-0 wrap-anywhere">{label}</span>
+                      </Button>
+                    ))}
                 </div>
               </div>
-              <div className="sticky top-0 z-10 space-y-1 border-b border-line bg-card py-1">
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-                    <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-xs md:min-h-8">
+              <div
+                data-reconcile-toolbar
+                className={`sticky top-0 z-10 grid min-w-0 items-center gap-1.5 border-b border-line bg-card py-1 ${hasProposals ? "grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"}`}
+              >
+                {hasProposals && (
+                  <div
+                    data-reconcile-selection
+                    className="grid min-w-0 grid-cols-3 items-stretch gap-1"
+                  >
+                    <label className="flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line px-1.5 py-1 text-xs md:min-h-8">
                       <Checkbox
                         disabled={!selectable.length}
                         checked={
@@ -636,13 +674,15 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                           )
                         }
                       />{" "}
-                      Pilih halaman
+                      <span className="min-w-0 wrap-anywhere">Pilih halaman</span>
                     </label>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
-                      disabled={!preview.groups.some(canSelect)}
+                      full
+                      className="px-1.5"
+                      aria-label="Pilih semua usulan"
                       onClick={() =>
                         toggle(
                           preview.groups.filter(canSelect).map((g) => g.key),
@@ -650,51 +690,58 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                         )
                       }
                     >
-                      Pilih semua usulan
+                      <span className="min-w-0 wrap-anywhere">Pilih semua</span>
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
+                      full
+                      className="px-1.5"
                       disabled={!selection.length}
                       onClick={() => setSelection([])}
                     >
-                      Kosongkan
+                      <span className="min-w-0 wrap-anywhere">Kosongkan</span>
                     </Button>
                   </div>
-                  <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-xs tabular-nums text-muted">
-                    <span className="whitespace-nowrap">
-                      {filtered.length ? pageIndex * PAGE + 1 : 0}–
-                      {Math.min((pageIndex + 1) * PAGE, filtered.length)} / {filtered.length}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="iconSm"
-                      aria-label="Halaman sebelumnya"
-                      disabled={pageIndex === 0}
-                      onClick={() => {
-                        setPage(pageIndex - 1);
-                        bodyRef.current?.scrollTo({ top: 0 });
-                      }}
-                    >
-                      <ChevronLeft className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="iconSm"
-                      aria-label="Halaman berikutnya"
-                      disabled={pageIndex + 1 >= pages}
-                      onClick={() => {
-                        setPage(pageIndex + 1);
-                        bodyRef.current?.scrollTo({ top: 0 });
-                      }}
-                    >
-                      <ChevronRight className="size-4" />
-                    </Button>
-                  </div>
-                </div>
+                )}
+                <nav
+                  aria-label="Halaman rekonsiliasi"
+                  data-reconcile-pagination
+                  className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 text-xs tabular-nums text-muted ${hasProposals ? "md:grid-cols-[auto_auto_auto] md:justify-end" : ""}`}
+                >
+                  <span className="min-w-0 wrap-anywhere" aria-live="polite">
+                    {filtered.length ? pageIndex * PAGE + 1 : 0}–
+                    {Math.min((pageIndex + 1) * PAGE, filtered.length)} dari{" "}
+                    {filtered.length.toLocaleString("id-ID")}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="iconSm"
+                    aria-label="Halaman sebelumnya"
+                    disabled={pageIndex === 0}
+                    onClick={() => {
+                      setPage(pageIndex - 1);
+                      bodyRef.current?.scrollTo({ top: 0 });
+                    }}
+                  >
+                    <ChevronLeft className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="iconSm"
+                    aria-label="Halaman berikutnya"
+                    disabled={pageIndex + 1 >= pages}
+                    onClick={() => {
+                      setPage(pageIndex + 1);
+                      bodyRef.current?.scrollTo({ top: 0 });
+                    }}
+                  >
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </nav>
               </div>
               <div className="divide-y divide-line rounded-xl border border-line">
                 {visible.map((g) => (
@@ -799,7 +846,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
               Cek kesesuaian data
             </Button>
           </DialogFooter>
-        ) : listMode ? (
+        ) : listMode && hasProposals ? (
           <DialogFooter className="px-2.5 py-1.5">
             <Button
               type="button"
