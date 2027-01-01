@@ -24,6 +24,7 @@ import { Button, SegmentedControl } from "@/components/button";
 import { Alert } from "@/components/alert";
 
 import { buttonClass } from "@/lib/button-style";
+import { HistoricalReconciliation } from "@/components/historical-reconciliation";
 import { ExcelBar } from "@/components/excel-bar";
 import { adminErrorMessage, useAppContext, useIsAdmin, useSiteKode, useSnapshot } from "@/lib/role";
 import { saveInput } from "@/lib/api";
@@ -428,6 +429,7 @@ function InputForm({draftKey}:{draftKey:string}) {
             <summary className="flex min-h-11 cursor-pointer md:min-h-10 list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-steel [&::-webkit-details-marker]:hidden"><span className="inline-flex min-w-0 items-center gap-1.5"><FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">Impor / unduh Excel</span></span><ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             <div className="border-t border-line p-2.5"><ExcelBar parts={data.parts} events={data.events} today={data.today} secondary /></div>
           </details>
+          <HistoricalReconciliation today={data.today}/>
         </div>
         {incomplete ? <p role="status" className="mt-1.5 shrink-0 rounded-xl border border-line bg-soft/50 px-2.5 py-1.5 text-xs leading-relaxed text-muted">Lengkapi {missing.join(", ")}.</p> : null}
         <ConfirmDialog open={confirmMissingHm} onOpenChange={setConfirmMissingHm} title="Simpan ganti part tanpa HM?" description="Catatan disimpan sebagai riwayat belum lengkap. Umur dan jadwal part terkait tidak dapat dihitung sampai HM asli diisi." confirmLabel="Simpan tanpa HM" tone="primary" loadingText="Menyimpan…" busy={busy} onConfirm={()=>void submit(true)}/>
