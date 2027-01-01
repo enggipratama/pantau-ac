@@ -23,10 +23,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { MultiPicker } from "@/components/multi-picker";
 import { DatePicker } from "@/components/date-picker";
 import {
   parseHistoricalBook,
   type HistoricalRow,
+  type ActivityDecision,
+  type ActivityKind,
   type ProposedEvent,
   type ReconcileChange,
   type ReconcileGroup,
@@ -57,6 +60,90 @@ const tone = {
   "app-only": "neutral",
 } as const;
 const PAGE = 15;
+const activityLabel: Record<ActivityKind, string> = {
+  replace: "Replace Part",
+  hm: "Catat HM",
+  uncertain: "Perlu dicek",
+  "app-only": "Tanpa Historical",
+};
+const activityTone = {
+  replace: "scheduled",
+  hm: "info",
+  uncertain: "warning",
+  "app-only": "neutral",
+} as const;
+
+function ActivityCorrection({
+  group,
+  partOptions,
+  busy,
+  onResolve,
+}: {
+  group: ReconcileGroup;
+  partOptions: string[];
+  busy: boolean;
+  onResolve: (decision: ActivityDecision) => void;
+}) {
+  const [kind, setKind] = useState<"hm" | "replace" | null>(
+    group.decision?.kind ?? (group.detectedParts.length ? "replace" : null),
+  );
+  const [parts, setParts] = useState<string[]>(group.decision?.parts ?? []);
+  return (
+    <details className="rounded-lg border border-line px-2 py-1.5">
+      <summary className="cursor-pointer text-xs font-semibold text-steel">
+        {group.decision ? "Ubah klasifikasi" : "Konfirmasi aktivitas"}
+      </summary>
+      <div className="mt-1.5 space-y-1.5">
+        <p className="wrap-break-word text-xs text-muted">
+          {group.source.map((r) => r.activity || "Aktivitas kosong").join(" | ")}
+        </p>
+        <div role="group" aria-label="Jenis catatan" className="grid grid-cols-2 gap-1">
+          {(["hm", "replace"] as const).map((value) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant="secondary"
+              full
+              disabled={busy || (value === "hm" && group.detectedParts.length > 0)}
+              aria-pressed={kind === value}
+              onClick={() => setKind(value)}
+              className={kind === value ? "border-steel bg-soft text-steel" : ""}
+            >
+              {activityLabel[value]}
+            </Button>
+          ))}
+        </div>
+        {kind === "replace" && (
+          <MultiPicker
+            value={parts}
+            options={partOptions
+              .filter((p) => !group.detectedParts.includes(p))
+              .map((p) => ({ value: p, label: p }))}
+            onChange={setParts}
+            label={group.detectedParts.length ? "Komponen tambahan" : "Komponen diganti"}
+            emptyLabel="Pilih komponen"
+            guidance="Pilih hanya komponen yang benar-benar diganti."
+          />
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          full
+          disabled={
+            busy || !kind || (kind === "replace" && !parts.length && !group.detectedParts.length)
+          }
+          onClick={() => {
+            if (kind) onResolve({ key: group.key, kind, parts: kind === "replace" ? parts : [] });
+          }}
+        >
+          Tinjau klasifikasi
+        </Button>
+      </div>
+    </details>
+  );
+}
 
 function EventValues({ event }: { event: ProposedEvent }) {
   return (
@@ -166,18 +253,22 @@ function GroupCard({
   selected,
   onChange,
   busy,
+  partOptions,
+  onResolve,
 }: {
   group: ReconcileGroup;
   selected: boolean;
   onChange: (checked: boolean) => void;
   busy: boolean;
+  partOptions: string[];
+  onResolve: (decision: ActivityDecision) => void;
 }) {
   const Identity = canSelect(g) ? "label" : "div";
   return (
     <article
       className={`min-w-0 space-y-1 px-2 py-1.5 sm:px-2.5 ${selected ? "bg-soft/60" : "bg-card"}`}
     >
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-1 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
         <Identity
           className={`flex min-w-0 items-center gap-1.5 ${canSelect(g) ? "min-h-9 cursor-pointer md:min-h-8" : ""}`}
         >
@@ -198,10 +289,34 @@ function GroupCard({
             </span>
           </span>
         </Identity>
-        <Badge tone={tone[g.status]} className="self-center">
-          {statusLabel[g.status]}
-        </Badge>
+        <div className="flex min-w-0 flex-wrap items-center gap-1 min-[480px]:justify-end">
+          <Badge tone={activityTone[g.activityKind]}>{activityLabel[g.activityKind]}</Badge>
+          <Badge tone={tone[g.status]}>{statusLabel[g.status]}</Badge>
+        </div>
       </div>
+      {g.historicalParts.length > 0 && (
+        <p className="wrap-break-word text-xs">
+          <span className="font-semibold">Part Historical:</span> {g.historicalParts.join(", ")}
+        </p>
+      )}
+      {(g.historicalParts.length > 0 || g.current.some((e) => e.komponen)) && (
+        <p className="wrap-break-word text-xs text-muted">
+          <span className="font-semibold">Part aplikasi:</span>{" "}
+          {Array.from(new Set(g.current.flatMap((e) => (e.komponen ? [e.komponen] : [])))).join(
+            ", ",
+          ) || "Belum tercatat"}
+        </p>
+      )}
+      {g.decision && <p className="text-xs text-muted">Klasifikasi dikonfirmasi manual.</p>}
+      {g.unresolvedActivities.length > 0 && (
+        <ActivityCorrection
+          key={g.key + JSON.stringify(g.decision ?? null)}
+          group={g}
+          partOptions={partOptions}
+          busy={busy}
+          onResolve={onResolve}
+        />
+      )}
       {g.changes.length > 0 && <ChangeSummary changes={g.changes} />}
       {g.warnings.length > 0 && (
         <ul className="min-w-0 space-y-0.5 text-xs leading-normal text-muted">
@@ -288,9 +403,13 @@ export function HistoricalReconciliation({ today }: { today: string }) {
   const [file, setFile] = useState<{ name: string; rows: HistoricalRow[] } | null>(null);
   const [from, setFrom] = useState(""),
     [to, setTo] = useState("");
-  const [preview, setPreview] = useState<{ groups: ReconcileGroup[]; signature: string } | null>(
-    null,
-  );
+  const [preview, setPreview] = useState<{
+    groups: ReconcileGroup[];
+    signature: string;
+    partOptions: string[];
+  } | null>(null);
+  const [decisions, setDecisions] = useState<ActivityDecision[]>([]);
+  const [activityFilter, setActivityFilter] = useState<ActivityKind | "all">("all");
   const [selection, setSelection] = useState<string[]>([]);
   const [filter, setFilter] = useState("issues"),
     [search, setSearch] = useState(""),
@@ -317,6 +436,8 @@ export function HistoricalReconciliation({ today }: { today: string }) {
     setOpen(false);
     invalidate();
     setFile(null);
+    setDecisions([]);
+    setActivityFilter("all");
     setFrom("");
     setTo("");
   };
@@ -331,6 +452,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
   const filtered = useMemo(
     () =>
       (preview?.groups ?? []).filter((g) => {
+        if (activityFilter !== "all" && g.activityKind !== activityFilter) return false;
         if (filter === "selected" && !selection.includes(g.key)) return false;
         if (filter === "issues" && g.status === "match") return false;
         if (statuses.includes(filter as ReconcileStatus) && g.status !== filter) return false;
@@ -342,10 +464,12 @@ export function HistoricalReconciliation({ today }: { today: string }) {
             g.tanggal,
             ...g.source.map((r) => r.problem + " " + r.activity),
             ...g.warnings,
+            ...g.historicalParts,
+            ...g.current.map((e) => e.komponen ?? "Catat HM"),
           ].some((v) => v.toUpperCase().includes(q))
         );
       }),
-    [preview, filter, search, selection],
+    [preview, filter, search, selection, activityFilter],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE)),
     pageIndex = Math.min(page, pages - 1);
@@ -371,6 +495,8 @@ export function HistoricalReconciliation({ today }: { today: string }) {
     setBusy("read");
     invalidate();
     setFile(null);
+    setDecisions([]);
+    setActivityFilter("all");
     try {
       if (input.size > 15 * 1024 * 1024) throw new Error("Ukuran file maksimal 15 MB.");
       const XLSX = await import("xlsx"),
@@ -398,15 +524,16 @@ export function HistoricalReconciliation({ today }: { today: string }) {
       setBusy(null);
     }
   }
-  function payload() {
+  function payload(nextDecisions = decisions) {
     if (!file) return null;
-    return { site, filename: file.name, rows: file.rows, from, to };
+    return { site, filename: file.name, rows: file.rows, from, to, decisions: nextDecisions };
   }
-  async function check() {
-    const data = payload();
+  async function check(nextDecisions = decisions, classification = false) {
+    const data = payload(nextDecisions);
     if (!data || running.current) return;
     running.current = true;
-    invalidate();
+    if (!classification) invalidate();
+    else setError("");
     setBusy("preview");
     try {
       const res = await previewHistoricalReconciliation({ data });
@@ -415,8 +542,20 @@ export function HistoricalReconciliation({ today }: { today: string }) {
         return;
       }
       setPreview(res);
-      setFilter("issues");
-      setSearch("");
+      setDecisions(nextDecisions);
+      if (classification) {
+        // New preview means previous selections must be reviewed again.
+        setSelection([]);
+        setFilter("all");
+        setActivityFilter("all");
+        const key = nextDecisions.at(-1)?.key;
+        setPage(Math.max(0, Math.floor(res.groups.findIndex((g) => g.key === key) / PAGE)));
+        setSearch("");
+      } else {
+        setFilter("issues");
+        setActivityFilter("all");
+        setSearch("");
+      }
     } catch (err) {
       setError(adminErrorMessage(err));
     } finally {
@@ -545,6 +684,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     onChange={(v) => {
                       if (!busy && !confirm && v !== from) {
                         setFrom(v);
+                        setDecisions([]);
                         invalidate();
                       }
                     }}
@@ -557,6 +697,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     onChange={(v) => {
                       if (!busy && !confirm && v !== to) {
                         setTo(v);
+                        setDecisions([]);
                         invalidate();
                       }
                     }}
@@ -589,6 +730,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                   variant="secondary"
                   aria-label="Ubah file atau periode"
                   title="Ubah file atau periode"
+                  disabled={!!busy}
                   onClick={() => setShowSource(true)}
                 >
                   Ubah
@@ -604,7 +746,10 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     key={s}
                     disabled={!!busy}
                     aria-pressed={filter === s}
-                    onClick={() => changeFilter(s)}
+                    onClick={() => {
+                      setActivityFilter("all");
+                      changeFilter(s);
+                    }}
                     className={`grid min-h-10 min-w-0 grid-cols-1 content-center gap-0.5 rounded-lg border px-1.5 py-1 text-left text-xs leading-tight focus-visible:outline-2 focus-visible:outline-steel min-[480px]:grid-cols-[minmax(0,1fr)_auto] min-[480px]:items-center min-[480px]:gap-1 sm:col-span-1 sm:min-h-9 ${i < 3 ? "col-span-2" : "col-span-3"} ${filter === s ? "border-steel bg-soft text-steel" : "border-line bg-card text-ink"}`}
                   >
                     <span className="min-w-0 wrap-anywhere">{statusLabel[s]}</span>
@@ -614,9 +759,35 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                   </button>
                 ))}
               </div>
+              <div className="grid min-w-0 grid-cols-3 gap-1" aria-label="Jenis aktivitas">
+                {(["replace", "hm", "uncertain"] as const).map((kind) => {
+                  const count = preview.groups.filter((g) => g.activityKind === kind).length;
+                  return (
+                    <Button
+                      key={kind}
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      full
+                      disabled={!!busy}
+                      aria-pressed={activityFilter === kind}
+                      className={`h-auto min-h-9 flex-col gap-0 px-1 py-1 sm:flex-row sm:gap-1 ${activityFilter === kind ? "border-steel bg-soft text-steel" : ""}`}
+                      onClick={() => {
+                        setActivityFilter(activityFilter === kind ? "all" : kind);
+                        setFilter("all");
+                        setPage(0);
+                      }}
+                    >
+                      <span className="min-w-0 wrap-anywhere text-xs">{activityLabel[kind]}</span>
+                      <span className="tabular-nums">{count}</span>
+                    </Button>
+                  );
+                })}
+              </div>
               <div className="grid min-w-0 gap-1.5 md:grid-cols-2">
                 <Input
                   aria-label="Cari CN atau aktivitas"
+                  disabled={!!busy}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -644,7 +815,11 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                         full
                         aria-pressed={filter === value}
                         className={filter === value ? "border-steel bg-soft text-steel" : ""}
-                        onClick={() => changeFilter(value)}
+                        disabled={!!busy}
+                        onClick={() => {
+                          setActivityFilter("all");
+                          changeFilter(value);
+                        }}
                       >
                         <span className="min-w-0 wrap-anywhere">{label}</span>
                       </Button>
@@ -662,7 +837,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                   >
                     <label className="flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line px-1.5 py-1 text-xs md:min-h-8">
                       <Checkbox
-                        disabled={!selectable.length}
+                        disabled={!!busy || !selectable.length}
                         checked={
                           selectable.length > 0 &&
                           selectable.every((g) => selection.includes(g.key))
@@ -682,10 +857,12 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                       size="sm"
                       full
                       className="px-1.5"
-                      aria-label="Pilih semua usulan"
+                      aria-label="Pilih semua hasil"
+                      title="Pilih semua usulan pada hasil filter"
+                      disabled={!!busy || !filtered.some(canSelect)}
                       onClick={() =>
                         toggle(
-                          preview.groups.filter(canSelect).map((g) => g.key),
+                          filtered.filter(canSelect).map((g) => g.key),
                           true,
                         )
                       }
@@ -698,7 +875,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                       size="sm"
                       full
                       className="px-1.5"
-                      disabled={!selection.length}
+                      disabled={!!busy || !selection.length}
                       onClick={() => setSelection([])}
                     >
                       <span className="min-w-0 wrap-anywhere">Kosongkan</span>
@@ -720,7 +897,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     variant="secondary"
                     size="iconSm"
                     aria-label="Halaman sebelumnya"
-                    disabled={pageIndex === 0}
+                    disabled={!!busy || pageIndex === 0}
                     onClick={() => {
                       setPage(pageIndex - 1);
                       bodyRef.current?.scrollTo({ top: 0 });
@@ -733,7 +910,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     variant="secondary"
                     size="iconSm"
                     aria-label="Halaman berikutnya"
-                    disabled={pageIndex + 1 >= pages}
+                    disabled={!!busy || pageIndex + 1 >= pages}
                     onClick={() => {
                       setPage(pageIndex + 1);
                       bodyRef.current?.scrollTo({ top: 0 });
@@ -751,6 +928,13 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     selected={selection.includes(g.key)}
                     onChange={(v) => toggle([g.key], v)}
                     busy={!!busy}
+                    partOptions={preview.partOptions}
+                    onResolve={(decision) =>
+                      void check(
+                        [...decisions.filter((d) => d.key !== decision.key), decision],
+                        true,
+                      )
+                    }
                   />
                 ))}
                 {!visible.length && (
@@ -760,7 +944,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                 )}
               </div>
               <p className="text-xs text-muted">
-                Hitungan per unit/tanggal. Catatan hanya aplikasi tidak dihapus.
+                Hitungan per unit/tanggal. Part lama dan catatan HM tidak dihapus.
               </p>
             </>
           )}
@@ -772,8 +956,10 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                   {changes.length - added} catatan diperbarui · {added} ditambahkan
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Semua perubahan dicatat di audit log. Mekanik baru tetap perlu verifikasi; bukti
-                  PS tidak diubah.
+                  Tambahan: {changes.filter((c) => !c.before && c.after.komponen).length} part ·{" "}
+                  {changes.filter((c) => !c.before && !c.after.komponen).length} Catat HM. Semua
+                  perubahan dicatat di audit log. Mekanik baru tetap perlu verifikasi; bukti PS
+                  tidak diubah.
                 </p>
                 <p className="mt-1 wrap-break-word text-xs text-muted">
                   {file?.name} · {formatDate(from)} – {formatDate(to)}

@@ -142,6 +142,8 @@ test(
               '[aria-label="Ringkasan unit per tanggal"]',
               '[aria-label="Ringkasan unit per tanggal"] > button',
               '[aria-label="Cakupan hasil"]',
+              '[aria-label="Jenis aktivitas"]',
+              '[aria-label="Jenis aktivitas"] > button',
               "[data-reconcile-toolbar]",
               "[data-reconcile-pagination]",
               "article",
@@ -170,10 +172,29 @@ test(
               }
               await page.getByRole("checkbox", { name: "Pilih halaman" }).check();
               await page.getByRole("button", { name: "Tinjau 15 terpilih" }).waitFor();
-              await page.getByRole("button", { name: "Pilih semua usulan" }).click();
+              await page.getByRole("button", { name: "Pilih semua hasil" }).click();
               await page.getByRole("button", { name: "Tinjau 24 terpilih" }).waitFor();
               await page.getByRole("button", { name: "Kosongkan" }).click();
               await page.getByRole("button", { name: "Tinjau 0 terpilih" }).waitFor();
+              const activity = page.locator('[aria-label="Jenis aktivitas"]');
+              await activity.getByRole("button", { name: /Replace Part/ }).click();
+              assert.match(await pagination.innerText(), /1–14 dari 14/);
+              await page.getByRole("button", { name: "Pilih semua hasil" }).click();
+              await page.getByRole("button", { name: "Tinjau 12 terpilih" }).waitFor();
+              await page.getByRole("button", { name: "Kosongkan" }).click();
+              await activity.getByRole("button", { name: /Catat HM/ }).click();
+              assert.match(await pagination.innerText(), /1–13 dari 13/);
+              await page.getByRole("button", { name: "Pilih semua hasil" }).click();
+              await page.getByRole("button", { name: "Tinjau 12 terpilih" }).waitFor();
+              await page.getByRole("button", { name: "Kosongkan" }).click();
+              await activity.getByRole("button", { name: /Perlu dicek/ }).click();
+              assert.match(await pagination.innerText(), /1–2 dari 2/);
+              assert.equal(
+                await page.getByRole("button", { name: "Pilih semua hasil" }).isDisabled(),
+                true,
+              );
+              await page.getByRole("button", { name: "Perbedaan", exact: true }).click();
+              assert.match(await pagination.innerText(), /1–15 dari 27/);
             }
             if (width === 390 || width === 320)
               await page.screenshot({ path: `${output}/${width}-${scenario}.png` });
@@ -184,6 +205,29 @@ test(
             );
             await page.getByRole("button", { name: "Halaman sebelumnya" }).click();
             assert.match(await pagination.innerText(), /1–15 dari/);
+            if (scenario === "manual") {
+              const first = page.locator("article").first();
+              await first.getByText("Konfirmasi aktivitas", { exact: true }).click();
+              await assertLayout(page, 'article:first-of-type [aria-label="Jenis catatan"]');
+              const kind = width === 390 || width === 1280 ? "Replace Part" : "Catat HM";
+              await first.getByRole("button", { name: kind, exact: true }).click();
+              if (kind === "Replace Part") {
+                await first.getByLabel(/Komponen diganti: Pilih komponen/).click();
+                await page.getByRole("option", { name: "RECEIVER DRIER", exact: true }).click();
+                await page.getByRole("button", { name: "Selesai (1)", exact: true }).click();
+              }
+              await first.getByRole("button", { name: "Tinjau klasifikasi" }).click();
+              await first.getByText("Klasifikasi dikonfirmasi manual.", { exact: true }).waitFor();
+              await selection.waitFor();
+              await assertLayout(page, "[data-reconcile-selection]");
+              await first.getByRole("checkbox", { name: "Pilih DT030-0000 2026-08-01" }).check();
+              await page.getByRole("button", { name: "Tinjau 1 terpilih" }).click();
+              await page.getByText("1 unit/tanggal terpilih", { exact: true }).waitFor();
+              assert.equal(
+                await page.getByRole("button", { name: "Simpan koreksi" }).isDisabled(),
+                true,
+              );
+            }
             assert.deepEqual(errors, []);
           } finally {
             await page.close();

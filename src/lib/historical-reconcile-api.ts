@@ -17,6 +17,16 @@ const historicalSchema = z.object({
   from: z.string().max(10),
   to: z.string().max(10),
   filename: z.string().min(1).max(250),
+  decisions: z
+    .array(
+      z.object({
+        key: z.string().max(180),
+        kind: z.enum(["hm", "replace"]),
+        parts: z.array(z.string().min(1).max(500)).max(100),
+      }),
+    )
+    .max(8000)
+    .optional(),
   rows: z
     .array(
       z.object({
@@ -49,10 +59,16 @@ export const previewHistoricalReconciliation = createServerFn({ method: "POST" }
       return { ok: false as const, message: "Periode tidak valid." };
     try {
       return await withTransaction(async (tx) => {
-        const { groups } = await readReconciliation(tx, access.site.id, data, todayInWita());
+        const { groups, partOptions } = await readReconciliation(
+          tx,
+          access.site.id,
+          data,
+          todayInWita(),
+        );
         return {
           ok: true as const,
           groups,
+          partOptions,
           signature: await reconciliationSignature(access.site.id, data, groups),
         };
       });

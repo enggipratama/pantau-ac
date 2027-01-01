@@ -6,6 +6,7 @@ on:
     paths:
       - "src/components/**"
       - "src/lib/button-style.ts"
+      - "src/lib/historical-reconcile*.ts"
       - "src/styles.css"
       - "e2e/reconciliation-layout*"
       - "e2e/reconciliation-layout/**"
