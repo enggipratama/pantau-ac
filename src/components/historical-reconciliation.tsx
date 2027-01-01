@@ -1,6 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { FileCheck2, Upload, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  FileCheck2,
+  Upload,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  ChevronDown,
+} from "lucide-react";
 import { Button } from "@/components/button";
 import { Alert } from "@/components/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,13 +22,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Picker } from "@/components/ui";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/date-picker";
 import {
   parseHistoricalBook,
   type HistoricalRow,
   type ProposedEvent,
+  type ReconcileChange,
   type ReconcileGroup,
   type ReconcileStatus,
 } from "@/lib/historical-reconcile";
@@ -53,13 +60,103 @@ const PAGE = 15;
 
 function EventValues({ event }: { event: ProposedEvent }) {
   return (
-    <div className="min-w-0 break-words text-xs leading-relaxed">
+    <div className="min-w-0 wrap-break-word text-xs leading-normal">
       <p className="font-semibold text-ink">{event.komponen ?? "Catat HM"}</p>
       <p>
         {formatDate(event.tanggal)} · HM {formatHm(event.hm)}
       </p>
       <p>{event.problem ?? "Pekerjaan kosong"}</p>
       {event.mechanicName && <p className="text-muted">Mekanik: {event.mechanicName}</p>}
+      {event.note && <p className="text-muted">{event.note}</p>}
+    </div>
+  );
+}
+
+/** Group identical proposed changes, so five parts with the same HM correction
+ * need one comparison rather than five copies of the full before/after cards. */
+function changeFields(change: ReconcileChange) {
+  const { before, after } = change;
+  if (!before) return [];
+  const fields: { label: string; before: string; after: string }[] = [];
+  const field = <T,>(
+    label: string,
+    old: T,
+    next: T,
+    format: (value: T) => string = (v) => String(v ?? "Kosong"),
+  ) => {
+    if (old !== next) fields.push({ label, before: format(old), after: format(next) });
+  };
+  field("Tanggal", before.tanggal, after.tanggal, formatDate);
+  field("HM", before.hm, after.hm, formatHm);
+  field("Pekerjaan", before.problem, after.problem);
+  field("Komponen", before.komponen, after.komponen);
+  field("Mekanik", before.mechanicName ?? null, after.mechanicName ?? null);
+  field("Catatan", before.note ?? "", after.note ?? "");
+  return fields;
+}
+
+function ChangeSummary({ changes }: { changes: ReconcileChange[] }) {
+  const updates = new Map<string, { fields: ReturnType<typeof changeFields>; parts: string[] }>();
+  const additions = new Map<string, { event: ProposedEvent; parts: string[] }>();
+  for (const change of changes) {
+    const part = change.after.komponen ?? "Catat HM";
+    if (change.before) {
+      const fields = changeFields(change);
+      const key = JSON.stringify(fields);
+      const group = updates.get(key) ?? { fields, parts: [] };
+      group.parts.push(part);
+      updates.set(key, group);
+    } else {
+      const key = JSON.stringify({ ...change.after, komponen: null });
+      const group = additions.get(key) ?? { event: change.after, parts: [] };
+      group.parts.push(part);
+      additions.set(key, group);
+    }
+  }
+  return (
+    <div className="divide-y divide-line rounded-lg border border-line bg-soft/40">
+      {[...updates.entries()].map(([key, { fields, parts }]) => (
+        <div key={key} className="space-y-0.5 px-2 py-1.5 text-xs">
+          <p className="wrap-break-word font-semibold">{parts.join(", ")}</p>
+          <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            {fields.map((f) => (
+              <div
+                key={f.label}
+                className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 gap-y-0.5"
+              >
+                <dt className="font-medium text-muted">{f.label}:</dt>
+                <dd className="grid min-w-0 max-w-full grid-cols-[minmax(0,max-content)_auto_minmax(0,max-content)] items-start gap-1.5">
+                  <span className="wrap-break-word tabular-nums text-muted">
+                    <span className="sr-only">Saat ini: </span>
+                    {f.before || "Kosong"}
+                  </span>
+                  <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted" aria-hidden="true" />
+                  <span className="wrap-break-word font-semibold tabular-nums text-steel">
+                    <span className="sr-only">Usulan: </span>
+                    {f.after || "Kosong"}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      {[...additions.entries()].map(([key, { event, parts }]) => (
+        <div key={key} className="space-y-0.5 px-2 py-1.5 text-xs leading-normal">
+          <p className="wrap-break-word">
+            <span className="font-semibold text-steel">Tambah:</span>{" "}
+            <span className="font-semibold">{parts.join(", ")}</span>
+          </p>
+          <p className="wrap-break-word tabular-nums">
+            {formatDate(event.tanggal)} · HM {formatHm(event.hm)} ·{" "}
+            {event.problem ?? "Pekerjaan kosong"}
+          </p>
+          {event.mechanicName && (
+            <p className="wrap-break-word text-muted">Mekanik: {event.mechanicName}</p>
+          )}
+          {event.note && <p className="wrap-break-word text-muted">{event.note}</p>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -76,70 +173,61 @@ function GroupCard({
   busy: boolean;
 }) {
   return (
-    <article className="min-w-0 rounded-xl border border-line bg-card p-2.5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2">
+    <article
+      className={`min-w-0 space-y-1 px-2 py-1.5 sm:px-2.5 ${selected ? "bg-soft/60" : "bg-card"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <label
+          className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 ${canSelect(g) ? "min-h-9 cursor-pointer md:min-h-8" : ""}`}
+        >
           {canSelect(g) && (
             <Checkbox
-              className="mt-0.5"
               checked={selected}
               disabled={busy}
               onChange={(e) => onChange(e.target.checked)}
               aria-label={`Pilih ${g.cn} ${g.tanggal}`}
             />
           )}
-          <div className="min-w-0">
-            <p className="break-all text-sm font-semibold">
-              {g.cn || "CN kosong"}{" "}
-              <span className="text-xs font-normal text-muted">· {formatDate(g.tanggal)}</span>
-            </p>
-            <p className="text-xs text-muted">
-              {g.source.map((r) => `${r.sheet} baris ${r.row}`).join(" · ") ||
-                "Tidak ada sumber Historical"}
-            </p>
-          </div>
-        </div>
+          <span className="wrap-break-word text-sm font-semibold">{g.cn || "CN kosong"}</span>
+          <span className="text-xs tabular-nums text-muted">{formatDate(g.tanggal)}</span>
+        </label>
         <Badge tone={tone[g.status]}>{statusLabel[g.status]}</Badge>
       </div>
-      {g.changes.length > 0 ? (
-        <div className="mt-2 grid gap-1.5">
-          <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-muted">
-            <span>Data aplikasi saat ini</span>
-            <span>Usulan setelah koreksi</span>
-          </div>
-          {g.changes.map((c, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-soft/40 p-2"
-            >
-              <div>
-                {c.before ? (
-                  <EventValues event={c.before} />
-                ) : (
-                  <p className="text-xs text-muted">Belum ada</p>
-                )}
-              </div>
-              <EventValues event={c.after} />
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {g.changes.length > 0 && <ChangeSummary changes={g.changes} />}
       {g.warnings.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-xs leading-relaxed text-muted">
+        <ul className="space-y-0.5 text-xs leading-normal text-muted">
           {g.warnings.map((w) => (
             <li key={w}>• {w}</li>
           ))}
         </ul>
       )}
-      <details className="mt-2 border-t border-line pt-1.5">
-        <summary className="cursor-pointer text-xs font-semibold text-steel">
-          Lihat Historical dan catatan aplikasi ({g.source.length} / {g.current.length})
+      <details className="group min-w-0">
+        <summary className="flex min-h-9 list-none cursor-pointer items-center justify-between gap-2 text-xs text-steel md:min-h-8 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 wrap-break-word">
+            {g.source.length
+              ? g.source.map((r) => `${r.sheet}:${r.row}`).join(" · ")
+              : "Tanpa sumber Historical"}
+            <span className="font-semibold">
+              {" "}
+              · Rincian ({g.source.length}/{g.current.length})
+            </span>
+          </span>
+          <ChevronDown
+            className="size-4 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
-        <div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
-          <div className="space-y-1.5">
+        <div className="grid min-w-0 gap-2 border-t border-line pt-1.5 sm:grid-cols-2">
+          <div className="min-w-0 space-y-1">
             <p className="text-xs font-semibold">Historical</p>
             {g.source.map((r, i) => (
-              <div key={i} className="break-words rounded-lg border border-line p-2 text-xs">
+              <div
+                key={i}
+                className="wrap-break-word border-b border-line pb-1 text-xs last:border-b-0"
+              >
+                <p className="text-muted">
+                  {r.sheet} · baris {r.row}
+                </p>
                 <p>
                   HM {formatHm(r.hm)} · {r.problem || "Pekerjaan kosong"}
                 </p>
@@ -147,11 +235,12 @@ function GroupCard({
                 <p className="text-muted">{r.mechanic || "Mekanik kosong"}</p>
               </div>
             ))}
+            {!g.source.length && <p className="text-xs text-muted">Tidak ada data sumber.</p>}
           </div>
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1">
             <p className="text-xs font-semibold">Aplikasi</p>
             {g.current.map((e) => (
-              <div key={e.id} className="rounded-lg border border-line p-2">
+              <div key={e.id} className="border-b border-line pb-1 last:border-b-0">
                 <EventValues event={e} />
                 <p className="text-xs text-muted">ID catatan: {e.id}</p>
                 {g.status === "review" && (
@@ -167,6 +256,7 @@ function GroupCard({
                 )}
               </div>
             ))}
+            {!g.current.length && <p className="text-xs text-muted">Belum tercatat.</p>}
           </div>
         </div>
       </details>
@@ -180,6 +270,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
     siteName = useSiteName(),
     router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const running = useRef(false);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<{ name: string; rows: HistoricalRow[] } | null>(null);
@@ -197,6 +288,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
   const [confirm, setConfirm] = useState(false),
     [reason, setReason] = useState("");
   const [confirmedSite, setConfirmedSite] = useState(false);
+  const [showSource, setShowSource] = useState(false);
   const [result, setResult] = useState("");
   const invalidate = () => {
     setPreview(null);
@@ -205,6 +297,7 @@ export function HistoricalReconciliation({ today }: { today: string }) {
     setReason("");
     setConfirmedSite(false);
     setPage(0);
+    setShowSource(false);
     setError("");
     setResult("");
   };
@@ -248,6 +341,12 @@ export function HistoricalReconciliation({ today }: { today: string }) {
   const chosen = preview?.groups.filter((g) => selection.includes(g.key)) ?? [];
   const changes = chosen.flatMap((g) => g.changes),
     added = changes.filter((c) => !c.before).length;
+  const sourceEditor = !preview || showSource;
+  const changeFilter = (value: string) => {
+    setFilter(value);
+    setPage(0);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
   function toggle(keys: string[], checked: boolean) {
     setSelection((old) =>
       checked ? [...new Set([...old, ...keys])] : old.filter((k) => !keys.includes(k)),
@@ -349,6 +448,8 @@ export function HistoricalReconciliation({ today }: { today: string }) {
     }
   }
   if (!isAdmin) return null;
+  const checkDisabled = !!busy || !file || !from || !to || from > to;
+  const listMode = !!preview && !confirm && !sourceEditor;
   return (
     <Dialog
       open={open}
@@ -362,54 +463,66 @@ export function HistoricalReconciliation({ today }: { today: string }) {
       <Button type="button" variant="secondary" full onClick={() => setOpen(true)}>
         <FileCheck2 className="size-4" aria-hidden="true" /> Rekonsiliasi Historical
       </Button>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className={listMode ? "sm:max-w-4xl" : "sm:max-w-lg"}>
         <DialogHeader>
           <DialogTitle>Rekonsiliasi Historical</DialogTitle>
-          <DialogDescription>
-            Bandingkan riwayat Excel dengan data aplikasi di {siteName}.
-          </DialogDescription>
+          <DialogDescription>Site {siteName} · Riwayat aktivitas</DialogDescription>
         </DialogHeader>
-        <DialogBody className="space-y-3">
-          <div className="space-y-2 rounded-xl border border-line p-2.5">
-            <input
-              ref={fileRef}
-              className="sr-only"
-              tabIndex={-1}
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void readFile(f);
-              }}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                loading={busy === "read"}
-                loadingText="Membaca…"
-                disabled={!!busy || confirm}
-                onClick={() => fileRef.current?.click()}
-              >
-                <Upload className="size-4" aria-hidden="true" />{" "}
-                {file ? "Ganti Excel" : "Pilih Historical"}
-              </Button>
-              <span className="min-w-0 flex-1 break-all text-xs text-muted">
-                {file
-                  ? `${file.name} · ${file.rows.length.toLocaleString("id-ID")} baris`
-                  : "Excel Historical bulanan MACO (.xlsx/.xls)"}
-              </span>
-            </div>
-            {file && (
-              <>
+        <DialogBody ref={bodyRef} className="space-y-1.5">
+          <input
+            ref={fileRef}
+            className="sr-only"
+            tabIndex={-1}
+            type="file"
+            accept=".xlsx,.xls"
+            aria-label="File Historical"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void readFile(f);
+            }}
+          />
+          {error && (
+            <Alert tone="danger" title="Belum selesai">
+              {error}
+            </Alert>
+          )}
+          {result && (
+            <Alert tone="success" title="Koreksi tersimpan">
+              {result}
+            </Alert>
+          )}
+          {sourceEditor && !confirm && (
+            <div className="space-y-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={busy === "read"}
+                  loadingText="Membaca…"
+                  disabled={!!busy}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <Upload className="size-4" aria-hidden="true" />{" "}
+                  {file ? "Ganti Excel" : "Pilih Historical"}
+                </Button>
+                <div className="min-w-0 flex-1 wrap-break-word text-xs leading-normal">
+                  <p className={file ? "font-semibold" : "text-muted"}>
+                    {file?.name ?? "Excel Historical bulanan MACO (.xlsx/.xls)"}
+                  </p>
+                  {file && (
+                    <p className="text-muted">{file.rows.length.toLocaleString("id-ID")} baris</p>
+                  )}
+                </div>
+              </div>
+              {file && (
                 <div className="grid grid-cols-2 gap-2">
                   <DatePicker
                     label="Dari tanggal"
                     value={from}
                     max={to || today}
                     onChange={(v) => {
-                      if (!busy && !confirm) {
+                      if (!busy && !confirm && v !== from) {
                         setFrom(v);
                         invalidate();
                       }
@@ -421,119 +534,95 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                     min={from}
                     max={today}
                     onChange={(v) => {
-                      if (!busy && !confirm) {
+                      if (!busy && !confirm && v !== to) {
                         setTo(v);
                         invalidate();
                       }
                     }}
                   />
                 </div>
+              )}
+              {preview && selection.length > 0 && (
+                <p className="text-xs text-muted">
+                  Mengganti file, periode, atau mengecek ulang akan mengosongkan pilihan.
+                </p>
+              )}
+            </div>
+          )}
+          {listMode && file && (
+            <>
+              <div className="flex min-w-0 items-center gap-2 border-b border-line pb-1.5">
+                <div className="min-w-0 flex-1 wrap-break-word text-xs leading-normal">
+                  <p className="font-semibold">{file.name}</p>
+                  <p className="text-muted tabular-nums">
+                    {formatDate(from)} – {formatDate(to)} ·{" "}
+                    {file.rows.length.toLocaleString("id-ID")} baris
+                  </p>
+                </div>
                 <Button
                   type="button"
-                  full
-                  disabled={!!busy || confirm || !from || !to || from > to}
-                  loading={busy === "preview"}
-                  loadingText="Membandingkan…"
-                  onClick={() => void check()}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setShowSource(true)}
                 >
-                  Cek kesesuaian data
+                  Ubah file/periode
                 </Button>
-              </>
-            )}
-          </div>
-          {error && (
-            <Alert tone="danger" title="Pengecekan belum selesai">
-              {error}
-            </Alert>
-          )}
-          {result && (
-            <Alert tone="success" title="Koreksi tersimpan">
-              {result}
-            </Alert>
-          )}
-          {preview && (
-            <>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-                {statuses.map((s) => (
+              </div>
+              <div
+                aria-label="Ringkasan unit per tanggal"
+                className="grid grid-cols-6 gap-1 sm:grid-cols-5"
+              >
+                {statuses.map((s, i) => (
                   <button
                     type="button"
-                    disabled={!!busy || confirm}
                     key={s}
-                    onClick={() => {
-                      setFilter(s);
-                      setPage(0);
-                    }}
+                    disabled={!!busy}
                     aria-pressed={filter === s}
-                    className={`min-w-0 rounded-xl border p-2 text-left focus-visible:outline-steel ${filter === s ? "border-steel bg-soft" : "border-line bg-card"}`}
+                    onClick={() => changeFilter(s)}
+                    className={`flex min-h-10 min-w-0 items-center justify-between gap-1 rounded-lg border px-1.5 py-1 text-left text-xs leading-tight focus-visible:outline-2 focus-visible:outline-steel sm:col-span-1 sm:min-h-9 ${i < 3 ? "col-span-2" : "col-span-3"} ${filter === s ? "border-steel bg-soft text-steel" : "border-line bg-card text-ink"}`}
                   >
-                    <p className="text-lg font-semibold tabular-nums">{counts[s]}</p>
-                    <p className="text-xs leading-tight text-muted">{statusLabel[s]}</p>
+                    <span className="min-w-0 wrap-break-word">{statusLabel[s]}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      {counts[s].toLocaleString("id-ID")}
+                    </span>
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-muted">
-                Jumlah berdasarkan unit dan tanggal. Tidak ada yang terpilih otomatis; data aplikasi
-                yang tidak ada di Excel tidak dihapus.
-              </p>
-              {confirm ? (
-                <div className="space-y-2 rounded-xl border border-steel bg-soft/40 p-3">
-                  <p className="text-sm font-semibold">
-                    Simpan {selection.length} unit/tanggal di {siteName}?
-                  </p>
-                  <p className="text-xs text-muted">
-                    {changes.length - added} catatan diperbarui dan {added} ditambahkan. Semua
-                    perubahan dicatat di audit log. Nama mekanik baru tetap perlu verifikasi, dan
-                    bukti PS tidak diubah.
-                  </p>
-                  <label className="flex items-start gap-2 text-xs">
-                    <Checkbox
-                      checked={confirmedSite}
-                      disabled={!!busy}
-                      onChange={(e) => setConfirmedSite(e.target.checked)}
-                    />{" "}
-                    Saya memastikan file Historical ini berasal dari {siteName}.
-                  </label>
-                  <label className="block text-xs font-semibold" htmlFor="reconcile-reason">
-                    Alasan koreksi
-                  </label>
-                  <Textarea
-                    id="reconcile-reason"
-                    maxLength={500}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    disabled={!!busy}
-                    placeholder="Contoh: Sinkronisasi dengan Historical Desember 2026"
-                  />
+              <div className="grid min-w-0 gap-1.5 md:grid-cols-2">
+                <Input
+                  aria-label="Cari CN atau aktivitas"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(0);
+                  }}
+                  placeholder="Cari CN, tanggal atau aktivitas"
+                />
+                <div role="group" aria-label="Cakupan hasil" className="grid grid-cols-3 gap-1">
+                  {[
+                    ["issues", "Perbedaan"],
+                    ["all", "Semua data"],
+                    ["selected", `Terpilih (${selection.length})`],
+                  ].map(([value, label]) => (
+                    <Button
+                      key={value}
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      full
+                      aria-pressed={filter === value}
+                      className={filter === value ? "border-steel bg-soft text-steel" : ""}
+                      onClick={() => changeFilter(value)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
                 </div>
-              ) : (
-                <>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Input
-                      aria-label="Cari CN atau aktivitas"
-                      value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(0);
-                      }}
-                      placeholder="Cari CN, tanggal atau aktivitas"
-                    />
-                    <Picker
-                      label="Status"
-                      value={filter}
-                      onChange={(v) => {
-                        setFilter(v);
-                        setPage(0);
-                      }}
-                      options={[
-                        { value: "issues", label: "Semua perbedaan" },
-                        { value: "all", label: "Semua data" },
-                        { value: "selected", label: `Terpilih (${selection.length})` },
-                        ...statuses.map((s) => ({ value: s, label: statusLabel[s] })),
-                      ]}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-                    <label className="flex items-center gap-2 text-xs">
+              </div>
+              <div className="sticky top-0 z-10 space-y-1 border-b border-line bg-card py-1">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                    <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-xs md:min-h-8">
                       <Checkbox
                         disabled={!selectable.length}
                         checked={
@@ -547,107 +636,181 @@ export function HistoricalReconciliation({ today }: { today: string }) {
                           )
                         }
                       />{" "}
-                      Pilih koreksi halaman ini
+                      Pilih halaman
                     </label>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={!preview.groups.some(canSelect)}
-                        onClick={() =>
-                          toggle(
-                            preview.groups.filter(canSelect).map((g) => g.key),
-                            true,
-                          )
-                        }
-                      >
-                        Pilih semua usulan
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={!selection.length}
-                        onClick={() => setSelection([])}
-                      >
-                        Kosongkan pilihan
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!preview.groups.some(canSelect)}
+                      onClick={() =>
+                        toggle(
+                          preview.groups.filter(canSelect).map((g) => g.key),
+                          true,
+                        )
+                      }
+                    >
+                      Pilih semua usulan
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!selection.length}
+                      onClick={() => setSelection([])}
+                    >
+                      Kosongkan
+                    </Button>
                   </div>
-                  <div className="space-y-2">
-                    {visible.map((g) => (
-                      <GroupCard
-                        key={g.key}
-                        group={g}
-                        selected={selection.includes(g.key)}
-                        onChange={(v) => toggle([g.key], v)}
-                        busy={!!busy}
-                      />
-                    ))}
-                    {!visible.length && (
-                      <p className="rounded-xl border border-line p-4 text-center text-sm text-muted">
-                        Tidak ada data untuk filter ini.
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span>
-                      {filtered.length} hasil · Halaman {pageIndex + 1}/{pages}
+                  <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-xs tabular-nums text-muted">
+                    <span className="whitespace-nowrap">
+                      {filtered.length ? pageIndex * PAGE + 1 : 0}–
+                      {Math.min((pageIndex + 1) * PAGE, filtered.length)} / {filtered.length}
                     </span>
-                    <div className="flex gap-1">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="iconSm"
-                        aria-label="Halaman sebelumnya"
-                        disabled={pageIndex === 0}
-                        onClick={() => setPage(pageIndex - 1)}
-                      >
-                        <ChevronLeft className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="iconSm"
-                        aria-label="Halaman berikutnya"
-                        disabled={pageIndex + 1 >= pages}
-                        onClick={() => setPage(pageIndex + 1)}
-                      >
-                        <ChevronRight className="size-4" />
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="iconSm"
+                      aria-label="Halaman sebelumnya"
+                      disabled={pageIndex === 0}
+                      onClick={() => {
+                        setPage(pageIndex - 1);
+                        bodyRef.current?.scrollTo({ top: 0 });
+                      }}
+                    >
+                      <ChevronLeft className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="iconSm"
+                      aria-label="Halaman berikutnya"
+                      disabled={pageIndex + 1 >= pages}
+                      onClick={() => {
+                        setPage(pageIndex + 1);
+                        bodyRef.current?.scrollTo({ top: 0 });
+                      }}
+                    >
+                      <ChevronRight className="size-4" />
+                    </Button>
                   </div>
-                </>
-              )}
+                </div>
+              </div>
+              <div className="divide-y divide-line rounded-xl border border-line">
+                {visible.map((g) => (
+                  <GroupCard
+                    key={g.key}
+                    group={g}
+                    selected={selection.includes(g.key)}
+                    onChange={(v) => toggle([g.key], v)}
+                    busy={!!busy}
+                  />
+                ))}
+                {!visible.length && (
+                  <p className="p-2.5 text-center text-sm text-muted">
+                    Tidak ada data untuk filter ini.
+                  </p>
+                )}
+              </div>
+              <p className="text-xs text-muted">
+                Hitungan per unit/tanggal. Catatan hanya aplikasi tidak dihapus.
+              </p>
             </>
           )}
+          {confirm && preview && (
+            <div className="space-y-2">
+              <div className="rounded-xl border border-line bg-soft/40 px-2.5 py-2">
+                <p className="text-sm font-semibold">{selection.length} unit/tanggal terpilih</p>
+                <p className="mt-0.5 text-xs tabular-nums">
+                  {changes.length - added} catatan diperbarui · {added} ditambahkan
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Semua perubahan dicatat di audit log. Mekanik baru tetap perlu verifikasi; bukti
+                  PS tidak diubah.
+                </p>
+                <p className="mt-1 wrap-break-word text-xs text-muted">
+                  {file?.name} · {formatDate(from)} – {formatDate(to)}
+                </p>
+              </div>
+              <label className="flex min-h-10 items-center gap-2 text-xs">
+                <Checkbox
+                  checked={confirmedSite}
+                  disabled={!!busy}
+                  onChange={(e) => setConfirmedSite(e.target.checked)}
+                />
+                Saya memastikan file Historical ini berasal dari {siteName}.
+              </label>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold" htmlFor="reconcile-reason">
+                  Alasan koreksi
+                </label>
+                <Textarea
+                  id="reconcile-reason"
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  disabled={!!busy}
+                  placeholder="Contoh: Sinkronisasi Historical Desember 2026"
+                />
+              </div>
+            </div>
+          )}
         </DialogBody>
-        <DialogFooter className="px-2.5 py-2">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!!busy}
-            onClick={() => (confirm ? setConfirm(false) : close())}
-          >
-            {confirm ? "Kembali" : "Tutup"}
-          </Button>
-          {preview && (
+        {confirm ? (
+          <DialogFooter className="px-2.5 py-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!!busy}
+              onClick={() => setConfirm(false)}
+            >
+              Kembali
+            </Button>
             <Button
               type="button"
               variant="primary"
-              disabled={
-                !!busy ||
-                !selection.length ||
-                (confirm && (!confirmedSite || reason.trim().length < 5))
-              }
+              disabled={!!busy || !selection.length || !confirmedSite || reason.trim().length < 5}
               loading={busy === "apply"}
-              onClick={() => (confirm ? void apply() : setConfirm(true))}
+              onClick={() => void apply()}
             >
-              {confirm ? "Simpan koreksi" : `Tinjau ${selection.length} terpilih`}
+              Simpan koreksi
             </Button>
-          )}
-        </DialogFooter>
+          </DialogFooter>
+        ) : sourceEditor && file ? (
+          <DialogFooter className="px-2.5 py-1.5">
+            {preview && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!!busy}
+                onClick={() => setShowSource(false)}
+              >
+                Kembali ke hasil
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              disabled={checkDisabled}
+              loading={busy === "preview"}
+              loadingText="Membandingkan…"
+              onClick={() => void check()}
+            >
+              Cek kesesuaian data
+            </Button>
+          </DialogFooter>
+        ) : listMode ? (
+          <DialogFooter className="px-2.5 py-1.5">
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!!busy || !selection.length}
+              onClick={() => setConfirm(true)}
+            >
+              Tinjau {selection.length} terpilih
+            </Button>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
